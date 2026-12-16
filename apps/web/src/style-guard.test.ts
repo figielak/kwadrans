@@ -90,8 +90,6 @@ const EXCEPTIONS: Record<string, number> = {
   "games/Zakupy.tsx": 5,
   "games/Zaslona.tsx": 1,
   "games/previews.tsx": 1,
-  "screens/MiniGames.tsx": 5,
-  "screens/Records.tsx": 6,
   "screens/Statystyki.tsx": 6,
 };
 

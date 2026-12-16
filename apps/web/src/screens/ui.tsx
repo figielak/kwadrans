@@ -89,16 +89,17 @@ export function VoteCards({ options, votes, nicks, colors, msLeft, me, seated, o
           const body = (
             <>
               <CardIcon size={22} weight={mine ? "fill" : "regular"} aria-hidden />
-              <span className="text-center text-xs leading-tight break-words">{name}</span>
+              <span className="text-center text-xs leading-tight font-bold break-words">{name}</span>
               <span className="flex min-h-3 flex-wrap justify-center gap-1" aria-hidden>
                 {voters.map((v) => <span key={v} className="size-3 rounded-full" style={{ backgroundColor: colors[v] }} />)}
               </span>
             </>
           );
-          const style = mine ? { borderColor: colors[me], backgroundColor: `color-mix(in srgb, ${colors[me]} 16%, transparent)` } : undefined;
-          const cls = "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-chip border-2 border-transparent bg-surface p-2";
+          // Karty leżą w tacy (`surface`), więc same są o stopień jaśniejsze; własny głos to obrys 2 px w moim kolorze (DESIGN §4).
+          const style = mine ? { borderColor: colors[me] } : undefined;
+          const cls = "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-btn border-2 border-transparent bg-raised p-2";
           return seated ? (
-            <button key={id} type="button" aria-pressed={mine} aria-label={label} className={`${cls} transition-colors duration-180 enabled:hover:border-line`} style={style} onClick={() => onVote(id)}>
+            <button key={id} type="button" aria-pressed={mine} aria-label={label} className={`${cls} transition-[transform,border-color] duration-180 active:scale-[0.98] enabled:hover:border-line-2`} style={style} onClick={() => onVote(id)}>
               {body}
             </button>
           ) : (
@@ -501,42 +502,48 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
 
   const visible = new Set(revealOrder(hero.rows).slice(0, shown).map((r) => r.id));
   const list = count > 0 && (
-    <ol className={`flex flex-col gap-1 overflow-x-clip ${rowsOnly ? "text-sm" : ""}`}>
-      {hero.rows.map((r) => (
-        <li
-          key={r.id}
-          className={`flex items-center gap-3 ${visible.has(r.id) ? (pop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
-        >
-          <span className="w-5 shrink-0 font-mono text-fg-muted tabular-nums">{r.place}.</span>
-          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />
-          <span className={`min-w-0 flex-1 break-words ${r.place === 1 ? "font-semibold" : ""}`}>
-            {nick(r.id)}
-            {r.id === me && <span className="font-normal text-fg-muted"> (ty)</span>}
-          </span>
-          {r.score && (
-            <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
-              <span className={r.place === 1 ? "font-semibold" : ""}>{r.score}</span>
-              {r.gap && <span className="text-xs text-fg-muted">{r.gap}</span>}
+    <ol className={`flex flex-col overflow-x-clip ${rowsOnly ? "gap-1 text-sm" : "gap-1"}`}>
+      {hero.rows.map((r) => {
+        // DESIGN §3.5: zwycięzca to wielki wiersz w swoim kolorze (tekst `bg`), mój wiersz ma obrys w moim kolorze.
+        const win = !rowsOnly && r.id === winner;
+        const mine = !rowsOnly && !win && r.id === me;
+        return (
+          <li
+            key={r.id}
+            className={`flex items-center ${rowsOnly ? "gap-3" : win ? "min-h-16 gap-2.5 rounded-tile px-3.5 text-xl font-extrabold text-bg" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${visible.has(r.id) ? (pop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
+            style={win ? { backgroundColor: color(r.id) } : mine ? { boxShadow: `inset 0 0 0 1.5px ${color(r.id)}` } : undefined}
+          >
+            <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "opacity-60" : "text-fg-muted"}`}>{r.place}.</span>
+            {!win && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />}
+            <span className={`min-w-0 flex-1 break-words ${r.place === 1 && !win ? "font-semibold" : ""}`}>
+              {nick(r.id)}
+              {r.id === me && <span className={`font-normal ${win ? "opacity-70" : "text-fg-muted"}`}> (ty)</span>}
             </span>
-          )}
-        </li>
-      ))}
+            {r.score && (
+              <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
+                <span className={win ? "text-xl" : r.place === 1 ? "font-semibold" : ""}>{r.score}</span>
+                {r.gap && <span className={`text-xs font-normal ${win ? "opacity-70" : "text-fg-muted"}`}>{r.gap}</span>}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
   if (rowsOnly) return list || null;
 
   const titleShown = shown >= count;
   return (
-    <section aria-label="Wynik partii" className="tile flex flex-col gap-3 p-4">
+    <section aria-label="Wynik partii" className="flex flex-col gap-3">
       {/* Największy tekst po partii; podbicie tylko u zwycięzcy, jak dotąd w nagłówku. */}
       <h1
-        className={`origin-left text-3xl font-semibold tracking-tight break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
+        className={`origin-left px-1 text-3xl font-extrabold tracking-[-0.03em] break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
         style={winner ? { color: color(winner) } : undefined}
       >
         {hero.title}
       </h1>
       {list}
-      {slot && <div ref={slot} className={`text-sm text-fg-muted empty:hidden ${titleShown ? "" : "invisible"}`} />}
+      {slot && <div ref={slot} className={`px-1 text-sm text-fg-muted empty:hidden ${titleShown ? "" : "invisible"}`} />}
     </section>
   );
 }

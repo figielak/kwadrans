@@ -363,6 +363,13 @@ html {
   }
 }
 
+/* Słupek podium wieczoru rośnie od dołu: pokazuje, kto zebrał ile punktów (Evening.tsx). */
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 /* Wspólny komunikat Moment: jednorazowo wjeżdża, stoi do końca 1,2 s i gaśnie. */
 @keyframes moment-in {
   from {

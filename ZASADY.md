@@ -251,6 +251,7 @@ animacja tylko go dogania na ekranie.
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | emotka unosi się nad kropką nadawcy; przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki) | `0.3s` |
+  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, raz przy wejściu | `0.6s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 

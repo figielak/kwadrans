@@ -72,7 +72,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
 - [x] **20-07 Lobby, ekran gry i turniej**
   `Lobby.tsx` wg §3.2 (kod-plakat, kwadratowe awatary 56 px, „Zaproś”, siatka kafli), `Setup.tsx` (ekran gry, turniej),
   `Duels.tsx`, `HowToPlay.tsx`. Accept: zrzuty 1, 2 i 6 graczy oraz obserwatora; wyjątki usunięte.
-- [ ] **20-08 Mini-gry: lista, instrukcja, wyniki, rekordy**
+- [x] **20-08 Mini-gry: lista, instrukcja, wyniki, rekordy**
   `MiniGames.tsx` (kafle, „Dla was teraz”), `Game.tsx` (nagłówek partii, wyniki §3.5, głosowanie wg tabeli stanów),
   `Records.tsx` §3.7, `Evening.tsx` §3.6 (podium, tytuły). Accept: zrzuty; wyjątki usunięte.
 - [ ] **20-09 Mini-gry na czas i quizy**

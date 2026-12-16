@@ -53,7 +53,7 @@ interface GridProps {
 export function MiniGameGrid({ records, nick, color, picked, disabled, wishes, onPick }: GridProps) {
   return SECTIONS.map(([title, ids]) => (
     <section key={title}>
-      <h3 className="mb-2 px-1 text-sm text-fg-muted">{title}</h3>
+      <h3 className="label mb-2 px-1">{title}</h3>
       <div className="grid grid-cols-3 gap-2">
         {ids.map((id) => {
           const TileIcon = ICONS[id] ?? Play;
@@ -65,9 +65,9 @@ export function MiniGameGrid({ records, nick, color, picked, disabled, wishes, o
               aria-pressed={picked === undefined ? undefined : picked === id}
               disabled={disabled}
               data-game={id}
-              className={`relative flex min-h-20 flex-col items-start gap-1 rounded-inset border p-2 text-left transition-colors duration-180 ${
-                picked === id ? "border-accent bg-accent-soft" : "border-transparent bg-raised hover:border-line-hover"
-              }`}
+              // Wybór gracza (gra gospodarza, życzenie gościa) to pierścień w jego kolorze, jak w siatce lobby.
+              className="relative flex min-h-20 flex-col items-start gap-1 rounded-btn bg-raised p-2 text-left transition-transform duration-180 active:scale-[0.98]"
+              style={picked === id ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
               onClick={() => onPick(id)}
             >
               {PREVIEWS[id] ? (
@@ -75,10 +75,10 @@ export function MiniGameGrid({ records, nick, color, picked, disabled, wishes, o
               ) : (
                 <TileIcon size={20} weight={picked === id ? "fill" : "regular"} aria-hidden />
               )}
-              <span className="text-sm leading-tight">{GAMES[id].name}</span>
+              <span className="text-sm leading-tight font-bold">{GAMES[id].name}</span>
               {/* Podpis tylko przy rozegranej grze: własne miejsce w rekordach, w kolorze gracza, gdy to on prowadzi. */}
               {!!place && (
-                <span className="mt-auto font-mono text-xs text-fg-muted tabular-nums" style={place === 1 ? { color } : undefined}>
+                <span className="mt-auto font-mono text-[11px] text-fg-muted tabular-nums" style={place === 1 ? { color } : undefined}>
                   {place}. miejsce
                 </span>
               )}
@@ -108,23 +108,22 @@ function ForYou({ view, records, picked, color, onPick }: { view: RoomView; reco
   if (picks.length === 0) return null;
   return (
     <section aria-labelledby="for-you">
-      <h3 id="for-you" className="mb-2 px-1 text-sm text-fg-muted">
+      <h2 id="for-you" className="section-title mb-2 px-1">
         Dla was teraz
-      </h3>
+      </h2>
       <ul className="flex flex-col gap-2">
         {picks.map(({ gameId, reason }) => (
           <li key={gameId}>
             <button
               type="button"
               aria-pressed={picked === gameId}
-              className={`flex min-h-16 w-full items-center gap-3 rounded-inset border p-2 text-left transition-colors duration-180 ${
-                picked === gameId ? "border-accent bg-accent-soft" : "border-transparent bg-raised hover:border-line-hover"
-              }`}
+              className="flex min-h-16 w-full items-center gap-3 rounded-tile bg-raised p-2.5 text-left transition-transform duration-180 active:scale-[0.98]"
+              style={picked === gameId ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
               onClick={() => onPick(gameId)}
             >
               <GamePreview id={gameId} color={color} still={picked !== gameId} className="w-24 shrink-0" />
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate leading-tight font-semibold">{GAMES[gameId].name}</span>
+                <span className="truncate leading-tight font-bold">{GAMES[gameId].name}</span>
                 <span className="truncate text-sm text-fg-muted">{reasonText(gameId, reason)}</span>
               </span>
             </button>
@@ -180,7 +179,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
 
       <div className="flex items-center gap-2 px-1">
         <div className="mr-auto">
-          <h1 className="text-3xl font-semibold tracking-tight">Mini-gry</h1>
+          <h1 className="screen-title">Mini-gry</h1>
           <p className="font-mono text-xs text-fg-muted tabular-nums">
             {plural(MINI_GAMES.length, "gra", "gry", "gier")} · 1-{MAX_PLAYERS} osób
           </p>
@@ -240,54 +239,55 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
         </>
       )}
 
-      {/* Opis i rekord wybranej gry jadą razem z przyciskiem, żeby były tam, gdzie gospodarz wybiera. */}
-      <div className="sticky bottom-0 -mx-4 mt-auto bg-bg/90 px-4 backdrop-blur">
-        {isHost && def && (
-          <div className="flex flex-col gap-1 pt-3">
-            <div className="flex items-start gap-2.5">
-              {PREVIEWS[def.id] ? (
-                <GamePreview id={def.id} color={self?.color} className="w-16 shrink-0" />
-              ) : (
-                <DefIcon size={24} weight="fill" className="shrink-0" aria-hidden />
-              )}
-              <div className="min-w-0">
-                <p className="font-semibold leading-tight">{def.name}</p>
-                <p className="text-sm text-fg-muted">{BLURBS[def.id]}</p>
+      {/* Opis i rekord wybranej gry leżą w tacy razem z przyciskiem, żeby były tam, gdzie gospodarz wybiera. */}
+      {isHost && !def ? (
+        <StickyBar className="mt-auto">
+          <button type="button" className="btn btn-ghost w-full" onClick={random}>
+            <Shuffle size={18} weight="bold" aria-hidden />
+            Losuj grę
+          </button>
+        </StickyBar>
+      ) : (
+        <StartBar
+          view={view}
+          me={me}
+          send={send}
+          note={
+            isHost &&
+            def && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-start gap-2.5">
+                  {PREVIEWS[def.id] ? (
+                    <GamePreview id={def.id} color={self?.color} className="w-16 shrink-0" />
+                  ) : (
+                    <DefIcon size={24} weight="fill" className="shrink-0" aria-hidden />
+                  )}
+                  <div className="min-w-0">
+                    <p className="leading-tight font-bold">{def.name}</p>
+                    <p className="text-sm text-fg-muted">{BLURBS[def.id]}</p>
+                  </div>
+                </div>
+                <p className="font-mono text-[11px] text-fg-muted tabular-nums">
+                  {top
+                    ? `Rekord: ${formatRecord(def.id, top)} (${top === mine(def.id) ? "ty" : top.nick})`
+                    : records
+                      ? "Nikt jeszcze nie grał"
+                      : notLoaded(records)}
+                  {mine(def.id) && top !== mine(def.id) && ` · twój: ${formatBest(def.id, mine(def.id)!.best)}`}
+                  {atTable && ` · stołu: ${formatRecord(def.id, atTable)} (${atTable.nick})`}
+                </p>
               </div>
-            </div>
-            <p className="font-mono text-xs text-fg-muted tabular-nums">
-              {top
-                ? `Rekord: ${formatRecord(def.id, top)} (${top === mine(def.id) ? "ty" : top.nick})`
-                : records
-                  ? "Nikt jeszcze nie grał"
-                  : notLoaded(records)}
-              {mine(def.id) && top !== mine(def.id) && ` · twój: ${formatBest(def.id, mine(def.id)!.best)}`}
-              {atTable && ` · stołu: ${formatRecord(def.id, atTable)} (${atTable.nick})`}
-            </p>
-          </div>
-        )}
-        {isHost && !def ? (
-          <StickyBar>
-            <button type="button" className="btn btn-ghost w-full" onClick={random}>
-              <Shuffle size={18} weight="bold" aria-hidden />
-              Losuj grę
-            </button>
-          </StickyBar>
-        ) : (
-          <StartBar
-            view={view}
-            me={me}
-            send={send}
-            aside={
-              isHost && (
-                <button type="button" className="btn btn-ghost size-12 shrink-0 p-0" onClick={random} aria-label="Losuj inną grę">
-                  <Shuffle size={18} weight="bold" aria-hidden />
-                </button>
-              )
-            }
-          />
-        )}
-      </div>
+            )
+          }
+          aside={
+            isHost && (
+              <button type="button" className="btn btn-ghost size-13.5 shrink-0 p-0" onClick={random} aria-label="Losuj inną grę">
+                <Shuffle size={18} weight="bold" aria-hidden />
+              </button>
+            )
+          }
+        />
+      )}
     </Screen>
   );
 }

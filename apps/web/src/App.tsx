@@ -23,7 +23,7 @@ export function App() {
   // Ostatni widok pokoju: onLeave czyści `view`, a podsumowanie wieczoru potrzebuje ostatniej tabeli.
   const lastView = useRef<RoomView | null>(null);
   const lastNick = useRef("");
-  const [summary, setSummary] = useState<{ evening: RoomView["evening"]; meKey: string } | null>(null);
+  const [summary, setSummary] = useState<{ evening: RoomView["evening"]; meKey: string; colors: Record<string, string> } | null>(null);
   // Gospodarz otworzył listę mini-gier; samo otwarcie nie zmienia nic w pokoju.
   const [mini, setMini] = useState(false);
   // Ekran „Rekordy” otwarty z pokoju: lokalny jak lista mini-gier; start partii go zamyka.
@@ -68,7 +68,7 @@ export function App() {
       }
       forgetRoom();
       // Własne wyjście po co najmniej dwóch partiach kończy wieczór podsumowaniem; zerwane połączenie dostaje dotychczasowy komunikat.
-      if (shouldSummarize(lastView.current, code)) setSummary({ evening: lastView.current!.evening, meKey: nickKey(lastNick.current) });
+      if (shouldSummarize(lastView.current, code)) setSummary({ evening: lastView.current!.evening, meKey: nickKey(lastNick.current), colors: Object.fromEntries(lastView.current!.players.map((p) => [nickKey(p.nick), p.color])) });
       setRoom(null);
       setView(null);
       setDropped(false);
@@ -88,7 +88,7 @@ export function App() {
       </main>
     );
   }
-  if (!room && summary) return <Evening evening={summary.evening} meKey={summary.meKey} onDone={() => setSummary(null)} />;
+  if (!room && summary) return <Evening evening={summary.evening} meKey={summary.meKey} colors={summary.colors} onDone={() => setSummary(null)} />;
   if (!room) return <Home onRoom={setRoom} notice={notice} />;
   const send = (type: string, payload?: unknown) => room.send(type, payload);
   if (view && view.phase !== "lobby") return <Game room={room} view={view} me={room.sessionId} dropped={dropped} send={send} onLeave={() => room.leave()} />;

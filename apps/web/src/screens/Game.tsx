@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
 import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, MINI_GAME_IDS, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, type SabotazView, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, type WyprawaView, winner as tournamentWinner } from "@kwadrans/games";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
@@ -22,7 +22,7 @@ import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
 import { heroResult, reducedMotion, shouldReveal } from "./results.ts";
-import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, VoteCards } from "./ui.tsx";
+import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
 import { ICONS } from "./Lobby.tsx";
@@ -450,7 +450,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 !t && <p className="label">{def.name}</p>
               ) : (
                 <h1
-                  className={`min-w-0 origin-left break-words ${compact ? "text-base" : "text-xl"} font-semibold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
+                  className={`min-w-0 origin-left break-words ${compact ? "text-base" : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
                   style={{ color: headline ? winnerColor : myTurn ? myColor : undefined }}
                 >
                   {compact && !open && !myTurn && !turnOf && game.waitingFor.length > 1 ? `Czekamy na: ${game.waitingFor.length} graczy` : status}
@@ -492,10 +492,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 return (
                   <li
                     key={id}
-                    className={`flex min-h-9 max-w-full flex-wrap items-center gap-2 rounded-full border px-3 text-sm transition-colors duration-180 ${fleet ? "w-full" : ""} ${
-                      active ? "" : "border-line text-fg-muted"
-                    } ${p?.connected ? "" : "border-dashed"}`}
-                    style={active ? { borderColor: p?.color, backgroundColor: `color-mix(in srgb, ${p?.color} 16%, transparent)` } : undefined}
+                    // Chip gracza (DESIGN §3.4): ton `raised` w kaflu nagłówka, aktywny z obrysem w swoim kolorze 45%; rozłączony z przerywanym obrysem.
+                    className={`flex min-h-9 max-w-full flex-wrap items-center gap-2 rounded-chip border-2 bg-raised px-3 text-sm transition-colors duration-180 ${fleet ? "w-full" : ""} ${
+                      active ? "" : "border-transparent text-fg-muted"
+                    } ${p?.connected ? "" : "border-dashed !border-fg-subtle"}`}
+                    style={active ? { borderColor: `color-mix(in srgb, ${p?.color} 45%, transparent)`, backgroundColor: `color-mix(in srgb, ${p?.color} 14%, var(--color-raised))` } : undefined}
                   >
                     <span className={`size-2.5 rounded-full ${p?.connected ? "" : "opacity-40"}`} style={{ backgroundColor: p?.color }} aria-hidden />
                     <span className="min-w-0 break-words">{nick(id)}{id === me && " (ty)"}</span>
@@ -830,24 +831,26 @@ export function OverActions({ view, me, send, onLeave }: { view: RoomView; me: s
   if (view.solo) {
     return (
       <>
+        <button type="button" className="btn btn-ghost" onClick={onLeave}>
+          <SignOut size={18} weight="bold" aria-hidden />
+          Wyjdź
+        </button>
         <button type="button" className="btn btn-primary flex-1" onClick={() => send("rematch")}>
           <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
           Jeszcze raz
-        </button>
-        <button type="button" className="btn btn-ghost flex-1" onClick={onLeave}>
-          Wyjdź
         </button>
       </>
     );
   }
   const isHost = view.hostId === me;
   const seatedMe = view.seats.includes(me);
-  const lobby = isHost && (
-    // Mała akcja pod rzędem Rewanż / Inna gra: trzy przyciski w jednym rzędzie ucinały napisy na 360 px.
-    <button type="button" className="btn btn-ghost w-full text-sm text-fg-muted" onClick={() => send("toLobby")}>
-      Do lobby
-    </button>
-  );
+  const lobby = (wide: boolean) =>
+    isHost && (
+      <button type="button" className={`btn btn-ghost min-w-0 ${wide ? "w-full" : "flex-1"}`} onClick={() => send("toLobby")}>
+        <House size={18} weight="bold" aria-hidden />
+        Do lobby
+      </button>
+    );
   if (view.vote) {
     const nicks = Object.fromEntries(view.players.map((p) => [p.id, p.nick]));
     const colors = Object.fromEntries(view.players.map((p) => [p.id, p.color]));
@@ -863,7 +866,7 @@ export function OverActions({ view, me, send, onLeave }: { view: RoomView; me: s
           seated={seatedMe}
           onVote={(id) => send("vote", { id })}
         />
-        {lobby}
+        {lobby(true)}
       </>
     );
   }
@@ -871,6 +874,7 @@ export function OverActions({ view, me, send, onLeave }: { view: RoomView; me: s
   const wants = seated.filter((p) => p.ready);
   const waiting = seated.filter((p) => !p.ready);
   const iWant = wants.some((p) => p.id === me);
+  // DESIGN §3.5: w górnym rzędzie „Inna gra” i „Do lobby” z obrysem, pod nimi wypełniony „Rewanż” na całą szerokość.
   return (
     <>
       {wants.length > 0 && !iWant && (
@@ -879,23 +883,30 @@ export function OverActions({ view, me, send, onLeave }: { view: RoomView; me: s
         </p>
       )}
       {seatedMe && (
-        <button
-          type="button"
-          className={`btn btn-primary min-w-0 flex-1 ${wants.length > 0 && !iWant ? "animate-[ring-pulse_1.2s_ease-in-out_infinite] outline-2 outline-fg" : ""}`}
-          disabled={iWant}
-          onClick={() => send("rematch")}
-        >
-          <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
-          <span className="truncate">{iWant ? `Czekamy na: ${waiting.map((p) => p.nick).join(", ")}…` : "Rewanż"}</span>
-        </button>
-      )}
-      {seatedMe && (
         <button type="button" className="btn btn-ghost min-w-0 flex-1" onClick={() => send("otherGame")}>
           <Shuffle size={18} weight="bold" aria-hidden />
           Inna gra
         </button>
       )}
-      {lobby}
+      {lobby(!seatedMe)}
+      {seatedMe &&
+        (iWant ? (
+          // Po własnej prośbie akcji już nie ma: taca mówi, na kogo czekamy (DESIGN §4).
+          <div className="basis-full">
+            <TrayNote>
+              Czekasz na: <b>{waiting.map((p) => p.nick).join(", ")}</b>
+            </TrayNote>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={`btn btn-primary min-w-0 basis-full ${wants.length > 0 ? "animate-[ring-pulse_1.2s_ease-in-out_infinite] outline-2 outline-fg" : ""}`}
+            onClick={() => send("rematch")}
+          >
+            <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
+            Rewanż
+          </button>
+        ))}
     </>
   );
 }
@@ -913,12 +924,17 @@ function NextActions({ view, me, send, countdown }: { view: RoomView; me: string
         </span>
         {countdown}
       </p>
-      {view.seats.includes(me) && (
-        <button type="button" className="btn btn-primary w-full" disabled={iWant} onClick={() => send("rematch")}>
-          {!iWant && <ArrowRight size={18} weight="bold" aria-hidden />}
-          <span className="truncate">{iWant ? `Czekamy na: ${waiting.map((p) => p.nick).join(", ")}…` : "Dalej"}</span>
-        </button>
-      )}
+      {view.seats.includes(me) &&
+        (iWant ? (
+          <TrayNote>
+            Czekasz na: <b>{waiting.map((p) => p.nick).join(", ")}</b>
+          </TrayNote>
+        ) : (
+          <button type="button" className="btn btn-primary w-full" onClick={() => send("rematch")}>
+            <ArrowRight size={18} weight="bold" aria-hidden />
+            Dalej
+          </button>
+        ))}
       {view.hostId === me && (
         <button type="button" className="btn btn-ghost w-full" onClick={() => send("toLobby")}>
           Zakończ turniej

@@ -442,7 +442,10 @@ export function StartBar({ view, me, send, note, aside }: { view: RoomView; me: 
       {note ? (
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           {note}
-          {action}
+          <div className="flex items-center gap-2">
+            {action}
+            {aside}
+          </div>
         </div>
       ) : (
         <>

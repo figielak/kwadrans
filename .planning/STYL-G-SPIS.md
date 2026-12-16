@@ -22,11 +22,11 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [x] |
 | duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [x] | [x] |
 | howto | `screens/HowToPlay.tsx` | sekcja na ekranie gry, okno „?” w partii | 20-07 | [x] | [ ] |
-| minigames | `screens/MiniGames.tsx` | lista solo, w pokoju z „Dla was teraz” (2 i 6 osób), karta wybranej gry, W | 20-08 | [x] | [ ] |
-| game | `screens/Game.tsx` | nagłówek partii, I, O, S (pigułka czasu), K zwycięzca/remis/walkower, głosowanie „Inna gra”, reakcje, przerwanie (okno), turniej między grami | 20-08 | [x] | [ ] |
+| minigames | `screens/MiniGames.tsx` | lista solo, w pokoju z „Dla was teraz” (2 i 6 osób), karta wybranej gry, W | 20-08 | [x] | [x] |
+| game | `screens/Game.tsx` | nagłówek partii, I, O, S (pigułka czasu), K zwycięzca/remis/walkower, głosowanie „Inna gra”, reakcje, przerwanie (okno), turniej między grami | 20-08 | [x] | [x] |
 | ui | `screens/ui.tsx` | `Intro`, `Stats`, `StickyBar`→taca, `ResultHero`, `EveningTable`, `VoteCards`, `ReactionBar`, `LiveBoard` (widoczne na zrzutach innych ekranów) | 20-05 | [x] | [ ] |
-| records | `screens/Records.tsx` | trzy sekcje, akordeon otwarty, rekordowa partia, rankingi wygranych, E | 20-08 | [x] | [ ] |
-| evening | `screens/Evening.tsx` | mistrz, współliderzy, tytuły, bez „Udostępnij” | 20-08 | [x] | [ ] |
+| records | `screens/Records.tsx` | trzy sekcje, akordeon otwarty, rekordowa partia, rankingi wygranych, E | 20-08 | [x] | [x] |
+| evening | `screens/Evening.tsx` | mistrz, współliderzy, tytuły, bez „Udostępnij” | 20-08 | [x] | [x] |
 | report | `screens/Statystyki.tsx` | 360×640 i 1400 px: liczby, wykres dni, siatka godzin, tabela gier rozwinięta, tabela graczy | 20-13 | [x] | [ ] |
 | dev | `Dev.tsx` | tylko dev, ramki `/dev?n=4` (bez zrzutu, ale bez starych kolorów) | 20-13 | n/d | [ ] |
 
