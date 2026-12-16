@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 20-styl-g
-Task: none
-Next: 20-01 Spis ekranów i mapa tokenów
+Task: 20-01
+Next: 20-02 Strażnik stylu z listą wyjątków
 Blockers: none
 Awaiting user: 09,12
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
