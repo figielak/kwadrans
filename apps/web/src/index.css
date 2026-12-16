@@ -246,7 +246,7 @@ html {
 
   .field {
     width: 100%;
-    min-height: 48px;
+    min-height: 54px;
     border: 1.5px solid var(--color-line-2);
     border-radius: var(--radius-btn);
     background: var(--color-surface);

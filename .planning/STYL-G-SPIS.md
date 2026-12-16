@@ -14,9 +14,9 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 
 | Id | Plik | Stany do zrzutu | Zadanie | Przed | Po |
 |---|---|---|---|---|---|
-| home | `screens/Home.tsx` | bez nicku, z nickiem, z „Wróć do …”, wyzwanie z serią, pełny kod (Dołącz), błąd kodu | 20-06 | [x] | [ ] |
-| profile | `screens/Profile.tsx` | własny (Zmień nick), cudzy, E (nowy gracz), historia strona 2 | 20-06 | [x] | [ ] |
-| changelog | `screens/Changelog.tsx` | lista wersji | 20-06 | [x] | [ ] |
+| home | `screens/Home.tsx` | bez nicku, z nickiem, z „Wróć do …”, wyzwanie z serią, pełny kod (Dołącz), błąd kodu | 20-06 | [x] | [x] |
+| profile | `screens/Profile.tsx` | własny (Zmień nick), cudzy, E (nowy gracz), historia strona 2 | 20-06 | [x] | [x] |
+| changelog | `screens/Changelog.tsx` | lista wersji | 20-06 | [x] | [x] |
 | app | `App.tsx` | ładowanie, R (łączenie, czekanie na serwer), wyrzucony, toast | 20-06 / 20-13 | [x] | [ ] |
 | lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [x] | [ ] |
 | setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [ ] |

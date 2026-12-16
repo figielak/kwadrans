@@ -8,6 +8,7 @@ import { Evening } from "./screens/Evening.tsx";
 import { shouldSummarize } from "./screens/evening.ts";
 import { Home } from "./screens/Home.tsx";
 import { Game } from "./screens/Game.tsx";
+import { Glow } from "./screens/ui.tsx";
 import { Lobby } from "./screens/Lobby.tsx";
 import { MiniGames } from "./screens/MiniGames.tsx";
 import { Records } from "./screens/Records.tsx";
@@ -80,6 +81,7 @@ export function App() {
   if (resuming) {
     return (
       <main className="grid min-h-[100dvh] place-items-center" aria-busy>
+        <Glow />
         <p role="status" className="text-fg-muted">
           Łączenie…
         </p>

@@ -66,7 +66,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   kolor czekanego gracza), `Intro`, `Stats` (trzy kafle), pigułka czasu z ostrzeżeniem, toast, okno potwierdzenia od dołu.
   Nowe klasy dopisz do tabeli `ZASADY.md` §5, jeśli mają animację (`animations.test.ts`).
   Accept: testy zielone; strażnik bez wyjątku dla `ui.tsx`.
-- [ ] **20-06 Ekran główny, profil, Co nowego**
+- [x] **20-06 Ekran główny, profil, Co nowego**
   `screens/Home.tsx` (znak, pola kodu 60 px, wyzwanie dnia `raised`, taca z „Rekordy” i „Utwórz pokój”) wg §3.1,
   `Profile.tsx`, `Changelog.tsx`, ekrany błędów w `App.tsx`. Accept: zrzuty „po” tych pozycji spisu; wyjątki usunięte.
 - [ ] **20-07 Lobby, ekran gry i turniej**

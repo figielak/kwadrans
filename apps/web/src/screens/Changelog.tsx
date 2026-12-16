@@ -68,14 +68,14 @@ export function Changelog({ onBack }: { onBack: () => void }) {
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
       </button>
-      <h1 className="text-3xl font-semibold tracking-tight">Co nowego</h1>
+      <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Co nowego</h1>
       {CHANGELOG.map(({ version, date, changes }) => (
-        <section key={version} aria-labelledby={`v${version}`} className="tile flex flex-col gap-2">
+        <section key={version} aria-labelledby={`v${version}`} className="tile flex flex-col gap-2 p-4">
           <h2 id={`v${version}`} className="flex items-baseline justify-between gap-3">
-            <span className="font-mono font-semibold tabular-nums">{version}</span>
+            <span className="font-mono text-lg font-bold tabular-nums">{version}</span>
             <span className="text-sm text-fg-muted">{formatDate(date)}</span>
           </h2>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-3 text-[15px] leading-snug">
             {changes.map((change) => (
               <li key={change}>{change}</li>
             ))}

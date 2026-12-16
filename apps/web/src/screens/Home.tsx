@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CaretRight, Info, Play, Plus, Shuffle, SquaresFour, Trophy, User, UsersThree, Warning } from "@phosphor-icons/react";
+import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
 import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import type { Room } from "@colyseus/sdk";
@@ -7,7 +7,7 @@ import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
 import { Profile } from "./Profile.tsx";
 import { formatBest, Records } from "./Records.tsx";
-import { Screen } from "./ui.tsx";
+import { Screen, StickyBar } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
 import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
 
@@ -22,19 +22,16 @@ function ago(at: number) {
   return minutes < 60 ? relative.format(-minutes, "minute") : relative.format(-Math.round(minutes / 60), "hour");
 }
 
-/** Znak aplikacji: trzy koła i zamalowany kwadrans (to samo co `public/icon.svg`, bez tła). */
+/** Znak aplikacji: zaokrąglony kwadrat `raised` z kwadransem w akcencie (to samo co `public/icon.svg`, bez tła). */
 const Logo = () => (
-  <svg viewBox="32 32 192 192" className="size-8 shrink-0" fill="currentColor" aria-hidden>
-    <circle cx="76" cy="76" r="44" />
-    <circle cx="76" cy="180" r="44" />
-    <circle cx="180" cy="180" r="44" />
-    <path d="M136 120V32a88 88 0 0 1 88 88z" className="fill-accent" />
-  </svg>
+  <span className="relative size-6 shrink-0 overflow-hidden rounded-lg bg-raised" aria-hidden>
+    <span className="absolute top-0 right-0 size-3 bg-accent" />
+  </span>
 );
 
 /** Błąd pod polem: kolor ostrzeżenia zawsze z ikoną i tekstem, bo sam odcień czerwieni nie odróżnia go od akcentu. */
 const Problem = ({ id, children }: { id?: string; children: string }) => (
-  <p id={id} role="alert" className="flex items-center gap-1.5 text-sm text-warning empty:hidden">
+  <p id={id} role="alert" className="flex items-center gap-1.5 text-sm text-warning-text empty:hidden">
     {children && (
       <>
         <Warning size={16} weight="fill" className="shrink-0" aria-hidden />
@@ -125,7 +122,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           <ArrowLeft size={16} weight="bold" aria-hidden />
           Wróć
         </button>
-        <h1 className="text-3xl font-semibold tracking-tight">Mini-gry</h1>
+        <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Mini-gry</h1>
         <p role="status" className="text-sm text-fg-muted">
           {busy === "solo" ? "Uruchamianie…" : "Dotknij gry, żeby zagrać samemu."}
         </p>
@@ -156,217 +153,194 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   const full = code.length === ROOM_CODE_LENGTH;
   const back = recent.filter((r) => r.players >= 2 && alive[r.code]);
 
+  // Pigułka serii: od 2 dni seria, po przerwie łączna liczba dni (`dailyStreakText`), bez komunikatów o stracie.
+  const streak = daily ? dailyStreakText(daily.me).replace(" · ", "") : "";
+
   const solo = (
-    <section key="solo" aria-labelledby="solo">
-      <h2 id="solo" className="label mt-3 mb-2 flex items-center gap-1.5 px-1">
-        <User size={14} aria-hidden />
+    <section key="solo" aria-labelledby="solo" className="flex flex-col gap-2">
+      <h2 id="solo" className="text-[22px] font-extrabold tracking-[-0.02em]">
         Sam
       </h2>
-      <div className="flex flex-col gap-3">
-        {daily && (
-          <button
-            type="button"
-            className="tile flex w-full items-center gap-3 p-4 text-left transition-transform duration-180 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
-            disabled={!!busy}
-            onClick={() => play(daily.gameId, "daily")}
-          >
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-inset bg-accent-soft text-accent">
-              <DailyIcon size={24} weight="fill" aria-hidden />
+      {daily && (
+        <button
+          type="button"
+          className="tile flex min-h-18 w-full items-center gap-3 bg-raised px-3.5 py-3 text-left transition-transform duration-180 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+          disabled={!!busy}
+          onClick={() => play(daily.gameId, "daily")}
+        >
+          <DailyIcon size={28} className="shrink-0" aria-hidden />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+            <span className="label truncate">Wyzwanie dnia</span>
+            <span className="truncate text-[17px] font-bold">{GAMES[daily.gameId].name}</span>
+            <span className="truncate text-xs text-fg-muted">
+              {busy === "solo"
+                ? "Uruchamianie…"
+                : daily.rows.length === 0
+                  ? "Zdobądź pierwszy wynik dnia"
+                  : today?.place === 1
+                    ? `Prowadzisz: ${formatBest(daily.gameId, today.best)}`
+                    : `Lider ${daily.rows[0].nick} ${formatBest(daily.gameId, daily.rows[0].best)} · ty: ${today ? formatBest(daily.gameId, today.best) : "brak"}`}
             </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-              <span className="label truncate">
-                Wyzwanie dnia{dailyStreakText(daily.me)}
-              </span>
-              <span className="truncate text-lg font-semibold">{GAMES[daily.gameId].name}</span>
-              <span className="text-sm text-fg-muted">
-                {busy === "solo"
-                  ? "Uruchamianie…"
-                  : daily.rows.length === 0
-                    ? "Zdobądź pierwszy wynik dnia"
-                    : today?.place === 1
-                      ? `Prowadzisz: ${formatBest(daily.gameId, today.best)}`
-                      : `Lider ${daily.rows[0].nick} ${formatBest(daily.gameId, daily.rows[0].best)} · twoja próba: ${today ? formatBest(daily.gameId, today.best) : "brak"}`}
-              </span>
+          </span>
+          {streak ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1.5 text-xs font-bold whitespace-nowrap text-accent first-letter:uppercase">
+              <Fire size={14} weight="fill" aria-hidden />
+              {streak}
             </span>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line">
-              <span className="sr-only">Zagraj</span>
-              <Play size={16} weight="fill" aria-hidden />
-            </span>
-          </button>
-        )}
-        {picks.length > 0 && (
-          <ul className="flex flex-col divide-y divide-line px-1">
-            {picks.map(({ id, reason, own, value }) => {
-              const PickIcon = ICONS[id] ?? Play;
-              return (
-                <li key={id}>
-                  <button type="button" className="flex min-h-12 w-full items-center gap-3 text-left" disabled={!!busy} onClick={() => play(id, "records")}>
-                    <PickIcon size={20} className="shrink-0" aria-hidden />
-                    <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-tight">
-                      <span className="truncate">{GAMES[id].name}</span>
-                      <span className="truncate text-sm text-fg-muted">
-                        {reason}
-                        {own && (
-                          <>
-                            {" · masz "}
-                            <span className="font-mono tabular-nums">{own}</span>
-                          </>
-                        )}
-                      </span>
+          ) : (
+            <Play size={18} weight="fill" className="shrink-0 text-accent" aria-label="Zagraj" />
+          )}
+        </button>
+      )}
+      {picks.length > 0 && (
+        <ul className="flex flex-col">
+          {picks.map(({ id, reason, own, value }) => {
+            const PickIcon = ICONS[id] ?? Play;
+            return (
+              <li key={id} className="border-b border-line">
+                <button type="button" className="flex min-h-12 w-full items-center gap-2.5 text-left" disabled={!!busy} onClick={() => play(id, "records")}>
+                  <PickIcon size={18} className="shrink-0 text-fg-muted" aria-hidden />
+                  <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-tight">
+                    <span className="truncate">{GAMES[id].name}</span>
+                    <span className="truncate text-sm text-fg-muted">
+                      {reason}
+                      {own && (
+                        <>
+                          {" · masz "}
+                          <span className="font-mono text-xs tabular-nums">{own}</span>
+                        </>
+                      )}
                     </span>
-                    <span className="shrink-0 font-mono text-sm font-medium tabular-nums">{value}</span>
-                    <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost px-2 whitespace-nowrap"
-            disabled={!!busy}
-            onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}
-          >
-            <Shuffle size={18} weight="bold" className="shrink-0" aria-hidden />
-            Losowa gra
-          </button>
-          <button type="button" className="btn btn-ghost px-2 whitespace-nowrap" disabled={!!busy} onClick={() => setScreen("all")}>
-            <SquaresFour size={18} weight="bold" className="shrink-0" aria-hidden />
-            Wszystkie
-          </button>
-        </div>
-        <Problem>{soloError}</Problem>
+                  </span>
+                  <span className="shrink-0 font-mono text-[13px] font-bold tabular-nums">{value}</span>
+                  <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="flex min-h-13 items-center justify-center gap-2 rounded-btn bg-surface px-2 font-semibold transition-transform duration-180 active:scale-[0.98] disabled:opacity-40"
+          disabled={!!busy}
+          onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}
+        >
+          <Shuffle size={20} className="shrink-0" aria-hidden />
+          Losowa gra
+        </button>
+        {/* Link, nie przycisk: nie proponuje drugiej czynności, tylko prowadzi do listy; tekst może się zawinąć przy dużej czcionce. */}
+        <button type="button" className="flex min-h-12 items-center justify-center px-1 text-center text-sm leading-tight font-bold text-accent disabled:opacity-40" disabled={!!busy} onClick={() => setScreen("all")}>
+          <span>
+            Wszystkie mini-gry (<span className="font-mono text-[13px] tabular-nums">{MINI_GAME_IDS.length}</span>)
+          </span>
+        </button>
       </div>
+      <Problem>{soloError}</Problem>
     </section>
   );
 
   const friends = (
-    <section key="friends" aria-labelledby="friends">
-      <h2 id="friends" className="label mt-3 mb-2 flex items-center gap-1.5 px-1">
-        <UsersThree size={14} aria-hidden />
+    <section key="friends" aria-labelledby="friends" className="flex flex-col gap-2">
+      <h2 id="friends" className="text-[22px] font-extrabold tracking-[-0.02em]">
         Ze znajomymi
       </h2>
-      <div className="flex flex-col gap-3">
-        {/* Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma. */}
-        {back.length > 0 && (
-          <ul aria-label="Wróć do pokoju" className="flex flex-col gap-2">
-            {back.map((r) => (
-              <li key={r.code}>
-                <button
-                  type="button"
-                  className="flex min-h-14 w-full items-center gap-3 rounded-inset border border-line-hover px-4 py-2 text-left disabled:opacity-40"
-                  disabled={!!busy}
-                  onClick={() => go("join", r.code)}
-                >
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="font-medium">
-                      Wróć do <span className="font-mono tabular-nums tracking-[0.12em]">{r.code}</span>
-                    </span>
-                    <span className="truncate text-sm text-fg-muted">
-                      {(r.gameId && GAMES[r.gameId]?.name) || "Lobby"} · {alive[r.code]} {alive[r.code] === 1 ? "gracz" : "graczy"} · {ago(r.at)}
-                    </span>
+      {/* Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma. */}
+      {back.length > 0 && (
+        <ul aria-label="Wróć do pokoju" className="flex flex-col">
+          {back.map((r) => (
+            <li key={r.code} className="border-b border-line">
+              <button type="button" className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left disabled:opacity-40" disabled={!!busy} onClick={() => go("join", r.code)}>
+                <ClockCounterClockwise size={18} className="shrink-0 text-fg-muted" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">
+                  Wróć do <b className="font-mono text-[13px] tabular-nums">{r.code}</b>
+                  <span className="text-fg-muted">
+                    {" · "}
+                    {(r.gameId && GAMES[r.gameId]?.name) || "Lobby"} · {alive[r.code]} os. · {ago(r.at)}
                   </span>
-                  <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {/* Jeden wypełniony przycisk na ekranie: „Utwórz pokój”, a z pełnym kodem „Dołącz” (wtedy „Utwórz pokój” to obrys). */}
-        <button type="button" className={`btn w-full ${full ? "btn-ghost" : "btn-primary"}`} disabled={!!busy} onClick={() => go("create")}>
-          {busy === "create" ? (
-            "Tworzenie…"
-          ) : (
-            <>
-              <Plus size={18} weight="bold" aria-hidden />
-              Utwórz pokój
-            </>
-          )}
-        </button>
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (full) go("join");
-          }}
-        >
-          <label htmlFor="room-code" className="text-sm text-fg-muted">
-            Albo wpisz kod
-          </label>
-          <div className="relative grid grid-cols-4 gap-2">
-            {/* Jedno prawdziwe pole nad komórkami: wklejanie linku, klawiatura i czytniki działają jak w zwykłym polu. */}
-            <input
-              id="room-code"
-              className="peer absolute inset-0 z-10 size-full cursor-text text-base opacity-0"
-              value={code}
-              inputMode="text"
-              autoCapitalize="characters"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="go"
-              aria-invalid={!!roomError}
-              aria-describedby="room-error"
-              onSelect={(e) => {
-                // Pola nie widać, więc kursor zostaje na końcu: dotknięcie komórki nie może wstawiać znaku w środek kodu.
-                const end = e.currentTarget.value.length;
-                if (e.currentTarget.selectionStart !== end) e.currentTarget.setSelectionRange(end, end);
-              }}
-              onChange={(e) => {
-                const next = onlyCodeChars(e.target.value);
-                setCode(next);
-                // Ostatni znak kodu dołącza od razu; kod z linku czeka na przycisk.
-                if (next.length === ROOM_CODE_LENGTH && next !== code && !busy) go("join", next);
-              }}
-            />
-            {Array.from({ length: ROOM_CODE_LENGTH }, (_, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className={`field flex h-14 items-center justify-center p-0 font-mono text-2xl font-medium tabular-nums ${
-                  roomError
-                    ? "border-warning"
-                    : i === Math.min(code.length, ROOM_CODE_LENGTH - 1)
-                      ? "peer-focus:border-accent peer-focus:outline-2 peer-focus:outline-offset-2 peer-focus:outline-accent"
-                      : ""
-                }`}
-              >
-                {code[i] ?? <span className="text-fg-subtle">·</span>}
-              </span>
-            ))}
-          </div>
-          {full && (
-            <button type="submit" className="btn btn-primary w-full" disabled={!!busy}>
-              {busy === "join" ? "Łączenie…" : "Dołącz"}
-              {busy !== "join" && <ArrowRight size={18} weight="bold" aria-hidden />}
-            </button>
-          )}
-          <Problem id="room-error">{roomError}</Problem>
-        </form>
-      </div>
+                </span>
+                <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        id="join-form"
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (full) go("join");
+        }}
+      >
+        <label htmlFor="room-code" className="label">
+          Masz kod od znajomych?
+        </label>
+        <div className="relative grid grid-cols-4 gap-2">
+          {/* Jedno prawdziwe pole nad komórkami: wklejanie linku, klawiatura i czytniki działają jak w zwykłym polu. */}
+          <input
+            id="room-code"
+            className="peer absolute inset-0 z-10 size-full cursor-text text-base opacity-0"
+            value={code}
+            inputMode="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            aria-invalid={!!roomError}
+            aria-describedby="room-error"
+            onSelect={(e) => {
+              // Pola nie widać, więc kursor zostaje na końcu: dotknięcie komórki nie może wstawiać znaku w środek kodu.
+              const end = e.currentTarget.value.length;
+              if (e.currentTarget.selectionStart !== end) e.currentTarget.setSelectionRange(end, end);
+            }}
+            onChange={(e) => {
+              const next = onlyCodeChars(e.target.value);
+              setCode(next);
+              // Ostatni znak kodu dołącza od razu; kod z linku czeka na przycisk.
+              if (next.length === ROOM_CODE_LENGTH && next !== code && !busy) go("join", next);
+            }}
+          />
+          {Array.from({ length: ROOM_CODE_LENGTH }, (_, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className={`flex h-15 min-w-0 items-center justify-center rounded-btn font-mono text-[26px] font-bold tabular-nums ${code[i] ? "bg-raised" : "bg-surface"} ${
+                roomError
+                  ? "ring-2 ring-warning ring-inset"
+                  : i === Math.min(code.length, ROOM_CODE_LENGTH - 1)
+                    ? "peer-focus:ring-2 peer-focus:ring-accent peer-focus:ring-inset"
+                    : ""
+              }`}
+            >
+              {code[i] ?? <span className="text-fg-subtle">·</span>}
+            </span>
+          ))}
+        </div>
+        <Problem id="room-error">{roomError}</Problem>
+      </form>
     </section>
   );
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <header className="mb-3 flex items-center gap-3">
+    <Screen dropped={false}>
+      <header className="-mt-3 -mr-2 flex items-center gap-2">
         <Logo />
-        <h1 className="flex-1 text-3xl font-semibold tracking-tight">Kwadrans</h1>
+        <h1 className="flex-1 text-[22px] font-extrabold tracking-[-0.03em] lowercase">Kwadrans</h1>
         {!editing && (
-          <button type="button" className="btn size-12 bg-line p-0 text-lg font-semibold" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
-            {initials([nick])[0]}
+          <button type="button" className="grid size-12 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
+            <span className="grid size-9 place-items-center rounded-full bg-raised text-[15px] font-extrabold" aria-hidden>
+              {initials([nick])[0]}
+            </span>
           </button>
         )}
-        <button type="button" className="btn btn-ghost size-12 p-0" aria-label="Rekordy i rankingi" disabled={!!busy} onClick={() => setScreen("records")}>
-          <Trophy size={20} aria-hidden />
-        </button>
       </header>
 
       {editing && (
         <form
-          className="tile flex flex-col gap-2"
+          className="tile flex flex-col gap-2 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             const clean = checkNick();
@@ -407,7 +381,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       )}
 
       {notice && (
-        <p role="status" className="tile flex items-center gap-2 text-sm">
+        <p role="status" className="tile flex items-center gap-2 p-4 text-sm">
           <Info size={18} className="shrink-0 text-fg-muted" aria-hidden />
           {notice}
         </p>
@@ -418,9 +392,33 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
 
       <footer className="mt-auto flex justify-center">
         <button type="button" className="min-h-12 px-2 text-sm text-fg-muted disabled:opacity-40" disabled={!!busy} onClick={() => setScreen("changelog")}>
-          Wersja <span className="font-mono tabular-nums">{VERSION}</span> · Co nowego
+          Wersja <span className="font-mono text-[13px] tabular-nums">{VERSION}</span> · Co nowego
         </button>
       </footer>
-    </main>
+
+      {/* Taca: „Rekordy” wąsko z obrysem, jedna wypełniona akcja: „Utwórz pokój”, a z pełnym kodem „Dołącz” (wtedy „Utwórz pokój” to obrys). */}
+      <StickyBar>
+        <button type="button" className="btn btn-ghost w-16 shrink-0 flex-col gap-px p-0 text-[11px]" aria-label="Rekordy i rankingi" disabled={!!busy} onClick={() => setScreen("records")}>
+          <Trophy size={20} aria-hidden />
+          <span aria-hidden>Rekordy</span>
+        </button>
+        <button type="button" className={`btn min-w-0 ${full ? "btn-ghost shrink-0" : "btn-primary flex-1"}`} disabled={!!busy} onClick={() => go("create")}>
+          {busy === "create" ? (
+            "Tworzenie…"
+          ) : (
+            <>
+              {!full && <Plus size={20} weight="bold" aria-hidden />}
+              Utwórz pokój
+            </>
+          )}
+        </button>
+        {full && (
+          <button type="submit" form="join-form" className="btn btn-primary min-w-0 flex-1" disabled={!!busy}>
+            {busy !== "join" && <SignIn size={20} weight="bold" aria-hidden />}
+            {busy === "join" ? "Łączenie…" : "Dołącz"}
+          </button>
+        )}
+      </StickyBar>
+    </Screen>
   );
 }
