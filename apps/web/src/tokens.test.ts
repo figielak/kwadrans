@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
@@ -21,23 +21,32 @@ describe("akcja gracza", () => {
   });
 });
 
-describe("jaśniejsze powierzchnie i etykiety (19-02)", () => {
+describe("powierzchnie, etykiety i fonty stylu G (19-02, 20-04)", () => {
   const rule = (selector: string) => css.match(new RegExp(`\\${selector} \\{([^}]*)\\}`))?.[1] ?? "";
 
-  test(".label w Satoshi, bez wersalików i rozstrzelenia", () => {
+  test(".label w kroju tekstu (--font-sans), bez wersalików i rozstrzelenia", () => {
     const label = rule(".label");
     expect(label).toContain("var(--font-sans)");
     expect(label).not.toMatch(/font-mono|text-transform|letter-spacing/);
   });
 
-  test("surface-raised w @theme i w tabeli DESIGN §2", () => {
-    expect(css).toMatch(/--color-surface-raised: #[0-9a-f]{6};/);
-    expect(design).toContain("| `surface-raised` |");
+  test("raised w @theme i w tabeli DESIGN §2", () => {
+    expect(css).toMatch(/--color-raised: #[0-9a-f]{6};/);
+    expect(design).toContain("| `raised` |");
   });
 
-  test("kafle gier na surface-raised", () => {
-    expect(read("screens/MiniGames.tsx")).toContain("bg-surface-raised");
-    expect(read("screens/Lobby.tsx")).toContain("bg-surface-raised");
+  test("kafle gier na raised", () => {
+    expect(read("screens/MiniGames.tsx")).toContain("bg-raised");
+    expect(read("screens/Lobby.tsx")).toContain("bg-raised");
+  });
+
+  test("fonty stylu G z public/fonts, każdy z podzbiorem latin-ext dla polskich liter", () => {
+    expect(css).toMatch(/--font-sans: "Bricolage Grotesque"/);
+    expect(css).toMatch(/--font-mono: "Martian Mono"/);
+    for (const file of ["BricolageGrotesque-latin", "BricolageGrotesque-latin-ext", "MartianMono-latin", "MartianMono-latin-ext"]) {
+      expect(css).toContain(`url("/fonts/${file}.woff2")`);
+      expect(existsSync(join(src, `../public/fonts/${file}.woff2`)), file).toBe(true);
+    }
   });
 });
 
@@ -47,8 +56,8 @@ describe("tokeny w swoich rolach", () => {
     for (const name of ["KampusTour", "PiecWRzedzie"]) expect(read(`games/${name}.tsx`), name).not.toMatch(/\bwhite\b/);
   });
 
-  test("accent-fg tylko na akcencie", () => {
-    for (const name of ["Simon", "Stoj"]) expect(read(`games/${name}.tsx`), name).not.toContain("accent-fg");
+  test("accent-ink tylko na akcencie", () => {
+    for (const name of ["Simon", "Stoj"]) expect(read(`games/${name}.tsx`), name).not.toContain("accent-ink");
   });
 
   test("Statki: strefa zakazana i zły duch w warning, akcent tylko dla trafienia", () => {

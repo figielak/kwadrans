@@ -16,7 +16,7 @@ Twardymi regułami pozostają te z `AGENTS.md` i `ZASADY.md` (m.in. pola dotykow
 Ciemny, cichy, techniczny. Telefon często leży obok, a wokół są inni ludzie, więc ekran nie świeci, nie miga i nie gra.
 Dozwolone są krótkie, jednorazowe reakcje na zdarzenia (np. `Moment`: nieklikalny komunikat u góry ekranu, około 1,2 s, najwyżej jeden na 3 s, w kolorze gracza, którego dotyczy). Pętli i stroboskopów nadal nie ma.
 Wygląd jest przedłużeniem figielak.dev: te same tokeny tła, tekstu i akcentu (z `../figielak.dev/src/styles/tokens.css`), ten sam krój, te same przyciski w kształcie pigułki.
-Powierzchnie i obrys są tu jaśniejsze niż na figielak.dev (`surface`, `surface-raised`, `line`), bo plansze i kafle gier na prawie czarnym tle zlewały się w jedną płaszczyznę.
+Powierzchnie i obrys są tu jaśniejsze niż na figielak.dev (`surface`, `raised`, `line`), bo plansze i kafle gier na prawie czarnym tle zlewały się w jedną płaszczyznę.
 
 Trzy rzeczy budują cały styl:
 
@@ -35,7 +35,7 @@ Trzy rzeczy budują cały styl:
 |---|---|---|
 | `bg` | `#0e0e10` | tło strony, wnętrze podglądu na ekranie instrukcji |
 | `surface` | `#1c1c1f` | pełne powierzchnie: pasek statystyk, karty rekordów (`fg-muted` 5,0:1) |
-| `surface-raised` | `#232327` | kafle gier, plansze i karty „Dla was teraz”, czyli to, co się wybiera albo na czym się gra (`fg-muted` 4,6:1) |
+| `raised` | `#33271f` | kafle gier, plansze i karty „Dla was teraz”, czyli to, co się wybiera albo na czym się gra (`fg-muted` 6,7:1) |
 | `surface-inset` | `#111113` | pola formularza |
 | `surface-glass` | `rgb(28 28 31 / 0.7)` + blur 16 px | kafel `.tile`, przez który przebija poświata |
 | `line` | biel 12% | każdy obrys i separator |
@@ -46,7 +46,7 @@ Trzy rzeczy budują cały styl:
 | `accent` | `#ff2445` | główna akcja platformy, focus, zaznaczony kafel, znak aplikacji |
 | `accent-hover` | `#ff4560` | akcent pod kursorem, tylko `.btn-primary` |
 | `accent-soft` | akcent 12% | tło ikony wyzwania dnia, pasek „Łączenie ponownie…” |
-| `accent-fg` | `#0e0e10` | tekst na akcencie (grafit ma 5,1:1, biały tylko 3,8:1) |
+| `accent-ink` | `#2b120a` | tekst na akcencie (8,8:1) |
 | `warning` | `#ff6369` | ostatnie 10 s limitu, pomyłka, kara, błąd formularza, bodziec „nie wolno” w Stój!, ostrzeżenie przed skutkiem ruchu (strefa zakazana i zły duch w Statkach, cel zbicia w Chińczyku z „i zbij”); zawsze z ikoną albo tekstem |
 | `success` | `#3dd68c` | trafienie, bodziec „dotknij” (Refleks, Stój!) |
 | `gold` | `#f2c14e` | korona lidera rekordu (tylko korona, nie tekst ani tła) |
@@ -105,7 +105,7 @@ Ten rozmiar kod ma tylko, gdy gracz jest sam w pokoju i musi go przekazać; gry 
 kółko 44 px w kolorze gracza z inicjałem (`initials`), pod nim skracany nick, korona w rogu kółka. Kolumny dzielą całą szerokość, przy wolnym miejscu ostatnia to przerywane kółko „Zaproś” (udostępnia link).
 Kolory są zwinięte: rozwija je dotknięcie własnego awatara (podpis „ty” z ołówkiem, obrys `fg` w trakcie), a wybór koloru zwija je z powrotem.
 Gospodarz dotyka cudzego awatara, żeby go wyrzucić: w tym samym miejscu pojawia się „Wyrzucić …?” z „Anuluj” i „Wyrzuć” (obrys, tekst `warning`). Rozłączony ma u gospodarza znaczek X w rogu kółka.
-Zestawy i gry mają kafle z pełnym tłem `surface-raised` i ikoną w neutralnym kwadracie 36 px (tło `line`, bez koloru na grę). Gry dzielą się na „Planszowe” i „Towarzyskie”, w każdej grupie te, do których brakuje osób, stoją na końcu.
+Zestawy i gry mają kafle z pełnym tłem `raised` i ikoną w neutralnym kwadracie 36 px (tło `line`, bez koloru na grę). Gry dzielą się na „Planszowe” i „Towarzyskie”, w każdej grupie te, do których brakuje osób, stoją na końcu.
 Gry, które nie zmieszczą tylu osób, nie mają kafli: to jedno zdanie pod listą („Nie dla 3 osób: Gomoku, Statki (tylko 2 os.)”).
 Na dole leży `StickyBar`, w tym samym miejscu co „Zagraj” na ekranie gry: u gospodarza wypełniona „Szybka seria”, jedyna główna akcja lobby, u gościa podpowiedź, kto wybiera grę.
 Ekran wybranej gry nie ma kafli: nazwa gry to tytuł `text-3xl` jak w Turnieju, a lista graczy leży wprost na tle. Nagłówek listy liczy gotowość gości („Gotowość 2/3”, sam gospodarz bez licznika), bo gospodarz niczego nie zgłasza i ma tylko koronę.
@@ -136,7 +136,7 @@ Do skopiowania: kolor gracza niesie stan (czyja tura, ile czasu), interfejs wok�
 
 ### 3.5 Siatka mini-gier (`MiniGameGrid` w `MiniGames.tsx`)
 
-Trzy kolumny małych kafli (10 px, min. 80 px wysokości, tło `surface-raised` bez obrysu, bo 30 ramek rysowało szkielet zamiast listy; obrys pojawia się dopiero pod kursorem i przy zaznaczeniu): nieruchoma pierwsza klatka podglądu gry (klasa `.still`; gra z nieczytelną klatką ma ikonę), nazwa 14 px, a linia mono na dole tylko przy rozegranej grze („2. miejsce”). Animuje się tylko podgląd wybranego kafla. Pięć grup po sześć gier to dwa pełne rzędy, bez kafla samego w rzędzie.
+Trzy kolumny małych kafli (10 px, min. 80 px wysokości, tło `raised` bez obrysu, bo 30 ramek rysowało szkielet zamiast listy; obrys pojawia się dopiero pod kursorem i przy zaznaczeniu): nieruchoma pierwsza klatka podglądu gry (klasa `.still`; gra z nieczytelną klatką ma ikonę), nazwa 14 px, a linia mono na dole tylko przy rozegranej grze („2. miejsce”). Animuje się tylko podgląd wybranego kafla. Pięć grup po sześć gier to dwa pełne rzędy, bez kafla samego w rzędzie.
 W pokoju z 2+ osobami nad grupami stoją do trzech większych kart „Dla was teraz” (podgląd, nazwa, powód jedną linią `fg-muted`); nie mają własnego koloru, wybrana dostaje obrys jak kafel.
 Grupy rozdziela zwykły wyciszony nagłówek (Satoshi 14 px, `fg-muted`), bez ramek. Pierwsze miejsce gracza świeci jego kolorem i jest jedynym kolorem w całej siatce.
 

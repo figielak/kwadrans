@@ -89,11 +89,11 @@ Każda: **I** (z podglądem), **P**, **S**, **K** (ekran końcowy i rekordowa pa
 | canvas Kalamburów (`Kalambury.tsx`) | paleta pędzla `#4ade80 #60a5fa #b4763a #facc15` (treść), tło canvasu z tokenu | 20-10 | [ ] |
 | canvas Narysuj koło (`Kolo.tsx`) | kolory linii z tokenów / koloru gracza | 20-10 | [ ] |
 | wykresy `Statystyki.tsx` | `--color-series-*` sprawdzić walidatorem palety na `#1a1411` | 20-13 | [ ] |
-| `index.html` | `<meta name="theme-color" content="#0e0e10">` → `#1a1411` | 20-04 | [ ] |
-| `public/manifest.webmanifest` | `background_color`, `theme_color` `#0e0e10` → `#1a1411` | 20-04 | [ ] |
-| `public/icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | znak z makiety (kwadrat `raised` z ćwiartką akcentu); PNG wygenerować z SVG | 20-04 | [ ] |
-| `public/fonts/` | `Satoshi-Variable.woff2` → Bricolage Grotesque i Martian Mono (`woff2`, OFL) | 20-04 | [ ] |
-| `main.tsx:6` | import `@fontsource-variable/geist-mono` i zależność w `apps/web/package.json` usunąć | 20-04 | [ ] |
+| `index.html` | `<meta name="theme-color" content="#0e0e10">` → `#1a1411` | 20-04 | [x] |
+| `public/manifest.webmanifest` | `background_color`, `theme_color` `#0e0e10` → `#1a1411` | 20-04 | [x] |
+| `public/icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | znak z makiety (kwadrat `raised` z ćwiartką akcentu); PNG wygenerować z SVG | 20-04 | [x] |
+| `public/fonts/` | `Satoshi-Variable.woff2` → Bricolage Grotesque i Martian Mono (`woff2`, OFL) | 20-04 | [x] |
+| `main.tsx:6` | import `@fontsource-variable/geist-mono` i zależność w `apps/web/package.json` usunąć | 20-04 | [x] |
 | `clock.ts` | `text-[10px]` (rozmiar poniżej skali G 11 px) | 20-05 | [ ] |
 | `index.css` `.ambient` (`:69`) | poświata `85% -10%` → u góry na środku, 15%, kolor z `--ambient` | 20-05 | [ ] |
 | `index.css` klasy `.tile .btn .field .label` i kropki (`:74-200`) | szkło, obrys 1 px, pigułki → pełne kafle, promienie G | 20-05 | [ ] |

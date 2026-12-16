@@ -1,50 +1,92 @@
 @import "tailwindcss";
 
-/* Satoshi z figielak.dev (nie ma go na Fontsource, więc leży w public/fonts). */
+/* Styl G „Ciepłe drewno” (DESIGN.md). Fonty zmienne z Google Fonts (OFL, licencje obok plików w public/fonts),
+   podzbiory latin i latin-ext, bo polskie litery leżą w latin-ext. */
 @font-face {
-  font-family: "Satoshi";
-  src: url("/fonts/Satoshi-Variable.woff2") format("woff2-variations");
-  font-weight: 300 900;
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-latin-ext.woff2") format("woff2");
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/fonts/MartianMono-latin-ext.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/fonts/MartianMono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Tokeny z figielak.dev/src/styles/tokens.css: te same wartości, żeby gry wyglądały jak część strony. */
+/* Jedyny katalog tokenów i ich ról: DESIGN.md §2. Kontrast podany względem tła, na którym kolor występuje najczęściej. */
 @theme {
-  --color-bg: #0e0e10;
-  --color-surface: #1c1c1f;
-  --color-surface-raised: #232327;
-  --color-surface-inset: #111113;
-  --color-surface-glass: rgb(28 28 31 / 0.7);
-  --color-line: rgb(255 255 255 / 0.12);
-  --color-line-hover: rgb(255 255 255 / 0.16);
+  --color-bg: #1a1411;
+  --color-surface: #261d18;
+  --color-raised: #33271f;
+  --color-line: #43352b;
+  --color-line-2: #5a4738;
 
-  --color-fg: #ededef;
-  --color-fg-muted: #8b8b92;
-  /* Ma mniej niż 4.5:1: tylko nieistotne detale. */
-  --color-fg-subtle: #5c5c63;
+  --color-fg: #f5ece2;
+  /* 7,7:1 na surface, 6,7:1 na raised. */
+  --color-fg-muted: #bfae9e;
+  /* 3,9:1, poniżej progu tekstu: tylko nieistotne detale (separatory, znalezione liczby). */
+  --color-fg-subtle: #8a7766;
 
-  --color-accent: #ff2445;
-  --color-accent-hover: #ff4560;
-  --color-accent-soft: rgb(255 36 69 / 0.12);
-  /* Biały na akcencie ma tylko 3.8:1, grafit 5.1:1. */
-  --color-accent-fg: #0e0e10;
-  /* Ostrzeżenie (ostatnie 10 s limitu, pomyłka, kara, błąd formularza, „nie wolno” w Stój!): czerwień jaśniejsza od akcentu przycisków. */
-  --color-warning: #ff6369;
-  /* Potwierdzenie: trafienie, bodziec „dotknij” (Refleks, Stój!), nowy rekord. */
-  --color-success: #3dd68c;
-  /* Korona lidera cudzego rekordu (własny rekord ma kolor gracza). */
+  /* Akcent należy do platformy (główna akcja, focus, znak, linki, seria dni, odliczanie); akcja w partii ma kolor gracza. */
+  --color-accent: #ff9e80;
+  --color-accent-ink: #2b120a;
+  --color-accent-soft: rgb(255 158 128 / 0.12);
+  /* Ostrzeżenie: paski, ramki i tła w warning, tekst i ikony w warning-text; zawsze z ikoną albo słowem. */
+  --color-warning: #ff4d6d;
+  --color-warning-text: #ff8399;
+  --color-warning-soft: rgb(255 77 109 / 0.14);
+  /* Gotowość, trafienie, bodziec „dotknij”, nowy rekord. */
+  --color-success: #7ee0c3;
+  /* Tylko korona lidera. */
   --color-gold: #f2c14e;
 
-  /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety na tle surface (CVD i kontrast 3:1). */
+  /* Papier: tylko gry karciane (Licytacja, Sabotaż, Memory). */
+  --color-paper: #efe2c8;
+  --color-paper-edge: #b49c74;
+  --color-paper-ink: #26180f;
+  --color-paper-penalty: #b3203f;
+
+  /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety (CVD i kontrast 3:1). */
   --color-series-1: #3987e5;
   --color-series-2: #d95926;
   --color-series-3: #199e70;
 
-  --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* Bricolage mówi (nazwy, zdania, przyciski), Martian Mono liczy (kody, wyniki, czasy, punkty) i zawsze ma cyfry tabelaryczne. */
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+  --font-mono--font-feature-settings: "tnum";
 
-  --radius-tile: 20px;
+  /* Skala promieni (DESIGN.md §2 „Kształt”). */
+  --radius-sheet: 28px; /* taca, okna */
+  --radius-preview: 24px; /* podgląd na instrukcji */
+  --radius-tile: 20px; /* kafle, panel rekordu, wiersz zwycięzcy */
+  --radius-btn: 18px; /* przyciski, pola kodu, duże awatary, małe kafle */
+  --radius-icon: 16px; /* przyciski ikon, emotki, toast */
+  --radius-chip: 14px; /* chipy graczy, statystyki, pola Schultego, ikony w kwadracie */
+  --radius-card: 10px; /* karty papierowe, komórki podglądu */
+  /* Przejściowo: stary promień 10 px; każde użycie dostaje promień z roli w zadaniach ekranowych (pilnuje style-guard.test.ts). */
   --radius-inset: 10px;
 }
 
@@ -73,8 +115,7 @@ body::before {
   .tile {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-tile);
-    background: var(--color-surface-glass);
-    backdrop-filter: blur(16px);
+    background: var(--color-surface);
     padding: 20px;
   }
 
@@ -114,12 +155,9 @@ body::before {
 
   .btn-primary {
     background: var(--color-accent);
-    color: var(--color-accent-fg);
+    color: var(--color-accent-ink);
   }
-  .btn-primary:hover:not(:disabled) {
-    background: var(--color-accent-hover);
-  }
-
+  
   /* Akcja gracza: tło w jego kolorze (style backgroundColor, bo kolor to dane), tekst grafitowy jak na akcencie. */
   .btn-player {
     color: var(--color-bg);
@@ -130,7 +168,7 @@ body::before {
     color: var(--color-fg);
   }
   .btn-ghost:hover:not(:disabled) {
-    border-color: var(--color-line-hover);
+    border-color: var(--color-line-2);
   }
 
   /* Sama ikona w polu 48 px, bez obrysu: akcje poboczne w nagłówku partii (zasady, wyjście, reakcje). */
@@ -150,9 +188,9 @@ body::before {
   .field {
     width: 100%;
     min-height: 48px;
-    border: 1px solid var(--color-line-hover);
+    border: 1px solid var(--color-line-2);
     border-radius: var(--radius-inset);
-    background: var(--color-surface-inset);
+    background: var(--color-surface);
     padding: 0 14px;
     /* Poniżej 16px iOS zoomuje stronę przy fokusie. */
     font-size: 16px;

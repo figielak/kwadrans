@@ -52,7 +52,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   Przed 20-04 (kod jeszcze w starym stylu) zrób zrzuty 360×640 każdej pozycji spisu przez Playwright MCP do
   `.planning/styl-g/przed/<ekran>-<stan>.png`; nazwy wpisz w spis. Gęste plansze także w 2 i 4 graczy.
   Accept: każdy wiersz spisu ma plik „przed”.
-- [ ] **20-04 Tokeny, fonty i promienie w index.css**
+- [x] **20-04 Tokeny, fonty i promienie w index.css**
   `apps/web/src/index.css` `@theme`: kolory z `design/DESIGN.md` §2 (z `paper*`), `--font-sans` Bricolage,
   `--font-mono` Martian Mono (`tabular-nums`, odstęp −0,02em w klasie liczb), skala promieni 10/14/16/18/20/24/28 i 999
   jako nazwane `--radius-*`; usuń stare nazwy (D-02). Fonty wg D-01, usuń import z `main.tsx` i zależność z
