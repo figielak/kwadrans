@@ -33,7 +33,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   i komponenty w `screens/ui.tsx`; ekrany ich używają, nie kopiują CSS.
 
 ## Tasks
-- [ ] **20-01 Spis ekranów i mapa tokenów**
+- [x] **20-01 Spis ekranów i mapa tokenów**
   Utwórz `.planning/STYL-G-SPIS.md`: (a) tabela ekran/gra × stany (lobby, instrukcja, odliczanie, partia, moja tura,
   ostatnie sekundy, koniec, obserwator, pusty, rozłączenie) dla `screens/*.tsx`, `games/*.tsx`, `App.tsx`;
   (b) miejsca poza Reactem: `games/previews.tsx`, canvas Kalamburów i Narysuj koło, wykresy `Statystyki.tsx`,
