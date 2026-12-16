@@ -41,7 +41,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   (c) mapa `stary token → nowy → zmienia znaczenie?` z `grep -rn` po każdym starym tokenie;
   (d) lista stałych `#hex`, `rgb(`, `[...]` i `rounded-[..]` per plik. Bez zmian w kodzie.
   Accept: każdy plik `.tsx` z `screens/` i `games/` występuje w spisie; mapa obejmuje każdy token z `@theme`.
-- [ ] **20-02 Strażnik stylu z listą wyjątków**
+- [x] **20-02 Strażnik stylu z listą wyjątków**
   `apps/web/src/style-guard.test.ts`: przegląda `*.tsx`/`*.ts` w `apps/web/src` (bez testów i `index.css`) i zgłasza
   `#hex`, `rgb(`/`rgba(`, `bg-|text-|border-|fill-|stroke-[#…]`, `rounded-[…]`, nazwy z D-02 do usunięcia,
   `Satoshi`, `Geist`, `backdrop-blur`. Wyjątki: obiekt `plik → liczba` z obecnym stanem (z 20-01) plus stały wyjątek
