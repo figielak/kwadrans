@@ -109,7 +109,7 @@ if (on) {
   document.addEventListener("visibilitychange", () => visibility.push({ at: performance.now(), hidden: document.hidden }));
   const mount = () => {
     panel = document.createElement("aside");
-    panel.className = "pointer-events-none fixed top-0 left-0 z-50 m-1 rounded-inset border border-line bg-surface/90 p-1 font-mono text-[10px] leading-tight text-fg-muted";
+    panel.className = "pointer-events-none fixed top-0 left-0 z-50 m-1 rounded-card border border-line bg-surface/90 p-1 font-mono text-[10px] leading-tight text-fg-muted";
     panel.innerHTML = '<pre class="whitespace-pre"></pre><div class="pointer-events-auto mt-1 flex gap-1"><button class="btn btn-ghost min-h-8 px-2 text-xs">Kopiuj</button><button class="btn btn-ghost min-h-8 px-2 text-xs">Wyczyść</button></div>';
     const [copy, clear] = panel.querySelectorAll("button");
     copy.onclick = () => {

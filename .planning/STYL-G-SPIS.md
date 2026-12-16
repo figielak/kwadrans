@@ -54,32 +54,35 @@ Każda: **I** (z podglądem), **P**, **S**, **K** (ekran końcowy i rekordowa pa
 
 | Id | Plik | Uwagi | Przed | Po |
 |---|---|---|---|---|
-| minigame | `MiniGame.tsx` | rama wszystkich mini-gier, ekrany końcowe | [x] | [ ] |
-| quiz | `Quiz.tsx` + `Liczenie`, `Inny`, `Obrot`, `Literowka`, `Dziesiatki` | wspólny ekran | [x] | [ ] |
-| kolor | `Kolor.tsx` (Odcień) | stałe kolory treści (`#2f8fd8`, `#3f7fe6`, HSB) | [x] | [ ] |
-| stroop | `Stroop.tsx` (Kolor liter) | kolory treści czerwony/niebieski/zielony/żółty | [x] | [ ] |
-| simon | `Simon.tsx` | kolory treści jak Stroop | [x] | [ ] |
-| szacowanie | `Szacowanie.tsx` + `Kropki` (Policz kropki), `Kat` | wspólny ekran | [x] | [ ] |
-| schulte | `Schulte.tsx` | wzorcowa sekcja §3.3 | [x] | [ ] |
-| sudoku | `Sudoku.tsx` | | [x] | [ ] |
-| rok | `Rok.tsx` | | [x] | [ ] |
-| balon | `Balon.tsx` | `rounded-[50%]` | [x] | [ ] |
-| wieza | `Wieza.tsx` | | [x] | [ ] |
-| wpamieci | `WPamieci.tsx` | | [x] | [ ] |
-| sledzenie | `Sledzenie.tsx` | | [x] | [ ] |
-| kubki | `Kubki.tsx` | | [x] | [ ] |
-| srodek | `Srodek.tsx` | | [x] | [ ] |
-| mapa | `Mapa.tsx` | | [x] | [ ] |
-| zakupy | `Zakupy.tsx` | | [x] | [ ] |
-| tort | `Tort.tsx` | | [x] | [ ] |
-| nozyczki | `Nozyczki.tsx` | | [x] | [ ] |
-| refleks | `Refleks.tsx` | | [x] | [ ] |
-| stoj | `Stoj.tsx` | | [x] | [ ] |
-| stoper | `Stoper.tsx` | | [x] | [ ] |
-| przytrzymaj | `Przytrzymaj.tsx` | | [x] | [ ] |
-| zaslona | `Zaslona.tsx` | | [x] | [ ] |
-| rytm | `Rytm.tsx` | | [x] | [ ] |
+| minigame | `MiniGame.tsx` | rama wszystkich mini-gier, ekrany końcowe | [x] | [x] |
+| quiz | `Quiz.tsx` + `Liczenie`, `Inny`, `Obrot`, `Literowka`, `Dziesiatki` | wspólny ekran | [x] | [x] |
+| kolor | `Kolor.tsx` (Odcień) | stałe kolory treści (`#2f8fd8`, `#3f7fe6`, HSB) | [x] | [x] |
+| stroop | `Stroop.tsx` (Kolor liter) | kolory treści czerwony/niebieski/zielony/żółty | [x] | [x] |
+| simon | `Simon.tsx` | kolory treści jak Stroop | [x] | [x] |
+| szacowanie | `Szacowanie.tsx` + `Kropki` (Policz kropki), `Kat` | wspólny ekran | [x] | [x] |
+| schulte | `Schulte.tsx` | wzorcowa sekcja §3.3 | [x] | [x] |
+| sudoku | `Sudoku.tsx` | | [x] | [x] |
+| rok | `Rok.tsx` | | [x] | [x] |
+| balon | `Balon.tsx` | `rounded-[50%]` | [x] | [x] |
+| wieza | `Wieza.tsx` | | [x] | [x] |
+| wpamieci | `WPamieci.tsx` | | [x] | [x] |
+| sledzenie | `Sledzenie.tsx` | | [x] | [x] |
+| kubki | `Kubki.tsx` | | [x] | [x] |
+| srodek | `Srodek.tsx` | | [x] | [x] |
+| mapa | `Mapa.tsx` | | [x] | [x] |
+| zakupy | `Zakupy.tsx` | | [x] | [x] |
+| tort | `Tort.tsx` | | [x] | [x] |
+| nozyczki | `Nozyczki.tsx` | | [x] | [x] |
+| refleks | `Refleks.tsx` | | [x] | [x] |
+| stoj | `Stoj.tsx` | | [x] | [x] |
+| stoper | `Stoper.tsx` | | [x] | [x] |
+| przytrzymaj | `Przytrzymaj.tsx` | | [x] | [x] |
+| zaslona | `Zaslona.tsx` | | [x] | [x] |
+| rytm | `Rytm.tsx` | | [x] | [x] |
 | kolo | `Kolo.tsx` | canvas, zadanie 20-10 | [x] | [ ] |
+
+
+20-09: zrzuty „po” `<id>-I` i `<id>-P` dla 30 gier (Simon jako `sekwencja`, Odcień jako `odcien`), `schulte-znalezione`, `schulte-pomylka`, wspólna rama `stroop-S` i `stroop-K`. Odcień przewija się na 360×640 jak przed zmianą.
 
 ## B. Miejsca poza ekranami React
 

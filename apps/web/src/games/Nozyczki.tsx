@@ -159,7 +159,7 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
             </span>
           </>
         ) : miss ? (
-          <span className="text-sm text-warning">Przetnij kształt</span>
+          <span className="text-sm text-warning-text">Przetnij kształt</span>
         ) : (
           <span className="text-sm text-fg-muted">Przetnij kształt na pół jednym ruchem</span>
         )}

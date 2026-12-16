@@ -168,7 +168,7 @@ export function Wieza({ view, me, players, ranking, onMove }: Props) {
           <span
             key={level}
             className={`pointer-events-none absolute inset-x-0 top-[12%] animate-[float-up_1.6s_ease-out_forwards] text-center font-mono text-4xl font-semibold tabular-nums ${
-              missed ? "text-warning" : perfect ? "text-success" : ""
+              missed ? "text-warning-text" : perfect ? "text-success" : ""
             }`}
           >
             {verdict}

@@ -89,9 +89,10 @@ export function RecordList({ gameId, rows, me, color, limit = 5, onNick }: { gam
               <span className={`w-6 font-mono font-semibold tabular-nums ${i === mine ? "" : "text-fg-muted"}`}>{placeAt(gameId, rows, i)}.</span>
             )}
             <NickName nick={rows[i].nick} mine={i === mine} onNick={onNick} />
-            <span className="font-mono tabular-nums">
+            {/* Martian Mono jest szeroki: drugie kryterium mniejszym pismem, żeby nick lidera nie znikał na 360 px. */}
+            <span className="shrink-0 font-mono tabular-nums">
               {formatBest(gameId, rows[i].best)}
-              {formatTie(gameId, rows[i].tie) && <span className="opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
+              {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
             </span>
           </li>
         );
@@ -171,8 +172,9 @@ export function RecordPanel({ gameId, before, after, nick, color, score, underHe
 
       <div>
         <p className="flex items-baseline gap-2">
-          <span className={`font-mono ${underHero ? "text-2xl" : "text-4xl"} font-semibold tabular-nums`} style={{ color }}>
-            {now.place}. miejsce
+          {/* Liczba w Martian Mono, słowo w Bricolage: całość w mono łamała się na 360 px. */}
+          <span className={`whitespace-nowrap ${underHero ? "text-2xl" : "text-4xl"} font-semibold`} style={{ color }}>
+            <span className="font-mono tabular-nums">{now.place}.</span> miejsce
           </span>
           <span className="font-mono text-sm text-fg-muted tabular-nums">z {now.of}</span>
         </p>

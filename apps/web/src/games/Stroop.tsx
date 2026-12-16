@@ -1,8 +1,6 @@
 import { type LobbyPlayer, type QuizMove, STROOP_COLORS, type StroopView } from "@kwadrans/games";
+import { SIGNAL_HUES as HUES } from "./colors.ts";
 import { Quiz, QuizPreview } from "./Quiz.tsx";
-
-/** Odcienie w kolejności STROOP_COLORS (jak pola Simona). */
-const HUES = ["#ff2445", "#3b82f6", "#facc15", "#22c55e"];
 
 interface Props {
   view: StroopView;

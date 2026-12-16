@@ -95,7 +95,7 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
             // Stuknięcia, nie błąd: kolor mówi, czy balon pękł, nikt nie ma „najlepszego” w rundzie.
             tone={(n, i) =>
               n > view.limits[i]
-                ? { className: "text-warning line-through", label: `pękł przy ${n}. stuknięciu` }
+                ? { className: "text-warning-text line-through", label: `pękł przy ${n}. stuknięciu` }
                 : n === view.limits[i]
                   ? { className: "font-semibold text-success" }
                   : n === 0
@@ -141,7 +141,7 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
       >
         {shown !== null && (
           <span
-            className="aspect-[5/6] rounded-[50%] transition-[width] duration-100"
+            className="aspect-[5/6] rounded-oval transition-[width] duration-100"
             style={{ width: `${SIZE_MIN + (Math.min(shown, BALON_MAX_SAFE) / BALON_MAX_SAFE) * (SIZE_MAX - SIZE_MIN)}%`, backgroundColor: color }}
             aria-hidden
           />
@@ -151,7 +151,7 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
           <span
             key={pumps.length}
             className={`pointer-events-none absolute inset-x-0 top-[12%] animate-[float-up_1.6s_ease-out_forwards] text-center font-mono text-4xl font-semibold tabular-nums ${
-              lastPopped ? "text-warning" : "text-success"
+              lastPopped ? "text-warning-text" : "text-success"
             }`}
           >
             {lastPopped ? "Pękł!" : `+${last}`}

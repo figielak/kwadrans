@@ -86,6 +86,7 @@
   --radius-icon: 16px; /* przyciski ikon, emotki, toast */
   --radius-chip: 14px; /* chipy graczy, statystyki, pola Schultego, ikony w kwadracie */
   --radius-card: 10px; /* karty papierowe, komórki podglądu */
+  --radius-oval: 50%; /* elipsa na prostokącie (Balon); rounded-full dałby pigułkę */
   /* Przejściowo: stary promień 10 px; każde użycie dostaje promień z roli w zadaniach ekranowych (pilnuje style-guard.test.ts). */
   --radius-inset: 10px;
 }
@@ -521,7 +522,7 @@ html {
   }
 }
 
-/* Reakcja kafelka na odpowiedź: zielony błysk trafienia, czerwony z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
+/* Reakcja kafelka na odpowiedź: zielony błysk trafienia, ostrzeżenie z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
 @keyframes tile-hit {
   from {
     background-color: var(--color-success);
@@ -529,11 +530,12 @@ html {
   }
 }
 
-/* Pomyłka: czerwony błysk z potrząśnięciem (para do tile-hit). */
+/* Pomyłka: drżenie z tłem ostrzeżenia (para do tile-hit, DESIGN.md §3.3: pomyłka to warning-soft). */
 @keyframes tile-miss {
   0% {
-    background-color: var(--color-warning);
-    color: var(--color-bg);
+    background-color: var(--color-warning-soft);
+    border-color: var(--color-warning);
+    color: var(--color-warning-text);
   }
   20% {
     transform: translateX(-5px);

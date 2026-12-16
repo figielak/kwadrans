@@ -3,6 +3,7 @@ import type { LobbyPlayer, SimonView } from "@kwadrans/games";
 import { useEffect, useRef, useState } from "react";
 import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { SIGNAL_HUES } from "./colors.ts";
 
 interface Props {
   view: SimonView;
@@ -13,12 +14,7 @@ interface Props {
 }
 
 /** Kolor i kształt, żeby dało się grać bez rozróżniania kolorów. */
-const PADS: { color: string; icon: Icon }[] = [
-  { color: "#ff2445", icon: Circle },
-  { color: "#3b82f6", icon: Square },
-  { color: "#facc15", icon: Triangle },
-  { color: "#22c55e", icon: Star },
-];
+const PADS: { color: string; icon: Icon }[] = [Circle, Square, Triangle, Star].map((icon, i) => ({ color: SIGNAL_HUES[i], icon }));
 const LIT_MS = 450;
 const GAP_MS = 150;
 /** Po pomyłce: tyle widać złe i właściwe pole, zanim pojawi się tabela (wynik jest już wysłany). */
@@ -31,9 +27,9 @@ export function Preview() {
   return (
     <div className="grid grid-cols-2 gap-2">
       {PADS.map(({ color }, i) => (
-        <span key={color} className="relative size-12 rounded-inset" style={{ backgroundColor: `color-mix(in srgb, ${color} 22%, var(--color-bg))` }}>
+        <span key={color} className="relative size-12 rounded-card" style={{ backgroundColor: `color-mix(in srgb, ${color} 22%, var(--color-bg))` }}>
           <span
-            className="absolute inset-0 animate-[preview-quarter_2.4s_linear_infinite] rounded-inset opacity-0"
+            className="absolute inset-0 animate-[preview-quarter_2.4s_linear_infinite] rounded-card opacity-0"
             style={{ backgroundColor: color, animationDelay: `${PREVIEW_ORDER.indexOf(i) * 0.6 - 2.4}s` }}
           />
         </span>

@@ -182,7 +182,7 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
             <span className={`font-mono text-3xl font-semibold tabular-nums ${grade(error).text}`}>{percent(error)}</span>
           </>
         ) : miss ? (
-          <span className="text-sm text-warning">Dotknij bliżej odcinka</span>
+          <span className="text-sm text-warning-text">Dotknij bliżej odcinka</span>
         ) : (
           <span className="text-sm text-fg-muted">Dotknij odcinka w połowie długości</span>
         )}

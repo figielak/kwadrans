@@ -22,7 +22,7 @@ const PERFECT = 100;
 const CLOSE = 500;
 
 const seconds = (ms: number) => (ms / 1000).toFixed(2).replace(".", ",");
-const grade = (off: number) => (off <= PERFECT ? "text-success" : off <= CLOSE ? "" : "text-warning");
+const grade = (off: number) => (off <= PERFECT ? "text-success" : off <= CLOSE ? "" : "text-warning-text");
 
 /** Podgląd na ekranie instrukcji: pole świeci, potem palec trzyma tak samo długo. */
 export function Preview() {

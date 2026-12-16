@@ -172,7 +172,7 @@ export function WPamieci({ view, me, players, ranking, onMove }: Props) {
               <span className="font-semibold text-success">= {wPamieciValue(round)}</span>
             </p>
             <p>
-              wpisałeś <span className="font-mono font-semibold text-warning tabular-nums">{answers[index]}</span>
+              wpisałeś <span className="font-mono font-semibold text-warning-text tabular-nums">{answers[index]}</span>
             </p>
           </div>
         )}

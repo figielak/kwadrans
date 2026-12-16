@@ -25,12 +25,12 @@ export function Preview() {
         return (
           <span
             key={i}
-            className={`relative flex size-6 items-center justify-center rounded-inset border border-line bg-surface font-mono tabular-nums text-xs font-semibold ${i % 4 === 1 ? "mr-1" : ""} ${Math.floor(i / 4) === 1 ? "mb-1" : ""}`}
+            className={`relative flex size-6 items-center justify-center rounded-card border border-line bg-surface font-mono tabular-nums text-xs font-semibold ${i % 4 === 1 ? "mr-1" : ""} ${Math.floor(i / 4) === 1 ? "mb-1" : ""}`}
           >
             {!blank && n}
             {order >= 0 && (
               <span
-                className="absolute -inset-px flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-inset bg-success text-bg opacity-0"
+                className="absolute -inset-px flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
                 style={{ animationDelay: `${order * 0.6 - 2.4}s` }}
               >
                 {[2, 3, 2][order]}
@@ -159,7 +159,7 @@ export function Sudoku({ view, me, players, ranking, onMove }: Props) {
                   disabled={view.puzzle[i] !== 0 || n !== 0}
                   onPointerDown={() => pick(i)}
                   style={selected === i ? { borderColor: color, boxShadow: `0 0 0 2px ${color}` } : undefined}
-                  className={`aspect-square touch-none select-none rounded-inset border border-line font-mono tabular-nums text-3xl font-semibold ${view.puzzle[i] !== 0 ? "bg-bg text-fg-muted" : "bg-surface"} ${hit ? (flash.ok ? "animate-[tile-hit_0.35s_ease-out]" : "animate-[tile-miss_0.35s_ease-out]") : ""}`}
+                  className={`aspect-square touch-none select-none rounded-chip border font-mono tabular-nums text-3xl font-semibold ${view.puzzle[i] !== 0 ? "border-line text-fg-muted" : "border-transparent bg-raised"} ${hit ? (flash.ok ? "animate-[tile-hit_0.35s_ease-out]" : "animate-[tile-miss_0.35s_ease-out]") : ""}`}
                 >
                   {n || ""}
                 </button>
@@ -177,7 +177,7 @@ export function Sudoku({ view, me, players, ranking, onMove }: Props) {
             type="button"
             disabled={selected === null}
             onPointerDown={() => enter(d)}
-            className="h-14 touch-none select-none rounded-inset border border-line bg-surface font-mono tabular-nums text-2xl font-semibold disabled:opacity-40"
+            className="h-14 touch-none select-none rounded-chip bg-raised font-mono tabular-nums text-2xl font-semibold disabled:opacity-40"
           >
             {d}
           </button>
