@@ -69,7 +69,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
 - [x] **20-06 Ekran główny, profil, Co nowego**
   `screens/Home.tsx` (znak, pola kodu 60 px, wyzwanie dnia `raised`, taca z „Rekordy” i „Utwórz pokój”) wg §3.1,
   `Profile.tsx`, `Changelog.tsx`, ekrany błędów w `App.tsx`. Accept: zrzuty „po” tych pozycji spisu; wyjątki usunięte.
-- [ ] **20-07 Lobby, ekran gry i turniej**
+- [x] **20-07 Lobby, ekran gry i turniej**
   `Lobby.tsx` wg §3.2 (kod-plakat, kwadratowe awatary 56 px, „Zaproś”, siatka kafli), `Setup.tsx` (ekran gry, turniej),
   `Duels.tsx`, `HowToPlay.tsx`. Accept: zrzuty 1, 2 i 6 graczy oraz obserwatora; wyjątki usunięte.
 - [ ] **20-08 Mini-gry: lista, instrukcja, wyniki, rekordy**

@@ -42,6 +42,7 @@ import {
   PencilSimple,
   Play,
   Plus,
+  ShareNetwork,
   SignOut,
   Scissors,
   ShoppingCart,
@@ -55,7 +56,7 @@ import {
 import { DEFAULT_LENGTH, GAMES, initials, type LobbyPlayer, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView } from "@kwadrans/games";
 import { type ReactNode, useState } from "react";
 import { Duels } from "./Duels.tsx";
-import { Screen, type Send, shareRoom, StickyBar, TopBar } from "./ui.tsx";
+import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
 
 /** Gry główne z planszą; reszta, także nowe, trafia do „Towarzyskich”. */
 const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki"]);
@@ -129,17 +130,18 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
           <Tile icon={GameController} name="Mini-gry" hint={`${MINI_GAMES.length} gier, także solo`} onClick={onMini} />
         )}
       </section>
-      {alone && <p className="px-1 text-sm text-fg-muted">Te gry ruszą, gdy ktoś dołączy.</p>}
+      {alone && <p className="text-sm text-fg-muted">Te gry ruszą, gdy ktoś dołączy.</p>}
       {groups.map(({ title, games }) => (
         <section key={title}>
-          <h2 className="mb-2 px-1 text-sm text-fg-muted">{title}</h2>
-          <div className="grid grid-cols-2 gap-2">
+          <h2 className="label mb-2">{title}</h2>
+          <div className="grid grid-cols-3 gap-2">
             {games.map((g) => (
               <GameTile
                 key={g.id}
                 game={g}
                 players={count}
                 picked={isHost ? undefined : myWish === g.id}
+                color={view.players.find((p) => p.id === me)?.color}
                 wishes={wishes[g.id]}
                 onClick={() => (isHost ? send("pickGame", { gameId: g.id }) : wish(g.id))}
               />
@@ -147,16 +149,18 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
           </div>
         </section>
       ))}
-      {note && <p className="px-1 text-sm text-fg-muted">{note}</p>}
+      {note && <p className="text-sm text-fg-muted">{note}</p>}
       {/* W tym samym miejscu, gdzie na ekranie gry jest „Zagraj”. */}
       <StickyBar className="mt-auto">
         {isHost ? (
           <button type="button" className="btn btn-primary w-full" onClick={() => send("quickSeries")}>
-            <Lightning size={18} weight="fill" aria-hidden />
+            <Lightning size={20} weight="fill" aria-hidden />
             Szybka seria · {QUICK_SERIES_LENGTH} gier
           </button>
         ) : (
-          <p className="flex min-h-12 w-full items-center justify-center text-center text-sm text-fg-muted">{hostNick} wybiera grę. Dotknij tej, w którą chcesz zagrać.</p>
+          <TrayNote>
+            <b>{hostNick}</b> wybiera grę. Dotknij tej, w którą chcesz zagrać.
+          </TrayNote>
         )}
       </StickyBar>
     </Screen>
@@ -173,56 +177,59 @@ export function wishDots(view: Pick<RoomView, "players" | "wishes">): Record<str
   return dots;
 }
 
-/** Lobby bez wybranej gry: rząd awatarów, kolor zmienia się po dotknięciu własnego, wolne miejsce zaprasza. */
+/**
+ * Lobby bez wybranej gry: rząd zaokrąglonych kwadratów w kolorach graczy (co najmniej pięć kolumn), kolor zmienia się po dotknięciu własnego,
+ * wolne miejsce zaprasza. Gospodarz ma koronę, własny awatar pierścień w swoim kolorze.
+ */
 function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send }) {
   const [editing, setEditing] = useState(false);
   const [kickId, setKickId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [toast, showToast] = useToast();
   const isHost = view.hostId === me;
   const kickTarget = view.players.find((p) => p.id === kickId);
   const labels = initials(view.players.map((p) => p.nick));
   const free = view.players.length < MAX_PLAYERS;
 
   async function invite() {
-    if (!(await shareRoom(view.code))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (await shareRoom(view.code)) showToast("Skopiowano link do pokoju");
   }
 
-  const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1 pt-1 text-center";
+  const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
+  const avatar = "relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn";
   return (
     <section>
       <h2 className="sr-only">Gracze</h2>
-      {/* Kolumny dzielą całą szerokość, więc przy mniejszej liczbie osób nicki mają więcej miejsca. */}
-      <ul className="grid gap-1" style={{ gridTemplateColumns: `repeat(${view.players.length + Number(free)}, minmax(0, 1fr))` }} aria-label="Gracze w pokoju">
+      <Toast text={toast} />
+      <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(5, view.players.length + Number(free))}, minmax(0, 1fr))` }} aria-label="Gracze w pokoju">
         {view.players.map((p, i) => {
           const mine = p.id === me;
           const host = p.id === view.hostId;
           const body = (
             <>
-              <span className="relative size-11 shrink-0">
+              <span className={avatar}>
                 <span
-                  className={`grid size-full place-items-center rounded-full font-mono tabular-nums text-sm font-medium text-bg ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-2 outline-fg" : ""}`}
-                  style={{ backgroundColor: p.color }}
+                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  // Własny awatar: pierścień w swoim kolorze, oddzielony od kwadratu paskiem tła.
+                  style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
                 >
                   {labels[i]}
                 </span>
                 {host && (
-                  <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-bg">
-                    <Crown size={12} weight="fill" aria-label="Gospodarz" />
+                  <span className="absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold">
+                    <Crown size={15} weight="fill" aria-label="Gospodarz" />
                   </span>
                 )}
                 {isHost && !p.connected && (
-                  <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-bg">
-                    <X size={12} weight="bold" aria-hidden />
+                  <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-bg">
+                    <X size={14} weight="bold" aria-hidden />
                   </span>
                 )}
               </span>
-              <span className="w-full truncate text-sm leading-tight" title={p.nick}>{p.nick}</span>
-              {!p.connected && <span className="w-full truncate text-xs leading-tight text-fg-muted">rozłączony</span>}
+              <span className="w-full truncate text-xs leading-tight font-semibold" title={p.nick}>{p.nick}</span>
+              {!p.connected && <span className="w-full truncate text-[11px] leading-tight text-fg-muted">rozłączony</span>}
               {mine && p.connected && (
-                <span className="flex items-center gap-1 text-xs leading-tight text-fg-muted">
+                <span className="flex items-center gap-1 text-[11px] leading-tight text-fg-muted">
                   ty <PencilSimple size={11} weight="bold" aria-hidden />
                 </span>
               )}
@@ -247,24 +254,24 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
         {free && (
           <li className="min-w-0">
             <button type="button" className={cell} onClick={invite}>
-              <span className="grid size-11 shrink-0 place-items-center rounded-full border border-dashed border-line-hover text-fg-muted">
-                {copied ? <Check size={18} weight="bold" aria-hidden /> : <Plus size={18} weight="bold" aria-hidden />}
+              <span className={`${avatar} border-[1.5px] border-dashed border-line-2 text-fg-muted`}>
+                <Plus size={22} aria-hidden />
               </span>
-              <span className="w-full truncate text-sm leading-tight text-fg-muted">{copied ? "Gotowe" : "Zaproś"}</span>
+              <span className="w-full truncate text-xs leading-tight font-semibold text-fg-muted">Zaproś</span>
             </button>
           </li>
         )}
       </ul>
       {editing && <ColorPicker view={view} me={me} send={send} onPicked={() => setEditing(false)} />}
       {kickTarget && (
-        <div className="mt-2 flex flex-col gap-2">
+        <div className="mt-2 flex flex-col gap-2 rounded-btn bg-surface p-3">
           {/* Osobna linia: nick to najważniejsza informacja tej decyzji, więc nie może się uciąć. */}
-          <p className="px-1 text-center text-sm wrap-anywhere">Wyrzucić {kickTarget.nick}?</p>
+          <p className="text-center text-sm wrap-anywhere">Wyrzucić <b>{kickTarget.nick}</b>?</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="btn btn-ghost" onClick={() => setKickId(null)}>Anuluj</button>
             <button
               type="button"
-              className="btn btn-ghost text-warning"
+              className="btn btn-ghost text-warning-text"
               onClick={() => {
                 send("kick", { id: kickTarget.id });
                 setKickId(null);
@@ -293,9 +300,9 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
   const count = guests.length > 0 ? `Gotowość ${guests.filter(isReady).length}/${guests.length}` : null;
   return (
     <section>
-      <div className="mb-2 flex items-baseline justify-between px-1">
+      <div className="mb-2 flex items-baseline justify-between">
         <h2 className="label">Gracze</h2>
-        {count && <span className="font-mono text-sm text-fg-muted tabular-nums">{count}</span>}
+        {count && <span className="font-mono text-xs text-fg-muted tabular-nums">{count}</span>}
       </div>
       {(
         [
@@ -307,7 +314,7 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
         .filter(([, players]) => players.length > 0)
         .map(([title, players]) => (
           <div key={title} className="mt-2 first:mt-0">
-            {title && <h3 className="mb-1 px-1 text-sm text-fg-muted">{title}</h3>}
+            {title && <h3 className="mb-1 text-sm text-fg-muted">{title}</h3>}
             <ul className="flex flex-col gap-1">
               {players.map((p) => {
                 const seated = view.seats.includes(p.id);
@@ -316,24 +323,24 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
                   <>
                     {/* Miejsce na kropkę zawsze 24 px, bo własna jest większa i leży na wierzchu jako osobny przycisk: dotknięcie wiersza to u gospodarza zmiana miejsca. */}
                     <span className="grid size-6 shrink-0 place-items-center">
-                      {!mine && <span className={`size-3 rounded-full transition-opacity duration-180 ${p.connected ? "" : "opacity-40"}`} style={{ backgroundColor: p.color }} aria-hidden />}
+                      {!mine && <span className={`size-3.5 rounded-sm transition-opacity duration-180 ${p.connected ? "" : "opacity-40"}`} style={{ backgroundColor: p.color }} aria-hidden />}
                     </span>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate">
                         {p.nick}
                         {mine && <span className="text-fg-muted"> (ty)</span>}
                       </span>
-                      {p.id === view.hostId && <Crown size={16} weight="fill" className="shrink-0" aria-label="Gospodarz" />}
+                      {p.id === view.hostId && <Crown size={16} weight="fill" className="shrink-0 text-gold" aria-label="Gospodarz" />}
                     </span>
                     <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-fg-muted">
                       {!p.connected && "rozłączony"}
                       {/* Gospodarz niczego nie zgłasza, ma koronę. Słowem mówimy tylko „czeka”, bo na to wszyscy patrzą; gotowość mówią tło i znak. */}
-                      {seated && p.id !== view.hostId && (p.ready ? <Check size={16} weight="bold" className="text-fg" aria-label="gotowe" /> : "czeka")}
+                      {seated && p.id !== view.hostId && (p.ready ? <Check size={18} weight="bold" className="text-success" aria-label="gotowe" /> : "czeka")}
                     </span>
                   </>
                 );
                 // Rozłączenie mówią przygaszona kropka i słowo; nick zostaje czytelny.
-                const className = `flex w-full min-h-12 items-center gap-3 rounded-inset border px-3 text-left transition-colors duration-180 ${seated && !isReady(p) ? "border-line" : "border-transparent"}`;
+                const className = `flex w-full min-h-13 items-center gap-3 rounded-chip border-[1.5px] px-3 text-left transition-colors duration-180 ${seated && !isReady(p) ? "border-line" : "border-transparent"} ${seated ? "" : "bg-surface"}`;
                 // Tło znaczy gotowość: lista wypełnia się kolorami, gdy kolejne osoby potwierdzają.
                 const style = seated && isReady(p) ? { backgroundColor: `color-mix(in srgb, ${p.color} 10%, transparent)` } : undefined;
                 return (
@@ -355,7 +362,7 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
                     )}
                     {mine && (
                       <button type="button" className="absolute top-0 left-px grid size-12 place-items-center" aria-expanded={editing} aria-label="zmień kolor" onClick={() => setEditing(!editing)}>
-                        <span className={`grid size-6 place-items-center rounded-full text-bg ${editing ? "outline-2 outline-offset-2 outline-fg" : ""}`} style={{ backgroundColor: p.color }}>
+                        <span className={`grid size-6 place-items-center rounded-lg text-bg ${editing ? "outline-2 outline-offset-2 outline-fg" : ""}`} style={{ backgroundColor: p.color }}>
                           <PencilSimple size={12} weight="bold" aria-hidden />
                         </span>
                       </button>
@@ -369,7 +376,7 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
         ))}
       {/* Tylko gdy ktoś ogląda (także ponad limit gry): wtedy przenoszenie ma sens, a przy pełnym składzie podpowiedź zabierałaby miejsce. */}
       {isHost && watching.length > 0 && (
-        <p className="mt-2 px-1 text-sm text-fg-muted">Dotknij gracza, żeby przenieść go między grającymi a oglądającymi.</p>
+        <p className="mt-2 text-sm text-fg-muted">Dotknij gracza, żeby przenieść go między grającymi a oglądającymi.</p>
       )}
     </section>
   );
@@ -398,18 +405,18 @@ export function StartBar({ view, me, send, note, aside }: { view: RoomView; me: 
   const action =
     isHost && !startBlocker ? (
       <button type="button" className="btn btn-primary w-full" onClick={() => send("start")}>
-        <Play size={18} weight="fill" aria-hidden />
+        <Play size={20} weight="fill" aria-hidden />
         <span className="truncate">Zagraj: {def!.name}</span>
       </button>
     ) : isHost ? (
       // Zwykły podpis zamiast wyszarzonego przycisku: nie udaje czegoś, co da się nacisnąć.
-      <p className="flex min-h-12 w-full items-center justify-center text-center text-sm text-fg-muted">{startBlocker}</p>
+      <TrayNote>{startBlocker}</TrayNote>
     ) : def && meSeated ? (
       meReady ? (
         // Status i cofnięcie osobno: stan nie udaje przycisku, a napis nie zależy od długości nicku.
         <div className="flex w-full items-center gap-3">
           <p className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-1 text-sm">
-            <Check size={18} weight="bold" className="shrink-0" aria-hidden />
+            <Check size={20} weight="bold" className="shrink-0 text-success" aria-hidden />
             <span className="truncate">Zgłoszone, czekamy na start</span>
           </p>
           <button type="button" className="btn btn-ghost shrink-0" onClick={() => send("ready", { ready: false })}>
@@ -418,14 +425,16 @@ export function StartBar({ view, me, send, note, aside }: { view: RoomView; me: 
         </div>
       ) : (
         <button type="button" className="btn btn-primary w-full" onClick={() => send("ready", { ready: true })}>
-          <HandWaving size={18} weight="fill" aria-hidden />
+          <HandWaving size={20} weight="fill" aria-hidden />
           <span className="truncate">Zgłaszam gotowość</span>
         </button>
       )
     ) : (
-      <p className="flex min-h-12 w-full items-center justify-center text-center text-sm text-fg-muted">
-        {def ? `Oglądasz. Czekamy, aż ${hostNick} zacznie` : `Czekamy, aż ${hostNick} wybierze grę`}
-      </p>
+      <TrayNote>
+        {def ? "Oglądasz. Czekamy, aż " : "Czekamy, aż "}
+        <b>{hostNick}</b>
+        {def ? " zacznie" : " wybierze grę"}
+      </TrayNote>
     );
 
   return (
@@ -469,31 +478,31 @@ export function WishMarks({ wishes, compact }: { wishes?: Wish[]; compact?: bool
   );
 }
 
-/** Kafel w siatce gier: ikona w kwadracie, nazwa i jedna linijka pod spodem; `dim` przygasza bez blokowania. */
-export function Tile({ icon: TileIcon, name, hint, picked, dim, wishes, onClick }: { icon: Icon; name: string; hint: string; picked?: boolean; dim?: boolean; wishes?: Wish[]; onClick: () => void }) {
+/**
+ * Kafel w siatce gier (DESIGN §3.2): `surface`, ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
+ * `picked`: wybór gracza (życzenie gościa) jako pierścień w jego kolorze; `dim` przygasza bez blokowania.
+ */
+export function Tile({ icon: TileIcon, name, hint, picked, color, dim, wishes, onClick }: { icon: Icon; name: string; hint: string; picked?: boolean; color?: string; dim?: boolean; wishes?: Wish[]; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-pressed={picked}
-      className={`relative flex min-h-14 items-center gap-2.5 rounded-inset border p-2 text-left transition-[color,background-color,border-color,opacity] duration-180 ${
-        picked ? "border-accent bg-accent-soft" : "border-transparent bg-raised hover:border-line-hover"
-      } ${dim ? "opacity-60" : ""}`}
+      className={`tile relative flex min-h-23 min-w-0 flex-col items-start justify-between gap-2 p-3 text-left transition-[transform,opacity] duration-180 active:scale-[0.98] ${dim ? "opacity-60" : ""}`}
+      style={picked ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
       onClick={onClick}
     >
-      <span className={`grid size-9 shrink-0 place-items-center rounded-inset ${picked ? "" : "bg-line"}`}>
-        <TileIcon size={20} weight={picked ? "fill" : "regular"} aria-hidden />
+      <TileIcon size={22} weight={picked ? "fill" : "regular"} aria-hidden />
+      <span className="flex w-full min-w-0 flex-col gap-0.5">
+        <span className="text-sm leading-tight font-bold break-words">{name}</span>
+        <span className="font-mono text-[11px] text-fg-muted tabular-nums">{hint}</span>
       </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm leading-tight">{name}</span>
-        <span className="font-mono text-xs text-fg-muted tabular-nums">{hint}</span>
-      </span>
-      <WishMarks wishes={wishes} compact />
+      <WishMarks wishes={wishes} />
     </button>
   );
 }
 
 /** Kafel gry mieszczącej tyle osób; przygaszony (ale do wybrania), gdy graczy brakuje. */
-export function GameTile({ game: g, players, picked, wishes, onClick }: { game: { id: string; name: string; minPlayers: number; maxPlayers: number }; players: number; picked?: boolean; wishes?: Wish[]; onClick: () => void }) {
+export function GameTile({ game: g, players, picked, color, wishes, onClick }: { game: { id: string; name: string; minPlayers: number; maxPlayers: number }; players: number; picked?: boolean; color?: string; wishes?: Wish[]; onClick: () => void }) {
   const missing = g.minPlayers - players;
   return (
     <Tile
@@ -502,6 +511,7 @@ export function GameTile({ game: g, players, picked, wishes, onClick }: { game: 
       // Sam w pokoju tłumaczy to jedno zdanie nad listą, zamiast tego samego podpisu na każdym kaflu.
       hint={missing > 0 && players > 1 ? `brakuje ${missing} ${missing === 1 ? "gracza" : "graczy"}` : seats(g)}
       picked={picked}
+      color={color}
       wishes={wishes}
       dim={missing > 0}
       onClick={onClick}
@@ -614,9 +624,9 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
   const mine = view.players.find((p) => p.id === me)?.color;
   const def = picked(view);
   return (
-    <div className={`flex flex-col gap-1 ${def ? "mt-1" : "mt-2"}`}>
-      {/* Sama linia kółek, bez podpisu nad nią (aria-label zostaje): rozwija się po dotknięciu własnej kropki. */}
-      <div className="-mx-1 flex justify-between" role="radiogroup" aria-label="Twój kolor">
+    <div className={def ? "mt-1" : "mt-3"}>
+      {/* Same próbki, bez podpisu nad nimi (aria-label zostaje): rozwijają się po dotknięciu własnego awatara. */}
+      <div className="grid grid-cols-6 gap-1 rounded-btn bg-surface p-2" role="radiogroup" aria-label="Twój kolor">
         {PLAYER_COLORS.map((color, i) => {
           const owner = view.players.find((p) => p.color === color);
           const taken = !!owner && owner.id !== me;
@@ -628,17 +638,20 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
               aria-checked={color === mine}
               aria-label={taken ? `${COLOR_NAMES[i]}, zajęty: ${owner.nick}` : COLOR_NAMES[i]}
               disabled={taken}
-              className="grid size-12 shrink-0 place-items-center rounded-full"
+              className="grid min-h-12 place-items-center"
               onClick={() => {
                 send("pickColor", { color });
                 onPicked?.();
               }}
             >
               <span
-                className={`grid size-7 place-items-center rounded-full font-mono tabular-nums text-xs text-fg-muted ${color === mine ? "outline-2 outline-offset-2 outline-fg" : ""}`}
-                style={{ backgroundColor: taken ? `color-mix(in srgb, ${color} 25%, transparent)` : color }}
+                className="grid aspect-square w-full max-w-12 place-items-center rounded-icon text-xs font-bold text-fg-muted"
+                style={{
+                  backgroundColor: taken ? `color-mix(in srgb, ${color} 25%, transparent)` : color,
+                  boxShadow: color === mine ? "0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-fg)" : undefined,
+                }}
               >
-                {color === mine && <Check size={14} weight="bold" className="text-bg" aria-hidden />}
+                {color === mine && <Check size={18} weight="bold" className="text-bg" aria-hidden />}
                 {taken && <span aria-hidden>{owner.nick.charAt(0).toUpperCase()}</span>}
               </span>
             </button>
@@ -649,33 +662,44 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
   );
 }
 
-/** Sam w pokoju kod jest treścią ekranu: bez kafla, znaki na całą szerokość jak komórki pola kodu na ekranie głównym. */
+/**
+ * Sam w pokoju kod jest plakatem (DESIGN §3.2): mono 46 px na środku nagłówka, po bokach „Wyjdź” i „Udostępnij”.
+ * Dotknięcie kodu kopiuje sam kod, przycisk obok udostępnia link.
+ */
 function Code({ code, onLeave }: { code: string; onLeave: () => void }) {
-  const [copied, setCopied] = useState(false);
+  const [toast, showToast] = useToast();
 
   async function copy() {
     await navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    showToast("Skopiowano kod pokoju");
+  }
+
+  async function share() {
+    if (await shareRoom(code)) showToast("Skopiowano link do pokoju");
   }
 
   return (
-    <section>
-      <div className="flex items-center justify-between">
-        <h2 className="label px-1">{copied ? "Skopiowano!" : "Kod pokoju"}</h2>
-        <button type="button" className="-mr-2 flex min-h-12 min-w-12 items-center gap-1.5 px-2 text-sm text-fg-muted" onClick={onLeave}>
-          <SignOut size={16} weight="bold" aria-hidden />
-          Wyjdź
+    <section className="flex flex-col gap-2">
+      <Toast text={toast} />
+      <div className="-mx-2 flex items-center gap-1">
+        <button type="button" className="btn-icon" aria-label="Wyjdź" onClick={onLeave}>
+          <SignOut size={22} aria-hidden />
+        </button>
+        <div className="flex min-w-0 flex-1 flex-col items-center">
+          <h2 className="text-[11px] font-semibold text-fg-muted">Kod pokoju</h2>
+          <button type="button" className="font-mono text-[46px] leading-tight font-bold tracking-[0.06em] tabular-nums" onClick={copy} aria-label={`Kod pokoju ${code}, kopiuj`}>
+            {[...code].map((char, i) => (
+              <span key={i} aria-hidden>
+                {char}
+              </span>
+            ))}
+          </button>
+        </div>
+        <button type="button" className="btn-icon" aria-label="Udostępnij link do pokoju" onClick={share}>
+          <ShareNetwork size={22} aria-hidden />
         </button>
       </div>
-      <button type="button" className="grid w-full grid-cols-4 py-1 font-mono text-6xl font-medium tabular-nums" onClick={copy} aria-label={`Kod pokoju ${code}, kopiuj`}>
-        {[...code].map((char, i) => (
-          <span key={i} className="text-center" aria-hidden>
-            {char}
-          </span>
-        ))}
-      </button>
-      <p className="mt-2 px-1 text-sm text-fg-muted">Podaj kod znajomym, żeby dołączyli. Dotknij go, żeby skopiować.</p>
+      <p className="text-center text-sm text-fg-muted">Podaj kod znajomym, żeby dołączyli. Dotknij go, żeby skopiować.</p>
     </section>
   );
 }

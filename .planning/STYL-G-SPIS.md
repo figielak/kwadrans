@@ -18,9 +18,9 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | profile | `screens/Profile.tsx` | własny (Zmień nick), cudzy, E (nowy gracz), historia strona 2 | 20-06 | [x] | [x] |
 | changelog | `screens/Changelog.tsx` | lista wersji | 20-06 | [x] | [x] |
 | app | `App.tsx` | ładowanie, R (łączenie, czekanie na serwer), wyrzucony, toast | 20-06 / 20-13 | [x] | [ ] |
-| lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [x] | [ ] |
-| setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [ ] |
-| duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [x] | [ ] |
+| lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [x] | [x] |
+| setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [x] |
+| duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [x] | [x] |
 | howto | `screens/HowToPlay.tsx` | sekcja na ekranie gry, okno „?” w partii | 20-07 | [x] | [ ] |
 | minigames | `screens/MiniGames.tsx` | lista solo, w pokoju z „Dla was teraz” (2 i 6 osób), karta wybranej gry, W | 20-08 | [x] | [ ] |
 | game | `screens/Game.tsx` | nagłówek partii, I, O, S (pigułka czasu), K zwycięzca/remis/walkower, głosowanie „Inna gra”, reakcje, przerwanie (okno), turniej między grami | 20-08 | [x] | [ ] |

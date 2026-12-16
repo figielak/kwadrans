@@ -134,6 +134,21 @@ html {
     padding: 20px;
   }
 
+  /* Tytuł ekranu („Wyniki”, „Rekordy”, nazwa gry): do lewej, największy tekst poza kodem i zwycięzcą. */
+  .screen-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* Nagłówek sekcji („Ze znajomymi”, „Sam”, „Gry”). */
+  .section-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
   .label {
     font-family: var(--font-sans);
     font-size: 13px;

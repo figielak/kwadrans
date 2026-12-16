@@ -15,7 +15,8 @@ describe("akcja gracza", () => {
   test("btn-player w index.css i w każdym przycisku akcji gracza zamiast text-bg", () => {
     expect(css).toMatch(/\.btn-player \{/);
     for (const file of files(src)) {
-      for (const line of readFileSync(file, "utf8").split("\n").filter((l) => /\bbtn\b/.test(l))) expect(line, file).not.toMatch(/\btext-bg\b/);
+      // Sama klasa `btn`, nie `rounded-btn` (promień przycisku).
+      for (const line of readFileSync(file, "utf8").split("\n").filter((l) => /(?<![\w-])btn(?![\w-])/.test(l))) expect(line, file).not.toMatch(/\btext-bg\b/);
     }
     expect(rules).toContain("`btn-player`");
   });
@@ -35,9 +36,10 @@ describe("powierzchnie, etykiety i fonty stylu G (19-02, 20-04)", () => {
     expect(design).toContain("| `raised` |");
   });
 
-  test("kafle gier na raised", () => {
+  test("kafle gier: lista mini-gier na raised, siatka lobby to .tile na surface (DESIGN G §3.2)", () => {
     expect(read("screens/MiniGames.tsx")).toContain("bg-raised");
-    expect(read("screens/Lobby.tsx")).toContain("bg-raised");
+    expect(read("screens/Lobby.tsx")).toContain('className={`tile relative flex min-h-23');
+    expect(read("screens/Lobby.tsx")).not.toContain("bg-raised");
   });
 
   test("fonty stylu G z public/fonts, każdy z podzbiorem latin-ext dla polskich liter", () => {

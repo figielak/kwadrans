@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ArrowLeft, CaretDown, CaretRight, Check, HandTap, ShareNetwork, SignOut, Smiley, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, CaretRight, Check, HandTap, Hourglass, ShareNetwork, SignOut, Smiley, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
 import { REACTIONS, type RoomView } from "@kwadrans/games";
 import { createContext, type CSSProperties, Fragment, type MouseEvent, type ReactNode, type Ref, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -866,6 +866,16 @@ export function RoundTable({
 /** Taca: stały dół ekranu z akcjami (`.tray`). Przy otwartej klawiaturze i długiej liście zostaje pod kciukiem; gdy akcji nie ma, mówi, na co czekamy. */
 export function StickyBar({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`tray -mx-4 flex items-center gap-2 ${className}`}>{children}</div>;
+}
+
+/** Notka w tacy, gdy akcji nie ma: na co czekamy (ikona klepsydry w akcencie, nicki pogrubione przez `<b>`). */
+export function TrayNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex min-h-13.5 w-full items-center justify-center gap-2 rounded-btn bg-raised px-3.5 text-center text-sm text-fg-muted [&_b]:text-fg" role="status">
+      <Hourglass size={20} className="shrink-0 text-accent" aria-hidden />
+      <span className="min-w-0">{children}</span>
+    </p>
+  );
 }
 
 /** To, czego ekran instrukcji potrzebuje z pokoju; podaje `Game.tsx`, żeby nie przeciągać tego przez propsy każdej gry. */

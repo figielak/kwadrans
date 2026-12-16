@@ -25,14 +25,21 @@ export function Duels({ view, me, gameId }: { view: RoomView; me: string; gameId
   if (!self || !duels) return null;
   const lines = duelLines(duels, nickKey(self.nick), nicks);
   if (lines.length === 0) return null;
+  const colorOf = (key: string) => view.players.find((p) => nickKey(p.nick) === key)?.color;
+  // Jedna pigułka `surface` (DESIGN §3.2): „Ty :” i po wpisie na rywala z kropką w jego kolorze i wynikiem mono; przy wielu rywalach wpisy się zawijają.
   return (
-    <p className="flex flex-wrap gap-x-3 gap-y-0.5 px-1 text-sm text-fg-muted" aria-label={gameId ? "Pojedynki w tej grze" : "Pojedynki"}>
+    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 self-center rounded-chip bg-surface px-3 py-2 text-sm" aria-label={gameId ? "Pojedynki w tej grze" : "Pojedynki"}>
+      <span className="flex items-center gap-1.5 whitespace-nowrap">
+        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: self.color }} aria-hidden />
+        Ty :
+      </span>
       {lines.map((line) => (
-        <span key={line.key} className="whitespace-nowrap">
-          Ty : {line.nick}{" "}
-          <span className="font-mono text-fg tabular-nums">
+        <span key={line.key} className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(line.key) }} aria-hidden />
+          {line.nick}
+          <b className="font-mono tabular-nums">
             {line.mine}:{line.theirs}
-          </span>
+          </b>
         </span>
       ))}
     </p>

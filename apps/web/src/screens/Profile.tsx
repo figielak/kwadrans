@@ -80,7 +80,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
       </button>
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[28px] font-extrabold tracking-[-0.03em]">{shownNick}</h1>
+          <h1 className="truncate screen-title">{shownNick}</h1>
           {profile && (
             <p className="text-sm text-fg-muted">
               Gra od {since(profile.firstAt)} · {plural(profile.days, "dzień", "dni", "dni")} gry
@@ -140,7 +140,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
           {profile.games.length > 0 && (
             <section className="flex flex-col gap-1" aria-labelledby="profile-games">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="profile-games" className="text-[22px] font-extrabold tracking-[-0.02em]">
+                <h2 id="profile-games" className="section-title">
                   Gry
                 </h2>
                 {profile.games.length > GAMES_SHOWN && (
@@ -175,7 +175,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
           {places.length > 0 && (
             <section className="flex flex-col gap-1" aria-labelledby="profile-records">
               <h2 id="profile-records" className="flex items-baseline justify-between gap-3">
-                <span className="text-[22px] font-extrabold tracking-[-0.02em]">Rekordy</span>
+                <span className="section-title">Rekordy</span>
                 <span className="text-sm text-fg-muted">{led > 0 ? `prowadzi w ${plural(led, "grze", "grach", "grach")}` : "bez pierwszego miejsca"}</span>
               </h2>
               <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
@@ -199,7 +199,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
           {profile.rivals.length > 0 && (
             <section className="flex flex-col gap-1" aria-labelledby="profile-rivals">
               <h2 id="profile-rivals" className="flex items-baseline justify-between gap-3">
-                <span className="text-[22px] font-extrabold tracking-[-0.02em]">Z kim gra</span>
+                <span className="section-title">Z kim gra</span>
                 <span className="text-xs text-fg-muted">wyżej : niżej</span>
               </h2>
               <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
@@ -226,7 +226,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
 
           {history.length > 0 && (
             <section className="flex flex-col gap-1" aria-labelledby="profile-history">
-              <h2 id="profile-history" className="text-[22px] font-extrabold tracking-[-0.02em]">
+              <h2 id="profile-history" className="section-title">
                 Historia
               </h2>
               <ol className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">

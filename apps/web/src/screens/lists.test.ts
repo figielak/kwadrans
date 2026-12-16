@@ -56,7 +56,7 @@ test("lobby: główna akcja gospodarza to Szybka seria w dolnym pasku, gość ma
   const guest = lobby(2, "p2");
   expect(guest).not.toContain("Szybka seria");
   expect(guest).not.toContain("Turniej");
-  expect(guest).toContain("Gracz 1 wybiera grę. Dotknij tej, w którą chcesz zagrać.");
+  expect(guest).toContain("<b>Gracz 1</b> wybiera grę. Dotknij tej, w którą chcesz zagrać.");
 });
 
 test("lobby od dwóch osób: gracze to awatary, kolory są zwinięte pod własnym", () => {
@@ -313,10 +313,10 @@ test("ekran gry: gotowość to znak ✓ bez słowa, „czeka” zostaje słowem,
   expect(html.match(/>czeka</g)).toHaveLength(1);
 });
 
-test("ekran gry: bez kafli wokół opisu gry i listy graczy, tytuł jak w Turnieju", () => {
+test("ekran gry: opis gry w jednej karcie, lista graczy bez kafla, tytuł jak w Turnieju (DESIGN G, ekran gry)", () => {
   const html = setupHtml("podrobka");
-  expect(html).not.toContain('class="tile"');
-  expect(html).toContain('class="text-3xl font-semibold tracking-tight');
+  expect(html.match(/class="tile[ "]/g)).toHaveLength(1);
+  expect(html).toContain('class="screen-title"');
 });
 
 test("ekran gry: po zgłoszeniu gotowości krótki status i osobne „Cofnij”", () => {

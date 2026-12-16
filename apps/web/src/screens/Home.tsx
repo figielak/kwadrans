@@ -122,7 +122,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           <ArrowLeft size={16} weight="bold" aria-hidden />
           Wróć
         </button>
-        <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Mini-gry</h1>
+        <h1 className="screen-title">Mini-gry</h1>
         <p role="status" className="text-sm text-fg-muted">
           {busy === "solo" ? "Uruchamianie…" : "Dotknij gry, żeby zagrać samemu."}
         </p>
@@ -158,7 +158,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
 
   const solo = (
     <section key="solo" aria-labelledby="solo" className="flex flex-col gap-2">
-      <h2 id="solo" className="text-[22px] font-extrabold tracking-[-0.02em]">
+      <h2 id="solo" className="section-title">
         Sam
       </h2>
       {daily && (
@@ -243,7 +243,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
 
   const friends = (
     <section key="friends" aria-labelledby="friends" className="flex flex-col gap-2">
-      <h2 id="friends" className="text-[22px] font-extrabold tracking-[-0.02em]">
+      <h2 id="friends" className="section-title">
         Ze znajomymi
       </h2>
       {/* Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma. */}

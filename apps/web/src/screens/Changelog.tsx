@@ -68,7 +68,7 @@ export function Changelog({ onBack }: { onBack: () => void }) {
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
       </button>
-      <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Co nowego</h1>
+      <h1 className="screen-title">Co nowego</h1>
       {CHANGELOG.map(({ version, date, changes }) => (
         <section key={version} aria-labelledby={`v${version}`} className="tile flex flex-col gap-2 p-4">
           <h2 id={`v${version}`} className="flex items-baseline justify-between gap-3">
