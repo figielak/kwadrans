@@ -51,7 +51,7 @@ test("lobby: gry stoją w dwóch grupach, a w każdej te, do których brakuje os
 
 test("lobby: główna akcja gospodarza to Szybka seria w dolnym pasku, gość ma tam podpowiedź", () => {
   const host = lobby(2);
-  expect(host).toContain("sticky bottom-0");
+  expect(host).toContain(`class="tray `);
   expect(host).toMatch(/btn-primary[^>]*>.*Szybka seria/);
   const guest = lobby(2, "p2");
   expect(guest).not.toContain("Szybka seria");

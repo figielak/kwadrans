@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
-import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, Play, Shuffle, SignOut, Timer, Trophy, UsersThree } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
 import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, MINI_GAME_IDS, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, type SabotazView, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, type WyprawaView, winner as tournamentWinner } from "@kwadrans/games";
-import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
 import { Memory } from "../games/Memory.tsx";
@@ -22,7 +22,7 @@ import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
 import { heroResult, reducedMotion, shouldReveal } from "./results.ts";
-import { type GameDot, GameDots, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, StickyBar, type Send, VoteCards } from "./ui.tsx";
+import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
 import { ICONS } from "./Lobby.tsx";
@@ -122,13 +122,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           ? game.waitingFor[0]
           : undefined;
   const turnColor = view.phase === "playing" && focus ? view.players.find((p) => p.id === focus)?.color : undefined;
-  useEffect(() => {
-    if (!turnColor) return;
-    document.body.style.setProperty("--ambient", turnColor);
-    return () => {
-      document.body.style.removeProperty("--ambient");
-    };
-  }, [turnColor]);
+  // Czekamy na mnie: ramka ekranu w moim kolorze, tylko przy co najmniej dwóch grających (sam gracz czeka zawsze na siebie).
+  const myFrame = !!turnColor && focus === me && view.seats.length > 1;
 
   // Rekordy mini-gry: stan sprzed partii (cel na ekranie instrukcji, porównanie po partii) i po niej, gdy serwer zapisał wyniki.
   const [records, setRecords] = useState<{ before: RecordRow[] | null; after: RecordRow[] | null }>({ before: null, after: null });
@@ -188,6 +183,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   if (def.id === "kampus-tour") {
     return (
       <>
+      <Glow color={turnColor} frame={myFrame} />
       {/* Układ poziomy jest zajęty, więc pasek dopiero na ekranie końcowym; reakcje innych widać zawsze. */}
       <ReactionOverlay store={reactionStore} anchored={[]} color={colorOf} landscape />
       {canExit && (
@@ -429,7 +425,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   return (
     <IntroContext.Provider value={intro}>
     <LiveContext.Provider value={liveChannel}>
-      <Screen dropped={dropped}>
+      <Screen dropped={dropped} glow={turnColor} myTurn={myFrame}>
         <Moment store={momentStore} color={(id) => view.players.find((p) => p.id === id)?.color} />
         <ReactionOverlay store={reactionStore} anchored={dots && !ownHeader && !reveal ? dots.map((d) => d.id) : []} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
@@ -793,13 +789,14 @@ function leaveEffect(view: RoomView, me: string) {
 export function ExitButton({ view, me, send, onLeave, landscape }: { view: RoomView; me: string; send: Send; onLeave: () => void; landscape?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const isHost = view.hostId === me;
-  const closeOnBackdrop = (e: MouseEvent) => {
-    if (e.target === e.currentTarget) ref.current?.close();
-  };
-  const card = "rounded-inset border border-line bg-surface";
-  const body = (
-        <div className="flex flex-col gap-3 p-3">
-          <h2 className="font-semibold">{isHost ? "Przerwać grę?" : "Wyjść z gry?"}</h2>
+  return (
+    <>
+      <button type="button" className="btn-icon" aria-label="Zakończ grę" onClick={() => ref.current?.showModal()}>
+        <SignOut size={24} aria-hidden />
+      </button>
+      <Sheet dialogRef={ref} label="Zakończ grę" landscape={landscape}>
+        <div className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold">{isHost ? "Przerwać grę?" : "Wyjść z gry?"}</h2>
           {isHost && (
             <div className="flex flex-col gap-1">
               <button type="button" className="btn btn-ghost w-full" onClick={() => send("stopGame")}>
@@ -814,28 +811,12 @@ export function ExitButton({ view, me, send, onLeave, landscape }: { view: RoomV
             </button>
             <p className="text-center text-sm text-fg-muted">{leaveEffect(view, me)}</p>
           </div>
-          <button type="button" className="btn btn-ghost w-full text-fg-muted" onClick={() => ref.current?.close()}>
+          {/* Bezpieczna akcja jest wypełniona. */}
+          <button type="button" className="btn btn-primary w-full" onClick={() => ref.current?.close()}>
             Graj dalej
           </button>
         </div>
-  );
-  return (
-    <>
-      <button type="button" className="btn-icon" aria-label="Zakończ grę" onClick={() => ref.current?.showModal()}>
-        <SignOut size={24} aria-hidden />
-      </button>
-      {/* Top layer nie dziedziczy obrotu rodzica, więc w układzie poziomym okienko obraca się osobno, razem z planszą. */}
-      {landscape ? (
-        <dialog ref={ref} aria-label="Zakończ grę" className="m-0 size-full max-h-none max-w-none bg-transparent p-0 text-fg backdrop:bg-black/60">
-          <div className="landscape grid place-items-center" onClick={closeOnBackdrop}>
-            <div className={`w-80 ${card}`}>{body}</div>
-          </div>
-        </dialog>
-      ) : (
-        <dialog ref={ref} aria-label="Zakończ grę" className={`m-auto w-[calc(100%-2rem)] max-w-md p-0 text-fg backdrop:bg-black/60 ${card}`} onClick={closeOnBackdrop}>
-          {body}
-        </dialog>
-      )}
+      </Sheet>
     </>
   );
 }
@@ -982,14 +963,9 @@ function Countdown({ game, total, tense, calm, color, label }: { game: { msLeft:
           />
         </div>
         {/* Twarda spacja i min-w: trzycyfrowy limit („173 s”) nie ściska się ani nie łamie w wąskim polu. */}
-        <span className={`min-w-10 text-right font-mono text-sm font-medium whitespace-nowrap tabular-nums ${warn ? "text-warning" : "text-fg"}`}>{seconds}{"\u00a0"}s</span>
+        <span className={`min-w-10 text-right font-mono text-sm font-medium whitespace-nowrap tabular-nums ${warn ? "text-warning-text" : "text-fg"}`}>{seconds}{"\u00a0"}s</span>
       </div>
     );
   }
-  return (
-    <span className={`flex items-center gap-1 font-mono text-sm tabular-nums ${seconds <= 10 ? "text-warning" : "text-fg-muted"}`}>
-      <Timer size={16} aria-hidden />
-      {seconds} s
-    </span>
-  );
+  return <TimePill seconds={seconds} />;
 }

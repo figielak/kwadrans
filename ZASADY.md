@@ -161,7 +161,9 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
 
 **Z czego gra się składa**
 - Układ: `Screen` (jedna kolumna, `max-w-md`), akcje przy dolnej krawędzi, przy długiej treści `StickyBar`.
-- Klasy z `index.css`: `.tile` (karta), `.label` (podpis), `.btn` + `.btn-primary` / `.btn-ghost`, `.field`.
+- Klasy z `index.css`: `.tile` (karta), `.label` (podpis), `.btn` + `.btn-primary` / `.btn-ghost` / `.btn-player`, `.field`,
+  `.tray` (taca na dole, przez `StickyBar`), `.glow` i `.my-turn-frame` (poświata i ramka tury, przez `Screen` albo `Glow`), `.paper-card` (tylko gry karciane),
+  `.sheet` (okno potwierdzenia od dołu, przez `Sheet`). Wspólne komponenty w `ui.tsx`: `TimePill` (czas z ostrzeżeniem), `Toast` z `useToast`, `Stats` (kafel na liczbę).
   Nowa klasa wspólna powstaje dopiero, gdy potrzebuje jej druga gra.
   Kontrakt wspólnej `.btn-player` dla akcji gracza opisuje [DESIGN.md §5](DESIGN.md#5-zasady-które-z-tego-wynikają).
 - Wyniki mini-gry: komponent `Scores`, wiersz na gracza, „gra…” dopóki nie oddał.
@@ -249,6 +251,8 @@ animacja tylko go dogania na ekranie.
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | emotka unosi się nad kropką nadawcy; przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki) | `0.3s` |
+  | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
+  | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 
   `card-in` (okno) i `stone-pop` (element planszy) to różne sytuacje; „showtime” nie jest nazwą animacji.
 - **Czasy**:

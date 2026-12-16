@@ -90,7 +90,6 @@ const EXCEPTIONS: Record<string, number> = {
   "games/Zakupy.tsx": 5,
   "games/Zaslona.tsx": 1,
   "games/previews.tsx": 1,
-  "screens/Game.tsx": 5,
   "screens/Home.tsx": 4,
   "screens/HowToPlay.tsx": 2,
   "screens/Lobby.tsx": 6,
@@ -99,7 +98,6 @@ const EXCEPTIONS: Record<string, number> = {
   "screens/Records.tsx": 6,
   "screens/Setup.tsx": 9,
   "screens/Statystyki.tsx": 6,
-  "screens/ui.tsx": 13,
 };
 
 describe("strażnik stylu G (20-02)", () => {

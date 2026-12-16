@@ -59,7 +59,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   `apps/web/package.json`. `index.html` i manifest: `#1a1411`. Popraw `tokens.test.ts` i tabelę §2 głównego
   `DESIGN.md` tylko tam, gdzie test sprawdza nazwy tokenów (pełna podmiana dokumentu w 20-14).
   Accept: `pnpm typecheck && pnpm test` (strażnik może mieć więcej wyjątków za nieistniejące tokeny, ale nie nowe pliki); build.
-- [ ] **20-05 Wspólne klasy i komponenty**
+- [x] **20-05 Wspólne klasy i komponenty**
   `index.css`: `.btn` 54 px / promień 18, `.btn-player`, `.tile` pełny bez szkła i obrysu, `.label` Bricolage 13/600,
   `.tray` (taca `surface`, górne rogi 28, przyklejona), `.glow` (poświata u góry, kolor z `--glow`), `.my-turn-frame`
   (ramka 3 px), `.paper-card`. `screens/ui.tsx`: `StickyBar` → taca, `Screen` z poświatą (domyślnie akcent, w partii
