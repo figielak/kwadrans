@@ -14,39 +14,39 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 
 | Id | Plik | Stany do zrzutu | Zadanie | Przed | Po |
 |---|---|---|---|---|---|
-| home | `screens/Home.tsx` | bez nicku, z nickiem, z „Wróć do …”, wyzwanie z serią, pełny kod (Dołącz), błąd kodu | 20-06 | [ ] | [ ] |
-| profile | `screens/Profile.tsx` | własny (Zmień nick), cudzy, E (nowy gracz), historia strona 2 | 20-06 | [ ] | [ ] |
-| changelog | `screens/Changelog.tsx` | lista wersji | 20-06 | [ ] | [ ] |
-| app | `App.tsx` | ładowanie, R (łączenie, czekanie na serwer), wyrzucony, toast | 20-06 / 20-13 | [ ] | [ ] |
-| lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [ ] | [ ] |
-| setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [ ] | [ ] |
-| duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [ ] | [ ] |
-| howto | `screens/HowToPlay.tsx` | sekcja na ekranie gry, okno „?” w partii | 20-07 | [ ] | [ ] |
-| minigames | `screens/MiniGames.tsx` | lista solo, w pokoju z „Dla was teraz” (2 i 6 osób), karta wybranej gry, W | 20-08 | [ ] | [ ] |
-| game | `screens/Game.tsx` | nagłówek partii, I, O, S (pigułka czasu), K zwycięzca/remis/walkower, głosowanie „Inna gra”, reakcje, przerwanie (okno), turniej między grami | 20-08 | [ ] | [ ] |
-| ui | `screens/ui.tsx` | `Intro`, `Stats`, `StickyBar`→taca, `ResultHero`, `EveningTable`, `VoteCards`, `ReactionBar`, `LiveBoard` (widoczne na zrzutach innych ekranów) | 20-05 | [ ] | [ ] |
-| records | `screens/Records.tsx` | trzy sekcje, akordeon otwarty, rekordowa partia, rankingi wygranych, E | 20-08 | [ ] | [ ] |
-| evening | `screens/Evening.tsx` | mistrz, współliderzy, tytuły, bez „Udostępnij” | 20-08 | [ ] | [ ] |
-| report | `screens/Statystyki.tsx` | 360×640 i 1400 px: liczby, wykres dni, siatka godzin, tabela gier rozwinięta, tabela graczy | 20-13 | [ ] | [ ] |
+| home | `screens/Home.tsx` | bez nicku, z nickiem, z „Wróć do …”, wyzwanie z serią, pełny kod (Dołącz), błąd kodu | 20-06 | [x] | [ ] |
+| profile | `screens/Profile.tsx` | własny (Zmień nick), cudzy, E (nowy gracz), historia strona 2 | 20-06 | [x] | [ ] |
+| changelog | `screens/Changelog.tsx` | lista wersji | 20-06 | [x] | [ ] |
+| app | `App.tsx` | ładowanie, R (łączenie, czekanie na serwer), wyrzucony, toast | 20-06 / 20-13 | [x] | [ ] |
+| lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [x] | [ ] |
+| setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [ ] |
+| duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [x] | [ ] |
+| howto | `screens/HowToPlay.tsx` | sekcja na ekranie gry, okno „?” w partii | 20-07 | [x] | [ ] |
+| minigames | `screens/MiniGames.tsx` | lista solo, w pokoju z „Dla was teraz” (2 i 6 osób), karta wybranej gry, W | 20-08 | [x] | [ ] |
+| game | `screens/Game.tsx` | nagłówek partii, I, O, S (pigułka czasu), K zwycięzca/remis/walkower, głosowanie „Inna gra”, reakcje, przerwanie (okno), turniej między grami | 20-08 | [x] | [ ] |
+| ui | `screens/ui.tsx` | `Intro`, `Stats`, `StickyBar`→taca, `ResultHero`, `EveningTable`, `VoteCards`, `ReactionBar`, `LiveBoard` (widoczne na zrzutach innych ekranów) | 20-05 | [x] | [ ] |
+| records | `screens/Records.tsx` | trzy sekcje, akordeon otwarty, rekordowa partia, rankingi wygranych, E | 20-08 | [x] | [ ] |
+| evening | `screens/Evening.tsx` | mistrz, współliderzy, tytuły, bez „Udostępnij” | 20-08 | [x] | [ ] |
+| report | `screens/Statystyki.tsx` | 360×640 i 1400 px: liczby, wykres dni, siatka godzin, tabela gier rozwinięta, tabela graczy | 20-13 | [x] | [ ] |
 | dev | `Dev.tsx` | tylko dev, ramki `/dev?n=4` (bez zrzutu, ale bez starych kolorów) | 20-13 | n/d | [ ] |
 
 ### A2. Gry główne (`games/`)
 
 | Id | Plik | Stany | Zadanie | Przed | Po |
 |---|---|---|---|---|---|
-| kampus | `KampusTour.tsx`, `KampusSummary.tsx` | P2, P4, M, T, kupno, karta Dziekanatu, Juwenalia, K (podsumowanie) | 20-12 | [ ] | [ ] |
-| gomoku | `PiecWRzedzie.tsx` | M, T, K (linia), remis | 20-12 | [ ] | [ ] |
-| statki | `Statki.tsx` | ustawianie (zły duch, strefa), M, T, trafienie, zatopienie, K | 20-12 | [ ] | [ ] |
-| chinczyk | `Chinczyk.tsx` | P2, P4, M (rzut), wybór pionka, K | 20-12 | [ ] | [ ] |
-| memory | `Memory.tsx` | trzy rozmiary, odsłona pary, K | 20-11 | [ ] | [ ] |
-| kalambury | `Kalambury.tsx` | rysujący, zgadujący, podpowiedź, K | 20-10 | [ ] | [ ] |
-| labirynt | `Labirynt.tsx` | 9×9 P4, 7×7, ścianka, K | 20-12 | [ ] | [ ] |
-| kropki-kreski | `KropkiIKreski.tsx` | 3×3, 7×7, zamknięty kwadrat, K | 20-12 | [ ] | [ ] |
-| sabotaz | `Sabotaz.tsx` | stosy, licytacja, odkrywanie, K | 20-11 | [ ] | [ ] |
-| wyprawa | `Wyprawa.tsx` | decyzja (M), czekanie, odsłona zagrożenia, K | 20-11 | [ ] | [ ] |
-| podrobka | `Podrobka.tsx` | pytanie, głosowanie, odsłona, K | 20-11 | [ ] | [ ] |
-| licytacja | `Licytacja.tsx` | wybór karty (M), czekanie, odsłona, kara, K | 20-11 | [ ] | [ ] |
-| panstwa | `PanstwaMiasta.tsx` | pisanie, STOP, głosowanie, K | 20-12 | [ ] | [ ] |
+| kampus | `KampusTour.tsx`, `KampusSummary.tsx` | P2, P4, M, T, kupno, karta Dziekanatu, Juwenalia, K (podsumowanie) | 20-12 | [x] | [ ] |
+| gomoku | `PiecWRzedzie.tsx` | M, T, K (linia), remis | 20-12 | [x] | [ ] |
+| statki | `Statki.tsx` | ustawianie (zły duch, strefa), M, T, trafienie, zatopienie, K | 20-12 | [x] | [ ] |
+| chinczyk | `Chinczyk.tsx` | P2, P4, M (rzut), wybór pionka, K | 20-12 | [x] | [ ] |
+| memory | `Memory.tsx` | trzy rozmiary, odsłona pary, K | 20-11 | [x] | [ ] |
+| kalambury | `Kalambury.tsx` | rysujący, zgadujący, podpowiedź, K | 20-10 | [x] | [ ] |
+| labirynt | `Labirynt.tsx` | 9×9 P4, 7×7, ścianka, K | 20-12 | [x] | [ ] |
+| kropki-kreski | `KropkiIKreski.tsx` | 3×3, 7×7, zamknięty kwadrat, K | 20-12 | [x] | [ ] |
+| sabotaz | `Sabotaz.tsx` | stosy, licytacja, odkrywanie, K | 20-11 | [x] | [ ] |
+| wyprawa | `Wyprawa.tsx` | decyzja (M), czekanie, odsłona zagrożenia, K | 20-11 | [x] | [ ] |
+| podrobka | `Podrobka.tsx` | pytanie, głosowanie, odsłona, K | 20-11 | [x] | [ ] |
+| licytacja | `Licytacja.tsx` | wybór karty (M), czekanie, odsłona, kara, K | 20-11 | [x] | [ ] |
+| panstwa | `PanstwaMiasta.tsx` | pisanie, STOP, głosowanie, K | 20-12 | [x] | [ ] |
 
 ### A3. Mini-gry (`games/`, wspólnie `MiniGame.tsx`, `Quiz.tsx`, `Szacowanie.tsx`)
 
@@ -54,32 +54,32 @@ Każda: **I** (z podglądem), **P**, **S**, **K** (ekran końcowy i rekordowa pa
 
 | Id | Plik | Uwagi | Przed | Po |
 |---|---|---|---|---|
-| minigame | `MiniGame.tsx` | rama wszystkich mini-gier, ekrany końcowe | [ ] | [ ] |
-| quiz | `Quiz.tsx` + `Liczenie`, `Inny`, `Obrot`, `Literowka`, `Dziesiatki` | wspólny ekran | [ ] | [ ] |
-| kolor | `Kolor.tsx` (Odcień) | stałe kolory treści (`#2f8fd8`, `#3f7fe6`, HSB) | [ ] | [ ] |
-| stroop | `Stroop.tsx` (Kolor liter) | kolory treści czerwony/niebieski/zielony/żółty | [ ] | [ ] |
-| simon | `Simon.tsx` | kolory treści jak Stroop | [ ] | [ ] |
-| szacowanie | `Szacowanie.tsx` + `Kropki` (Policz kropki), `Kat` | wspólny ekran | [ ] | [ ] |
-| schulte | `Schulte.tsx` | wzorcowa sekcja §3.3 | [ ] | [ ] |
-| sudoku | `Sudoku.tsx` | | [ ] | [ ] |
-| rok | `Rok.tsx` | | [ ] | [ ] |
-| balon | `Balon.tsx` | `rounded-[50%]` | [ ] | [ ] |
-| wieza | `Wieza.tsx` | | [ ] | [ ] |
-| wpamieci | `WPamieci.tsx` | | [ ] | [ ] |
-| sledzenie | `Sledzenie.tsx` | | [ ] | [ ] |
-| kubki | `Kubki.tsx` | | [ ] | [ ] |
-| srodek | `Srodek.tsx` | | [ ] | [ ] |
-| mapa | `Mapa.tsx` | | [ ] | [ ] |
-| zakupy | `Zakupy.tsx` | | [ ] | [ ] |
-| tort | `Tort.tsx` | | [ ] | [ ] |
-| nozyczki | `Nozyczki.tsx` | | [ ] | [ ] |
-| refleks | `Refleks.tsx` | | [ ] | [ ] |
-| stoj | `Stoj.tsx` | | [ ] | [ ] |
-| stoper | `Stoper.tsx` | | [ ] | [ ] |
-| przytrzymaj | `Przytrzymaj.tsx` | | [ ] | [ ] |
-| zaslona | `Zaslona.tsx` | | [ ] | [ ] |
-| rytm | `Rytm.tsx` | | [ ] | [ ] |
-| kolo | `Kolo.tsx` | canvas, zadanie 20-10 | [ ] | [ ] |
+| minigame | `MiniGame.tsx` | rama wszystkich mini-gier, ekrany końcowe | [x] | [ ] |
+| quiz | `Quiz.tsx` + `Liczenie`, `Inny`, `Obrot`, `Literowka`, `Dziesiatki` | wspólny ekran | [x] | [ ] |
+| kolor | `Kolor.tsx` (Odcień) | stałe kolory treści (`#2f8fd8`, `#3f7fe6`, HSB) | [x] | [ ] |
+| stroop | `Stroop.tsx` (Kolor liter) | kolory treści czerwony/niebieski/zielony/żółty | [x] | [ ] |
+| simon | `Simon.tsx` | kolory treści jak Stroop | [x] | [ ] |
+| szacowanie | `Szacowanie.tsx` + `Kropki` (Policz kropki), `Kat` | wspólny ekran | [x] | [ ] |
+| schulte | `Schulte.tsx` | wzorcowa sekcja §3.3 | [x] | [ ] |
+| sudoku | `Sudoku.tsx` | | [x] | [ ] |
+| rok | `Rok.tsx` | | [x] | [ ] |
+| balon | `Balon.tsx` | `rounded-[50%]` | [x] | [ ] |
+| wieza | `Wieza.tsx` | | [x] | [ ] |
+| wpamieci | `WPamieci.tsx` | | [x] | [ ] |
+| sledzenie | `Sledzenie.tsx` | | [x] | [ ] |
+| kubki | `Kubki.tsx` | | [x] | [ ] |
+| srodek | `Srodek.tsx` | | [x] | [ ] |
+| mapa | `Mapa.tsx` | | [x] | [ ] |
+| zakupy | `Zakupy.tsx` | | [x] | [ ] |
+| tort | `Tort.tsx` | | [x] | [ ] |
+| nozyczki | `Nozyczki.tsx` | | [x] | [ ] |
+| refleks | `Refleks.tsx` | | [x] | [ ] |
+| stoj | `Stoj.tsx` | | [x] | [ ] |
+| stoper | `Stoper.tsx` | | [x] | [ ] |
+| przytrzymaj | `Przytrzymaj.tsx` | | [x] | [ ] |
+| zaslona | `Zaslona.tsx` | | [x] | [ ] |
+| rytm | `Rytm.tsx` | | [x] | [ ] |
+| kolo | `Kolo.tsx` | canvas, zadanie 20-10 | [x] | [ ] |
 
 ## B. Miejsca poza ekranami React
 
@@ -177,3 +177,24 @@ Rozmiary pisma poza skalą (strażnik ich nie liczy, przejrzeć przy ekranie): `
 | `DESIGN.md` (główny) | cały | 20-14 (zastąpić) |
 | `.telos/areas/web-style.md` | decyzje o powierzchniach i Satoshi | 20-14 |
 | `StickyBar` w 15 plikach | nazwa komponentu | 20-05 (taca może zostać pod tą nazwą albo `Tray`; jedna nazwa w kodzie i `ZASADY.md`) |
+
+## G. Zrzuty „przed” (20-03)
+
+222 pliki w `.planning/styl-g/przed/` (poza gitem), zrobione 16.12.2026 na `faza/20-styl-g` przed zmianą kodu, 360×640
+(raport także 1400 px). Nazwy: `<id>-<stan>.png`, wersja `-cala` to cała przewijana strona. Pokój testowy `/?dev=1…6`, solo na `/`.
+
+Mają zrzut: wszystkie wiersze A1-A3 (co najmniej wejście i partia), a także: ekran główny (bez nicku, z nickiem, „Wróć do …”, 3 znaki kodu, błąd kodu,
+wyrzucony), lobby (1, 2, 6 osób, gość, kolory, życzenia, okno wyrzucania), ekran gry (gospodarz, gość, gotowość, „Jak grać”), turniej (ustawienia,
+zaznaczenie gościa, pierwsza gra szybkiej serii, przerwanie), partia (kropki rozwinięte, reakcje, okno „?”, okno wyjścia gospodarza i gościa),
+wynik (zwycięzca, przegrany, szczegóły, rewanż, głosowanie trzy stany), mini-gra w pokoju (instrukcja, gotowy, odliczanie, wynik z tabelą wieczoru),
+solo (lista, instrukcja i partia każdej z 30 gier, „Nieukończono”, wynik z panelem rekordu), Schulte (pomyłka, znalezione, ostatnie sekundy),
+Licytacja (wybór, czekanie, odsłona), Gomoku (wybrane pole, moja i cudza tura, wygrana), Kampus Tour (wybór postaci, rzut, kupno, rywal, obserwator),
+Chińczyk (rzut), planszówki w 2 i 4 osoby z obserwatorem, wieczór, rekordy (lista, akordeon z rekordową partią, partia Koła), profil (własny pusty,
+własny z historią, cudzy), raport (360 i 1400 px, wiersz rozwinięty), połączenie (zerwane w pokoju, czekanie na serwer), toast.
+
+Brakuje (do zrobienia razem z „po” w zadaniu danego ekranu, bo stary wygląd i tak widać na zrzutach obok):
+- wyzwanie dnia z serią (baza dev nie ma serii), ładowanie aplikacji;
+- Kalambury: rysowanie i zgadywanie; Państwa-miasta: STOP i głosowanie; Statki: bitwa i zatopienie; Sabotaż, Wyprawa, Podróbka: fazy po pierwszej;
+  Memory w trybach Mała i Duża; Labirynt 7×7, Kropki i kreski 7×7; podsumowanie Kampus Tour (`KampusSummary`);
+- ekrany wyniku gier głównych poza Gomoku (wspólny `ResultHero`, różnią się tylko szczegóły), remis i walkower;
+- ostatnie sekundy i wynik w mini-grach poza Schultem, Refleksem i „Który rok?” (wspólna rama `MiniGame.tsx`), turniej między grami i jego koniec.

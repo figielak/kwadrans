@@ -48,7 +48,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   dla modułu kolorów gier (Kampus Tour, kolory gracza). Test sprawdza też, że liczba w wyjątku nie jest za duża.
   Dopisz `.planning/styl-g/` do `.gitignore`.
   Accept: `pnpm --filter web exec vitest run src/style-guard.test.ts` zielony; dodanie `#123456` w dowolnym ekranie go łamie.
-- [ ] **20-03 Zrzuty „przed”**
+- [x] **20-03 Zrzuty „przed”**
   Przed 20-04 (kod jeszcze w starym stylu) zrób zrzuty 360×640 każdej pozycji spisu przez Playwright MCP do
   `.planning/styl-g/przed/<ekran>-<stan>.png`; nazwy wpisz w spis. Gęste plansze także w 2 i 4 graczy.
   Accept: każdy wiersz spisu ma plik „przed”.
