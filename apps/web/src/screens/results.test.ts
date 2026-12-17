@@ -288,7 +288,7 @@ describe("resultModel", () => {
 
   test("wynik spoza rankingu: bez celu, pierwsza trójka", () => {
     const m = resultModel({ ...common, before: [], after: [row("Ola", 30)], score: score(5) });
-    expect(m).toEqual({ goal: null, rows: [row("Ola", 30)] });
+    expect(m).toEqual({ goal: null, rows: [row("Ola", 30)], celebrate: false });
   });
 
   test("21-05: nagroda (animacja i wibracja) za nowy rekord, awans i pierwszy wynik obok innych; nie za pierwszy wynik w pustej grze", () => {

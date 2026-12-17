@@ -257,7 +257,7 @@ describe("ekran po partii", () => {
     const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
     expect(panel).toContain("animate-[record-pop_0.6s_ease-out]");
     expect(ui).toContain("animate-[record-pop_0.6s_ease-out]");
-    expect(screen).toMatch(/<ResultHero[^>]*pop=\{celebrate\}/);
+    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate\}/);
     expect(screen).toMatch(/<ResultDetails[^>]*pop=\{celebrate\}/);
   });
 
