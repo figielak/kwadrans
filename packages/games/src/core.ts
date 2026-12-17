@@ -116,7 +116,11 @@ export function ranked<S extends { players: PlayerId[] }, R>(
   compare: (a: R, b: R) => number,
   record?: Scored<(result: R) => number> & { tie?: Scored<(result: R) => number> },
 ) {
-  const of = ({ lower, score }: Scored<(result: R) => number>) => ({ lower, score: (state: S, player: PlayerId) => score(results(state)[player]) });
+  // Bez oddanego wyniku (partia w toku albo przerwana) NaN: ekran i zapis historii pytają też wtedy, a NaN pomijają.
+  const of = ({ lower, score }: Scored<(result: R) => number>) => ({
+    lower,
+    score: (state: S, player: PlayerId) => (player in results(state) ? score(results(state)[player]) : NaN),
+  });
   return {
     isOver: (state: S) => rankResults(state.players, results(state), compare),
     places: (state: S) => rankPlaces(state.players, results(state), compare),
