@@ -57,14 +57,9 @@ const EXCEPTIONS: Record<string, number> = {
   "games/KampusTour.tsx": 36,
   "games/KropkiIKreski.tsx": 3,
   "games/Labirynt.tsx": 3,
-  "games/Licytacja.tsx": 10,
-  "games/Memory.tsx": 7,
   "games/PanstwaMiasta.tsx": 9,
   "games/PiecWRzedzie.tsx": 4,
-  "games/Podrobka.tsx": 6,
-  "games/Sabotaz.tsx": 18,
   "games/Statki.tsx": 4,
-  "games/Wyprawa.tsx": 13,
   "screens/Statystyki.tsx": 6,
 };
 

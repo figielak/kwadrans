@@ -140,7 +140,7 @@ export function WriteForm({ view, color, draft, onText, onMove, secondsLeft = nu
   const action = (
     <div className="flex w-full flex-col gap-2">
       {warn ? (
-        <p role="status" className="flex items-center gap-1.5 text-xs font-medium text-warning">
+        <p role="status" className="flex items-center gap-1.5 text-xs font-medium text-warning-text">
           <Warning size={14} weight="fill" aria-hidden="true" />
           Bez odpowiedzi runda przepada dla wszystkich.
         </p>
@@ -256,8 +256,8 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
                 <button
                   type="button"
                   data-vote={id}
-                  className="flex min-h-12 w-full flex-col gap-1 rounded-[10px] border px-3 py-2 text-left"
-                  style={{ borderColor: picked ? color : "var(--color-line)" }}
+                  className="flex min-h-12 w-full flex-col gap-1 rounded-chip border-[1.5px] bg-surface px-3 py-2 text-left"
+                  style={{ borderColor: picked ? color : "transparent" }}
                   aria-pressed={picked}
                   disabled={own || !opts.voting}
                   onClick={() => onDraft({ ...draft, pick: id })}
@@ -265,14 +265,14 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
                   {content}
                 </button>
               ) : (
-                <div className="flex min-h-12 w-full flex-col gap-1 rounded-[10px] border border-line px-3 py-2">{content}</div>
+                <div className="flex min-h-12 w-full flex-col gap-1 rounded-chip bg-surface px-3 py-2">{content}</div>
               )}
             </li>
           );
         })}
       </ul>
       {opts.seated && view.myQuestion && (
-        <details className="rounded-[10px] border border-line px-3">
+        <details className="rounded-chip bg-surface px-3">
           <summary className="flex min-h-12 cursor-pointer items-center text-sm">Twoje pytanie</summary>
           <p className="pb-3 text-sm wrap-anywhere">{view.myQuestion}</p>
         </details>
@@ -346,7 +346,7 @@ export function RoundReveal({ view, record, me, nick, players, fresh, totals }: 
           const vote = record.votes[id];
           const gain = record.gain[id];
           return (
-            <li key={id} data-player={id} className="relative flex flex-col gap-1 rounded-[10px] border border-line px-3 py-2">
+            <li key={id} data-player={id} className="relative flex flex-col gap-1 rounded-chip bg-surface px-3 py-2">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true" />
                 <span className="min-w-0 text-sm font-medium wrap-anywhere">
@@ -455,7 +455,7 @@ function Final({ view, me, nick, players, places, fresh }: { view: PodrobkaView;
         </>
       )}
       {earlier.map((record, i) => (
-        <details key={i} className="rounded-[10px] border border-line px-3">
+        <details key={i} className="rounded-chip bg-surface px-3">
           <summary className="flex min-h-12 cursor-pointer items-center text-sm">Runda {i + 1}</summary>
           <div className="flex flex-col gap-3 pb-3">
             <RoundReveal view={view} record={record} me={me} nick={nick} players={players} fresh={false} totals={false} />

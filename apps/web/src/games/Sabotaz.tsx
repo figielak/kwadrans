@@ -28,11 +28,12 @@ const REVEAL_MS = 350;
 const REVEAL_SHOW_MS = 1500;
 const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const SEAT = "relative flex min-h-24 min-w-0 flex-col items-center gap-1 rounded-[10px] border px-1 py-1.5 text-center transition-colors duration-180";
-const HAND = "relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 transition-transform duration-180";
+const SEAT = "relative flex min-h-24 min-w-0 flex-col items-center gap-1 rounded-chip border-[1.5px] border-transparent bg-surface px-1 py-1.5 text-center transition-colors duration-180";
+/** Karta w ręce: papier; wybrana unosi się z pierścieniem w kolorze gracza (`--pc`). */
+const HAND = "relative flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 transition-transform duration-180";
 const POP = "animate-[stone-pop_0.35s_ease-out_both]";
 
-const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+const tint = (color: string, percent: number, under = "transparent") => `color-mix(in srgb, ${color} ${percent}%, ${under})`;
 
 /** Klucz szkicu: ten sam co termin decyzji na serwerze, więc cudza gotowość nie kasuje wyboru. */
 export function decisionKey(view: SabotazView) {
@@ -131,17 +132,16 @@ function Card({ kind, count }: { kind: SabotazKind; count?: number }) {
   );
 }
 
-/** Odkryta karta: kolor i inicjał właściciela, rodzaj ikoną, pełne wypełnienie dla kończącej Pułapki. */
+/** Odkryta karta: papier z paskiem i inicjałem właściciela, rodzaj ikoną; kończąca Pułapka w kolorze kary z pełną ikoną. */
 function Face({ kind, color, label, owner, small = false, strong = false, className = "", delay }: { kind: SabotazKind; color: string; label: string; owner?: string; small?: boolean; strong?: boolean; className?: string; delay?: number }) {
   const Icon = ICON[kind];
   const style: CSSProperties = {
-    borderColor: color,
-    backgroundColor: strong ? color : "var(--color-surface)",
-    color: strong ? "var(--color-bg)" : "var(--color-fg)",
+    borderTopColor: color,
+    color: strong ? "var(--color-paper-penalty)" : undefined,
     animationDelay: delay === undefined ? undefined : `${delay}ms`,
   };
   return (
-    <span className={`relative grid shrink-0 place-items-center rounded-[4px] border-2 ${small ? "h-9 w-7" : "h-12 w-9"} ${className}`} style={style}>
+    <span className={`paper-card relative grid shrink-0 place-items-center rounded-pip border-t-4 ${small ? "h-9 w-7" : "h-12 w-9"} ${className}`} style={style}>
       <Icon size={small ? 16 : 20} weight={strong ? "fill" : "regular"} aria-hidden="true" />
       <span className="sr-only">{label}</span>
       {owner && (
@@ -157,11 +157,11 @@ function Face({ kind, color, label, owner, small = false, strong = false, classN
 function CoveredStack({ count, color, popAt }: { count: number; color: string; popAt: (index: number) => boolean }) {
   return (
     <span className="flex h-7 items-center justify-center" aria-hidden="true">
-      {count === 0 && <span className="h-7 w-5 rounded-[4px] border border-dashed border-line-hover" />}
+      {count === 0 && <span className="h-7 w-5 rounded-pip border border-dashed border-line-2" />}
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
-          className={`h-7 w-5 rounded-[4px] border bg-surface ${i > 0 ? "-ml-3.5" : ""} ${popAt(i) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
+          className={`h-7 w-5 rounded-pip border bg-raised ${i > 0 ? "-ml-3.5" : ""} ${popAt(i) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
           style={{ borderColor: color, backgroundImage: `repeating-linear-gradient(135deg, ${tint(color, 45)} 0 2px, transparent 2px 5px)` }}
         />
       ))}
@@ -183,7 +183,7 @@ function TableFan({ owners, colorOf }: { owners: string[]; colorOf: (id: string 
       {owners.map((id, i) => (
         <span
           key={i}
-          className="h-12 w-9 shrink-0 origin-bottom rounded-[4px] border bg-surface"
+          className="h-12 w-9 shrink-0 origin-bottom rounded-pip border bg-raised"
           style={{
             marginLeft: i ? step - 36 : 0,
             transform: `rotate(${(i - (n - 1) / 2) * turn}deg)`,
@@ -205,7 +205,7 @@ function RoundTrack({ history, current, colorOf }: { history: SabotazRound[]; cu
         {Array.from({ length: SABOTAZ_ROUNDS }, (_, i) => {
           const done = history.find((round) => round.round === i);
           const scorer = done && (done.outcome === "success" ? done.leader : done.outcome === "foreign-trap" ? done.trapOwner : null);
-          const style: CSSProperties = scorer ? { backgroundColor: colorOf(scorer) } : done ? { borderColor: "var(--color-fg-subtle)" } : i === current ? { borderColor: "var(--color-fg)" } : { backgroundColor: "var(--color-line-hover)" };
+          const style: CSSProperties = scorer ? { backgroundColor: colorOf(scorer) } : done ? { borderColor: "var(--color-fg-subtle)" } : i === current ? { borderColor: "var(--color-fg)" } : { backgroundColor: "var(--color-line-2)" };
           return <span key={i} className={`h-2.5 w-2.5 rounded-full ${!scorer && (done || i === current) ? "border" : ""}`} style={style} />;
         })}
       </span>
@@ -267,7 +267,7 @@ function RoundCards({ round, nick }: { round: SabotazRound; nick: (id: string | 
   return (
     <ul className="flex flex-col gap-2 text-sm">
       {Object.keys(round.stacks).map((id) => (
-        <li key={id} data-player={id} className="rounded-[10px] border border-line px-3 py-2">
+        <li key={id} data-player={id} className="rounded-chip bg-raised px-3 py-2">
           <span className="font-medium">{nick(id)}</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-fg-muted">
             <span className="text-xs">Stos:</span>
@@ -307,7 +307,7 @@ function RoundSummary({ view, me, players, waitingFor, onMove, places, fresh, re
   return (
     <div className="flex flex-1 flex-col gap-3" onPointerDown={() => setSkipped(true)}>
       <RoundTrack history={view.history} current={last.round} colorOf={colorOf} />
-      <section className="rounded-[10px] border border-line bg-surface-inset px-3 py-4">
+      <section className="rounded-tile bg-surface px-3 py-4">
         <RoundOutcome round={last} marks={marks} show={show} />
       </section>
       <p className="label -mb-2 px-1">Suma punktów</p>
@@ -320,7 +320,7 @@ function RoundSummary({ view, me, players, waitingFor, onMove, places, fresh, re
           score: String(view.totals[id]),
         }))}
       />
-      <details className="rounded-[10px] border border-line px-3">
+      <details className="rounded-chip bg-surface px-3">
         <summary className="flex min-h-12 cursor-pointer items-center text-sm">Pokaż karty</summary>
         <div className="pb-3">
           <RoundCards round={last} nick={nick} />
@@ -330,7 +330,7 @@ function RoundSummary({ view, me, players, waitingFor, onMove, places, fresh, re
         <div className="flex flex-col gap-2">
           <span className="label">Poprzednie rundy</span>
           {earlier.map((round) => (
-            <details key={round.round} className="rounded-[10px] border border-line px-3">
+            <details key={round.round} className="rounded-chip bg-surface px-3">
               <summary className="flex min-h-12 cursor-pointer items-center text-sm">Runda {round.round + 1}</summary>
               <div className="flex flex-col gap-3 pb-3">
                 <RoundOutcome round={round} marks={marks} />
@@ -435,10 +435,10 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
             </>
           );
           const edge: CSSProperties = picked
-            ? { borderColor: color, backgroundColor: tint(color, 16) }
+            ? { borderColor: color, backgroundColor: tint(color, 16, "var(--color-surface)") }
             : turn
-              ? { borderColor: colorOf(id), backgroundColor: tint(colorOf(id), 14) }
-              : { borderColor: "var(--color-line)" };
+              ? { borderColor: colorOf(id), backgroundColor: tint(colorOf(id), 14, "var(--color-surface)") }
+              : {};
           return selectable ? (
             <button
               key={id}
@@ -459,7 +459,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
         })}
       </div>
 
-      <section className="flex min-h-20 flex-1 flex-col items-center justify-center gap-1.5 rounded-[10px] border border-line bg-surface-inset px-3 py-2 text-center">
+      <section className="flex min-h-20 flex-1 flex-col items-center justify-center gap-1.5 rounded-tile bg-surface px-3 py-2 text-center">
         {view.phase === "reveal" ? (
           <>
             <p className="text-sm">
@@ -468,7 +468,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
             <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-2 pr-1.5 pb-1.5">
               {Array.from({ length: view.bid ?? 0 }, (_, i) => {
                 const reveal = view.reveals[i];
-                if (!reveal) return <span key={`slot:${i}`} className={`rounded-[4px] border border-dashed border-line-hover ${small ? "h-9 w-7" : "h-12 w-9"}`} aria-hidden="true" />;
+                if (!reveal) return <span key={`slot:${i}`} className={`rounded-pip border border-dashed border-line-2 ${small ? "h-9 w-7" : "h-12 w-9"}`} aria-hidden="true" />;
                 const pops = i >= revealFrom;
                 return (
                   <Face
@@ -513,7 +513,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
               <span className="text-[11px] text-fg-muted">wierzch</span>
               <span className="flex gap-1">
                 {[...view.me.stack].reverse().map((k, i) => (
-                  <Face key={i} kind={k} color={i === 0 ? color : "var(--color-line-hover)"} label={NAME[k]} small />
+                  <Face key={i} kind={k} color={i === 0 ? color : "var(--color-paper-edge)"} label={NAME[k]} small className={i === 0 ? "" : "paper-dim"} />
                 ))}
               </span>
             </>
@@ -531,7 +531,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
       {view.me && showHand && (
         <div className="flex flex-col gap-1">
           <span className="label">Twoja ręka</span>
-          <div className={`grid gap-2 ${choosing && bid ? "grid-cols-3" : "grid-cols-2"}`}>
+          <div className={`grid gap-2 pt-1.5 ${choosing && bid ? "grid-cols-3" : "grid-cols-2"}`} style={{ "--pc": color } as CSSProperties}>
             {KINDS.map((k) => {
               const Icon = ICON[k];
               const content = (
@@ -547,8 +547,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
                 <button
                   key={k}
                   type="button"
-                  className={`${HAND} disabled:opacity-40 ${kind === k ? "-translate-y-1" : ""}`}
-                  style={{ borderColor: kind === k ? color : "var(--color-line)", backgroundColor: kind === k ? tint(color, 16) : undefined }}
+                  className={`${HAND} paper-card disabled:opacity-40 ${kind === k ? "paper-lift" : ""}`}
                   aria-pressed={kind === k}
                   disabled={!kinds.includes(k)}
                   onClick={() => onDraft({ amount: draft.amount, kind: k })}
@@ -556,7 +555,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
                   {content}
                 </button>
               ) : (
-                <div key={k} className={`${HAND} border-line text-fg-muted`}>
+                <div key={k} className={`${HAND} paper-card paper-dim`}>
                   {content}
                 </div>
               );
@@ -564,8 +563,8 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
             {choosing && bid && (
               <button
                 type="button"
-                className={`${HAND} ${bidding ? "-translate-y-1" : ""}`}
-                style={{ borderColor: bidding ? color : "var(--color-line)", backgroundColor: bidding ? tint(color, 16) : undefined }}
+                className={`${HAND} rounded-card border-[1.5px] bg-raised ${bidding ? "-translate-y-1.5" : "border-transparent"}`}
+                style={bidding ? { borderColor: color, backgroundColor: tint(color, 16, "var(--color-raised)") } : undefined}
                 aria-pressed={bidding}
                 onClick={() => onDraft({ amount: draft.amount, bidding: true })}
               >

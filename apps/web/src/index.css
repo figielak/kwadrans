@@ -86,6 +86,7 @@
   --radius-icon: 16px; /* przyciski ikon, emotki, toast */
   --radius-chip: 14px; /* chipy graczy, statystyki, pola Schultego, ikony w kwadracie */
   --radius-card: 10px; /* karty papierowe, komórki podglądu */
+  --radius-pip: 6px; /* małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy */
   --radius-oval: 50%; /* elipsa na prostokącie (Balon); rounded-full dałby pigułkę */
   /* Przejściowo: stary promień 10 px; każde użycie dostaje promień z roli w zadaniach ekranowych (pilnuje style-guard.test.ts). */
   --radius-inset: 10px;
@@ -242,6 +243,48 @@ html {
       inset 0 1px 0 color-mix(in srgb, var(--color-paper) 40%, var(--color-fg)),
       0 3px 0 var(--color-paper-edge),
       0 8px 16px color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+
+  /* Karta nagrody (Licytacja): przekręcona o −2° z wewnętrzną linią `paper-edge`; kara to ta sama karta w kolorze kary (zawsze z ikoną i słowem). */
+  .paper-prize {
+    transform: rotate(-2deg);
+    outline: 1.5px solid var(--color-paper-edge);
+    outline-offset: -7px;
+  }
+  .paper-prize.paper-penalty {
+    color: var(--color-paper-penalty);
+    outline-color: var(--color-paper-penalty);
+  }
+
+  /* Wybrana karta w ręce unosi się o 6 px z pierścieniem w kolorze gracza (`--pc` w style); jedyny cień poza samym papierem. */
+  .paper-lift {
+    transform: translateY(-6px);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-paper) 40%, var(--color-fg)),
+      0 0 0 3px var(--pc),
+      0 9px 0 var(--color-paper-edge),
+      0 14px 18px color-mix(in srgb, var(--color-bg) 80%, transparent);
+  }
+
+  /* Wygrana karta odsłony: pierścień i poświata w kolorze zwycięzcy (`--pc`). */
+  .paper-win {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-paper) 40%, var(--color-fg)),
+      0 0 0 3px var(--pc),
+      0 4px 0 var(--color-paper-edge),
+      0 0 30px color-mix(in srgb, var(--pc) 55%, transparent);
+  }
+
+  /* Karta, która nie gra (zniesiona para, reszta ręki po „Gotowe”, rywal bez szans): przyciemniona, nie przezroczysta. */
+  .paper-dim {
+    filter: brightness(0.55);
+  }
+
+  /* Miejsce po zagranej karcie: wgłębienie w stole zamiast karty. */
+  .paper-hole {
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+    box-shadow: inset 0 2px 5px color-mix(in srgb, var(--color-bg) 90%, transparent);
   }
 
   /* Okno potwierdzenia od dołu (`Sheet` w ui.tsx): <dialog> przyklejony do dołu, górne rogi 28 px, tło przyciemnione. */

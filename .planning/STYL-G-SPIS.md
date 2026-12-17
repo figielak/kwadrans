@@ -38,14 +38,14 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | gomoku | `PiecWRzedzie.tsx` | M, T, K (linia), remis | 20-12 | [x] | [ ] |
 | statki | `Statki.tsx` | ustawianie (zły duch, strefa), M, T, trafienie, zatopienie, K | 20-12 | [x] | [ ] |
 | chinczyk | `Chinczyk.tsx` | P2, P4, M (rzut), wybór pionka, K | 20-12 | [x] | [ ] |
-| memory | `Memory.tsx` | trzy rozmiary, odsłona pary, K | 20-11 | [x] | [ ] |
+| memory | `Memory.tsx` | trzy rozmiary, odsłona pary, K | 20-11 | [x] | [x] |
 | kalambury | `Kalambury.tsx` | rysujący, zgadujący, podpowiedź, K | 20-10 | [x] | [x] |
 | labirynt | `Labirynt.tsx` | 9×9 P4, 7×7, ścianka, K | 20-12 | [x] | [ ] |
 | kropki-kreski | `KropkiIKreski.tsx` | 3×3, 7×7, zamknięty kwadrat, K | 20-12 | [x] | [ ] |
-| sabotaz | `Sabotaz.tsx` | stosy, licytacja, odkrywanie, K | 20-11 | [x] | [ ] |
-| wyprawa | `Wyprawa.tsx` | decyzja (M), czekanie, odsłona zagrożenia, K | 20-11 | [x] | [ ] |
-| podrobka | `Podrobka.tsx` | pytanie, głosowanie, odsłona, K | 20-11 | [x] | [ ] |
-| licytacja | `Licytacja.tsx` | wybór karty (M), czekanie, odsłona, kara, K | 20-11 | [x] | [ ] |
+| sabotaz | `Sabotaz.tsx` | stosy, licytacja, odkrywanie, K | 20-11 | [x] | [x] |
+| wyprawa | `Wyprawa.tsx` | decyzja (M), czekanie, odsłona zagrożenia, K | 20-11 | [x] | [x] |
+| podrobka | `Podrobka.tsx` | pytanie, głosowanie, odsłona, K | 20-11 | [x] | [x] |
+| licytacja | `Licytacja.tsx` | wybór karty (M), czekanie, odsłona, kara, K | 20-11 | [x] | [x] |
 | panstwa | `PanstwaMiasta.tsx` | pisanie, STOP, głosowanie, K | 20-12 | [x] | [ ] |
 
 ### A3. Mini-gry (`games/`, wspólnie `MiniGame.tsx`, `Quiz.tsx`, `Szacowanie.tsx`)
@@ -90,6 +90,14 @@ Każda: **I** (z podglądem), **P**, **S**, **K** (ekran końcowy i rekordowa pa
 miniatury prób Koła `raised` w kafelku. Zrzuty „po”: `minigames-solo(-cala)`, `minigames-karta-gospodarz`, `minigames-karta-gosc`, `kolo-I`, `kolo-P`,
 `kolo-P-podpowiedz`, `kolo-K`, `schulte-I`, `kalambury-P-wybor`, `kalambury-P-rysujacy`, `kalambury-P-zgadujacy`, `kalambury-P-odslona`,
 `kalambury-P-podpowiedz`, `kalambury-K(-cala)`.
+
+20-11: papier (`.paper-card`, nowe `.paper-prize`, `.paper-penalty`, `.paper-lift`, `.paper-win`, `.paper-dim`, `.paper-hole` w `index.css`) tylko w Licytacji,
+Sabotażu i Memory; kara w Licytacji to karta w `paper-penalty` z czaszką i słowem „Kara”. Nowy promień `--radius-pip` 6 px dla małych kart (Sabotaż, szlak Wyprawy).
+Podróbka i Wyprawa płaskie: pola `surface` bez obrysu, w tacy `raised`, ostrzeżenia w `warning-text`/`warning-soft`. Zrzuty „po”: `licytacja-P-kara`,
+`licytacja-P-wybrana`, `licytacja-P-zatwierdzone`, `licytacja-P-odslona`, `licytacja-P-runda2`, `sabotaz-P-wybor`, `sabotaz-P-dokladanie`, `sabotaz-P-licytacja`,
+`sabotaz-P-podbij`, `sabotaz-P-odkrywanie`, `memory-P-pierwsza`, `memory-P-pudlo`, `memory-P-para`, `podrobka-P-pytanie`, `podrobka-P-glosowanie`,
+`podrobka-P-odslona`, `wyprawa-P(-cala)`. **Bez zrzutu „po”** (do obejrzenia w 20-14): ekrany końcowe K wszystkich pięciu gier, Memory w trzech rozmiarach,
+czekanie i odsłona zagrożenia w Wyprawie.
 
 ## B. Miejsca poza ekranami React
 

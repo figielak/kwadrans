@@ -81,7 +81,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
 - [x] **20-10 Podglądy i canvas**
   `games/previews.tsx`, Narysuj koło, Kalambury (kolory pędzla i tła canvasu czytane z tokenów przez
   `getComputedStyle`, nie stałe). Accept: `previews.test.tsx` zielony; zrzuty kafli i instrukcji; wyjątki usunięte.
-- [ ] **20-11 Gry karciane na papierze**
+- [x] **20-11 Gry karciane na papierze**
   Licytacja §3.4, Sabotaż, Memory: `.paper-card`, ręka, odsłona, „Kara” z ikoną i słowem. Podróbka, Wyprawa bez papieru.
   Accept: testy `*.test.tsx` tych gier zielone; zrzuty; wyjątki usunięte.
 - [ ] **20-12 Gęste plansze**

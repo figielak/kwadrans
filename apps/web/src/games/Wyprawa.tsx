@@ -110,10 +110,10 @@ export function DecisionControls({ view, me, waitingFor, color, draft, onDraft, 
               <button
                 key={choice}
                 type="button"
-                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[10px] border-2 px-2 py-2 transition-colors duration-150"
+                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-btn border-2 bg-raised px-2 py-2 transition-colors duration-150"
                 style={{
-                  borderColor: picked ? color : "var(--color-line)",
-                  backgroundColor: picked ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined,
+                  borderColor: picked ? color : "transparent",
+                  backgroundColor: picked ? `color-mix(in srgb, ${color} 18%, var(--color-raised))` : undefined,
                 }}
                 aria-pressed={picked}
                 onClick={() => onDraft({ choice })}
@@ -171,7 +171,7 @@ function Hazards({ view }: { view: WyprawaView }) {
   const percent = view.deckLeft > 0 ? Math.round((deadly / view.deckLeft) * 100) : 0;
   return (
     <div className="flex flex-col gap-2">
-      <p data-risk={deadly} className={`flex items-center gap-1.5 text-sm ${deadly > 0 ? "text-warning" : "text-fg-muted"}`}>
+      <p data-risk={deadly} className={`flex items-center gap-1.5 text-sm ${deadly > 0 ? "text-warning-text" : "text-fg-muted"}`}>
         <Warning size={16} weight={deadly > 0 ? "fill" : "regular"} aria-hidden="true" />
         {deadly > 0 ? (
           <span>
@@ -191,8 +191,7 @@ function Hazards({ view }: { view: WyprawaView }) {
             <li
               key={hazard}
               data-hazard={hazard}
-              className={`flex flex-col items-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-center ${warned ? "border-warning text-warning" : "border-line text-fg-subtle"}`}
-              style={warned ? { backgroundColor: "color-mix(in srgb, var(--color-warning) 12%, transparent)" } : undefined}
+              className={`flex flex-col items-center gap-0.5 rounded-chip border px-1 py-1.5 text-center ${warned ? "border-warning bg-warning-soft text-warning-text" : "border-transparent bg-surface text-fg-subtle"}`}
               aria-label={`${HAZARD[hazard].name}: ${count} z 2`}
             >
               <Icon size={20} weight={warned ? "fill" : "regular"} aria-hidden="true" />
@@ -211,7 +210,7 @@ function LastResolution({ view, me, nick, fresh }: { view: WyprawaView; me: stri
   if (!last) return null;
   const previous = view.trail[view.trail.length - 2];
   return (
-    <div className="flex flex-col gap-1.5 rounded-[10px] border border-line px-3 py-2 text-sm">
+    <div className="flex flex-col gap-1.5 rounded-chip bg-surface px-3 py-2 text-sm">
       <span className="label">Poprzednia decyzja</span>
       {previous && <p className="text-fg-muted">Poprzednia karta: {cardName(previous)}</p>}
       <ul className="flex flex-col gap-0.5">
@@ -270,7 +269,7 @@ function Roster({ view, me, players }: { view: WyprawaView; me: string; players:
         const ready = view.phase === "decision" && onTrail && view.ready.includes(id);
         const Place = onTrail ? Footprints : Tent;
         return (
-          <li key={id} data-player={id} className={`flex min-h-10 items-center gap-1.5 rounded-[10px] border border-line px-2 ${onTrail ? "" : "opacity-60"}`}>
+          <li key={id} data-player={id} className={`flex min-h-10 items-center gap-1.5 rounded-chip bg-surface px-2 ${onTrail ? "" : "opacity-60"}`}>
             <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-bg" style={{ backgroundColor: player?.color }} aria-hidden="true">
               {labels[i]}
               {ready && (
@@ -316,7 +315,7 @@ function TrailStrip({ view, fresh }: { view: WyprawaView; fresh: boolean }) {
             <li
               key={i}
               data-trail={i + 1}
-              className={`flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[8px] border ${card.kind === "hazard" ? "border-warning text-warning" : "border-line"} ${last ? "border-2" : ""} ${last && fresh ? "animate-[card-in_0.35s_ease-out]" : ""}`}
+              className={`flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-pip border bg-surface ${card.kind === "hazard" ? "border-warning text-warning-text" : "border-line-2"} ${last ? "border-2" : ""} ${last && fresh ? "animate-[card-in_0.35s_ease-out]" : ""}`}
               style={last && card.kind === "treasure" ? { borderColor: "var(--color-fg)" } : undefined}
             >
               <Icon size={16} aria-hidden="true" />
@@ -386,7 +385,7 @@ function Reveal({ view, record, nick, players }: { view: WyprawaView; record: Ex
       <p className="text-sm">{endText(record)}</p>
       <ul className="flex flex-col gap-2">
         {rows.map((id) => (
-          <li key={id} data-player={id} className="flex flex-col gap-0.5 rounded-[10px] border border-line px-3 py-2">
+          <li key={id} data-player={id} className="flex flex-col gap-0.5 rounded-chip bg-surface px-3 py-2">
             <span className="flex items-center gap-1.5">
               <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{nick(id)}</span>
@@ -425,7 +424,7 @@ function Final({ view, nick, players, places }: { view: WyprawaView; nick: (id: 
             <tr className="label">
               <th className="text-left font-normal">Gracz</th>
               {view.history.map((record, i) => (
-                <th key={i} className={`w-7 text-right font-normal ${record.end === "hazard" ? "text-warning" : ""}`} aria-label={`Wyprawa ${i + 1}${record.end === "hazard" ? ", przerwana zagrożeniem" : ""}`}>
+                <th key={i} className={`w-7 text-right font-normal ${record.end === "hazard" ? "text-warning-text" : ""}`} aria-label={`Wyprawa ${i + 1}${record.end === "hazard" ? ", przerwana zagrożeniem" : ""}`}>
                   {i + 1}
                 </th>
               ))}
@@ -441,7 +440,7 @@ function Final({ view, nick, players, places }: { view: WyprawaView; nick: (id: 
                   {nick(id)}
                 </td>
                 {view.history.map((record, i) => (
-                  <td key={i} data-expedition={i + 1} className={`py-1 text-right font-mono text-xs tabular-nums ${record.lost[id] > 0 ? "text-warning" : "text-fg-muted"}`}>
+                  <td key={i} data-expedition={i + 1} className={`py-1 text-right font-mono text-xs tabular-nums ${record.lost[id] > 0 ? "text-warning-text" : "text-fg-muted"}`}>
                     {record.gain[id]}
                   </td>
                 ))}
@@ -452,7 +451,7 @@ function Final({ view, nick, players, places }: { view: WyprawaView; nick: (id: 
         </table>
         {view.history.some((record) => record.end === "hazard") && (
           <p className="mt-2 text-xs text-fg-muted">
-            <span className="text-warning">Kolorem ostrzeżenia</span>: wyprawa przerwana zagrożeniem i zdobycz, która na niej przepadła.
+            <span className="text-warning-text">Kolorem ostrzeżenia</span>: wyprawa przerwana zagrożeniem i zdobycz, która na niej przepadła.
           </p>
         )}
       </div>
@@ -463,7 +462,7 @@ function Final({ view, nick, players, places }: { view: WyprawaView; nick: (id: 
         </>
       )}
       {earlier.map((record, i) => (
-        <details key={i} className="rounded-[10px] border border-line px-3">
+        <details key={i} className="rounded-chip bg-surface px-3">
           <summary className="flex min-h-12 cursor-pointer items-center text-sm">Wyprawa {i + 1}</summary>
           <div className="flex flex-col gap-2 pb-3">
             <p className="text-sm">{endText(record)}</p>
