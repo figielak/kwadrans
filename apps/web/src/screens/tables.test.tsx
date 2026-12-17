@@ -390,6 +390,11 @@ describe("równoczesność w nagłówku (11-06)", () => {
     for (const phase of ["write", "vote", "summary"]) expect(isSimultaneous("podrobka", { phase }), phase).toBe(true);
   });
 
+  test("Statki: rozstawianie jest równoczesne, bitwa po kolei (22-03, W12)", () => {
+    expect(isSimultaneous("statki", { phase: "placing" })).toBe(true);
+    expect(isSimultaneous("statki", { phase: "battle" })).toBe(false);
+  });
+
   test("dotychczasowe gry zachowują klasyfikację", () => {
     for (const id of ["panstwa-miasta", "stoper", "refleks"]) expect(isSimultaneous(id, {}), id).toBe(true);
     for (const id of ["memory", "statki", "kalambury", "kampus-tour"]) expect(isSimultaneous(id, { phase: "initial" }), id).toBe(false);
