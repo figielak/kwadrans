@@ -63,11 +63,13 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     W pamięci, Balon, Zakupy, Przytrzymaj, Refleks, Stój!, Dziesiątki (one number, record format).
     Accept: `pnpm --filter web test` green; screenshots of Stoper, Refleks, Schulte and Liczenie solo show each number once.
 
-- [ ] **21-04 Result screen order and the replay loop**
+- [x] **21-04 Result screen order and the replay loop**
     `apps/web/src/screens/Game.tsx:358-400` (panels) and `:826-910` (tray): order is hero → goal → short ranking →
     room extras (table record, duels, evening table) → tray. Solo: one filled "Jeszcze raz" and "Wyjdź"; room: keep
     "Rewanż" filled with "Inna gra" / "Do lobby" above (DESIGN §3.5). Remove the "Koniec" heading when the hero names the game.
-    Accept: solo Stoper result fits 360×640 without scrolling; room with 2 players scrolls only for the evening table.
+    Accept: solo Stoper result fits 360×640 without scrolling; room with 2 players shows hero, goal and short ranking
+    above the tray without scrolling (user, 2026-12-17: reactions move to the header toggle after the match too, table
+    record and duel share one line; the line, evening table and "Szczegóły" may scroll).
 
 - [ ] **21-05 Reward moments**
     New keyframe in `apps/web/src/index.css` (e.g. `record-pop`, ≤ 600 ms, scale + glow in the player colour) on the

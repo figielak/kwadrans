@@ -370,12 +370,13 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                   score={seated ? { best: def.record.score(game.view, me), tie: finite(def.record.tie?.score(game.view, me)) } : undefined}
                 />
               )}
-              {view.phase === "over" && def.record && game.result?.ranking && records.after && (
-                <TableRecord gameId={def.id} rows={records.after} present={view.players.map((p) => p.nick)} />
-              )}
-
-              {/* Bilans grającego z innymi w tej grze; obserwator i solo go nie mają. */}
-              {view.phase === "over" && seated && view.seats.length > 1 && <Duels view={view} me={me} gameId={view.gameId} />}
+              {/* Rekord stołu i bilans grającego z innymi w tej grze w jednym wierszu; obserwator i solo pojedynku nie mają. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 empty:hidden">
+                {view.phase === "over" && def.record && game.result?.ranking && records.after && (
+                  <TableRecord gameId={def.id} rows={records.after} present={view.players.map((p) => p.nick)} />
+                )}
+                {view.phase === "over" && seated && view.seats.length > 1 && <Duels view={view} me={me} gameId={view.gameId} />}
+              </div>
 
               {/* Poza turniejem (tam jest jego tabela): punkty wieczoru z wszystkich partii w pokoju. Na końcu, bo jako jedyna bywa długa. */}
               {view.phase === "over" && !t && eveningTable}
@@ -459,7 +460,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 <div className="-my-3 ml-auto flex shrink-0 items-center">
                   {view.phase === "playing" && <RulesButton gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />}
                   {exitButton}
-                  {reactable && view.phase === "playing" && <ReactionToggle onReact={react} />}
+                  {/* Po partii też przycisk, nie pasek nad tacą: wynik w pokoju mieści się bez przewijania. */}
+                  {reactable && <ReactionToggle onReact={react} />}
                 </div>
               )}
               {dots && !compact && (
@@ -708,9 +710,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
 
         {!hero && panels}
 
-        {reactable && view.phase === "over" && <ReactionBar onReact={react} className="mt-auto" />}
         {view.phase === "over" && (
-          <StickyBar className={`z-10 ${reactable ? "" : "mt-auto"}`}>
+          <StickyBar className="z-10 mt-auto">
             <div className="flex w-full flex-wrap gap-2">
               {t && !tournamentOver ? <NextActions view={view} me={me} send={send} countdown={<Countdown game={game} />} /> : <OverActions view={view} me={me} send={send} onLeave={onLeave} />}
             </div>
