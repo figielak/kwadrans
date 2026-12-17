@@ -324,7 +324,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             ? "Wygrywasz!"
             : `Wygrywa ${nick(game.result.winner)}`
           : game.result?.ranking?.length === 1
-            ? "Koniec"
+            ? def.name // jeden grający: kafel gry mówi, co mierzy („Odchyłka”), nagłówek mówi, w co grał
             : "Remis"
       : myTurn
         ? (game.view as { phase?: string }).phase === "placing"
@@ -374,11 +374,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 <TableRecord gameId={def.id} rows={records.after} present={view.players.map((p) => p.nick)} />
               )}
 
-              {/* Poza turniejem (tam jest jego tabela): punkty wieczoru z wszystkich partii w pokoju. */}
-              {view.phase === "over" && !t && eveningTable}
-
               {/* Bilans grającego z innymi w tej grze; obserwator i solo go nie mają. */}
               {view.phase === "over" && seated && view.seats.length > 1 && <Duels view={view} me={me} gameId={view.gameId} />}
+
+              {/* Poza turniejem (tam jest jego tabela): punkty wieczoru z wszystkich partii w pokoju. Na końcu, bo jako jedyna bywa długa. */}
+              {view.phase === "over" && !t && eveningTable}
 
               {/* Solo nie ma rywali, więc i punktów: zamiast tabeli zera jedno zdanie o postępie. */}
               {view.phase === "over" && t && view.seats.length === 1 && (
