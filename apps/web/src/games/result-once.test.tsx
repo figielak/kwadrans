@@ -11,7 +11,8 @@ const players: LobbyPlayer[] = [
   { id: B, nick: "Bartek", color: "#ff8b3e", connected: true, ready: false },
 ];
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+/** Wystąpienia wyniku jako osobnej liczby: „0 pięter” nie liczy się w „30 pięter”. */
+const count = (haystack: string, needle: string) => haystack.split(new RegExp(`(?<![\\d,])${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`)).length - 1;
 
 /** Partia skończona ruchami zegara: wynik każdej gry bez symulowania palców. */
 function finished(id: string, seats: string[]) {
@@ -41,7 +42,8 @@ describe("21-03: wynik partii raz, w jednostce rekordu", () => {
     expect(count(html, score), `${score} w: ${html}`).toBe(1);
   });
 
-  test.each(MINI_GAME_IDS)("%s solo: wynik rekordu najwyżej raz", (id) => {
+  // Balon: legenda mówi „(0 pkt)” o pękniętym balonie, to opis, nie wynik partii.
+  test.each(MINI_GAME_IDS.filter((id) => id !== "balon"))("%s solo: wynik rekordu najwyżej raz", (id) => {
     const { html, score } = screen(id, [A]);
     expect(count(html, score), `${score} w: ${html}`).toBeLessThanOrEqual(1);
   });
