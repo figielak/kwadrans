@@ -160,7 +160,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
 - Własny nagłówek ma tylko gra, której wspólny nie wystarcza (Państwa-miasta, Kampus Tour), i wtedy przejmuje cały jego zakres.
 
 **Z czego gra się składa**
-- Układ: `Screen` (jedna kolumna, `max-w-md`), akcje przy dolnej krawędzi, przy długiej treści `StickyBar`.
+- Układ: `Screen` (jedna kolumna, `max-w-md`, poświata u góry), akcje w tacy na dole (`StickyBar`), treść nad nią przewija się.
 - Klasy z `index.css`: `.tile` (karta), `.label` (podpis), `.btn` + `.btn-primary` / `.btn-ghost` / `.btn-player`, `.field`,
   `.tray` (taca na dole, przez `StickyBar`), `.glow` i `.my-turn-frame` (poświata i ramka tury, przez `Screen` albo `Glow`), `.paper-card` (tylko gry karciane),
   `.sheet` (okno potwierdzenia od dołu, przez `Sheet`). Wspólne komponenty w `ui.tsx`: `TimePill` (czas z ostrzeżeniem), `Toast` z `useToast`, `Stats` (kafel na liczbę).
@@ -179,9 +179,9 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   kto wybiera, nigdy w akcencie, i ma drugi znak (ikona `Check`, `aria-pressed`). Właściciel elementu planszy ma oprócz koloru inicjał
   (`initials`) albo ikonę postaci, a nick w etykiecie.
 - Liczby, czasy i kody czcionką mono z `tabular-nums` (odczyty, liczniki, tabele, wyniki). Liczba w zwykłym zdaniu
-  („Start automatycznie za 12 s”, opis turnieju) może zostać Satoshi. Ułamki przez `decimal`/`tenth` z `ui.tsx`
-  (przecinek, typograficzny minus, bez „−0,0”); brak wartości to „brak”. Podpis bloku to `.label` (Satoshi, zwykła wielkość liter;
-  mono tylko dla kodów, czasów i wyników), mała akcja ma ikonę `bold`. Kafle gier i plansze leżą na `raised`, nie na `surface`.
+  („Start automatycznie za 12 s”, opis turnieju) może zostać w Bricolage Grotesque. Ułamki przez `decimal`/`tenth` z `ui.tsx`
+  (przecinek, typograficzny minus, bez „−0,0”); brak wartości to „brak”. Podpis bloku to `.label` (Bricolage 13 px 600, zwykła wielkość liter;
+  mono tylko dla kodów, czasów i wyników), mała akcja ma ikonę `bold`. Kafle gier w lobby leżą na `surface`, wybierane karty („Dla was teraz”, wyzwanie dnia) na `raised`; plansza to kafel `surface` bez obrysu, a jej pola są `raised`.
   Własne progi kolorów Stopera i Przytrzymaj (100/500 ms) zostają: to bezwzględne ms odtwarzania czasu, a `grade` służy
   tabelom rund z progami w jednostkach danej gry.
 - Ikony z `@phosphor-icons/react`; ikona gry w lobby ma wagę `regular`.
@@ -201,14 +201,14 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   jedynie wybiera pole lub pionek, wybór jest widoczny na planszy, a ruch wysyła osobny przycisk co najmniej 48 px
   z nazwą wyboru (drugie dotknięcie tego samego pola może go zastąpić). Dotknięcie, które od razu wykonuje akcję, nie dostaje wyjątku.
 - Ekran partii mieści się na 360×640 bez poziomego przewijania; plansza skaluje się do szerokości, nie ma stałych pikseli.
-  Listy poza partią mogą przewijać się pionowo; dolna akcja pozostaje dostępna w `StickyBar`, a edytowane pole
+  Listy poza partią mogą przewijać się pionowo; dolna akcja pozostaje dostępna w tacy (`StickyBar`), a edytowane pole
   nie znika pod klawiaturą. Nie jest to ogólny wyjątek dla plansz ani formularzy w trakcie partii.
   Państwa-miasta mają lokalny wyjątek: przy otwartej klawiaturze lista kategorii przewija się pionowo z dolną akcją,
   a głosowanie i podsumowanie przewijają odpowiedzi pionowo. Przy 4+ osobach każda kategoria ma graczy
   w wierszach. Bez przewijania w bok, z pełną treścią i celami głosu minimum 48 px.
   Odbiór formularza wymaga fizycznego Androida z klawiaturą (U02); sama symulacja viewportu nie wystarcza.
   Wyniki partii i odsłony rund mogą przewijać się pionowo. Rewanż/Inna gra/Do lobby, akcje solo i przejście
-  turnieju pozostają w StickyBar; ostatni wiersz treści musi dać się przewinąć ponad pasek.
+  turnieju pozostają w tacy (`StickyBar`); ostatni wiersz treści musi dać się przewinąć ponad tacę.
   Kampus Tour zachowuje własny układ poziomy: decyzje, poziomy budowy i zamknięcie okna mają
   minimum 48 px mierzone po skalowaniu sceny. Podsumowanie może przewijać treść ze stałymi akcjami;
   otwarty dialog nie dubluje tych samych akcji na planszy.

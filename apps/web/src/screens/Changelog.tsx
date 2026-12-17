@@ -4,6 +4,16 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-17",
+    changes: [
+      "Nowy wygląd całej strony: ciepłe, ciemnobrązowe tło zamiast szarego, brzoskwiniowy kolor głównych przycisków i nowe, czytelniejsze czcionki",
+      "Przyciski akcji leżą zawsze na dole ekranu, w zasięgu kciuka, a gdy czekamy na ciebie, ekran obramowuje twój kolor",
+      "Gry karciane (Licytacja na ślepo, Sabotaż, Memory) mają karty jak z papieru, a ujemna nagroda w Licytacji jest wyraźnie oznaczona słowem „Kara”",
+      "Plansze, kafle i tabele są spokojniejsze i lepiej odcinają się od tła; w Statkach trafienia i zatopione statki są teraz różowoczerwone",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-11-19",
     changes: [

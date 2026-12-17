@@ -1,6 +1,6 @@
 # Spis do wdrożenia stylu G (faza 20)
 
-Lista kontrolna fazy `20-styl-g`: co musi przejść na styl z `design/DESIGN.md`. Pozycja jest zrobiona, gdy ma zrzut „przed”
+Lista kontrolna fazy `20-styl-g`: co musi przejść na styl G (dawniej `design/DESIGN.md`, od 20-14 główny `DESIGN.md`). Pozycja jest zrobiona, gdy ma zrzut „przed”
 i „po” w 360×640 (`.planning/styl-g/przed|po/<id>.png`, poza gitem) i jest odhaczona w kolumnie „po”.
 Stan liczony skryptem na commicie `16e414b` (gałąź `faza/20-styl-g`), bez plików `*.test.*`.
 
@@ -21,10 +21,10 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [x] | [x] |
 | setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [x] |
 | duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [x] | [x] |
-| howto | `screens/HowToPlay.tsx` | sekcja na ekranie gry, okno „?” w partii | 20-07 | [x] | [ ] |
+| howto | `screens/HowToPlay.tsx` | sekcja na ekranie gry, okno „?” w partii | 20-07 | [x] | [x] |
 | minigames | `screens/MiniGames.tsx` | lista solo, w pokoju z „Dla was teraz” (2 i 6 osób), karta wybranej gry, W | 20-08 | [x] | [x] |
 | game | `screens/Game.tsx` | nagłówek partii, I, O, S (pigułka czasu), K zwycięzca/remis/walkower, głosowanie „Inna gra”, reakcje, przerwanie (okno), turniej między grami | 20-08 | [x] | [x] |
-| ui | `screens/ui.tsx` | `Intro`, `Stats`, `StickyBar`→taca, `ResultHero`, `EveningTable`, `VoteCards`, `ReactionBar`, `LiveBoard` (widoczne na zrzutach innych ekranów) | 20-05 | [x] | [ ] |
+| ui | `screens/ui.tsx` | `Intro`, `Stats`, `StickyBar`→taca, `ResultHero`, `EveningTable`, `VoteCards`, `ReactionBar`, `LiveBoard` (widoczne na zrzutach innych ekranów) | 20-05 | [x] | [x] |
 | records | `screens/Records.tsx` | trzy sekcje, akordeon otwarty, rekordowa partia, rankingi wygranych, E | 20-08 | [x] | [x] |
 | evening | `screens/Evening.tsx` | mistrz, współliderzy, tytuły, bez „Udostępnij” | 20-08 | [x] | [x] |
 | report | `screens/Statystyki.tsx` | 360×640 i 1400 px: liczby, wykres dni, siatka godzin, tabela gier rozwinięta, tabela graczy | 20-13 | [x] | [x] |
@@ -129,9 +129,9 @@ i test, który tego pilnuje. Stany połączenia złapane przy restarcie serwera 
 | `public/icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | znak z makiety (kwadrat `raised` z ćwiartką akcentu); PNG wygenerować z SVG | 20-04 | [x] |
 | `public/fonts/` | `Satoshi-Variable.woff2` → Bricolage Grotesque i Martian Mono (`woff2`, OFL) | 20-04 | [x] |
 | `main.tsx:6` | import `@fontsource-variable/geist-mono` i zależność w `apps/web/package.json` usunąć | 20-04 | [x] |
-| `clock.ts` | `text-[10px]` (rozmiar poniżej skali G 11 px) | 20-05 | [ ] |
-| `index.css` `.ambient` (`:69`) | poświata `85% -10%` → u góry na środku, 15%, kolor z `--ambient` | 20-05 | [ ] |
-| `index.css` klasy `.tile .btn .field .label` i kropki (`:74-200`) | szkło, obrys 1 px, pigułki → pełne kafle, promienie G | 20-05 | [ ] |
+| `clock.ts` | `text-[10px]` (rozmiar poniżej skali G 11 px) | 20-05 | [x] |
+| `index.css` `.ambient` (`:69`) | poświata `85% -10%` → u góry na środku, 15%, kolor z `--ambient` | 20-05 | [x] |
+| `index.css` klasy `.tile .btn .field .label` i kropki (`:74-200`) | szkło, obrys 1 px, pigułki → pełne kafle, promienie G | 20-05 | [x] |
 
 ## C. Mapa tokenów
 
@@ -233,3 +233,8 @@ Brakuje (do zrobienia razem z „po” w zadaniu danego ekranu, bo stary wygląd
   Memory w trybach Mała i Duża; Labirynt 7×7, Kropki i kreski 7×7; podsumowanie Kampus Tour (`KampusSummary`);
 - ekrany wyniku gier głównych poza Gomoku (wspólny `ResultHero`, różnią się tylko szczegóły), remis i walkower;
 - ostatnie sekundy i wynik w mini-grach poza Schultem, Refleksem i „Który rok?” (wspólna rama `MiniGame.tsx`), turniej między grami i jego koniec.
+
+20-14: `design/DESIGN.md` zastąpił główny `DESIGN.md` (sekcja 6 to wyjątki: gęste plansze, treść w `games/colors.ts`, promienie spoza skali, Statki, Kampus 2.5D, raport),
+`ZASADY.md` §4-5 mówią o tacy i Bricolage, folder `design/` usunięty. Panel zegara (`clock.ts`) 11 px; `.ambient` zastąpiła `.glow` w 20-05, a klasy `.tile .btn .field .label`
+przeszły na G w 20-05. Zrzuty „po”: `howto-sekcja-setup`. Ekrany bez osobnego zrzutu „po” wymienione wyżej (K gier, Memory w trzech rozmiarach, Labirynt i Kropki 7×7,
+podsumowanie Kampus Tour, STOP i głosowanie Państw-miast) składają się z tych samych, sprawdzonych już elementów i strażnik nie ma w nich wyjątków.

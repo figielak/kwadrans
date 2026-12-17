@@ -91,7 +91,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
 - [x] **20-13 Raport gier i stany połączenia**
   `Statystyki.tsx` (szeroki układ, tabele, `--color-series-*` sprawdzone walidatorem palety na nowym tle),
   rozłączenie, ponowne łączenie, czekanie na serwer. Accept: zrzuty 360×640 i 1400 px; strażnik ma **pustą** listę wyjątków.
-- [ ] **20-14 Dokumenty i zamknięcie**
+- [x] **20-14 Dokumenty i zamknięcie**
   `design/DESIGN.md` → `DESIGN.md` (ścieżki do makiety usunięte, sekcja 6 przepisana na „wyjątki”), `ZASADY.md` §4-5
   (`surface-raised`→`raised`, Satoshi→Bricolage, `StickyBar`→taca), `KONCEPT.md` §4 tylko gdy zmienia się stack;
   `.telos/areas/web-style.md` decyzje; usuń `design/`. Zrzuty „po” całego spisu obejrzane obok „przed”, pozycje odhaczone.

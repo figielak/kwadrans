@@ -1,224 +1,213 @@
-# DESIGN.md
+# DESIGN.md: styl G „Ciepłe drewno”
 
-Styl wizualny Kwadransa: jak strona wygląda i dlaczego. Opis powstał z przeglądu ekranów na 360×640
-(ekran główny, lobby, lista mini-gier, rekordy, ekran instrukcji, partia).
+Styl wizualny Kwadransa: jak ma wyglądać i dlaczego. Tokeny, klasy i animacje są w `apps/web/src/index.css`;
+jedynym katalogiem tokenów, ich ról i skali promieni jest sekcja 2. Stałe kolory, które są treścią gry, a nie wyglądem,
+są w `apps/web/src/games/colors.ts`; `style-guard.test.ts` pilnuje, żeby nigdzie indziej nie było stałych kolorów, promieni spoza skali, szkła i starych nazw.
 
-Jedynym katalogiem tokenów, ich ról i skali promieni w dokumentacji jest sekcja 2 tego pliku.
-Ich implementacja to `apps/web/src/index.css`, a wspólne komponenty są w `apps/web/src/screens/ui.tsx`.
-Reguły odbioru nowej gry (pola dotykowe, czasy animacji, wibracje) są w [ZASADY.md](ZASADY.md), sekcje 4 i 5;
-przy sprzeczności obowiązują ZASADY.
-
-Ten plik jest wzorem, a nie limitem: gdy inny układ jest czytelniejszy albo ładniejszy, można wyjść poza opisane tu wzorce, a potem zaktualizować ten opis.
-Twardymi regułami pozostają te z `AGENTS.md` i `ZASADY.md` (m.in. pola dotykowe, ciemny motyw, teksty po polsku).
+Reguły odbioru gry (pola dotykowe, czasy animacji, wibracje) są w [ZASADY.md](ZASADY.md), sekcje 4 i 5; przy sprzeczności obowiązują ZASADY.
+Ten plik jest wzorem, a nie limitem: gdy inny układ jest czytelniejszy, można wyjść poza opisane wzorce, a potem zaktualizować opis.
+Twarde reguły z `AGENTS.md` i `ZASADY.md` zostają (pola dotykowe, ciemny motyw, teksty po polsku, kolor gracza dla jego akcji).
 
 ## 1. Charakter
 
-Ciemny, cichy, techniczny. Telefon często leży obok, a wokół są inni ludzie, więc ekran nie świeci, nie miga i nie gra.
-Dozwolone są krótkie, jednorazowe reakcje na zdarzenia (np. `Moment`: nieklikalny komunikat u góry ekranu, około 1,2 s, najwyżej jeden na 3 s, w kolorze gracza, którego dotyczy). Pętli i stroboskopów nadal nie ma.
-Wygląd jest przedłużeniem figielak.dev: te same tokeny tła, tekstu i akcentu (z `../figielak.dev/src/styles/tokens.css`), ten sam krój, te same przyciski w kształcie pigułki.
-Powierzchnie i obrys są tu jaśniejsze niż na figielak.dev (`surface`, `raised`, `line`), bo plansze i kafle gier na prawie czarnym tle zlewały się w jedną płaszczyznę.
+Ciemny, ciepły i miękki, jak blat stołu w kawiarni wieczorem. Telefon leży obok, wokół są ludzie, więc ekran nie świeci
+i nie miga, ale nie jest też zimny ani techniczny. Kształty są duże i zaokrąglone, liczby wielkie, a akcje zawsze w tym samym miejscu.
+Dozwolone są krótkie, jednorazowe reakcje na zdarzenia (wejście gracza, odsłona kart, nowy rekord). Pętli i stroboskopów nie ma.
 
-Trzy rzeczy budują cały styl:
+Cztery rzeczy budują cały styl:
 
-1. **Prawie czarne tło z jedną poświatą.** W prawym górnym rogu leży nieruchomy gradient radialny (16% koloru, 60vmax).
-   Domyślnie ma kolor akcentu, a w partii kolor gracza, na którego wszyscy czekają (`--ambient`), więc o turze mówi całe tło.
-   W Kalamburach to zawsze kolor rysującego.
-2. **Jedna główna akcja na ekran.** Akcent dostaje jeden wypełniony przycisk, czyli najważniejsza akcja platformy. Reszta to obrysy.
-   Akcent w znaku aplikacji identyfikuje markę i nie jest drugą akcją.
-3. **Dwa kroje o dwóch rolach.** Satoshi mówi (nazwy, zdania, przyciski, podpisy sekcji), Geist Mono liczy (kody, wyniki, czasy).
+1. **Ciepłe ciemne tło z jedną poświatą.** Brąz `#1a1411`, u góry nieruchoma poświata radialna (15% koloru).
+   Domyślnie ma kolor akcentu, w partii kolor gracza, na którego wszyscy czekają, więc o turze mówi całe tło.
+   Gdy czekamy na mnie, dochodzi wewnętrzna ramka 3 px w moim kolorze dookoła ekranu.
+2. **Taca na dole.** Każdy ekran kończy się stałą tacą (`surface`, górne rogi 28 px), w której leżą akcje.
+   Kciuk zawsze wie, gdzie szukać; treść nad tacą przewija się, taca nie.
+3. **Warstwy tonem, nie obrysem.** Głębię robią trzy stopnie brązu (`bg`, `surface`, `raised`), a nie ramki ani cienie.
+   Obrys ma tylko to, co jest drugorzędne albo puste (przycisk z obrysem, wolne miejsce, znalezione pole).
+4. **Dwa kroje o dwóch rolach.** Bricolage Grotesque mówi (nazwy, zdania, przyciski, tytuły), Martian Mono liczy (kody, wyniki, czasy, punkty).
+
+Akcent to brzoskwinia `#ff9e80`, daleko od sześciu kolorów graczy, więc nigdy nie myli się z czyimś kolorem.
 
 ## 2. Tokeny
 
 ### Kolory
 
+Kontrast podany względem tła, na którym kolor występuje najczęściej.
+
 | Token | Wartość | Rola |
 |---|---|---|
-| `bg` | `#0e0e10` | tło strony, wnętrze podglądu na ekranie instrukcji |
-| `surface` | `#1c1c1f` | pełne powierzchnie: pasek statystyk, karty rekordów (`fg-muted` 5,0:1) |
-| `raised` | `#33271f` | kafle gier, plansze i karty „Dla was teraz”, czyli to, co się wybiera albo na czym się gra (`fg-muted` 6,7:1) |
-| `surface-inset` | `#111113` | pola formularza |
-| `surface-glass` | `rgb(28 28 31 / 0.7)` + blur 16 px | kafel `.tile`, przez który przebija poświata |
-| `line` | biel 12% | każdy obrys i separator |
-| `line-hover` | biel 16% | obrys pola formularza i przycisku pod kursorem |
-| `fg` | `#ededef` | tekst |
-| `fg-muted` | `#8b8b92` | opisy, podpisy, ikony pomocnicze |
-| `fg-subtle` | `#5c5c63` | tylko nieistotne detale (kontrast poniżej 4,5:1) |
-| `accent` | `#ff2445` | główna akcja platformy, focus, zaznaczony kafel, znak aplikacji |
-| `accent-hover` | `#ff4560` | akcent pod kursorem, tylko `.btn-primary` |
-| `accent-soft` | akcent 12% | tło ikony wyzwania dnia, pasek „Łączenie ponownie…” |
+| `bg` | `#1a1411` | tło ekranu, tekst na kolorze gracza i na akcencie |
+| `surface` | `#261d18` | taca, kafle, pola kodu, statystyki, chipy graczy, okna, panel rekordu |
+| `raised` | `#33271f` | to, co się wybiera albo na czym się gra: wyzwanie dnia, karty „Dla was teraz”, pola Schultego, ikony w kwadracie, wypełnione pole kodu |
+| `line` | `#43352b` | separatory wierszy, obrys znalezionego pola, obrys przycisku ikony |
+| `line-2` | `#5a4738` | obrys przycisku drugorzędnego |
+| `fg` | `#f5ece2` | tekst (14,1:1 na `surface`) |
+| `fg-muted` | `#bfae9e` | opisy, podpisy, ikony pomocnicze (7,7:1 na `surface`, 6,7:1 na `raised`) |
+| `fg-subtle` | `#8a7766` | tylko nieistotne detale: separatory „·”, znalezione liczby (3,9:1, poniżej progu tekstu) |
+| `accent` | `#ff9e80` | główna akcja platformy, focus, znak aplikacji, linki, seria dni, odliczanie 3-2-1 (8,2:1 na `surface`) |
 | `accent-ink` | `#2b120a` | tekst na akcencie (8,8:1) |
-| `warning` | `#ff6369` | ostatnie 10 s limitu, pomyłka, kara, błąd formularza, bodziec „nie wolno” w Stój!, ostrzeżenie przed skutkiem ruchu (strefa zakazana i zły duch w Statkach, cel zbicia w Chińczyku z „i zbij”); zawsze z ikoną albo tekstem |
-| `success` | `#3dd68c` | trafienie, bodziec „dotknij” (Refleks, Stój!) |
-| `gold` | `#f2c14e` | korona lidera rekordu (tylko korona, nie tekst ani tła) |
+| `accent-soft` | akcent 12% | tło serii dni, ikony gry na ekranie gry, wygranej opcji głosowania, podświetlenie w podglądzie |
+| `warning` | `#ff4d6d` | pasek i ramka ostrzeżenia (ostatnie sekundy), zawsze z ikoną albo tekstem |
+| `warning-text` | `#ff8399` | tekst i ikona ostrzeżenia, pomyłka, „znoszą się” (7,0:1 na `surface`) |
+| `warning-soft` | `warning` 14% | tło pigułki czasu w ostatnich sekundach i błędnie dotkniętego pola |
+| `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
+| `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
 
-Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
-Żaden nie przypomina czerwieni akcentu. Wszystko, co jest „moje” albo „czyjeś” (tytuł gry w partii, pasek limitu, pionki,
-„1. miejsce” na kaflu mini-gry), ma kolor gracza.
+Papier (tylko gry karciane, patrz 3.4):
 
-Głębię robią obrys 1 px i przezroczystość, nie cienie. Cień mają tylko rzeczy, które naprawdę leżą nad planszą
-(okna i pionki w Kampus Tour, plansza 2.5D i poświata tury tamże, patrz §6) oraz animacja `set-glow` (także zwycięska linia Gomoku).
-Kamienie Gomoku i karty Memory nie mają cienia ani poświaty: wystarcza obrys.
+| Token | Wartość | Rola |
+|---|---|---|
+| `paper` | `#efe2c8` + delikatny szum | lico karty: nagroda, karty w ręce, odsłonięte karty |
+| `paper-edge` | `#b49c74` | grubość karty (cień 3 px pod spodem) i wewnętrzna ramka karty nagrody |
+| `paper-ink` | `#26180f` | tekst na karcie (13,4:1) |
+| `paper-penalty` | `#b3203f` | wartość i ramka ujemnej nagrody (5,1:1), zawsze z ikoną i słowem „Kara” |
+
+Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`, bez zmian): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
+Tekst na kolorze gracza to `bg` (od 5,6:1 na fiolecie do 11,5:1 na żółtym). Wszystko, co jest „moje” albo „czyjeś”
+(awatar, kropka, pasek czasu, wybrana karta, zwycięzca, mistrz wieczoru, przycisk akcji w partii), ma kolor gracza.
 
 ### Typografia
 
 | Rola | Krój i rozmiar |
 |---|---|
-| tytuł ekranu („Kwadrans”, „Rekordy”) | Satoshi 30 px, 600, `tracking-tight` |
-| kod pokoju w lobby | Geist Mono 60 px, 500, odstęp liter 0,12em |
-| nazwa, zdanie, przycisk | Satoshi 16 px, przycisk 500, wyróżnienie 600 |
-| opis pod nazwą | Satoshi 14 px, `fg-muted` |
-| liczba w pasku statystyk | Geist Mono 18 px, 600, `tabular-nums` |
-| podpis sekcji `.label` | Satoshi 13 px, 500, zwykła wielkość liter, `fg-muted` |
-| wynik na kaflu gry („2. miejsce”) | Geist Mono 12 px, `fg-muted` |
+| znak „kwadrans” | Bricolage 22 px, 800, małe litery, odstęp −0,03em |
+| tytuł ekranu („Wyniki”, „Rekordy”) | Bricolage 28 px, 800, −0,03em, do lewej |
+| nagłówek sekcji („Ze znajomymi”, „Gry”) | Bricolage 22 px, 800, −0,02em |
+| tytuł w nagłówku ekranu | Bricolage 18 px, 700, wyśrodkowany |
+| imię mistrza wieczoru | Bricolage 40 px, 800, kolor gracza |
+| tekst, wiersz listy | Bricolage 15 px, 400; nazwa w kaflu 14-17 px, 700 |
+| przycisk główny / drugorzędny | Bricolage 17 px 700 / 15 px 600 |
+| podpis `.lbl` | Bricolage 13 px, 600, `fg-muted` |
+| kod pokoju w lobby | Martian Mono 46 px, 700, odstęp 0,06em |
+| liczba w statystykach, punkty gracza | Martian Mono 18 px, 700 |
+| wynik zwycięzcy | Martian Mono 22 px |
+| wartość karty nagrody | Martian Mono 38 px, 700 |
+| liczby w zdaniu, meta kafla | Martian Mono 11-14 px |
 
-Hierarchię robi kontrast kroju i jasności, nie rozmiar: większość ekranu to 14-16 px, a duże są tylko tytuł i kod pokoju.
+Martian Mono jest szeroki: w linii z tekstem idzie o 1-2 px mniejszy niż otaczający Bricolage i zawsze z `tabular-nums` i odstępem −0,02em.
+Hierarchię robią waga i rozmiar nagłówków; większość ekranu to 13-17 px, duże są tylko tytuł, kod pokoju, karta i zwycięzca.
 
 ### Kształt i odstępy
 
-- Zaokrąglenia: 20 px (kafel), 10 px (wszystko w kaflu i małe kafle gier), 999 px (przyciski, kropki graczy).
-- Jedna kolumna `max-w-md`, margines boczny 16 px, odstęp między blokami 12 px, wnętrze kafla 20 px (gęste listy 12-16 px).
-- Każde pole dotykowe ma co najmniej 48 px wysokości; akcje leżą przy dolnej krawędzi, w zasięgu kciuka.
-- Ikony Phosphor: `regular` domyślnie, `fill` dla wyróżnionej (wyzwanie dnia, korona), `bold` w małych akcjach (16-18 px).
+- Promienie: 28 px (taca, okna), 24 px (podgląd na instrukcji), 20 px (kafle, panel rekordu, wiersz zwycięzcy), 18 px (przyciski, pola kodu, duże awatary, małe kafle),
+  16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 6 px (małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy), 999 px (seria dni, kropki, plakietki).
+- Awatary to zaokrąglone kwadraty w kolorze gracza z inicjałem (56 px w lobby, 36 px na listach, 22 px w głosowaniu). Koło tylko dla własnego awatara w nagłówku startu i dla kropek.
+- Jedna kolumna, margines boczny 16 px, odstęp między blokami 14 px, między kaflami 8 px, wnętrze kafla 12-16 px.
+- Przyciski mają 54 px, każde pole dotykowe co najmniej 48 px; akcje leżą w tacy, w zasięgu kciuka.
+- Cieni nie ma, z dwoma wyjątkami: papierowe karty (grubość karty i miękki cień) oraz wybrana karta w ręce, która się unosi.
+- Ikony Phosphor: `regular` domyślnie, `fill` dla korony, serii dni, trofeum i gotowości; 20-22 px w przyciskach i kaflach.
 
 ## 3. Wzorcowe sekcje
 
-Te fragmenty najlepiej oddają styl. Nowy ekran powinien wyglądać jak ich rodzeństwo.
+Te ekrany najlepiej oddają styl. Nowy ekran powinien wyglądać jak ich rodzeństwo.
 
-### 3.1 Karta „Ze znajomymi” na ekranie głównym (`Home.tsx`)
+### 3.1 Ekran główny i taca
 
-Najlepszy przykład hierarchii. Sekcja stoi na górze, bo najwięcej radości daje gra z innymi, i nie ma kafla, więc czerwień leży wprost na tle z poświatą.
-Od góry: wiersze „Wróć do …” (tylko gdy pokój jeszcze istnieje), jedyny wypełniony przycisk ekranu („Utwórz pokój”) na pełną szerokość, pod nim „Albo wpisz kod” i cztery komórki kodu.
-Komórki to jedno prawdziwe, niewidoczne pole nad nimi, a aktywna ma ramkę i obrys `accent`; pusta ma nieruchomą kropkę `fg-subtle` (bez migającego kursora, bo pętli nie ma). Ostatni znak dołącza od razu; „Dołącz” pojawia się wypełniony tylko przy pełnym kodzie (kod z linku, ponowna próba, łączenie), a „Utwórz pokój” ma wtedy obrys.
-Nick to kółko z inicjałem w nagłówku (tło `line`), obok pucharu; zaraz po zapisaniu nicku jedno zdanie `fg-muted` pod nagłówkiem mówi, jak go zmienić. W sekcji „Sam” kaflem jest tylko wyzwanie dnia, w całości przycisk: ikona gry w kwadracie `accent-soft`, `.label`, nazwa pogrubiona, jedna linia stanu i ikona „Zagraj” w kółku z obrysem.
-Podpowiedzi rekordów leżą pod nim bez ramki: nazwa, powód („Do pobicia · masz 6,0%”, „Do obrony”) i rekord mono po prawej.
+Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym rogu) i „kwadrans” małymi literami, po prawej okrągły awatar gracza.
+Sekcja „Ze znajomymi” stoi na górze: wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
+w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu.
+„Sam”: wyzwanie dnia to kafel `raised` 72 px z ikoną gry, podpisem, nazwą i pigułką serii (`accent` na `accent-soft`); pod nim „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
+Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 
-Do skopiowania: jedna akcja wypełniona, kafel tylko dla tego, co ma się wyróżniać, a nie dla każdej grupy; podpis sekcji z małą ikoną leży nad treścią, nie w niej.
+Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.
 
-### 3.2 Kod pokoju w lobby (`Code` w `Lobby.tsx`)
+### 3.2 Lobby
 
-Jedyny naprawdę duży element aplikacji: cztery znaki mono 60 px bez kafla, rozłożone na całą szerokość jak komórki pola kodu na ekranie głównym, nad nimi `.label` i „Wyjdź”.
-Kod jest tu treścią ekranu, więc dostaje rozmiar plakatu, a instrukcja pod nim zostaje w 14 px `fg-muted`. Udostępnia „Zaproś” w rzędzie awatarów, więc osobnego przycisku nie ma.
+Kod pokoju jest plakatem: mono 46 px na środku nagłówka, nad nim mały podpis, po bokach „Wróć” i „Udostępnij”.
+Gracze to rząd zaokrąglonych kwadratów 56 px (pięć kolumn, ostatnia to przerywane „Zaproś”). Gospodarz ma koronę `gold` w kółku `bg` w rogu awatara.
+Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem próbki wolnych kolorów (48 px, wybrana z pierścieniem `fg`).
+Nowy gracz wjeżdża krótką animacją. Pod rzędem pigułka pojedynku `surface` („Ty : Ola 7:4”, kropki w kolorach, wynik mono).
+Gry to siatka 3×2 kafli `surface` 92 px: ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
+Taca: „Start” z obrysem i wypełniona „Szybka seria”.
 
-Do skopiowania: gdy ekran ma jedną informację do przekazania, powiększ ją i wycisz resztę, zamiast dodawać ramki i kolory.
+Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ ją; reszta zostaje w ciszy brązu.
 
-Ten rozmiar kod ma tylko, gdy gracz jest sam w pokoju i musi go przekazać; gry główne mają wtedy zakres osób i jedno zdanie nad listą („Te gry ruszą, gdy ktoś dołączy.”) zamiast „brakuje” na każdym kaflu. Od dwóch osób kod zwija się do `TopBar` (kod mono 18 px z udostępnianiem). Gracze bez wybranej gry to zawsze, także przy jednej osobie, rząd awatarów bez kafla:
-kółko 44 px w kolorze gracza z inicjałem (`initials`), pod nim skracany nick, korona w rogu kółka. Kolumny dzielą całą szerokość, przy wolnym miejscu ostatnia to przerywane kółko „Zaproś” (udostępnia link).
-Kolory są zwinięte: rozwija je dotknięcie własnego awatara (podpis „ty” z ołówkiem, obrys `fg` w trakcie), a wybór koloru zwija je z powrotem.
-Gospodarz dotyka cudzego awatara, żeby go wyrzucić: w tym samym miejscu pojawia się „Wyrzucić …?” z „Anuluj” i „Wyrzuć” (obrys, tekst `warning`). Rozłączony ma u gospodarza znaczek X w rogu kółka.
-Zestawy i gry mają kafle z pełnym tłem `raised` i ikoną w neutralnym kwadracie 36 px (tło `line`, bez koloru na grę). Gry dzielą się na „Planszowe” i „Towarzyskie”, w każdej grupie te, do których brakuje osób, stoją na końcu.
-Gry, które nie zmieszczą tylu osób, nie mają kafli: to jedno zdanie pod listą („Nie dla 3 osób: Gomoku, Statki (tylko 2 os.)”).
-Na dole leży `StickyBar`, w tym samym miejscu co „Zagraj” na ekranie gry: u gospodarza wypełniona „Szybka seria”, jedyna główna akcja lobby, u gościa podpowiedź, kto wybiera grę.
-Ekran wybranej gry nie ma kafli: nazwa gry to tytuł `text-3xl` jak w Turnieju, a lista graczy leży wprost na tle. Nagłówek listy liczy gotowość gości („Gotowość 2/3”, sam gospodarz bez licznika), bo gospodarz niczego nie zgłasza i ma tylko koronę.
-Tło w kolorze gracza i znak ✓ dostaje wiersz po zgłoszeniu gotowości; wiersz gościa, który jeszcze nie zgłosił, ma cienki obrys `line` i słowo „czeka” (przerywany obrys zostaje dla rozłączonych). Kolory są zwinięte jak w lobby: własna kropka z ołówkiem to osobny przycisk 48 px, który rozwija je pod wierszem, a wybór koloru zwija.
-Gość po zgłoszeniu ma w `StickyBar` status „Zgłoszone, czekamy na start” bez nicku i osobne „Cofnij” z obrysem. Podpowiedź o przenoszeniu graczy widać u gospodarza tylko wtedy, gdy ktoś ogląda.
-Życzenia gości to kropki ich kolorów w rogu kafla gry (`WishMarks`), z nickami dla czytników ekranu; własny wybór gościa jest zaznaczony jak wybrana gra.
+### 3.3 Nagłówek partii, statystyki i pasek czasu
 
-### 3.3 Ekran instrukcji mini-gry (`Intro` w `ui.tsx`)
+Nagłówek: „Przerwij” (X), nazwa gry, po prawej pigułka czasu mono w `surface`. W ostatnich 10 s pigułka dostaje ikonę ostrzeżenia, tło `warning-soft`,
+obrys `warning` i tekst `warning-text`.
+Statystyki to trzy osobne kafle `surface` 14 px (podpis 11 px `fg-muted`, liczba mono 18 px), błędy z ikoną X w `warning-text`.
+Postęp rywali to jedna wyciszona linia nad polem gry (kropki w kolorach, liczby mono), postęp gracza to pasek 8 px w jego kolorze pod polem gry.
+Pola Schultego są płaskie (`raised`, 56 px); znalezione stają się puste z obrysem `line` i liczbą `fg-subtle`, pomyłka to krótkie drżenie i `warning-soft`.
 
-Kafel wyśrodkowany w pionie: animowany podgląd 128 px na tle `bg`, trzy punkty z ikonami (czas, zadanie, punktacja),
-przycisk i wyciszona linia odliczania. Gracz rozumie grę w 3 sekundy, bo podgląd pokazuje ją w ruchu, a tekst ma trzy linie.
+Do skopiowania: kolor gracza niesie postęp i czas, interfejs wokół zostaje brązowy; liczby zawsze z podpisem i `tabular-nums`.
 
-Przy 2+ grających przycisk to „Gotowy” (po kliknięciu znika, zostaje „Czekamy na pozostałych”), a lista pod spodem pokazuje „gotowy” albo „czyta zasady” przy każdym graczu.
-Gdy wszyscy są gotowi albo minie czas, na podglądzie pojawia się duże 3-2-1 (`intro-count`, `stone-pop` co sekundę), a gra rusza u wszystkich razem.
-Solo ma „Start” i nie odlicza; obserwator widzi listę i odliczanie bez przycisku.
+### 3.4 Gra karciana: papierowe karty
 
-Do skopiowania: stały szkielet zamiast dowolnego opisu; ikony `fg-muted` w roli wypunktowania.
+Jedyne miejsce z fizyczną materią. Karty mają lico `paper` z szumem, grubość 3 px w `paper-edge` i miękki cień, tekst `paper-ink`.
+Karta nagrody (96×124 px) jest lekko przekręcona (−2°), ma ramkę z papieru i wewnętrzną linię `paper-edge`; kara ma tę samą kartę z czerwoną linią, ikoną i słowem „Kara”.
+Ręka to siatka 5×3 kart 52 px. Wybrana karta unosi się o 6 px z pierścieniem w kolorze gracza; zagrana zostawia wgłębienie w stole; po „Gotowe” reszta ręki ciemnieje.
+Nad ręką chipy graczy (`surface`, punkty mono) z ptaszkiem `success` u gotowych; obrys chipa przyjmuje kolor gracza w 45%.
+Odsłona: cztery karty z paskiem 8 px w kolorze właściciela odwracają się kolejno co 90 ms; zniesione pary są przyciemnione i przekrzywione z podpisem „znoszą się”,
+wygrana karta ma pierścień i poświatę w kolorze zwycięzcy, a jego chip pokazuje przyrost punktów.
+„Gotowe” i „Dalej” między rundami są wypełnione kolorem gracza (akcja w partii), po zatwierdzeniu taca pokazuje notkę „Czekasz na: Bartek i Zuza”.
 
-### 3.4 Nagłówek partii i pasek statystyk (`Game.tsx`, `Stats` w `ui.tsx`)
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Sabotaż, Memory); plansze i gry na czas zostają płaskie.
 
-Status gry w kolorze gracza, pod nim kropki graczy, cienki pasek limitu (6 px, pigułka) i sekundy mono;
-tło strony przyjmuje ten sam odcień przez `--ambient`. Niżej `Stats`: trzy liczby mono 18 px, każda pod własnym `.label`,
-skrajne wyrównane do krawędzi. Pole gry zajmuje całą resztę ekranu i jest jedyną dużą plamą koloru.
-W zwiniętym nagłówku (w partii) pasek limitu stoi w jednym wierszu z kropkami, dopóki ma co najmniej 128 px (`min-w-32`); przy 5-6 kropkach na 360 px
-przechodzi do własnego wiersza pod nimi, zamiast kurczyć się do kropki.
+### 3.5 Wynik po partii
 
-Do skopiowania: kolor gracza niesie stan (czyja tura, ile czasu), interfejs wokół zostaje szary; liczby zawsze z etykietą i `tabular-nums`.
+Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px
+(miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze.
+Panel rekordu (`surface`, 20 px): plakietka „Nowy rekord!” obrysowana `success`, „3. miejsce wszech czasów”, potem linie z ikonami:
+„Do Oli brakuje 1,4 s”, lider z koroną `gold`, rekord stołu z kropką. Niżej jedna wyciszona linia wieczoru i rząd sześciu emotek 48 px.
+Taca ma dwa rzędy: „Inna gra” i „Do lobby” z obrysem, pod nimi wypełniony „Rewanż” na całą szerokość. Solo: „Wyjdź” i „Jeszcze raz”.
 
-### 3.5 Siatka mini-gier (`MiniGameGrid` w `MiniGames.tsx`)
+Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu nie konkuruje z nim kolorem.
 
-Trzy kolumny małych kafli (10 px, min. 80 px wysokości, tło `raised` bez obrysu, bo 30 ramek rysowało szkielet zamiast listy; obrys pojawia się dopiero pod kursorem i przy zaznaczeniu): nieruchoma pierwsza klatka podglądu gry (klasa `.still`; gra z nieczytelną klatką ma ikonę), nazwa 14 px, a linia mono na dole tylko przy rozegranej grze („2. miejsce”). Animuje się tylko podgląd wybranego kafla. Pięć grup po sześć gier to dwa pełne rzędy, bez kafla samego w rzędzie.
-W pokoju z 2+ osobami nad grupami stoją do trzech większych kart „Dla was teraz” (podgląd, nazwa, powód jedną linią `fg-muted`); nie mają własnego koloru, wybrana dostaje obrys jak kafel.
-Grupy rozdziela zwykły wyciszony nagłówek (Satoshi 14 px, `fg-muted`), bez ramek. Pierwsze miejsce gracza świeci jego kolorem i jest jedynym kolorem w całej siatce.
+### 3.6 Podsumowanie wieczoru
 
-Do skopiowania: przy dużej liczbie elementów kolor zostaje dla wyjątków, a porządek robi siatka i stała pozycja podpisu.
+Ekran do udostępnienia. Medal: kwadrat 56 px w kolorze mistrza z trofeum, podpis „Mistrz wieczoru”, imię 40 px w kolorze mistrza, linia mono „9 partii · 2 h 14 min”.
+Tabela to podium: słupki w kolorach graczy rosnące od dołu, punkty mono nad słupkiem, nick pod nim.
+Tytuły wieczoru to kafle `surface` z paskiem 4 px w kolorze bohatera po lewej, ikoną w kwadracie, podpisem i nickiem w jego kolorze.
+Taca: „Na start” z obrysem i wypełnione „Udostępnij”.
 
-### 3.6 Wynik po partii (`ResultHero` w `ui.tsx`, układ w `Game.tsx`)
+### 3.7 Rekordy
 
-Po partii z ludźmi największy tekst ekranu to tytuł wyniku (Satoshi 30 px, kolor zwycięzcy; „Remis” neutralny). Pod nim kafel z miejscami: numer mono, kropka koloru, nick,
-po prawej jedna liczba mono i niżej, mniejszą szarą linią, różnica do osoby wyżej („o 179 ms”). Pod wierszami jedna szara linia najlepszej chwili („Najlepsza runda: Ola, Gdańsk, 4 km”).
-Panel rekordów pod spodem składa się do jednej linii, a pełny wraca tylko przy rekordzie, awansie albo pierwszym wyniku; jego „N. miejsce” jest wtedy mniejsze (24 px), żeby nie przebijało tytułu.
-Akcje po partii: „Rewanż” i „Inna gra” obok siebie, pod nimi mała akcja „Do lobby” tylko u gospodarza (trzy przyciski w jednym rzędzie ucinały napisy na 360 px). „Inna gra” zastępuje je kartami głosowania (`VoteCards`: trzy w rzędzie, ikona gry, nazwa, kropki głosujących w ich kolorach, własny wybór z obrysem w kolorze gracza, pola min. 48 px); obserwator widzi karty bez dotyku z napisem „Głosują gracze”.
-Własny ekran końcowy gry leży pod „Szczegóły” (przycisk 48 px, zwinięty), a akcje „Rewanż” i „Do lobby” zostają w przyklejonym pasku. Solo bohatera nie ma.
-Przy 3+ graczach wiersze odsłaniają się od ostatniego co 0,6 s, tytuł na końcu; w tym czasie rząd kropek i pigułki graczy są niewidoczne, żeby nie zdradzały zwycięzcy.
-Sprawdzone na 360×640 przy 2 i 6 graczach, z obserwatorem i długim nickiem (zawija się, „(ty)” schodzi do drugiej linii). Kampus Tour ma własny tytuł, a wiersze stoją pod nim w podsumowaniu.
+Tytuł do lewej, trzy sekcje z licznikiem mono („Twoje rekordy 2”, „Do pobicia 4”, „Jeszcze nie grane 3”), potem „Ranking wygranych”.
+Każda gra to akordeon w kaflu `surface` (otwarty jeden naraz): ikona w kwadracie `raised`, nazwa, lider z koroną i wynikiem mono, po prawej „Ty: 3.” w moim kolorze, strzałka.
+Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, jedno zdanie straty („Do Oli brakuje 2,9 s”) i „Pobij” z obrysem.
 
 ## 4. Stany
 
-Stan pokazują obrys, przezroczystość i waga ikony, nie nowy kolor. Opis odpowiada temu, co jest w kodzie.
-Natywne kontrolki są ciemne (`color-scheme: dark` w `html` i w `index.html`). Liczba albo ikona z opisem dla czytnika to `span`
-z `role="img"` i `aria-label`; ozdoby mają `aria-hidden`; pole gry bez tekstu (Balon, Za zasłoną, siatki) to przycisk z nazwą.
-Podpowiedź wykresu zostaje po dotknięciu, mysz chowa ją po zjechaniu z wykresu.
-
 | Stan | Wygląd | Przykład |
 |---|---|---|
-| focus (klawiatura) | obrys 2 px `accent`, odsunięty o 2 px | `.btn`, `.field`, suwak koloru |
-| pole w edycji | ramka `accent` zamiast `line-hover` | kod pokoju, nick |
-| przycisk nieaktywny | krycie 40%, bez reakcji na dotyk | akcje ekranu głównego w trakcie „Łączenie…” |
-| kafel zaznaczony | ramka `accent`, tło `accent-soft`, ikona `fill`, `aria-pressed` | wybrana gra w lobby |
-| kafel przygaszony, ale do wybrania | krycie 60%, podpis mówi dlaczego („brakuje 1 gracza”) | gra, do której jest za mało osób |
-| turniej: losowo | zwykły kafel `surface`, min. 72 px | stan domyślny każdej gry |
-| turniej: na pewno | obrys 2 px i tło 12% w kolorze autora, ikona `fill`, znaczek i kropka autora w rogu | dotknięcie przy przełączniku „Na pewno” |
-| turniej: bez | krycie 60%, znak zakazu i kropka autora w rogu, nazwa przekreślona | dotknięcie przy przełączniku „Wyklucz” |
-| wybrany kolor gracza | obrys 2 px `fg`, odsunięty o 2 px | próbki koloru w lobby |
-| ładowanie | tekst przycisku zmienia się na czasownik z wielokropkiem, wszystkie akcje ekranu nieaktywne; bez spinnera. Ekran bez przycisku pokazuje sam czasownik w `fg-muted` (`role="status"`) | „Łączenie…”, „Tworzenie…”, „Uruchamianie…”, „Wczytywanie…” |
-| brak odpowiedzi serwera | jedno zdanie `fg-muted` zamiast listy; nigdy pusta lista ani „nie grane” | „Nie udało się wczytać rekordów.” |
-| pokój zamknięty | kafel z ikoną `Info` nad sekcjami ekranu głównego (`role="status"`), nie błąd pola kodu; znika przy następnej próbie | „Połączenie z pokojem zostało zamknięte.” |
-| stan pusty | jedno zdanie `fg-muted` w miejscu treści, bez ilustracji | „Zdobądź pierwszy wynik dnia”, „nie grane” |
-| błąd formularza | ikona i tekst 14 px w `warning` pod polem (`role="alert"`); ramka i obrys focusu pola też w `warning`, zamiast akcentu | zły kod pokoju (`Problem` w `Home.tsx`) |
-| lider rankingu | korona `fill`: w `gold` przy cudzym rekordzie (i własnym bez koloru gracza), w kolorze gracza przy własnym | ekran „Rekordy”, rankingi wygranych |
-| karta gry w „Rekordach” | ikona w kafelku (u lidera w kolorze gracza), nazwa i lider po lewej, rekord dużą liczbą mono po prawej, pod nim przewaga, strata („brakuje …”) albo chip „łatwy łup” / „nie grane”; „Do pobicia” od najbliższych rekordów, nad listą karta „Najbliżej rekordu” z „Zagraj” | ekran „Rekordy” |
-| bodziec w grze na refleks | przed sygnałem pole `surface` z szarym napisem, sygnał to `success` z ciemnym napisem, bez przejścia | „Czekaj…” i „Teraz!” w Refleksie |
-| utrata połączenia (ja) | pasek `accent-soft` z ikoną na górze ekranu | „Łączenie ponownie…” |
-| gracz rozłączony | kropka z kryciem 40% i słowo „rozłączony”; w partii przerywany obrys zamiast pierścienia (pigułka gracza: przerywana ramka); nick zostaje w pełnym kolorze | `PlayerDots`, `GameDots`, lista graczy w lobby |
-| gracz czyta zasady | kropka z kryciem 40%, pierścień zostaje | `GameDots` na ekranie instrukcji |
-| gracz gotowy | znaczek w kropce | `PlayerDots` w górnym pasku |
-| postęp gracza | pierścień wokół kropki w jego kolorze, pełny po oddaniu wyniku | `GameDots` w partii |
-| to ja | kreska pod kropką, „(ty)” przy nicku | `GameDots`, tabele wyników |
-| koniec czasu | sekundy w `warning` przez ostatnie 10 s | pasek limitu |
+| focus (klawiatura) | obrys 2 px `accent` | przyciski, pola |
+| pole w edycji | wewnętrzny obrys 2 px `accent` | pole kodu |
+| przycisk nieaktywny | krycie 40%, bez reakcji na dotyk, podpis mówi dlaczego | „Gotowe” bez wybranej karty |
+| naciśnięcie | skala 0,98 (przycisk), 0,9 (emotka) | każdy przycisk |
+| czekamy na mnie | poświata i ramka 3 px w moim kolorze dookoła ekranu | wybór karty w Licytacji |
+| czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione) | „Czekasz na: Bartek i Zuza” |
+| gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | chipy Licytacji, lista na ekranie gry |
+| wybrany element gracza | wypełnienie albo pierścień w kolorze gracza | wybrana karta, własny głos, własny awatar |
+| wybrana opcja głosowania | obrys 2 px w kolorze gracza; wygrana: obrys akcentu i tło akcentu 14%, pozostałe krycie 40% | „Inna gra” |
+| ostatnie sekundy | `warning-soft`, obrys `warning`, ikona i tekst `warning-text`; pasek czasu w `warning` | pigułka czasu, pasek wyboru karty |
+| pomyłka | krótkie drżenie, tło `warning-soft`, licznik błędów z ikoną X | pole Schultego |
+| znalezione / zużyte | puste pole z obrysem `line` i liczbą `fg-subtle`; zagrana karta jako wgłębienie | Schulte, ręka Licytacji |
+| nowy rekord | plakietka z obrysem `success` i ikoną iskry, wjeżdża raz | panel rekordu |
+| lider | korona `fill` w `gold` | rekordy, lista mini-gier, instrukcja |
+| wolne miejsce | przerywany obrys `line-2`, ikona `fg-muted` | „Zaproś” |
+| komunikat | toast `raised` u góry ekranu, 2 s, jeden naraz | „Skopiowano link do pokoju” |
+| potwierdzenie | okno od dołu (`surface`, rogi 28 px), tło przyciemnione; bezpieczna akcja wypełniona | „Wyjść z gry?” |
 
-Każdy stan, który coś blokuje, tłumaczy się podpisem; samo przygaszenie nie wystarcza. Przykłady: „Tryb wybiera gospodarz.” u gościa,
-„Najmniej 3 gry w turnieju.” przy granicy liczby gier, „Najwyżej 180°” pod polem odpowiedzi (`aria-invalid`), „Wybierz puste pole” nad nieaktywną
-klawiaturą Sudoku, powód braku ruchu po dotknięciu pionka w Chińczyku, „Swoich nie oceniasz.” przy własnych odpowiedziach w Państwach-miastach (krycie 60%).
-Stan pusty mówi, czemu jest pusto: „Za krótka partia na ciekawostki.”, w turnieju solo „Rozegrane gry: N/M” zamiast tabeli punktów.
+Każdy stan, który coś blokuje, tłumaczy się podpisem; samo przygaszenie nie wystarcza.
 
 ## 5. Zasady, które z tego wynikają
 
-- **Akcent jest rzadki.** Jeden wypełniony przycisk platformy na ekranie; znak aplikacji może zachować akcent,
-  bo identyfikuje markę, nie proponuje kolejnej czynności. Link w tekście to `fg-muted` z podkreśleniem.
-- **Akcent należy do platformy, kolor gracza do partii.** Wypełniony akcentem jest przycisk, który prowadzi przez aplikację
-  („Zagraj”, „Start”, gotowość, „Rewanż”, „Dalej” między grami turnieju, „Jeszcze raz”). Akcja w trakcie partii („Zatwierdź”, „Gotowe”,
-  „Rzuć”, „Zgarnij”, „Dalej” między rundami partii, gotowość rozstawienia w Statkach) jest wypełniona kolorem gracza z tekstem `bg`.
-  Wspólny kontrakt to `.btn` + `.btn-player`: kolor gracza przekazany przez komponent stanowi tło,
-  tekst korzysta z `bg`, a rozmiar, focus, stan nieaktywny i reakcja na dotyk pochodzą z `.btn`.
-  Klasa współdzieli wygląd, nie zmienia znaczenia akcji ani ról tokenów.
-- **Kolor nigdy nie jest jedynym sygnałem.** Błąd ma ikonę i tekst, bodziec ma napis i skok jasności, stan nieaktywny ma podpis.
-- **Kolor znaczy.** Role tokenów określa tabela w §2; kolor gracza wskazuje właściciela lub jego akcję.
-- **Obrys przed wypełnieniem.** Karty, przyciski drugorzędne i pola mają obrys 1 px w `line`; pełne tło dostaje tylko to, co ma przyciągać.
-- **Liczby są mono.** Kod, wynik, czas, miejsce i licznik idą Geist Mono z `tabular-nums`, żeby nie skakały przy zmianie.
-  Wyjątek: liczba w zdaniu narracji może zostać Satoshi (ZASADY §4). Jednostka wspólna dla kolumny idzie do nagłówka („pkt” w tabeli turnieju).
-  Liczby nad polem gry to zawsze pasek `Stats`, tabela rund po partii to `RoundTable`, wyniki z kolumnami to `ScoreTable` (wszystkie w `ui.tsx`; Odcień z parami próbek to wyjątek).
-- **Podpis to `.label`.** Nagłówek nad blokiem (kaflem, sekcją ekranu) i etykieta liczby to `.label`: Satoshi 13 px `fg-muted` w zwykłej wielkości liter,
-  bez wersalików i rozstrzelenia, nigdy pogrubiony Satoshi 16 px. Mono zostaje wyłącznie dla kodów, czasów i wyników.
-  Grupy wewnątrz jednej listy (kategorie w siatce mini-gier, sekcje ekranu „Rekordy”) mają zwykły Satoshi 14 px `fg-muted`.
-- **Zasady są pod ręką, nie na wierzchu.** „Jak grać” to zwinięte `<details>` w kaflu gry, pod opisem (`summary` min. 48 px, kreska `line` nad nim) i ikona „?” 48 px w nagłówku partii,
-  która otwiera natywny `<dialog>` (tytuł z nazwą gry, X, tło zamyka, treść przewija się w środku). Nigdy nie otwiera się sama; sekcje `.label`, kolory z tokenów.
-- **Ruch tłumaczy, nie zdobi.** Poświata jest nieruchoma, animacja pokazuje tylko to, co się właśnie stało (szczegóły: `ZASADY.md`, sekcja 5).
+- **Akcje w tacy.** Ekran kończy się tacą; akcja ekranu nigdy nie pływa w treści. Gdy akcji nie ma, taca mówi, na co czekamy.
+- **Akcent jest rzadki.** Jeden wypełniony przycisk platformy na ekran. Znak aplikacji i link mogą mieć akcent, bo nie proponują drugiej czynności.
+- **Akcent należy do platformy, kolor gracza do partii.** Akcent wypełnia przycisk, który prowadzi przez aplikację („Utwórz pokój”, „Start”, „Rewanż”, „Jeszcze raz”).
+  Akcja w trakcie partii („Gotowe”, „Dalej” między rundami, „Rzuć”) jest wypełniona kolorem gracza z tekstem `bg` (`.btn-player`).
+- **Ton przed obrysem.** Warstwy robią `bg`, `surface` i `raised`. Obrys dostaje przycisk drugorzędny, puste miejsce i rzecz zużyta.
+- **Kolor nigdy nie jest jedynym sygnałem.** Ostrzeżenie ma ikonę i tekst, kara ma słowo „Kara”, gotowość ma ptaszek.
+- **Liczby są mono.** Kod, wynik, czas, punkty i miejsce idą Martian Mono z `tabular-nums`, o 1-2 px mniejszym niż tekst obok.
+- **Papier tylko dla kart.** Fizyczna materia (szum, grubość, cień) jest zarezerwowana dla gier karcianych, żeby karta była czymś szczególnym.
+- **Ruch tłumaczy, nie zdobi.** Animacja pokazuje tylko to, co się właśnie stało, i trwa najwyżej 0,6 s (wejście gracza, odwrócenie kart, wzrost słupków podium).
+  Poświata jest nieruchoma; `prefers-reduced-motion` wyłącza animacje.
 - **Tylko ciemny motyw, teksty po polsku, bez em-dashy, z przecinkiem dziesiętnym.**
 
-## 6. Wyjątki i rozbieżności
+## 6. Wyjątki
 
 **Listy poza partią** (np. ekran główny, wybór gry, ustawienia i rekordy) mogą przewijać się pionowo.
-Nie muszą w całości mieścić się w 640 px; dolna akcja pozostaje dostępna w `StickyBar`, a edytowane pole nie znika
+Nie muszą w całości mieścić się w 640 px; dolna akcja pozostaje dostępna w tacy (`StickyBar`), a edytowane pole nie znika
 pod klawiaturą. Wymóg 360×640 dotyczy ekranu partii. Nie znosi to zakazu poziomego przewijania ani wymogów pól dotykowych
 z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy i wyników w partii są rozliczane osobno.
 
@@ -234,10 +223,10 @@ z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy
   Pomiar 360×640 (P4-036): każdy przycisk potwierdzenia ma 56 px, obserwator nie ma aktywnych pól.
   Memory, pola Kampus Tour i gry na czas tego wyjątku nie dostają.
 - **Kolory i kształty będące treścią gry** nie są interfejsem i nie muszą pochodzić z tokenów ani skali: pola Sekwencji, napisy Koloru liter,
-  figury Innego elementu, figury Obrotu, próbki Odcienia, grupy i rogi pól w Kampus Tour (`CORNERS`, jedno źródło kolorów rogów),
-  gradient oceny odcinków w Kole (zielony → czerwony). Wyjątek dotyczy tylko tej treści, nie dowolnych ozdób wokół niej.
+  figury Innego elementu, figury Obrotu, próbki Odcienia, grupy i rogi pól w Kampus Tour (`KAMPUS_GROUPS`, `KAMPUS_CORNERS`),
+  gradient oceny odcinków w Kole (zielony → czerwony), pędzle Kalamburów. Stałe wartości mieszkają w `games/colors.ts`. Wyjątek dotyczy tylko tej treści, nie dowolnych ozdób wokół niej.
 - **Suwaki Odcienia i Roku**: uchwyt suwaka ma promień 6 px, obwódkę `fg` i obrys `bg`, żeby był widoczny na każdej barwie toru.
-- **Promień 4 px**: odznaka turnieju przy kropce gracza, pola planszy Kampus Tour (32 pola w małej skali) i małe karty Sabotażu; poza tym tylko 20 / 10 / 999 px.
+- **Promienie spoza skali**: 4 px (`rounded-sm`) dla odznaki turnieju przy kropce gracza, próbek koloru w lobby, pól planszy Kampus Tour (32 pola w małej skali) i kwadracika grupy; 2 px (`rounded-xs`) dla kratek zabudowy Kampus Tour i komórek siatki godzin w raporcie; `--radius-oval` (50%) dla balonu. Reszta bierze promień z roli w sekcji 2.
 - **Statki**: trafienie (płomień w `warning-text`) i zatopiony statek (kształt w `warning`, przekreślony w pasku floty) są w kolorze ostrzeżenia, zawsze z kształtem, nie samym kolorem. Akcent (brzoskwinia) w Statkach nie występuje.
 - **Kalambury** mają własny nagłówek: duże hasło, pod nim rząd kropek z inicjałami i punktami (ja pierwszy, 6 osób w jednej linii) zamiast paska `Stats`, a czas tuż nad płótnem.
   Kropki mają stałą szerokość, a ołówek i fajka są odznakami poza układem, więc trafienie nie zmienia rozmiaru płótna. Przy otwartej klawiaturze zostają hasło i czas w jednym wierszu.
@@ -254,6 +243,9 @@ W aktywnej partii wspólny nagłówek pokazuje status oraz jeden wiersz kropek g
 Dotknięcie kropek rozwija pełne nicki, wygrane i statystyki gry; rozłączenie pozostaje oznaczone także w zwiniętym widoku.
 Przy kilku oczekujących zwinięty status podaje ich liczbę, rozwinięty pełne nicki. Własne nagłówki pozostają bez zmian.
 Zmniejszenie nagłówka nie zastępuje osobnego odbioru geometrii plansz.
+
+**Raport gier** (`/statystyki`) jako jedyny ekran ma szeroki układ do 1400 px; na telefonie tabele przewijają się poziomo w swoim panelu.
+Kolory wykresów to `--color-series-1..3`, sprawdzone walidatorem palety na `surface` i `bg` (CVD i kontrast 3:1); liczby w tabeli gier są 13 px z odstępem między kolumnami, bo Martian Mono jest szeroki.
 
 Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 są w historii gita):
 
@@ -279,7 +271,7 @@ Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 
   a dolne STOP/Dalej pozostają poza tą listą. Wypełnione jest tylko STOP przy komplecie poprawnych odpowiedzi; STOP przy niepełnej kartce wymaga drugiego dotknięcia w 3 s („Na pewno? Brakuje N”), bo ucina czas wszystkim. Po cudzym STOP przycisk to od razu „Gotowe”. Po zmianie widocznej wysokości aktywne pole jest przewijane po przeliczeniu układu.
   Głosowanie i podsumowanie mają osobną tabelę na kategorię przy 4+ osobach, z graczami w wierszach; przy 2/3 zachowują zwartą tabelę.
   Pełne nicki i odpowiedzi mogą łamać się w wierszach; brak poziomego przewijania, cele głosu minimum 48 px.
-- **Wyniki**: wspólny ekran końcowy umieszcza OverActions/NextActions w StickyBar. Rysunki, rekordy i tabela turnieju mogą przewijać się pionowo
+- **Wyniki**: wspólny ekran końcowy umieszcza OverActions/NextActions w tacy (`StickyBar`). Rysunki, rekordy i tabela turnieju mogą przewijać się pionowo
   w naturalnych rozmiarach; przyciski są dostępne od razu, a na końcu przewijania ostatni wiersz leży nad paskiem.
   Solo ma Jeszcze raz/Wyjdź; między grami turnieju Dalej/Zakończ turniej (dla gospodarza), a finał Rewanż/Do lobby. Własny poziomy układ Kampus Tour pozostaje osobny.
 - **Kampus Tour, środek planszy**: stały wiersz rundy i limitu, status, akcje oraz ostatni wpis logu; dłuższy opis może przewijać się w pozostałym miejscu.
