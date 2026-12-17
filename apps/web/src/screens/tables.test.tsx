@@ -252,6 +252,15 @@ describe("ekran po partii", () => {
     expect(screen).toMatch(/<div className="[^"]*flex-wrap[^"]*">\s*\{view\.phase === "over" && def\.record[\s\S]{0,200}<TableRecord[\s\S]{0,400}<Duels[^\n]*\n\s*<\/div>/);
   });
 
+  test("21-05: record-pop na linii celu, wierszu bohatera w pokoju i kaflu gry w solo", () => {
+    const panel = readFileSync(join(src, "screens", "Records.tsx"), "utf8");
+    const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
+    expect(panel).toContain("animate-[record-pop_0.6s_ease-out]");
+    expect(ui).toContain("animate-[record-pop_0.6s_ease-out]");
+    expect(screen).toMatch(/<ResultHero[^>]*pop=\{celebrate\}/);
+    expect(screen).toMatch(/<ResultDetails[^>]*pop=\{celebrate\}/);
+  });
+
   test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
     const panels = screen.slice(screen.indexOf("const panels ="), screen.indexOf("const panels =") + 4000);
     const at = (s: string) => panels.indexOf(s);

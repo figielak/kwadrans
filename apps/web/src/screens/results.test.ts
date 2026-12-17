@@ -290,4 +290,17 @@ describe("resultModel", () => {
     const m = resultModel({ ...common, before: [], after: [row("Ola", 30)], score: score(5) });
     expect(m).toEqual({ goal: null, rows: [row("Ola", 30)] });
   });
+
+  test("21-05: nagroda (animacja i wibracja) za nowy rekord, awans i pierwszy wynik obok innych; nie za pierwszy wynik w pustej grze", () => {
+    const celebrate = (args: Parameters<typeof resultModel>[0]) => resultModel(args).celebrate;
+    expect(celebrate({ ...common, before: ten(40), after: ten(85), score: score(85) })).toBe(true);
+    expect(celebrate({ ...common, before: [row("Ola", 30), row("Ala", 20)], after: [row("Ola", 30), row("Ala", 25)], score: score(25) })).toBe(true);
+    expect(celebrate({ ...common, before: [row("Ola", 30), row("Ewa", 25), row("Ala", 20)], after: [row("Ola", 30), row("Ala", 20)], score: score(18) })).toBe(true);
+    expect(celebrate({ ...common, before: [row("Ola", 30)], after: [row("Ola", 30), row("Ala", 5)], score: score(5) })).toBe(true);
+    expect(celebrate({ ...common, before: [], after: [row("Ala", 5)], score: score(5) })).toBe(false);
+    const rows = [row("Ola", 30), row("Ala", 25)];
+    expect(celebrate({ ...common, before: rows, after: rows, score: score(22) })).toBe(false);
+    expect(celebrate({ ...common, before: rows, after: rows, score: undefined })).toBe(false);
+    expect(celebrate({ ...common, before: null, after: rows, score: score(25) })).toBe(false);
+  });
 });

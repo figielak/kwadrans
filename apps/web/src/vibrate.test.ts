@@ -17,6 +17,7 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(new RegExp(`\\| pomyłka[^|]*\\| ${VIBRATE.mistake} \\|`));
     expect(rules).toMatch(new RegExp(`\\| coś złego dla mnie od innego gracza[^|]*\\| \\[${VIBRATE.harm.join(", ")}\\] \\|`));
     expect(rules).toMatch(new RegExp(`\\| uderzenie metronomu w Rytmie[^|]*\\| ${VIBRATE.beat} \\|`));
+    expect(rules).toMatch(new RegExp(`\\| nowy rekord albo awans[^|]*\\| \\[${VIBRATE.record.join(", ")}\\] \\|`));
     expect(rules).toMatch(/\| ruch zignorowany[^|]*\| bez wibracji \|/);
     expect(rules).toMatch(/\| legalne pudło[^|]*\| bez wibracji \|/);
   });
@@ -286,5 +287,15 @@ describe("Licytacja: klucz decyzji (18-05)", () => {
     expect(key(view(), "a", ["b", "c"])).toBeNull();
     expect(key(view(), "", ["a", "b"])).toBeNull();
     expect(key(view({ phase: "over", round: 15 }), "a", [])).toBeNull();
+  });
+});
+
+const code = (list: string[]) => list.map((f) => readFileSync(f, "utf8")).join("\n");
+
+describe("21-05: wibracja nagrody", () => {
+  test("raz na partię z ekranu wyniku, nie z gier", () => {
+    const game = read("screens/Game.tsx");
+    expect(game).toContain("navigator.vibrate?.(VIBRATE.record)");
+    expect(code(files(src).filter((f) => !f.endsWith("screens/Game.tsx")))).not.toContain("VIBRATE.record");
   });
 });
