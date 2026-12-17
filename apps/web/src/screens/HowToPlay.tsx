@@ -51,12 +51,27 @@ export function RulesDetails({ gameId, onOpen }: { gameId: string; onOpen?: () =
 }
 
 /** Ikona „?” z okienkiem w trakcie partii; stan otwarcia jest lokalny, czas tury biegnie dalej. */
-/** `onOpen` zgłasza otwarcie do statystyk gier (serwer liczy osobę raz). */
-export function RulesButton({ gameId, onOpen }: { gameId: string; onOpen?: () => void }) {
+/** `onOpen` zgłasza otwarcie do statystyk gier (serwer liczy osobę raz). `landscape`: okno obrócone jak plansza Kampus Tour. */
+export function RulesButton({ gameId, onOpen, landscape = false }: { gameId: string; onOpen?: () => void; landscape?: boolean }) {
   const card = HOW_TO_PLAY[gameId];
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   if (!card) return null;
+  const close = () => ref.current?.close();
+  const content = (
+    <div className="flex flex-col gap-3.5">
+      <div className="-mt-2 -mr-2 flex items-center justify-between gap-2">
+        <h2 id={titleId} className="text-lg font-bold">
+          Jak grać: {GAMES[gameId]?.name ?? gameId}
+        </h2>
+        <button type="button" className="btn-icon" aria-label="Zamknij" onClick={close}>
+          <X size={22} aria-hidden />
+        </button>
+      </div>
+      <RulesBody card={card} />
+      <p className="text-sm text-fg-muted">Czas tury biegnie dalej.</p>
+    </div>
+  );
   return (
     <>
       <button
@@ -71,25 +86,18 @@ export function RulesButton({ gameId, onOpen }: { gameId: string; onOpen?: () =>
         <Question size={24} aria-hidden />
       </button>
       {/* showModal() daje Esc, pułapkę fokusu i top layer nad Momentem i reakcjami. Klik w tło trafia w sam <dialog>. */}
-      <dialog
-        ref={ref}
-        aria-labelledby={titleId}
-        className="sheet"
-        onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      >
-        <div className="flex flex-col gap-3.5">
-          <div className="-mt-2 -mr-2 flex items-center justify-between gap-2">
-            <h2 id={titleId} className="text-lg font-bold">
-              Jak grać: {GAMES[gameId]?.name ?? gameId}
-            </h2>
-            <button type="button" className="btn-icon" aria-label="Zamknij" onClick={() => ref.current?.close()}>
-              <X size={22} aria-hidden />
-            </button>
+      {landscape ? (
+        // Top layer nie dziedziczy obrotu planszy, więc okno obraca własna warstwa `.landscape`, jak `Sheet` z `landscape`.
+        <dialog ref={ref} aria-labelledby={titleId} className="m-0 size-full max-h-none max-w-none bg-transparent p-0 text-fg backdrop:bg-bg/70">
+          <div className="landscape flex items-end justify-center" onClick={(e) => e.target === e.currentTarget && close()}>
+            <div className="sheet m-0 max-h-[92%] w-[28rem] max-w-[92%] overflow-y-auto">{content}</div>
           </div>
-          <RulesBody card={card} />
-          <p className="text-sm text-fg-muted">Czas tury biegnie dalej.</p>
-        </div>
-      </dialog>
+        </dialog>
+      ) : (
+        <dialog ref={ref} aria-labelledby={titleId} className="sheet" onClick={(e) => e.target === e.currentTarget && close()}>
+          {content}
+        </dialog>
+      )}
     </>
   );
 }

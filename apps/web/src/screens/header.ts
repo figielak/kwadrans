@@ -1,0 +1,23 @@
+import { plural } from "./format.ts";
+
+/** Tytuły faz, w których czekamy na mnie, w grach głównych z decyzjami podejmowanymi naraz. Brak wpisu: „Twój wybór”. */
+const PHASE_TITLES: Record<string, Record<string, string>> = {
+  statki: { placing: "Ustaw statki" },
+  sabotaz: { summary: "Koniec rundy" },
+  wyprawa: { summary: "Koniec wyprawy" },
+  podrobka: { write: "Twoja odpowiedź", vote: "Głosowanie", summary: "Odsłona" },
+  licytacja: { reveal: "Odsłona" },
+};
+
+/**
+ * Nagłówek, gdy czekamy na mnie w fazie, w której wszyscy działają naraz (22-03, W05): co teraz robię, nie sama nazwa gry.
+ * Mini-gra zostaje przy nazwie: kafel gry mówi, co mierzy.
+ */
+export function myPhaseTitle(gameId: string, view: unknown, gameName: string, mini: boolean): string {
+  if (mini) return gameName;
+  const { phase } = (view ?? {}) as { phase?: string };
+  return (phase && PHASE_TITLES[gameId]?.[phase]) || "Twój wybór";
+}
+
+/** Czekanie na kilka osób w zwiniętym nagłówku: krótko, żeby zmieściło się w jednej linii obok ikon na 360 px (W04); kto, mówią kropki. */
+export const waitingTitle = (n: number) => `Jeszcze ${plural(n, "osoba", "osoby", "osób")}`;

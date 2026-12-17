@@ -38,12 +38,14 @@ describe("myPhaseTitle", () => {
 
 describe("waitingTitle", () => {
   test("liczba osób odmieniona", () => {
-    expect(waitingTitle(2)).toBe("Czekamy na 2 osoby");
-    expect(waitingTitle(4)).toBe("Czekamy na 4 osoby");
-    expect(waitingTitle(5)).toBe("Czekamy na 5 osób");
+    expect(waitingTitle(1)).toBe("Jeszcze 1 osoba");
+    expect(waitingTitle(2)).toBe("Jeszcze 2 osoby");
+    expect(waitingTitle(4)).toBe("Jeszcze 4 osoby");
+    expect(waitingTitle(5)).toBe("Jeszcze 5 osób");
   });
 
-  test("mieści się obok trzech ikon nagłówka na 360 px", () => {
-    for (let n = 2; n <= 6; n++) expect(waitingTitle(n).length, String(n)).toBeLessThanOrEqual(18);
+  // Obok trzech ikon zostaje około 160 px, czyli 15 znaków pogrubionego tekstu 16 px: zrzut z „Czekamy na 5 osób” łamał się na dwie linie.
+  test("mieści się w jednej linii obok trzech ikon nagłówka na 360 px", () => {
+    for (let n = 1; n <= 6; n++) expect(waitingTitle(n).length, String(n)).toBeLessThanOrEqual(15);
   });
 });

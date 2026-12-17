@@ -39,7 +39,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Set `telos status set awaiting=22-02` while waiting. Tasks 22-03..22-10 take only accepted lines.
     Accept: every line has a decision.
 
-- [ ] **22-03 Shared match header**
+- [x] **22-03 Shared match header**
     `apps/web/src/screens/Game.tsx:232-346` (status text) and `:449-485` (header): one status line ("Twój ruch" in player colour,
     "Ruch: Ola", "Czekamy na: …"), timer, dots; drop what repeats the board. Fix the known defect: no "?" in a Kampus Tour match
     (`RulesButton`, `apps/web/src/screens/HowToPlay.tsx`). Plus accepted shell findings for the header.

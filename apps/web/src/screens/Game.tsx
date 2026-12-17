@@ -22,6 +22,7 @@ import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
 import { heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
+import { myPhaseTitle, waitingTitle } from "./header.ts";
 import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
@@ -114,7 +115,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const focus =
     def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "sabotaz" || def.id === "wyprawa" || def.id === "licytacja") && simultaneous)
+      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "sabotaz" || def.id === "wyprawa" || def.id === "licytacja" || def.id === "statki") && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -198,7 +199,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       {canExit && (
         <div className="landscape pointer-events-none z-50">
           <div className="pointer-events-auto absolute top-1 left-1/2 -translate-x-1/2">
-            <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape />
+            <div className="flex items-center">
+              {/* Karta „Jak grać” jak w innych grach (W11), obrócona razem z planszą. */}
+              <RulesButton gameId={def.id} landscape onOpen={() => send("howTo", { gameId: def.id })} />
+              <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape />
+            </div>
           </div>
         </div>
       )}
@@ -336,11 +341,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             ? def.name // jeden grający: kafel gry mówi, co mierzy („Odchyłka”), nagłówek mówi, w co grał
             : "Remis"
       : myTurn
-        ? (game.view as { phase?: string }).phase === "placing"
-          ? "Ustaw statki"
-          : simultaneous
-            ? def.name // wszyscy grają naraz, więc to nie jest niczyj „ruch”
-            : "Twój ruch"
+        ? simultaneous
+          ? myPhaseTitle(def.id, game.view, def.name, def.minPlayers === 1) // wszyscy działają naraz, więc to nie jest niczyj „ruch”
+          : "Twój ruch"
         : turnOf && !simultaneous
           ? <>Ruch: <span style={{ color: turnColor }}>{nick(turnOf)}</span></>
           : `Czekamy na: ${waitingNicks}`;
@@ -458,11 +461,12 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               {hero ? (
                 !t && <p className="label">{def.name}</p>
               ) : (
+                // W zwiniętym nagłówku tytuł ma zerową podstawę: długi status zawija się obok ikon, zamiast spychać je do drugiej linii (W04).
                 <h1
-                  className={`min-w-0 origin-left break-words ${compact ? "text-base" : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
+                  className={`min-w-0 origin-left break-words ${compact ? "flex-1 basis-0 text-base" : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
                   style={{ color: headline ? winnerColor : myTurn ? myColor : undefined }}
                 >
-                  {compact && !open && !myTurn && !turnOf && game.waitingFor.length > 1 ? `Czekamy na: ${game.waitingFor.length} graczy` : status}
+                  {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0 ? waitingTitle(game.waitingFor.length) : status}
                 </h1>
               )}
               {(reactable || view.phase === "playing") && (
@@ -766,10 +770,11 @@ const SIMULTANEOUS = new Set([...MINI_GAME_IDS, "panstwa-miasta", "podrobka"]);
  * Wyprawa: decyzje i odsłona idą naraz, więc nawet jedyny gracz na szlaku nie ma „Ruchu”, tylko własną decyzję.
  * Podróbka: odpowiedzi, głosy i odsłona idą naraz we wszystkich fazach, jak w Państwach-miastach.
  * Licytacja: wybór karty i odsłona idą naraz; w over nikt nie rusza.
+ * Statki: obaj rozstawiają flotę naraz, strzelają po kolei.
  */
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
-  return SIMULTANEOUS.has(gameId) || (gameId === "sabotaz" && (phase === "initial" || phase === "summary")) || (gameId === "wyprawa" && (phase === "decision" || phase === "summary")) || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
+  return SIMULTANEOUS.has(gameId) || (gameId === "statki" && phase === "placing") || (gameId === "sabotaz" && (phase === "initial" || phase === "summary")) || (gameId === "wyprawa" && (phase === "decision" || phase === "summary")) || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
 };
 
 const SCHULTE_LAST = SCHULTE_SIZE * SCHULTE_SIZE;
