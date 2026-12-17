@@ -1,6 +1,7 @@
 import { Circle, type Icon, Square, Star, Triangle } from "@phosphor-icons/react";
 import type { LobbyPlayer, SimonView } from "@kwadrans/games";
 import { useEffect, useRef, useState } from "react";
+import { formatBest } from "../screens/format.ts";
 import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { SIGNAL_HUES } from "./colors.ts";
@@ -98,7 +99,7 @@ export function Simon({ view, me, players, ranking, onMove }: Props) {
 
   const rows = (ranking ?? view.players).map((id) => {
     const p = players.find((pl) => pl.id === id);
-    return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? String(view.results[id]) : null };
+    return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? formatBest("simon", view.results[id]) : null };
   });
 
   if ((!playing && phase !== "wrong") || phase === "sent") return <Scores rows={rows} />;

@@ -1,66 +1,15 @@
 import { ArrowLeft, ArrowUp, CaretDown, Crown, Play, Sparkle } from "@phosphor-icons/react";
-import { compareRecords, GAMES, KOLOR_COUNT, MINI_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
+import { compareRecords, GAMES, MINI_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
 import { type GoalKind, resultModel } from "./results.ts";
 import { Profile } from "./Profile.tsx";
+import { formatBest, formatGap, formatRecord, formatTie, plural, type Score } from "./format.ts";
 import { Screen } from "./ui.tsx";
 
-const num = (n: number) => n.toFixed(1).replace(".", ",");
-export const plural = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? few : many}`;
-const hits = (n: number) => `${n} traf.`;
-const points = (n: number) => `${n} pkt`;
-const ms = (n: number) => `${n} ms`;
-const tenthsPercent = (n: number) => `${num(n / 10)}%`;
-
-/**
- * Wynik zapisany tak, jak pokazuje go gra. `gap` osobno tam, gdzie różnica dwóch wyników nie jest wynikiem (Odcień: zgodność w %).
- * `tie` to drugie kryterium gry (średnia reakcji, trafione cele, szerokość klocka), pokazywane obok wyniku.
- */
-const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string }> = {
-  refleks: { value: ms },
-  stroop: { value: hits, tie: ms },
-  liczenie: { value: hits, tie: ms },
-  inny: { value: hits, tie: ms },
-  dziesiatki: { value: (n) => plural(n, "para", "pary", "par"), tie: ms },
-  obrot: { value: points, tie: ms },
-  literowka: { value: points, tie: ms },
-  stoj: { value: points, tie: ms },
-  simon: { value: (n) => `seria ${n}` },
-  kubki: { value: (n) => plural(n, "runda", "rundy", "rund") },
-  sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
-  "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
-  wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
-  kolo: { value: tenthsPercent },
-  stoper: { value: ms },
-  rytm: { value: ms },
-  przytrzymaj: { value: ms },
-  zaslona: { value: ms },
-  balon: { value: points, tie: (n) => plural(n, "pęknięty", "pęknięte", "pękniętych") },
-  schulte: { value: (n) => `${num(n / 1000)} s` },
-  sudoku: { value: (n) => `${num(n / 1000)} s` },
-  kolor: { value: (n) => `${num(100 - n / (10 * KOLOR_COUNT))}%`, gap: (n) => `${num(n / (10 * KOLOR_COUNT))}%` },
-  kropki: { value: (n) => plural(n, "kropka", "kropki", "kropek") },
-  kat: { value: (n) => `${n}°` },
-  rok: { value: (n) => plural(n, "rok", "lata", "lat") },
-  srodek: { value: tenthsPercent },
-  tort: { value: tenthsPercent },
-  zakupy: { value: points, tie: (n) => `${num(n / 1000)} s` },
-  nozyczki: { value: tenthsPercent },
-  mapa: { value: (n) => `${n} km` },
-};
-
-type Score = { best: number; tie: number | null };
-
-export const formatBest = (gameId: string, n: number) => (FORMAT[gameId]?.value ?? String)(n);
-const formatTie = (gameId: string, n: number | null) => (n === null ? null : (FORMAT[gameId]?.tie?.(n) ?? null));
-/** „12 traf. · 256 ms”: wynik z drugim kryterium, jeśli gra je ma. */
-export const formatRecord = (gameId: string, { best, tie }: Score) => [formatBest(gameId, best), formatTie(gameId, tie)].filter(Boolean).join(" · ");
-/** Różnica dwóch rekordów: w głównym wyniku albo, przy równym, w drugim kryterium. */
-export const formatGap = (gameId: string, { gap, onTie }: { gap: number; onTie: boolean }) =>
-  ((onTie ? FORMAT[gameId]?.tie : (FORMAT[gameId]?.gap ?? FORMAT[gameId]?.value)) ?? String)(gap);
+export { formatBest, formatGap, formatRecord, plural } from "./format.ts";
 
 const orderOf = (gameId: string) => GAMES[gameId].record!;
 /** Miejsce wiersza w posortowanej liście; remis = to samo miejsce. */
@@ -68,7 +17,8 @@ const placeAt = (gameId: string, rows: RecordRow[], i: number) => rows.findIndex
 /** Ranking rekordów jednej gry: czołówka, a gdy mój wiersz jest niżej, dochodzi na końcu z prawdziwym miejscem. */
 /** `onNick` (ekran „Rekordy”): nick jest przyciskiem, który otwiera profil. */
 /** `only`: tylko te wiersze (krótki ranking po partii), z miejscami liczonymi w całym `rows`. */
-export function RecordList({ gameId, rows, me, color, limit = 5, only, onNick }: { gameId: string; rows: RecordRow[]; me: string | null; color?: string; limit?: number; only?: RecordRow[]; onNick?: (nick: string) => void }) {
+/** `fromMatch`: wynik partii nad panelem; gdy to mój rekord, mój wiersz mówi „ten wynik” zamiast powtarzać liczbę. */
+export function RecordList({ gameId, rows, me, color, limit = 5, only, fromMatch, onNick }: { gameId: string; rows: RecordRow[]; me: string | null; color?: string; limit?: number; only?: RecordRow[]; fromMatch?: Score; onNick?: (nick: string) => void }) {
   if (rows.length === 0) return <p className="text-sm text-fg-muted">Nikt jeszcze nie grał. Pierwszy wynik będzie rekordem.</p>;
   const mine = me ? rows.findIndex((r) => nickKey(r.nick) === nickKey(me)) : -1;
   const shown = only ? only.map((r) => rows.findIndex((x) => nickKey(x.nick) === nickKey(r.nick))).filter((i) => i >= 0) : rows.slice(0, limit).map((_, i) => i);
@@ -91,10 +41,14 @@ export function RecordList({ gameId, rows, me, color, limit = 5, only, onNick }:
             )}
             <NickName nick={rows[i].nick} mine={i === mine} onNick={onNick} />
             {/* Martian Mono jest szeroki: drugie kryterium mniejszym pismem, żeby nick lidera nie znikał na 360 px. */}
-            <span className="shrink-0 font-mono tabular-nums">
-              {formatBest(gameId, rows[i].best)}
-              {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
-            </span>
+            {i === mine && fromMatch && compareRecords(orderOf(gameId))(rows[i], fromMatch) === 0 ? (
+              <span className="shrink-0 text-sm">ten wynik</span>
+            ) : (
+              <span className="shrink-0 font-mono tabular-nums">
+                {formatBest(gameId, rows[i].best)}
+                {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
+              </span>
+            )}
           </li>
         );
       })}
@@ -144,7 +98,7 @@ export function RecordPanel({ gameId, before, after, nick, color, score }: Panel
         <h2 className="label">Rekordy · {GAMES[gameId].name}</h2>
         {badge && (
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset ${goal?.kind === "new" ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success ring-[1.5px] ring-success ring-inset ${goal?.kind === "new" ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
             style={{ "--glow": "var(--color-success)" } as CSSProperties}
           >
             <Sparkle size={14} weight="fill" aria-hidden />
@@ -162,7 +116,7 @@ export function RecordPanel({ gameId, before, after, nick, color, score }: Panel
         </p>
       )}
 
-      <RecordList gameId={gameId} rows={after} me={nick} color={color} only={rows} />
+      <RecordList gameId={gameId} rows={after} me={nick} color={color} only={rows} fromMatch={score} />
     </section>
   );
 }

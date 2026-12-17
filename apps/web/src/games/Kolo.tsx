@@ -292,12 +292,13 @@ export function Kolo({ view, me, players, ranking, onMove }: Props) {
           </div>
           {r.score !== null && (
             <div className="grid grid-cols-2 gap-3">
+              {/* Najgorsza z tym samym wynikiem co najlepsza (np. jedna próba) powtórzyłaby liczbę z nagłówka. */}
               {(
                 [
                   ["Najlepsza", view.best[r.id]],
                   ["Najgorsza", view.worst[r.id]],
                 ] as const
-              ).map(([label, attempt]) => {
+              ).filter(([label, attempt]) => label === "Najlepsza" || attempt.score !== view.best[r.id].score).map(([label, attempt]) => {
                 // Stan nie trzyma dopasowanego okręgu; liczymy go z punktów tylko dla najlepszej próby.
                 const ideal = label === "Najlepsza" && koloJudge(attempt.points).circle;
                 return (

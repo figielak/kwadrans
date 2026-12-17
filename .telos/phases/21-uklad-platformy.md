@@ -43,7 +43,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     Keep `TableRecord`, `Duels` and the evening table below as today.
     Accept: `pnpm --filter web test` green; at 360×640 the panel after a first Stoper game has at most 3 rows and no number twice.
 
-- [ ] **21-03 Hero shows the record score once**
+- [x] **21-03 Hero shows the record score once**
     Audit the hero value of all 30 mini-games (`ResultHero` in `apps/web/src/screens/ui.tsx:471`, hero builders in
     `apps/web/src/screens/Game.tsx` around `:215` and the per-game `hero` of `apps/web/src/games/*.tsx`).
     Where the hero number differs from the record score (seen: Stoper shows "Twój czas 7,22" and "−2,78 s",
@@ -57,7 +57,9 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     - Środek, Mapa, Tort, Zasłona, Nożyczki: the score stands in `Scores` and again in the `RoundTable` row; the table drops it.
     - Policz kropki, Kąt, Który rok?, Sekwencja: the `Scores` row is a bare number ("750"), not the `FORMAT` unit ("750 kropek").
     - `FORMAT` and its formatters move from `Records.tsx` to `screens/format.ts` (games import it without a cycle).
-    Unchanged: quiz/ScoreTable games (unit in the column head), Schulte, Sudoku, Koło, Kolor, Wieża, Śledzenie, Kubki,
+    - Found while checking: Koło hides "Najgorsza" when it has the best score (one attempt); the short ranking says
+      "ten wynik" in my row when this match is my record (first, new, equalled), instead of repeating the hero number.
+    Unchanged: quiz/ScoreTable games (unit in the column head), Schulte, Sudoku, Kolor, Wieża, Śledzenie, Kubki,
     W pamięci, Balon, Zakupy, Przytrzymaj, Refleks, Stój!, Dziesiątki (one number, record format).
     Accept: `pnpm --filter web test` green; screenshots of Stoper, Refleks, Schulte and Liczenie solo show each number once.
 

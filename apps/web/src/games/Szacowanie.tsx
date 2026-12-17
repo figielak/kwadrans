@@ -1,9 +1,12 @@
 import type { LobbyPlayer } from "@kwadrans/games";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { formatBest } from "../screens/format.ts";
 import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 
 /** Wspólny ekran gier „zobacz przez chwilę, wpisz liczbę”: Policz kropki i Kąt. */
 interface Props {
+  /** Gra (`kropki`, `kat`): wynik w wierszu w jednostce rekordu. */
+  gameId: string;
   view: { players: string[]; results: Record<string, number>; answers: Record<string, number[]> };
   me: string;
   players: LobbyPlayer[];
@@ -33,7 +36,7 @@ const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 type Phase = "intro" | "wait" | "show" | "answer" | "reveal" | "sent";
 
-export function Szacowanie({ view, me, players, ranking, onMove, truths, draw, showMs, maxAnswer, unit = "", question, preview, time, task, score }: Props) {
+export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths, draw, showMs, maxAnswer, unit = "", question, preview, time, task, score }: Props) {
   const rounds = truths.length;
   const playing = view.players.includes(me) && !(me in view.results);
   const [phase, setPhase] = useState<Phase>("intro");
@@ -69,7 +72,7 @@ export function Szacowanie({ view, me, players, ranking, onMove, truths, draw, s
   const over = ranking !== undefined;
   const rows = (ranking ?? view.players).map((id) => {
     const p = players.find((pl) => pl.id === id);
-    return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? String(view.results[id]) : null };
+    return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? formatBest(gameId, view.results[id]) : null };
   });
 
   if (!playing || phase === "sent") {

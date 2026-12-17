@@ -94,7 +94,7 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
 
   if (!playing || phase === "sent") {
     // Na koniec cięcia wszystkich w jednej tabeli; w trakcie tylko własne.
-    const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map((r) => ({ ...r, errors: errors(view.cuts[r.id]) }));
+    const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: errors(view.cuts[r.id]) }));
     return (
       <>
         <Scores rows={rows} />

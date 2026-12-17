@@ -1,0 +1,57 @@
+import { KOLOR_COUNT } from "@kwadrans/games";
+
+/** Zapis wyników rekordów: jedno źródło jednostek dla rankingu, panelu po partii i ekranów końcowych gier. */
+
+const num = (n: number) => n.toFixed(1).replace(".", ",");
+export const plural = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? few : many}`;
+const hits = (n: number) => `${n} traf.`;
+const points = (n: number) => `${n} pkt`;
+const ms = (n: number) => `${n} ms`;
+const tenthsPercent = (n: number) => `${num(n / 10)}%`;
+
+/**
+ * Wynik zapisany tak, jak pokazuje go gra. `gap` osobno tam, gdzie różnica dwóch wyników nie jest wynikiem (Odcień: zgodność w %).
+ * `tie` to drugie kryterium gry (średnia reakcji, trafione cele, szerokość klocka), pokazywane obok wyniku.
+ */
+const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string }> = {
+  refleks: { value: ms },
+  stroop: { value: hits, tie: ms },
+  liczenie: { value: hits, tie: ms },
+  inny: { value: hits, tie: ms },
+  dziesiatki: { value: (n) => plural(n, "para", "pary", "par"), tie: ms },
+  obrot: { value: points, tie: ms },
+  literowka: { value: points, tie: ms },
+  stoj: { value: points, tie: ms },
+  simon: { value: (n) => `seria ${n}` },
+  kubki: { value: (n) => plural(n, "runda", "rundy", "rund") },
+  sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
+  "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
+  wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
+  kolo: { value: tenthsPercent },
+  stoper: { value: ms },
+  rytm: { value: ms },
+  przytrzymaj: { value: ms },
+  zaslona: { value: ms },
+  balon: { value: points, tie: (n) => plural(n, "pęknięty", "pęknięte", "pękniętych") },
+  schulte: { value: (n) => `${num(n / 1000)} s` },
+  sudoku: { value: (n) => `${num(n / 1000)} s` },
+  kolor: { value: (n) => `${num(100 - n / (10 * KOLOR_COUNT))}%`, gap: (n) => `${num(n / (10 * KOLOR_COUNT))}%` },
+  kropki: { value: (n) => plural(n, "kropka", "kropki", "kropek") },
+  kat: { value: (n) => `${n}°` },
+  rok: { value: (n) => plural(n, "rok", "lata", "lat") },
+  srodek: { value: tenthsPercent },
+  tort: { value: tenthsPercent },
+  zakupy: { value: points, tie: (n) => `${num(n / 1000)} s` },
+  nozyczki: { value: tenthsPercent },
+  mapa: { value: (n) => `${n} km` },
+};
+
+export type Score = { best: number; tie: number | null };
+
+export const formatBest = (gameId: string, n: number) => (FORMAT[gameId]?.value ?? String)(n);
+export const formatTie = (gameId: string, n: number | null) => (n === null ? null : (FORMAT[gameId]?.tie?.(n) ?? null));
+/** „12 traf. · 256 ms”: wynik z drugim kryterium, jeśli gra je ma. */
+export const formatRecord = (gameId: string, { best, tie }: Score) => [formatBest(gameId, best), formatTie(gameId, tie)].filter(Boolean).join(" · ");
+/** Różnica dwóch rekordów: w głównym wyniku albo, przy równym, w drugim kryterium. */
+export const formatGap = (gameId: string, { gap, onTie }: { gap: number; onTie: boolean }) =>
+  ((onTie ? FORMAT[gameId]?.tie : (FORMAT[gameId]?.gap ?? FORMAT[gameId]?.value)) ?? String)(gap);
