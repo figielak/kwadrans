@@ -1,4 +1,4 @@
-<!-- telos-area: commit bd86ce19b71aeca5b350800a537a37c8885f23ec · 2026-12-17 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit a9162c1aa4257d37185d55d40a993ad05a2a607e · 2026-12-17 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -10,7 +10,7 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - `apps/web/src/games/Szacowanie.tsx` — Policz kropki and Kąt
 - `apps/web/src/games/KampusTour.tsx`, `apps/web/src/games/KampusSummary.tsx` — largest game screen and its summary
 - `apps/web/src/games/previews.tsx` — `PREVIEWS` registry (every mini game exports its `Preview`), `GamePreview` (`:53`), `STILL_AT` (`:40`); used by tiles, "Dla was teraz" and the selected-game card
-- Recent main-game screens to copy: `apps/web/src/games/Wyprawa.tsx`, `apps/web/src/games/Sabotaz.tsx`, `apps/web/src/games/KropkiIKreski.tsx`, `apps/web/src/games/Licytacja.tsx` (each with a `.test.tsx`)
+- Main-game screens to copy: `Wyprawa.tsx`, `Sabotaz.tsx`, `KropkiIKreski.tsx`, `Licytacja.tsx` in `apps/web/src/games/` (each with a test)
 
 ## Invariants
 - A mini game runs on the client and sends `result` (some also `progress`); a refresh restarts it.
@@ -23,16 +23,19 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - Kampus Tour characters are Phosphor icons.
 - Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja, Sabotaż and Memory.
 - Statki: hit and sunk ship are `warning`/`warning-text`, no accent (the accent became peach, a platform colour).
-- Kampus Tour group and corner colours live in `games/colors.ts` (≥ 3:1 on their tile, tested); free tile ring `fg-subtle`; the 2.5D table and pawn shadow are classes in `index.css`, windows have no shadow.
+- Kampus Tour colours live in `games/colors.ts` (≥ 3:1, tested); 2.5D table and pawn shadow are classes in `index.css`.
 
 - Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
+
+- End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line (21-03).
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.
 
 ## Pitfalls
-- Playwright: background tabs are throttled; `bringToFront()` before each action or the timeout plays the move.
+- Playwright: `bringToFront()` before each action, background tabs are throttled.
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show (05-14).
 - A test file that imports a screen pulling `net.ts` fails with `location is not defined`; keep pure helpers in `screens/profile.ts` or `forYou.ts`.
 - `KropkiIKreski.test.tsx` finds the board by its class; a restyle moves that anchor.
+- Intro button: "Gotowy" with 2+ players, else "Start".
 - Mini games duplicate the intro, timeout and ranking skeleton; a fix in one does not reach the others.

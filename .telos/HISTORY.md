@@ -21,6 +21,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-17 phase 21: closed 21-uklad-platformy: zrzuty 360×640 Home (nowy, stały gracz), lista mini-gier, wynik solo/pokój/nowy rekord/pierwszy wynik/obserwator przyjęte przez użytkownika; każda liczba wyniku raz w jednostce FORMAT; typecheck, test i build bez błędów
 - 2026-12-17 phase 20: closed 20-styl-g: strażnik stylu bez wyjątków (test pilnuje pustej listy), spis STYL-G-SPIS odhaczony ze zrzutami przed/po, DESIGN.md w stylu G (design/ usunięty), typecheck, test i build zielone
 - 2026-11-19 phase 19: closed 19-atrakcyjnosc-etapy-4-5: 13/13 zadań, typy, 3020+337+722 testów i build PASS; zrzuty 360×640 lobby, Dla was teraz i karty gry; wpis 1.5.0 w Co nowego
 - 2026-11-18 phase 18: closed 18-licytacja: ZASADY-GIER §15, 39 testów zasad i pełny pnpm test (games 3006, server 321, web 671), kafel, karta Jak grać i ekran w lobby, odbiór 2 i 6 graczy z obserwatorem na 360×640
@@ -50,4 +51,3 @@
 - 2026-11-05 decision 05: Stała zgoda użytkownika: commit testów i implementacji po każdym zadaniu bez pytania, push tylko na prośbę (2026-10-29)
 - 2026-11-05 decision 05: Słownik: Zgłaszam gotowość zamiast Jestem gotowy, Dalej po odsłonie, Wyniki tylko do podsumowania (P4-047, 2026-10-31)
 - 2026-11-05 decision 05: P4-027: MoveContext {source} nadaje serwer; hint Kalamburów tylko z timeoutu (2026-10-29)
-- 2026-11-05 decision 05: P4-022: mini-gra ma jeden termin od końca instrukcji; wyniki rywali go nie odnawiają (2026-10-31)
