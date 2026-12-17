@@ -23,10 +23,10 @@ test("07-06, 20-06: jedyny wypełniony przycisk to „Utwórz pokój” w tacy, 
   expect(home.match(/btn-primary/g)).toHaveLength(2);
 });
 
-test("21-06: „Wróć do …” na górze, potem „Sam”, potem „Ze znajomymi”; link z kodem ustawia kursor w polach", () => {
+test("21-06: „Wróć do …” na górze, potem pola kodu „Ze znajomymi”, potem „Sam” (użytkownik); link z kodem ustawia kursor w polach", () => {
   const home = read("screens/Home.tsx");
-  expect(home).toContain("{[returning, solo, friends]}");
-  expect(home).not.toContain("[friends, solo]");
+  expect(home).toContain("{[returning, friends, solo]}");
+  expect(home).not.toContain("[returning, solo, friends]");
   expect(home).toMatch(/if \(codeFromUrl\(\)\)[^\n]*getElementById\("room-code"\)[^\n]*focus/);
 });
 
