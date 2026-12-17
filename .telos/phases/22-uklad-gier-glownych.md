@@ -26,7 +26,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
   (then add it to `ZASADY.md` §5, `animations.test.ts`).
 
 ## Tasks
-- [ ] **22-01 Screenshot inventory and findings**
+- [x] **22-01 Screenshot inventory and findings**
     With the running dev servers (`/dev?n=2`, `/dev?n=4`, `/dev?n=6`; `bringToFront()` before each action), capture at 360×640 for
     each main game (Gomoku, Statki, Chińczyk, Memory, Kalambury, Labirynt, Kropki i kreski, Sabotaż, Wyprawa, Podróbka,
     Licytacja, Państwa-miasta, Kampus Tour): Setup screen, my turn, waiting for others, a key moment (reveal, capture, vote),
