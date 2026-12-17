@@ -1,6 +1,6 @@
 import { createRng, GAMES, MINI_GAME_IDS } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { bestRound, heroResult, recordSummary, resultModel, revealOrder, shouldReveal } from "./results.ts";
+import { bestRound, heroResult, resultModel, revealOrder, shouldReveal } from "./results.ts";
 
 const NICKS: Record<string, string> = { a: "Ala", b: "Bob", c: "Cyd" };
 const base = { places: null, seats: ["a", "b", "c"], me: "x", nick: (id: string) => NICKS[id] ?? "Gracz" };
@@ -185,50 +185,6 @@ describe("bestRound", () => {
   });
 });
 
-describe("recordSummary", () => {
-  const order = { lower: false };
-  const row = (nick: string, best: number) => ({ nick, best, tie: null, played: 1 });
-  const common = { nick: "Ala", order, format: (s: { best: number }) => `${s.best} traf.`, gap: (g: { gap: number }) => `${g.gap} traf.` };
-  const score = (best: number) => ({ best, tie: null });
-
-  test("zwykła partia poniżej rekordu: jedna linia z brakiem do własnego rekordu", () => {
-    const rows = [row("Ola", 30), row("Ala", 20)];
-    expect(recordSummary({ ...common, before: rows, after: rows, score: score(19) })).toEqual({ line: "Do Twojego rekordu zabrakło 1 traf." });
-  });
-
-  test("wyrównany rekord: jedna linia", () => {
-    const rows = [row("Ala", 20)];
-    expect(recordSummary({ ...common, before: rows, after: rows, score: score(20) })).toEqual({ line: "Wyrównany rekord: 20 traf." });
-  });
-
-  test("bez stanu sprzed partii (odświeżenie) nie udaje wyrównania", () => {
-    const rows = [row("Ala", 20)];
-    expect(recordSummary({ ...common, before: null, after: rows, score: score(20) })).toEqual({ line: "Twój rekord: 20 traf." });
-  });
-
-  test("różnica zaokrąglona do zera nie daje „zabrakło 0”", () => {
-    const rows = [row("Ala", 20)];
-    expect(recordSummary({ ...common, gap: () => "0,0 s", before: rows, after: rows, score: score(19) })).toEqual({ line: "Twój rekord: 20 traf." });
-  });
-
-  test("własny rekord bez zmiany miejsca: pełny panel", () => {
-    expect(recordSummary({ ...common, before: [row("Ola", 30), row("Ala", 20)], after: [row("Ola", 30), row("Ala", 25)], score: score(25) })).toEqual({ full: true });
-  });
-
-  test("awans: pełny panel", () => {
-    expect(recordSummary({ ...common, before: [row("Ola", 30), row("Ala", 20)], after: [row("Ala", 31), row("Ola", 30)], score: score(31) })).toEqual({ full: true });
-  });
-
-  test("pierwszy wynik: pełny panel", () => {
-    expect(recordSummary({ ...common, before: [row("Ola", 30)], after: [row("Ola", 30), row("Ala", 5)], score: score(5) })).toEqual({ full: true });
-  });
-
-  test("obserwator albo brak wyniku w rankingu: bez linii", () => {
-    expect(recordSummary({ ...common, before: [], after: [row("Ola", 30)], score: undefined })).toBeNull();
-    expect(recordSummary({ ...common, before: [], after: [row("Ola", 30)], score: score(5) })).toBeNull();
-  });
-});
-
 describe("resultModel", () => {
   const order = { lower: false };
   const row = (nick: string, best: number, tie: number | null = null) => ({ nick, best, tie, played: 1 });
@@ -259,21 +215,26 @@ describe("resultModel", () => {
     expect(nicks(m)).toEqual(["Ola", "Zoe", "Ala"]);
   });
 
-  test("pierwszy wynik: miejsce w rankingu", () => {
+  test("pierwszy wynik: od razu cel, osoba wyżej (miejsce stoi w wierszu, plakietka mówi „Pierwszy wynik”)", () => {
     const m = resultModel({ ...common, before: [row("Ola", 30), row("Ewa", 20)], after: [row("Ola", 30), row("Ewa", 20), row("Ala", 5)], score: score(5) });
-    expect(m.goal).toEqual({ kind: "first", text: "3. miejsce z 3" });
+    expect(m.goal).toEqual({ kind: "first", text: "Wyżej: Ewa, brakuje 15 traf." });
     expect(nicks(m)).toEqual(["Ola", "Ewa", "Ala"]);
   });
 
   test("pierwszy wynik w grze, w której nikt nie grał: jeden wiersz", () => {
     const m = resultModel({ ...common, before: [], after: [row("Ala", 5)], score: score(5) });
-    expect(m.goal).toEqual({ kind: "first", text: "Pierwszy wynik w tej grze" });
+    expect(m.goal).toEqual({ kind: "first", text: "Na razie jedyny wynik w tej grze" });
     expect(nicks(m)).toEqual(["Ala"]);
+  });
+
+  test("pierwszy wynik od razu na prowadzeniu: przewaga", () => {
+    const m = resultModel({ ...common, before: [row("Ola", 30)], after: [row("Ala", 40), row("Ola", 30)], score: score(40) });
+    expect(m.goal).toEqual({ kind: "first", text: "Prowadzisz, przewaga 10 traf. nad: Ola" });
   });
 
   test("nowy rekord z awansem: awans zamiast poprzedniego rekordu", () => {
     const m = resultModel({ ...common, before: ten(40), after: ten(85), score: score(85) });
-    expect(m.goal).toEqual({ kind: "new", text: "Awans z 7. na 3. miejsce" });
+    expect(m.goal).toEqual({ kind: "new", text: "Awans z 7. miejsca" });
     expect(nicks(m)).toEqual(["Ola", "Ewa", "Ala"]);
   });
 
@@ -285,7 +246,7 @@ describe("resultModel", () => {
 
   test("awans bez własnego rekordu (zmiana rankingu): promo", () => {
     const m = resultModel({ ...common, before: [row("Ola", 30), row("Ewa", 25), row("Ala", 20)], after: [row("Ola", 30), row("Ala", 20)], score: score(18) });
-    expect(m.goal).toEqual({ kind: "promo", text: "Awans z 3. na 2. miejsce" });
+    expect(m.goal).toEqual({ kind: "promo", text: "Awans z 3. miejsca" });
   });
 
   test("sam w rankingu, poniżej rekordu: brak do własnego rekordu", () => {

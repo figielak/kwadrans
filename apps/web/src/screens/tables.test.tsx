@@ -236,8 +236,13 @@ describe("ekran po partii", () => {
   test("stara lista rankingu zniknęła, gry stoją w `ResultDetails`", () => {
     expect(screen).not.toContain("OWN_RANKING");
     expect(screen).toContain("<ResultDetails");
-    // Tytuł bohatera (30 px) ma być największy: „N. miejsce” w panelu rekordów pod nim maleje.
-    expect(screen).toContain("underHero={!!hero}");
+  });
+
+  test("panel rekordów: jeden cel z `resultModel` i krótki ranking, bez zdań o rankingu wszech czasów", () => {
+    const panel = readFileSync(join(src, "screens", "Records.tsx"), "utf8");
+    expect(screen).not.toContain("underHero");
+    expect(panel).toContain("resultModel(");
+    expect(panel).not.toMatch(/Ranking wszech czasów|Twój wynik:|recordSummary/);
   });
 
   test("ZASADY opisują bohatera, a stone-pop obejmuje odsłonę wierszy", () => {
