@@ -22,6 +22,12 @@ describe("21-07: cele na ekranie głównym", () => {
     expect(homeGoals({ records, me: "Ala", skip: "stoper" })).toEqual([]);
   });
 
+  test("21-10: do obrony nie ma czego, gdy osoba za mną ma zero w grze, w której więcej znaczy lepiej", () => {
+    // Narysuj koło: wyżej lepiej. „100,0% → 0,0%” nie jest celem; przy niżej lepiej zero za mną nie zachodzi.
+    const records = { kolo: [row("Ala", 1000), row("Ola", 0), row("Ewa", 0)], liczenie: [row("Ala", 12), row("Ola", 9)] };
+    expect(homeGoals({ records, me: "Ala", skip: null })).toEqual([{ id: "liczenie", kind: "defend", own: 12, target: 9, who: "Ola" }]);
+  });
+
   test("bez nicku albo rekordów: brak celów", () => {
     expect(homeGoals({ records: null, me: "Ala", skip: null })).toEqual([]);
     expect(homeGoals({ records: { stoper: [row("Ola", 85)] }, me: "", skip: null })).toEqual([]);
