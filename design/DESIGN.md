@@ -92,7 +92,7 @@ Hierarchię robią waga i rozmiar nagłówków; większość ekranu to 13-17 px,
 ### Kształt i odstępy
 
 - Promienie: 28 px (taca, okna), 24 px (podgląd na instrukcji), 20 px (kafle, panel rekordu, wiersz zwycięzcy), 18 px (przyciski, pola kodu, duże awatary, małe kafle),
-  16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 999 px (seria dni, kropki, plakietki).
+  16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 6 px (małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy), 999 px (seria dni, kropki, plakietki).
 - Awatary to zaokrąglone kwadraty w kolorze gracza z inicjałem (56 px w lobby, 36 px na listach, 22 px w głosowaniu). Koło tylko dla własnego awatara w nagłówku startu i dla kropek.
 - Jedna kolumna, margines boczny 16 px, odstęp między blokami 14 px, między kaflami 8 px, wnętrze kafla 12-16 px.
 - Przyciski mają 54 px, każde pole dotykowe co najmniej 48 px; akcje leżą w tacy, w zasięgu kciuka.
