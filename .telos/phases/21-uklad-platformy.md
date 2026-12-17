@@ -100,7 +100,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     shorten the panel to preview, name, one-line description, record line and the buttons.
     Accept: at 360×640 every tile can be scrolled fully above the panel.
 
-- [ ] **21-09 Docs and changelog**
+- [x] **21-09 Docs and changelog**
     KONCEPT §1 and §3 (result panel wording), DESIGN.md (Home, result screen, reward animation), ZASADY.md §4-5,
     one `CHANGELOG` entry 1.7.0 in `apps/web/src/screens/Changelog.tsx` in player language; move the pinned
     version in `Changelog.test.tsx`. Refresh `.telos/areas/web-screens.md` pitfalls (panel cover fixed).
