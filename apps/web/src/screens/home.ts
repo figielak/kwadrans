@@ -26,8 +26,14 @@ export function homeGoals({ records, me, skip }: { records: Record<string, Recor
     return at && (order.lower || rows[0].best > 0) ? [{ id, at, rows }] : [];
   });
   const chase = mine.filter((g) => g.at.place > 1).sort((a, b) => a.at.place - b.at.place || b.at.of - a.at.of)[0];
-  const defend = mine.filter((g) => g.at.place === 1 && g.at.behind).sort((a, b) => b.at.of - a.at.of)[0];
-  const behind = defend && defend.rows.find((r) => nickKey(r.nick) === nickKey(defend.at.behind!.nick));
+  // Do obrony jest tylko wynik osoby tuż za mną; zero w grze, w której więcej znaczy lepiej, nikogo nie goni.
+  const defend = mine
+    .flatMap((g) => {
+      const behind = g.at.place === 1 && g.at.behind ? g.rows.find((r) => nickKey(r.nick) === nickKey(g.at.behind!.nick)) : undefined;
+      return behind && (GAMES[g.id].record!.lower || behind.best > 0) ? [{ ...g, behind }] : [];
+    })
+    .sort((a, b) => b.at.of - a.at.of)[0];
+  const behind = defend?.behind;
   return [
     ...(chase ? [{ id: chase.id, kind: "chase" as const, own: chase.at.best, target: chase.rows[0].best, who: chase.rows[0].nick }] : []),
     ...(defend && behind ? [{ id: defend.id, kind: "defend" as const, own: defend.at.best, target: behind.best, who: behind.nick }] : []),
