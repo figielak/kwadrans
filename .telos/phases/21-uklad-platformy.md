@@ -71,7 +71,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     above the tray without scrolling (user, 2026-12-17: reactions move to the header toggle after the match too, table
     record and duel share one line; the line, evening table and "Szczegóły" may scroll).
 
-- [ ] **21-05 Reward moments**
+- [x] **21-05 Reward moments**
     New keyframe in `apps/web/src/index.css` (e.g. `record-pop`, ≤ 600 ms, scale + glow in the player colour) on the
     hero and the goal line for "new"/"promo"; a count-up of the hero number is allowed only if done in CSS
     (`@property` integer) or with a short `requestAnimationFrame` hook, skipped under `prefers-reduced-motion`.

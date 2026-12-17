@@ -468,7 +468,8 @@ export const HeroSlot = createContext<HTMLElement | null>(null);
  * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: wiersze od ostatniego co 0,6 s, tytuł na końcu;
  * dotknięcie gdziekolwiek kończy pokaz, a przyciski działają przez cały czas. `rowsOnly`: same wiersze pod cudzym tytułem (Kampus Tour).
  */
-export function ResultHero({ hero, winner, me, nick, color, reveal = false, rowsOnly = false, onDone, slot }: {
+/** `pop`: chwila nagrody (nowy rekord, awans): mój wynik w wierszu dostaje `record-pop` w moim kolorze. */
+export function ResultHero({ hero, winner, me, nick, color, reveal = false, rowsOnly = false, onDone, slot, pop = false }: {
   hero: Hero;
   winner?: string;
   me: string;
@@ -478,18 +479,19 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   rowsOnly?: boolean;
   onDone?: () => void;
   slot?: Ref<HTMLDivElement>;
+  pop?: boolean;
 }) {
   const count = hero.rows.length;
   const animated = reveal && !rowsOnly;
   const [shown, setShown] = useState(animated ? 1 : count);
   // Pop tylko dla wierszy z pokazu: dotknięcie stawia resztę od razu.
-  const [pop, setPop] = useState(animated);
+  const [rowPop, setRowPop] = useState(animated);
   useEffect(() => {
     if (!animated) return;
     if (shown >= count) return onDone?.();
     const timer = setTimeout(() => setShown((n) => n + 1), REVEAL_STEP_MS);
     const finish = () => {
-      setPop(false);
+      setRowPop(false);
       setShown(count);
     };
     window.addEventListener("pointerdown", finish);
@@ -510,7 +512,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
         return (
           <li
             key={r.id}
-            className={`flex items-center ${rowsOnly ? "gap-3" : win ? "min-h-16 gap-2.5 rounded-tile px-3.5 text-xl font-extrabold text-bg" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${visible.has(r.id) ? (pop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
+            className={`flex items-center ${rowsOnly ? "gap-3" : win ? "min-h-16 gap-2.5 rounded-tile px-3.5 text-xl font-extrabold text-bg" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${visible.has(r.id) ? (rowPop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
             style={win ? { backgroundColor: color(r.id) } : mine ? { boxShadow: `inset 0 0 0 1.5px ${color(r.id)}` } : undefined}
           >
             <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "opacity-60" : "text-fg-muted"}`}>{r.place}.</span>
@@ -521,7 +523,12 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
             </span>
             {r.score && (
               <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
-                <span className={win ? "text-xl" : r.place === 1 ? "font-semibold" : ""}>{r.score}</span>
+                <span
+                  className={`${win ? "text-xl" : r.place === 1 ? "font-semibold" : ""} ${pop && r.id === me ? "inline-block animate-[record-pop_0.6s_ease-out]" : ""}`}
+                  style={{ "--glow": color(r.id) } as CSSProperties}
+                >
+                  {r.score}
+                </span>
                 {r.gap && <span className={`text-xs font-normal ${win ? "opacity-70" : "text-fg-muted"}`}>{r.gap}</span>}
               </span>
             )}
@@ -552,7 +559,8 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
  * Własny ekran gry pod „Szczegółami”. Zawsze ten sam element, także w trakcie partii (bez pudełka, `contents`):
  * `<details>` tylko po partii przemontowałby grę w chwili końca i zgubił wibrację szkody z ostatniego ruchu.
  */
-export function ResultDetails({ collapsible, children }: { collapsible: boolean; children: ReactNode }) {
+/** `pop`: chwila nagrody w solo, gdzie bohaterem jest pierwszy element ekranu gry (kafel wyniku), w kolorze `glow`. */
+export function ResultDetails({ collapsible, children, pop = false, glow }: { collapsible: boolean; children: ReactNode; pop?: boolean; glow?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!collapsible) setOpen(false);
@@ -565,7 +573,12 @@ export function ResultDetails({ collapsible, children }: { collapsible: boolean;
           Szczegóły
         </button>
       )}
-      <div className={collapsible && !open ? "hidden" : "contents"}>{children}</div>
+      <div
+        className={collapsible && !open ? "hidden" : pop ? "contents [&>:first-child]:animate-[record-pop_0.6s_ease-out]" : "contents"}
+        style={pop ? ({ "--glow": glow } as CSSProperties) : undefined}
+      >
+        {children}
+      </div>
     </>
   );
 }

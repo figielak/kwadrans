@@ -10,6 +10,8 @@ export const VIBRATE = {
   harm: [60, 40, 60],
   /** Uderzenie metronomu w Rytmie: część bodźca, nie informacja zwrotna. */
   beat: 30,
+  /** Nowy rekord albo awans po mini-grze, raz na partię (robi to Game.tsx). */
+  record: [30, 50, 30],
 };
 
 /**

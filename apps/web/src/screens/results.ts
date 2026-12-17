@@ -108,6 +108,8 @@ export interface ResultModel {
   goal: { kind: GoalKind; text: string } | null;
   /** Krótki ranking: ja, osoba tuż wyżej i lider, bez powtórek, w kolejności rankingu. Bez mojego wiersza: pierwsza trójka. */
   rows: RecordRow[];
+  /** Chwila nagrody (`record-pop`, `VIBRATE.record`): nowy rekord, awans, pierwszy wynik w grze, w którą grał już ktoś inny. */
+  celebrate: boolean;
 }
 
 /**
@@ -124,7 +126,7 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   gap: (gap: { gap: number; onTie: boolean }) => string;
 }): ResultModel {
   const now = score ? standing(after, nick, order) : null;
-  if (!now || !score) return { goal: null, rows: after.slice(0, 3) };
+  if (!now || !score) return { goal: null, rows: after.slice(0, 3), celebrate: false };
 
   const keep = new Set([nickKey(nick), ...(now.ahead ? [nickKey(now.ahead.nick)] : []), ...(after[0] ? [nickKey(after[0].nick)] : [])]);
   const rows = after.filter((r) => keep.has(nickKey(r.nick)));
@@ -133,7 +135,7 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
     const text = g && gap(g);
     return text && /[1-9]/.test(text) ? text : null;
   };
-  const goal = (kind: GoalKind, text: string) => ({ goal: { kind, text }, rows });
+  const goal = (kind: GoalKind, text: string) => ({ goal: { kind, text }, rows, celebrate: kind === "new" || kind === "promo" || (kind === "first" && now.of > 1) });
 
   const { was, fresh, missed } = recordChange(before, nick, order, now, score);
   // Numer miejsca stoi w wierszu rankingu: cel mówi tylko, skąd przyszedł awans.
@@ -148,5 +150,5 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   const own = shown(missed);
   if (own) return goal("own", `Do Twojego rekordu zabrakło ${own}`);
   if (before && !missed) return goal("equal", "Wyrównany rekord");
-  return { goal: null, rows };
+  return { goal: null, rows, celebrate: false };
 }

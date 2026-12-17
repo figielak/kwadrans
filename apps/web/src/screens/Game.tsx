@@ -21,7 +21,7 @@ import { canReact, createMomentStore, createReactionStore, leadChange, leaderOf,
 import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
-import { heroResult, reducedMotion, shouldReveal } from "./results.ts";
+import { heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
 import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
@@ -162,6 +162,15 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           nick,
         })
       : null;
+  // Chwila nagrody (nowy rekord, awans): ten sam model co panel rekordów, raz na partię, bo rekordy po partii przychodzą raz.
+  // Odświeżenie nie ma rekordów sprzed partii, więc nie nagradza drugi raz.
+  const myRecord = seated && record ? { best: record.score(game.view, me), tie: finite(record.tie?.score(game.view, me)) } : undefined;
+  const celebrate =
+    view.phase === "over" && !!record && !!game.result?.ranking && !!records.after && !!myRecord && Number.isFinite(myRecord.best) &&
+    resultModel({ before: records.before, after: records.after, nick: nick(me), order: record, score: myRecord, format: (s) => formatRecord(def.id, s), gap: (g) => formatGap(def.id, g) }).celebrate;
+  useEffect(() => {
+    if (celebrate) navigator.vibrate?.(VIBRATE.record);
+  }, [celebrate]);
   // Decyzja przed gałęzią Kampus Tour (hooki). Poprzednia faza zapisana w efekcie: podwójny render StrictMode widzi to samo.
   // `revealing` trzyma pokaz, gdy kolejne wiadomości (np. prośba o rewanż) przyjdą już po zmianie fazy.
   const prevPhase = useRef<RoomView["phase"] | null>(null);
@@ -580,11 +589,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {hero && <ResultHero hero={hero} winner={game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={setSlot} />}
+        {hero && <ResultHero hero={hero} winner={game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={setSlot} pop={celebrate} />}
         {hero && panels}
 
         <HeroSlot.Provider value={slot}>
-          <ResultDetails collapsible={!!hero}>
+          <ResultDetails collapsible={!!hero} pop={celebrate} glow={myColor}>
           {def.id === "piec-w-rzedzie" && (
             <PiecWRzedzie
               view={game.view as PiecWRzedzieView}

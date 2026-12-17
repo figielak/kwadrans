@@ -244,6 +244,7 @@ animacja tylko go dogania na ekranie.
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
   | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s` |
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
+  | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
@@ -267,6 +268,7 @@ animacja tylko go dogania na ekranie.
   | rzut kośćmi | 700 ms |
   | pływająca liczba | 1,6 s |
   | świeże osiągnięcie (`set-glow`) | 0,9 s × 4 |
+  | chwila nagrody (`record-pop`), raz na partię | 600 ms |
   | reakcja (`reaction-float`), od jednej osoby najwyżej jedna na sekundę | 1,2 s |
   | komunikat `Moment` (`moment-in`), najwyżej jeden na 3 s, nigdy w grach ciszy pomiaru | 1,2 s |
   | pętla „to można wybrać” (`ring-pulse`) | 1,2 s |
@@ -324,6 +326,7 @@ animacja tylko go dogania na ekranie.
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie i złe pole w Sekwencji | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, trafienie mojej floty, wykupienie mojego pola, STOP w Państwach-miastach, trafiona cudza pułapka w Sabotażu (u odkrywającego, raz; własna pułapka to legalne pudło) | [60, 40, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
+  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury, własna pułapka w Sabotażu) | bez wibracji |
 

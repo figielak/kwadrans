@@ -89,7 +89,7 @@ const OWN_PROGRESS: GoalKind[] = ["new", "first", "promo", "equal"];
 
 /** Po partii: jeden cel (rekord, awans, ile brakuje) i krótki ranking: ja, osoba wyżej i lider. Pełna lista jest na ekranie „Rekordy”. */
 export function RecordPanel({ gameId, before, after, nick, color, score }: PanelProps) {
-  const { goal, rows } = resultModel({ before, after, nick, order: orderOf(gameId), score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) });
+  const { goal, rows, celebrate } = resultModel({ before, after, nick, order: orderOf(gameId), score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) });
   const badge = goal?.kind === "new" ? "Nowy rekord!" : goal?.kind === "first" ? "Pierwszy wynik" : null;
 
   return (
@@ -108,7 +108,10 @@ export function RecordPanel({ gameId, before, after, nick, color, score }: Panel
       </div>
 
       {goal && (
-        <p className="flex items-start gap-2 text-lg leading-snug font-semibold" style={OWN_PROGRESS.includes(goal.kind) ? { color } : undefined}>
+        <p
+          className={`flex origin-left items-start gap-2 text-lg leading-snug font-semibold ${celebrate ? "animate-[record-pop_0.6s_ease-out]" : ""}`}
+          style={{ ...(OWN_PROGRESS.includes(goal.kind) && { color }), "--glow": color } as CSSProperties}
+        >
           {goal.kind === "lead" && <Crown size={22} weight="fill" className="mt-0.5 shrink-0 text-gold" aria-hidden />}
           {goal.kind === "gap" && <ArrowUp size={20} weight="bold" className="mt-1 shrink-0 text-fg-muted" aria-hidden />}
           {/* Jednostka bywa skrótem z kropką („traf.”), więc bez kropki na końcu zdania. */}
