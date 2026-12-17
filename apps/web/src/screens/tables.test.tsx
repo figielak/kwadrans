@@ -243,6 +243,15 @@ describe("ekran po partii", () => {
     expect(screen).toMatch(/game\.result\?\.ranking\?\.length === 1\s*\?\s*def\.name/);
   });
 
+  test("21-04: reakcje po partii z przycisku w nagłówku, bez paska nad tacą (wynik w pokoju bez przewijania)", () => {
+    expect(screen).not.toContain('<ReactionBar onReact={react} className="mt-auto" />');
+    expect(screen).toContain("{reactable && <ReactionToggle onReact={react} />}");
+  });
+
+  test("21-04: rekord stołu i pojedynek w jednym wierszu", () => {
+    expect(screen).toMatch(/<div className="[^"]*flex-wrap[^"]*">\s*\{view\.phase === "over" && def\.record[\s\S]{0,200}<TableRecord[\s\S]{0,400}<Duels[^\n]*\n\s*<\/div>/);
+  });
+
   test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
     const panels = screen.slice(screen.indexOf("const panels ="), screen.indexOf("const panels =") + 4000);
     const at = (s: string) => panels.indexOf(s);
