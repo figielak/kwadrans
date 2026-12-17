@@ -34,7 +34,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Write `.planning/UKLAD-GIER-SPIS.md`: findings against criteria 1-6, shared ones (shell) separated from per-game ones.
     Accept: the file lists every game with at least the five states, and every finding cites a screenshot.
 
-- [ ] **22-02 User decision on findings**
+- [x] **22-02 User decision on findings**
     Show the screenshots and the list to the user; record accept / reject / change per line in the spis.
     Set `telos status set awaiting=22-02` while waiting. Tasks 22-03..22-10 take only accepted lines.
     Accept: every line has a decision.
