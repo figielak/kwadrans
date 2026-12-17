@@ -164,7 +164,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       : null;
   // Chwila nagrody (nowy rekord, awans): ten sam model co panel rekordów, raz na partię, bo rekordy po partii przychodzą raz.
   // Odświeżenie nie ma rekordów sprzed partii, więc nie nagradza drugi raz.
-  const myRecord = seated && record ? { best: record.score(game.view, me), tie: finite(record.tie?.score(game.view, me)) } : undefined;
+  const myRecord = view.phase === "over" && seated && record ? { best: record.score(game.view, me), tie: finite(record.tie?.score(game.view, me)) } : undefined;
   const celebrate =
     view.phase === "over" && !!record && !!game.result?.ranking && !!records.after && !!myRecord && Number.isFinite(myRecord.best) &&
     resultModel({ before: records.before, after: records.after, nick: nick(me), order: record, score: myRecord, format: (s) => formatRecord(def.id, s), gap: (g) => formatGap(def.id, g) }).celebrate;
