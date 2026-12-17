@@ -1,0 +1,38 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+// net.ts czyta `location` już przy imporcie, a podpowiedzi siedzą w localStorage; testy idą w node, więc obie namiastki.
+vi.hoisted(() => {
+  const store = new Map<string, string>();
+  Object.assign(globalThis, {
+    location: { hostname: "localhost", origin: "http://localhost", search: "" },
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k), clear: () => store.clear() },
+  });
+});
+
+const { hintOnce } = await import("../net.ts");
+const { Home } = await import("./Home.tsx");
+const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+
+describe("21-06: podpowiedzi raz", () => {
+  beforeEach(() => localStorage.clear());
+
+  test("hintOnce: pierwszy raz true, potem false", () => {
+    expect(hintOnce("nick")).toBe(true);
+    expect(hintOnce("nick")).toBe(false);
+    expect(hintOnce("inna")).toBe(true);
+  });
+
+  test("ekran główny gracza, który wraca, nie ma zdania z objaśnieniem", () => {
+    localStorage.setItem("mg.nick", "Ala");
+    const html = text(renderToStaticMarkup(<Home onRoom={() => {}} />));
+    expect(html).not.toContain("Grasz jako");
+    expect(html).not.toContain("Kółko u góry");
+  });
+
+  test("zdanie po zapisie nicku stoi za flagą", async () => {
+    const { readFileSync } = await import("node:fs");
+    const home = readFileSync(new URL("./Home.tsx", import.meta.url), "utf8");
+    expect(home).toMatch(/setNamed\(hintOnce\("nick"\)\)/);
+  });
+});

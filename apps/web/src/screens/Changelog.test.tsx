@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { CHANGELOG, Changelog, VERSION } from "./Changelog.tsx";
 import { Home } from "./Home.tsx";
+import { Profile } from "./Profile.tsx";
 
 // Home.tsx przez net.ts czyta `location` już przy imporcie; testy idą w node, więc dostaje namiastkę.
 vi.hoisted(() => {
@@ -75,7 +76,11 @@ describe("changelog", () => {
     for (const s of ["Co nowego", "Wróć", "1.0.0", "6 listopada 2026", "Dodanie changelogu"]) expect(t).toContain(s);
   });
 
-  test("ekran główny prowadzi do changelogu i pokazuje aktualną wersję", () => {
-    expect(text(renderToStaticMarkup(<Home onRoom={() => {}} />))).toContain(`Wersja ${VERSION} · Co nowego`);
+  test("21-06: wersja i „Co nowego” są na własnym profilu, nie na ekranie głównym", () => {
+    expect(text(renderToStaticMarkup(<Home onRoom={() => {}} />))).not.toContain("Co nowego");
+    const own = text(renderToStaticMarkup(<Profile nick="Ala" me="Ala" onBack={() => {}} onChangelog={() => {}} />));
+    expect(own).toContain(`Wersja ${VERSION} · Co nowego`);
+    const other = text(renderToStaticMarkup(<Profile nick="Ola" me="Ala" onBack={() => {}} onChangelog={() => {}} />));
+    expect(other).not.toContain("Co nowego");
   });
 });

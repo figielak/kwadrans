@@ -23,11 +23,11 @@ test("07-06, 20-06: jedyny wypełniony przycisk to „Utwórz pokój” w tacy, 
   expect(home.match(/btn-primary/g)).toHaveLength(2);
 });
 
-test("07-06: „Ze znajomymi” stoi przed „Sam”, także przy wejściu z linku", () => {
+test("21-06: „Wróć do …” na górze, potem „Sam”, potem „Ze znajomymi”; link z kodem ustawia kursor w polach", () => {
   const home = read("screens/Home.tsx");
-  expect(home).toContain("{[friends, solo]}");
-  expect(home).not.toContain("codeFromUrl() ? [friends, solo]");
-  expect(home).not.toContain("[solo, friends]");
+  expect(home).toContain("{[returning, solo, friends]}");
+  expect(home).not.toContain("[friends, solo]");
+  expect(home).toMatch(/if \(codeFromUrl\(\)\)[^\n]*getElementById\("room-code"\)[^\n]*focus/);
 });
 
 test("F4-068: przycisk listy mini-gier mieści się w kolumnie przy powiększonym tekście", () => {
