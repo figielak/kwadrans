@@ -106,7 +106,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     version in `Changelog.test.tsx`. Refresh `.telos/areas/web-screens.md` pitfalls (panel cover fixed).
     Accept: `pnpm typecheck && pnpm test` green.
 
-- [ ] **21-10 Screenshot review**
+- [x] **21-10 Screenshot review**
     With the running dev servers, Playwright at 360×640: Home (new player, returning player with records and streak),
     mini-game list with a selected game, result solo / room 2 players / new record / first result / observer.
     Save under `.playwright-mcp/21/`, show to the user, fix what they reject. Then `pnpm --filter web build`.
