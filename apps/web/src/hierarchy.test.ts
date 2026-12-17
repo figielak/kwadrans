@@ -6,11 +6,14 @@ import { expect, test } from "vitest";
 const src = new URL(".", import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(src, file), "utf8");
 
-test("07-06: jedyny wypełniony przycisk to „Utwórz pokój”, z pełnym kodem „Dołącz”; wyzwanie dnia to kafel bez wypełnienia", () => {
+test("07-06, 20-06: jedyny wypełniony przycisk to „Utwórz pokój” w tacy, z pełnym kodem „Dołącz”; wyzwanie dnia to kafel bez wypełnienia", () => {
   const home = read("screens/Home.tsx");
-  // „Utwórz pokój” oddaje wypełnienie po pełnym kodzie, „Dołącz” pojawia się dopiero wtedy.
-  expect(home).toContain('className={`btn w-full ${full ? "btn-ghost" : "btn-primary"}`} disabled={!!busy} onClick={() => go("create")}');
-  expect(home).toMatch(/\{full && \(\s*<button type="submit" className="btn btn-primary w-full"/);
+  // „Utwórz pokój” oddaje wypełnienie po pełnym kodzie, „Dołącz” pojawia się dopiero wtedy; oba w tacy (DESIGN §3.1).
+  expect(home).toContain('className={`btn min-w-0 ${full ? "btn-ghost shrink-0" : "btn-primary flex-1"}`} disabled={!!busy} onClick={() => go("create")}');
+  expect(home).toMatch(/\{full && \(\s*<button type="submit" form="join-form" className="btn btn-primary/);
+  const tray = home.slice(home.indexOf("<StickyBar>"), home.indexOf("</StickyBar>"));
+  expect(tray).toContain('go("create")');
+  expect(tray).toContain('form="join-form"');
   // Wyzwanie dnia: cały kafel jest przyciskiem, bez btn-primary w żadnym stanie.
   const at = home.indexOf("play(daily.gameId");
   const daily = home.slice(home.lastIndexOf("<button", at), at);
@@ -33,8 +36,8 @@ test("F4-068: przycisk listy mini-gier mieści się w kolumnie przy powiększony
 
 test("F4-070: tytuł ekranu gry i turnieju jest wyróżniony", () => {
   expect(read("screens/Setup.tsx")).not.toContain('<h1 className="leading-tight">');
-  expect(read("screens/Setup.tsx")).toContain('<h1 className="text-3xl font-semibold tracking-tight">{def.name}</h1>');
-  expect(read("screens/Setup.tsx")).toContain('<h1 className="text-3xl font-semibold tracking-tight">Turniej</h1>');
+  expect(read("screens/Setup.tsx")).toContain('<h1 className="screen-title">{def.name}</h1>');
+  expect(read("screens/Setup.tsx")).toContain('<h1 className="screen-title">Turniej</h1>');
 });
 
 test("F4-071/F4-072: Rekordy bez tła pól formularza, link rozwinięcia neutralny", () => {

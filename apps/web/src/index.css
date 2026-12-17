@@ -1,51 +1,93 @@
 @import "tailwindcss";
 
-/* Satoshi z figielak.dev (nie ma go na Fontsource, więc leży w public/fonts). */
+/* Styl G „Ciepłe drewno” (DESIGN.md). Fonty zmienne z Google Fonts (OFL, licencje obok plików w public/fonts),
+   podzbiory latin i latin-ext, bo polskie litery leżą w latin-ext. */
 @font-face {
-  font-family: "Satoshi";
-  src: url("/fonts/Satoshi-Variable.woff2") format("woff2-variations");
-  font-weight: 300 900;
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-latin-ext.woff2") format("woff2");
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/fonts/MartianMono-latin-ext.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/fonts/MartianMono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Tokeny z figielak.dev/src/styles/tokens.css: te same wartości, żeby gry wyglądały jak część strony. */
+/* Jedyny katalog tokenów i ich ról: DESIGN.md §2. Kontrast podany względem tła, na którym kolor występuje najczęściej. */
 @theme {
-  --color-bg: #0e0e10;
-  --color-surface: #1c1c1f;
-  --color-surface-raised: #232327;
-  --color-surface-inset: #111113;
-  --color-surface-glass: rgb(28 28 31 / 0.7);
-  --color-line: rgb(255 255 255 / 0.12);
-  --color-line-hover: rgb(255 255 255 / 0.16);
+  --color-bg: #1a1411;
+  --color-surface: #261d18;
+  --color-raised: #33271f;
+  --color-line: #43352b;
+  --color-line-2: #5a4738;
 
-  --color-fg: #ededef;
-  --color-fg-muted: #8b8b92;
-  /* Ma mniej niż 4.5:1: tylko nieistotne detale. */
-  --color-fg-subtle: #5c5c63;
+  --color-fg: #f5ece2;
+  /* 7,7:1 na surface, 6,7:1 na raised. */
+  --color-fg-muted: #bfae9e;
+  /* 3,9:1, poniżej progu tekstu: tylko nieistotne detale (separatory, znalezione liczby). */
+  --color-fg-subtle: #8a7766;
 
-  --color-accent: #ff2445;
-  --color-accent-hover: #ff4560;
-  --color-accent-soft: rgb(255 36 69 / 0.12);
-  /* Biały na akcencie ma tylko 3.8:1, grafit 5.1:1. */
-  --color-accent-fg: #0e0e10;
-  /* Ostrzeżenie (ostatnie 10 s limitu, pomyłka, kara, błąd formularza, „nie wolno” w Stój!): czerwień jaśniejsza od akcentu przycisków. */
-  --color-warning: #ff6369;
-  /* Potwierdzenie: trafienie, bodziec „dotknij” (Refleks, Stój!), nowy rekord. */
-  --color-success: #3dd68c;
-  /* Korona lidera cudzego rekordu (własny rekord ma kolor gracza). */
+  /* Akcent należy do platformy (główna akcja, focus, znak, linki, seria dni, odliczanie); akcja w partii ma kolor gracza. */
+  --color-accent: #ff9e80;
+  --color-accent-ink: #2b120a;
+  --color-accent-soft: rgb(255 158 128 / 0.12);
+  /* Ostrzeżenie: paski, ramki i tła w warning, tekst i ikony w warning-text; zawsze z ikoną albo słowem. */
+  --color-warning: #ff4d6d;
+  --color-warning-text: #ff8399;
+  --color-warning-soft: rgb(255 77 109 / 0.14);
+  /* Gotowość, trafienie, bodziec „dotknij”, nowy rekord. */
+  --color-success: #7ee0c3;
+  /* Tylko korona lidera. */
   --color-gold: #f2c14e;
 
-  /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety na tle surface (CVD i kontrast 3:1). */
+  /* Papier: tylko gry karciane (Licytacja, Sabotaż, Memory). */
+  --color-paper: #efe2c8;
+  --color-paper-edge: #b49c74;
+  --color-paper-ink: #26180f;
+  --color-paper-penalty: #b3203f;
+
+  /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety (CVD i kontrast 3:1), także na tłach G `surface` i `bg` (20-13). */
   --color-series-1: #3987e5;
   --color-series-2: #d95926;
   --color-series-3: #199e70;
 
-  --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* Bricolage mówi (nazwy, zdania, przyciski), Martian Mono liczy (kody, wyniki, czasy, punkty) i zawsze ma cyfry tabelaryczne. */
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+  --font-mono--font-feature-settings: "tnum";
 
-  --radius-tile: 20px;
-  --radius-inset: 10px;
+  /* Skala promieni (DESIGN.md §2 „Kształt”). */
+  --radius-sheet: 28px; /* taca, okna */
+  --radius-preview: 24px; /* podgląd na instrukcji */
+  --radius-tile: 20px; /* kafle, panel rekordu, wiersz zwycięzcy */
+  --radius-btn: 18px; /* przyciski, pola kodu, duże awatary, małe kafle */
+  --radius-icon: 16px; /* przyciski ikon, emotki, toast */
+  --radius-chip: 14px; /* chipy graczy, statystyki, pola Schultego, ikony w kwadracie */
+  --radius-card: 10px; /* karty papierowe, komórki podglądu */
+  --radius-pip: 6px; /* małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy */
+  --radius-oval: 50%; /* elipsa na prostokącie (Balon); rounded-full dałby pigułkę */
 }
 
 html {
@@ -58,42 +100,82 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Poświata jak na dashboardzie figielak.dev, ale słabsza i nieruchoma: telefon nie ma świecić.
-   W partii --ambient (ustawiane w Game.tsx) to kolor gracza, który ma ruch. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(60vmax 60vmax at 85% -10%, color-mix(in srgb, var(--ambient, var(--color-accent)) 16%, transparent), transparent 70%);
-}
-
 @layer components {
+  /* Ekran (`Screen` w ui.tsx): z tacą na dole dolny margines daje sama taca, żeby leżała na krawędzi. */
+  .screen {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  .screen:has(.tray) {
+    padding-bottom: 0;
+  }
+
+  /* Nieruchoma poświata u góry ekranu (15% koloru): domyślnie akcent, w partii kolor gracza, na którego czekamy (`--glow`). */
+  .glow {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(120% 45% at 50% -6%, color-mix(in srgb, var(--glow, var(--color-accent)) 15%, transparent), transparent 72%);
+  }
+
+  /* Czekamy na mnie: wewnętrzna ramka 3 px w moim kolorze dookoła ekranu, nad treścią i bez dotyku. */
+  .my-turn-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--glow) 45%, transparent);
+  }
+
+  /* Kafel: warstwa tonem, bez obrysu i bez szkła. */
   .tile {
-    border: 1px solid var(--color-line);
     border-radius: var(--radius-tile);
-    background: var(--color-surface-glass);
-    backdrop-filter: blur(16px);
+    background: var(--color-surface);
     padding: 20px;
+  }
+
+  /* Tytuł ekranu („Wyniki”, „Rekordy”, nazwa gry): do lewej, największy tekst poza kodem i zwycięzcą. */
+  .screen-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* Nagłówek sekcji („Ze znajomymi”, „Sam”, „Gry”). */
+  .section-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   .label {
     font-family: var(--font-sans);
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--color-fg-muted);
+  }
+
+  /* Taca: stały dół ekranu z akcjami (`StickyBar` w ui.tsx); treść przewija się nad nią. */
+  .tray {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--color-surface);
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom));
   }
 
   .btn {
     display: inline-flex;
-    min-height: 48px;
+    min-height: 54px;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border-radius: 999px;
-    padding: 0 24px;
-    font-weight: 500;
+    border-radius: var(--radius-btn);
+    padding: 0 16px;
+    font-size: 15px;
+    font-weight: 600;
     transition:
       transform 180ms cubic-bezier(0.2, 0.8, 0.4, 1),
       background-color 180ms cubic-bezier(0.2, 0.8, 0.4, 1),
@@ -114,23 +196,24 @@ body::before {
 
   .btn-primary {
     background: var(--color-accent);
-    color: var(--color-accent-fg);
-  }
-  .btn-primary:hover:not(:disabled) {
-    background: var(--color-accent-hover);
+    color: var(--color-accent-ink);
+    font-size: 17px;
+    font-weight: 700;
   }
 
-  /* Akcja gracza: tło w jego kolorze (style backgroundColor, bo kolor to dane), tekst grafitowy jak na akcencie. */
+  /* Akcja gracza: tło w jego kolorze (style backgroundColor, bo kolor to dane), tekst w kolorze tła. */
   .btn-player {
     color: var(--color-bg);
+    font-size: 17px;
+    font-weight: 700;
   }
 
   .btn-ghost {
-    border: 1px solid var(--color-line);
+    border: 1.5px solid var(--color-line-2);
     color: var(--color-fg);
   }
   .btn-ghost:hover:not(:disabled) {
-    border-color: var(--color-line-hover);
+    border-color: var(--color-fg-subtle);
   }
 
   /* Sama ikona w polu 48 px, bez obrysu: akcje poboczne w nagłówku partii (zasady, wyjście, reakcje). */
@@ -140,19 +223,106 @@ body::before {
     width: 48px;
     height: 48px;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--radius-icon);
     color: var(--color-fg-muted);
   }
   .btn-icon:hover:not(:disabled) {
     color: var(--color-fg);
   }
 
+  /* Papierowa karta: tylko gry karciane (Licytacja, Sabotaż, Memory). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
+  .paper-card {
+    border-radius: var(--radius-card);
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .22 0 0 0 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      var(--color-paper);
+    color: var(--color-paper-ink);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-paper) 40%, var(--color-fg)),
+      0 3px 0 var(--color-paper-edge),
+      0 8px 16px color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+
+  /* Karta nagrody (Licytacja): przekręcona o −2° z wewnętrzną linią `paper-edge`; kara to ta sama karta w kolorze kary (zawsze z ikoną i słowem). */
+  .paper-prize {
+    transform: rotate(-2deg);
+    outline: 1.5px solid var(--color-paper-edge);
+    outline-offset: -7px;
+  }
+  .paper-prize.paper-penalty {
+    color: var(--color-paper-penalty);
+    outline-color: var(--color-paper-penalty);
+  }
+
+  /* Wybrana karta w ręce unosi się o 6 px z pierścieniem w kolorze gracza (`--pc` w style); jedyny cień poza samym papierem. */
+  .paper-lift {
+    transform: translateY(-6px);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-paper) 40%, var(--color-fg)),
+      0 0 0 3px var(--pc),
+      0 9px 0 var(--color-paper-edge),
+      0 14px 18px color-mix(in srgb, var(--color-bg) 80%, transparent);
+  }
+
+  /* Wygrana karta odsłony: pierścień i poświata w kolorze zwycięzcy (`--pc`). */
+  .paper-win {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-paper) 40%, var(--color-fg)),
+      0 0 0 3px var(--pc),
+      0 4px 0 var(--color-paper-edge),
+      0 0 30px color-mix(in srgb, var(--pc) 55%, transparent);
+  }
+
+  /* Karta, która nie gra (zniesiona para, reszta ręki po „Gotowe”, rywal bez szans): przyciemniona, nie przezroczysta. */
+  .paper-dim {
+    filter: brightness(0.55);
+  }
+
+  /* Miejsce po zagranej karcie: wgłębienie w stole zamiast karty. */
+  .paper-hole {
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+    box-shadow: inset 0 2px 5px color-mix(in srgb, var(--color-bg) 90%, transparent);
+  }
+
+  /* Kampus Tour, plansza 2.5D (wyjątek DESIGN §6): podstawa z krawędzią od spodu i cieniem na „stole”. */
+  .kampus-table {
+    background: var(--color-surface);
+    box-shadow:
+      0 10px 0 color-mix(in srgb, var(--color-surface) 60%, var(--color-bg)),
+      0 28px 40px color-mix(in srgb, var(--color-bg) 85%, transparent);
+  }
+
+  /* Kampus Tour: cień pod pionkiem i obwódka tła pod gwiazdką kompletu, żeby było je widać na każdym polu. */
+  .kampus-pawn {
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--color-bg) 90%, transparent);
+  }
+  .kampus-halo {
+    filter: drop-shadow(0 0 1.5px var(--color-bg));
+  }
+
+  /* Okno potwierdzenia od dołu (`Sheet` w ui.tsx): <dialog> przyklejony do dołu, górne rogi 28 px, tło przyciemnione. */
+  .sheet {
+    width: 100%;
+    max-width: 28rem;
+    max-height: 85dvh;
+    margin: auto auto 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--color-surface);
+    color: var(--color-fg);
+    padding: 20px 16px max(16px, env(safe-area-inset-bottom));
+    animation: sheet-rise 0.24s ease-out;
+  }
+  .sheet::backdrop {
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+
   .field {
     width: 100%;
-    min-height: 48px;
-    border: 1px solid var(--color-line-hover);
-    border-radius: var(--radius-inset);
-    background: var(--color-surface-inset);
+    min-height: 54px;
+    border: 1.5px solid var(--color-line-2);
+    border-radius: var(--radius-btn);
+    background: var(--color-surface);
     padding: 0 14px;
     /* Poniżej 16px iOS zoomuje stronę przy fokusie. */
     font-size: 16px;
@@ -175,7 +345,7 @@ body::before {
     appearance: none;
     width: 100%;
     height: 48px;
-    border-radius: var(--radius-inset);
+    border-radius: var(--radius-chip);
     border: 1px solid var(--color-line);
     touch-action: none;
   }
@@ -251,6 +421,13 @@ body::before {
   }
 }
 
+/* Słupek podium wieczoru rośnie od dołu: pokazuje, kto zebrał ile punktów (Evening.tsx). */
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 /* Wspólny komunikat Moment: jednorazowo wjeżdża, stoi do końca 1,2 s i gaśnie. */
 @keyframes moment-in {
   from {
@@ -259,6 +436,30 @@ body::before {
   }
   15%,
   85% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Okno potwierdzenia wjeżdża od dołu (`.sheet`). */
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+/* Toast u góry ekranu: jednorazowo wjeżdża, stoi do końca 2 s i gaśnie (`Toast` w ui.tsx). */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  10%,
+  90% {
     opacity: 1;
     transform: none;
   }
@@ -378,7 +579,7 @@ body::before {
   }
 }
 
-/* Reakcja kafelka na odpowiedź: zielony błysk trafienia, czerwony z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
+/* Reakcja kafelka na odpowiedź: zielony błysk trafienia, ostrzeżenie z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
 @keyframes tile-hit {
   from {
     background-color: var(--color-success);
@@ -386,11 +587,12 @@ body::before {
   }
 }
 
-/* Pomyłka: czerwony błysk z potrząśnięciem (para do tile-hit). */
+/* Pomyłka: drżenie z tłem ostrzeżenia (para do tile-hit, DESIGN.md §3.3: pomyłka to warning-soft). */
 @keyframes tile-miss {
   0% {
-    background-color: var(--color-warning);
-    color: var(--color-bg);
+    background-color: var(--color-warning-soft);
+    border-color: var(--color-warning);
+    color: var(--color-warning-text);
   }
   20% {
     transform: translateX(-5px);
@@ -466,6 +668,11 @@ body::before {
 
   /* Moment stoi bez ruchu; po 1,2 s usuwa go magazyn. Skrócona animacja ukryłaby go od razu. */
   [class*="animate-[moment-in"] {
+    animation: none !important;
+  }
+
+  /* Toast tak samo: stoi, po 2 s usuwa go ekran. */
+  [class*="animate-[toast-in"] {
     animation: none !important;
   }
 

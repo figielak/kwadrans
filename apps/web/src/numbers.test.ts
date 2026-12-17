@@ -68,5 +68,5 @@ test("F4-151/F4-153/F4-157: Zakupy w jednym krótkim wierszu, pkt w nagłówku T
   expect(game).toMatch(/<span[^>]*>pkt<\/span>/);
   const setup = read("screens/Setup.tsx");
   expect(setup).not.toContain('<h1 className="label">Turniej');
-  expect(setup).toContain('<h1 className="text-3xl font-semibold tracking-tight">Turniej</h1>');
+  expect(setup).toContain('<h1 className="screen-title">Turniej</h1>');
 });

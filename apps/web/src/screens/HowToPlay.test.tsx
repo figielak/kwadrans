@@ -23,7 +23,7 @@ describe("RulesDetails", () => {
     const html = renderToStaticMarkup(<RulesDetails gameId="sabotaz" />);
     expect(html).toMatch(/^<details/);
     expect(html).not.toMatch(/<details[^>]*\sopen/);
-    expect(html).toMatch(/<summary[^>]*min-h-12[^>]*>[\s\S]*Jak grać/);
+    expect(html).toMatch(/<summary[^>]*min-h-1[23][^>]*>[\s\S]*Jak grać/);
     expect(html).not.toContain("—");
   });
 });

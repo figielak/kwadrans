@@ -28,7 +28,7 @@ match history, and the HTTP API.
 - Places after a match come from the server (`RoomView.game.places`), also for main games with ties (07, D-10); only present `seats` vote in "Inna gra" (07, D-11).
 
 - Daily challenge (19-05, 19-06): only the first started solo attempt from the tile (`source = 'daily'`, today's game) gets the shared layout and enters the daily ranking (`matches.daily = 1`); abandoned after the start it still uses the day; a database error means a training game, never a second ranked attempt.
-- `matches.daily` and `match_players.tie` are added by `PRAGMA table_info` (`history.ts:51`), not `user_version`: a fresh database must still pass the version-3 import first.
+- `matches.daily` and `match_players.tie` are added by `PRAGMA table_info` (`apps/server/src/history.ts:51`), not `user_version`: a fresh database still passes the version-3 import.
 
 ## Rejected
 - Direct `zod` dependency in `apps/server` — second `@colyseus/core` copy, "seat reservation expired".

@@ -140,7 +140,7 @@ export function Szacowanie({ view, me, players, ranking, onMove, truths, draw, s
                 onChange={(e) => setInput(e.target.value.replace(/\D/g, "").slice(0, String(maxAnswer).length))}
               />
               {/* Powód nieaktywnego „Zatwierdź”; miejsce zarezerwowane, żeby przycisk nie skakał. */}
-              <span id="answer-limit" role="alert" className={`text-sm ${tooBig ? "text-warning" : "invisible"}`}>
+              <span id="answer-limit" role="alert" className={`text-sm ${tooBig ? "text-warning-text" : "invisible"}`}>
                 Najwyżej {maxAnswer}
                 {unit}
               </span>

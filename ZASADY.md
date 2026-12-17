@@ -160,8 +160,10 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
 - Własny nagłówek ma tylko gra, której wspólny nie wystarcza (Państwa-miasta, Kampus Tour), i wtedy przejmuje cały jego zakres.
 
 **Z czego gra się składa**
-- Układ: `Screen` (jedna kolumna, `max-w-md`), akcje przy dolnej krawędzi, przy długiej treści `StickyBar`.
-- Klasy z `index.css`: `.tile` (karta), `.label` (podpis), `.btn` + `.btn-primary` / `.btn-ghost`, `.field`.
+- Układ: `Screen` (jedna kolumna, `max-w-md`, poświata u góry), akcje w tacy na dole (`StickyBar`), treść nad nią przewija się.
+- Klasy z `index.css`: `.tile` (karta), `.label` (podpis), `.btn` + `.btn-primary` / `.btn-ghost` / `.btn-player`, `.field`,
+  `.tray` (taca na dole, przez `StickyBar`), `.glow` i `.my-turn-frame` (poświata i ramka tury, przez `Screen` albo `Glow`), `.paper-card` (tylko gry karciane),
+  `.sheet` (okno potwierdzenia od dołu, przez `Sheet`). Wspólne komponenty w `ui.tsx`: `TimePill` (czas z ostrzeżeniem), `Toast` z `useToast`, `Stats` (kafel na liczbę).
   Nowa klasa wspólna powstaje dopiero, gdy potrzebuje jej druga gra.
   Kontrakt wspólnej `.btn-player` dla akcji gracza opisuje [DESIGN.md §5](DESIGN.md#5-zasady-które-z-tego-wynikają).
 - Wyniki mini-gry: komponent `Scores`, wiersz na gracza, „gra…” dopóki nie oddał.
@@ -177,9 +179,9 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   kto wybiera, nigdy w akcencie, i ma drugi znak (ikona `Check`, `aria-pressed`). Właściciel elementu planszy ma oprócz koloru inicjał
   (`initials`) albo ikonę postaci, a nick w etykiecie.
 - Liczby, czasy i kody czcionką mono z `tabular-nums` (odczyty, liczniki, tabele, wyniki). Liczba w zwykłym zdaniu
-  („Start automatycznie za 12 s”, opis turnieju) może zostać Satoshi. Ułamki przez `decimal`/`tenth` z `ui.tsx`
-  (przecinek, typograficzny minus, bez „−0,0”); brak wartości to „brak”. Podpis bloku to `.label` (Satoshi, zwykła wielkość liter;
-  mono tylko dla kodów, czasów i wyników), mała akcja ma ikonę `bold`. Kafle gier i plansze leżą na `surface-raised`, nie na `surface`.
+  („Start automatycznie za 12 s”, opis turnieju) może zostać w Bricolage Grotesque. Ułamki przez `decimal`/`tenth` z `ui.tsx`
+  (przecinek, typograficzny minus, bez „−0,0”); brak wartości to „brak”. Podpis bloku to `.label` (Bricolage 13 px 600, zwykła wielkość liter;
+  mono tylko dla kodów, czasów i wyników), mała akcja ma ikonę `bold`. Kafle gier w lobby leżą na `surface`, wybierane karty („Dla was teraz”, wyzwanie dnia) na `raised`; plansza to kafel `surface` bez obrysu, a jej pola są `raised`.
   Własne progi kolorów Stopera i Przytrzymaj (100/500 ms) zostają: to bezwzględne ms odtwarzania czasu, a `grade` służy
   tabelom rund z progami w jednostkach danej gry.
 - Ikony z `@phosphor-icons/react`; ikona gry w lobby ma wagę `regular`.
@@ -199,14 +201,14 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   jedynie wybiera pole lub pionek, wybór jest widoczny na planszy, a ruch wysyła osobny przycisk co najmniej 48 px
   z nazwą wyboru (drugie dotknięcie tego samego pola może go zastąpić). Dotknięcie, które od razu wykonuje akcję, nie dostaje wyjątku.
 - Ekran partii mieści się na 360×640 bez poziomego przewijania; plansza skaluje się do szerokości, nie ma stałych pikseli.
-  Listy poza partią mogą przewijać się pionowo; dolna akcja pozostaje dostępna w `StickyBar`, a edytowane pole
+  Listy poza partią mogą przewijać się pionowo; dolna akcja pozostaje dostępna w tacy (`StickyBar`), a edytowane pole
   nie znika pod klawiaturą. Nie jest to ogólny wyjątek dla plansz ani formularzy w trakcie partii.
   Państwa-miasta mają lokalny wyjątek: przy otwartej klawiaturze lista kategorii przewija się pionowo z dolną akcją,
   a głosowanie i podsumowanie przewijają odpowiedzi pionowo. Przy 4+ osobach każda kategoria ma graczy
   w wierszach. Bez przewijania w bok, z pełną treścią i celami głosu minimum 48 px.
   Odbiór formularza wymaga fizycznego Androida z klawiaturą (U02); sama symulacja viewportu nie wystarcza.
   Wyniki partii i odsłony rund mogą przewijać się pionowo. Rewanż/Inna gra/Do lobby, akcje solo i przejście
-  turnieju pozostają w StickyBar; ostatni wiersz treści musi dać się przewinąć ponad pasek.
+  turnieju pozostają w tacy (`StickyBar`); ostatni wiersz treści musi dać się przewinąć ponad tacę.
   Kampus Tour zachowuje własny układ poziomy: decyzje, poziomy budowy i zamknięcie okna mają
   minimum 48 px mierzone po skalowaniu sceny. Podsumowanie może przewijać treść ze stałymi akcjami;
   otwarty dialog nie dubluje tych samych akcji na planszy.
@@ -244,11 +246,14 @@ animacja tylko go dogania na ekranie.
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
-  | `tile-miss` | pomyłka: czerwony błysk z potrząśnięciem | `0.35s` |
+  | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | emotka unosi się nad kropką nadawcy; przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki) | `0.3s` |
+  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, raz przy wejściu | `0.6s` |
+  | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
+  | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 
   `card-in` (okno) i `stone-pop` (element planszy) to różne sytuacje; „showtime” nie jest nazwą animacji.
 - **Czasy**:

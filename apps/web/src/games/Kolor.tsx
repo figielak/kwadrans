@@ -1,7 +1,8 @@
-import { type Hsb, KOLOR_COUNT, KOLOR_SHOW_MS, kolorDistance, kolorHints, kolorHsbToRgb, type KolorView, type LobbyPlayer } from "@kwadrans/games";
+import { type Hsb, KOLOR_COUNT, KOLOR_SHOW_MS, kolorDistance, kolorHints, type KolorView, type LobbyPlayer } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
+import { hsbCss as css, KOLOR_PREVIEW } from "./colors.ts";
 
 interface Props {
   view: KolorView;
@@ -19,7 +20,6 @@ const randomStart = (): Hsb => ({ h: rand(0, 359), s: rand(20, 80), b: rand(30, 
 // h-24: z paskiem Stats faza suwaków dalej mieści się na 360×640.
 const SWATCH = "h-24 rounded-tile border border-line";
 
-const css = (c: Hsb) => `rgb(${kolorHsbToRgb(c).join(" ")})`;
 /** Wszędzie jedno miejsce po przecinku: „87,3%”. */
 const percent = (value: number) => `${value.toFixed(1).replace(".", ",")}%`;
 /** Zgodność jednego koloru (ΔE jest ucięta do 100). */
@@ -45,7 +45,7 @@ function Pairs({ targets, guesses }: { targets: Hsb[]; guesses: Hsb[] }) {
       <span className="col-span-5 text-xs text-fg-muted">wzór | odpowiedź</span>
       {targets.map((t, i) => (
         <div key={i} className="flex flex-col items-center gap-1">
-          <div className="flex h-14 w-full overflow-hidden rounded-inset border border-line">
+          <div className="flex h-14 w-full overflow-hidden rounded-chip border border-line">
             <span className="flex-1" style={{ backgroundColor: css(t) }} />
             <span className="flex-1" style={{ backgroundColor: css(guesses[i]) }} />
           </div>
@@ -62,12 +62,12 @@ export function Preview() {
     <div className="flex gap-6 text-xs text-fg-muted">
       {(
         [
-          ["Wzór", "#2f8fd8", ""],
-          ["Twój kolor", "#3f7fe6", "opacity-0 [animation-delay:-1.5s]"],
+          ["Wzór", KOLOR_PREVIEW.target, ""],
+          ["Twój kolor", KOLOR_PREVIEW.guess, "opacity-0 [animation-delay:-1.5s]"],
         ] as const
       ).map(([label, color, late]) => (
         <span key={label} className="flex flex-col items-center gap-1">
-          <span className={`size-16 animate-[preview-half_3s_linear_infinite] rounded-inset ${late}`} style={{ backgroundColor: color }} />
+          <span className={`size-16 animate-[preview-half_3s_linear_infinite] rounded-card ${late}`} style={{ backgroundColor: color }} />
           {label}
         </span>
       ))}

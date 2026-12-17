@@ -22,7 +22,7 @@ export function Dev() {
             key={i}
             title={`Gracz ${i + 1}`}
             src={i === 0 ? "/?dev=1" : `/?dev=${i + 1}&kod=${code}`}
-            className="h-[780px] w-[390px] rounded-2xl border border-white/15"
+            className="h-[780px] w-[390px] rounded-2xl border border-line-2"
           />
         ) : null,
       )}

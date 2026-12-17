@@ -102,10 +102,10 @@ export function QuizPreview({ prompt, options, correct }: { prompt: ReactNode; o
       {prompt}
       <div className="flex flex-wrap justify-center gap-2">
         {options.map((option, i) => (
-          <span key={i} className="relative rounded-inset border border-line bg-surface px-2 py-1 text-sm font-semibold">
+          <span key={i} className="relative rounded-card border border-line bg-surface px-2 py-1 text-sm font-semibold">
             {option}
             {i === correct && (
-              <span className="absolute -inset-px animate-[preview-half_2.4s_linear_infinite] rounded-inset border-2 border-success opacity-0 [animation-delay:-1.2s]" />
+              <span className="absolute -inset-px animate-[preview-half_2.4s_linear_infinite] rounded-card border-2 border-success opacity-0 [animation-delay:-1.2s]" />
             )}
           </span>
         ))}
@@ -213,7 +213,7 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
   const q = question(index);
   const hits = run.current.times.length;
   const counted = (value: ReactNode) => (
-    <span key={hits} className={hits ? "inline-block animate-[tile-hit_0.35s_ease-out] rounded-inset px-1" : "px-1"}>{value}</span>
+    <span key={hits} className={hits ? "inline-block animate-[tile-hit_0.35s_ease-out] rounded-card px-1" : "px-1"}>{value}</span>
   );
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -226,7 +226,7 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
       />
       {!q.cols && (
         <div className="tile flex min-h-32 flex-1 items-center justify-center p-4">
-          {phase === "wrong" ? <span className="text-2xl font-semibold text-warning">Źle!</span> : q.prompt}
+          {phase === "wrong" ? <span className="text-2xl font-semibold text-warning-text">Źle!</span> : q.prompt}
         </div>
       )}
       <div className={q.cols ? "grid gap-2" : "grid grid-cols-2 gap-3"} style={q.cols ? { gridTemplateColumns: `repeat(${q.cols}, minmax(0, 1fr))` } : undefined}>
@@ -239,8 +239,8 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
             // Siatka figur (Inny element) nie ma tekstu w przycisku: nazwa z pozycji, bez zdradzania odpowiedzi.
             aria-label={q.cols ? `Figura ${i + 1} z ${q.options.length}` : undefined}
             onPointerDown={() => answer(i)}
-            className={`flex touch-none select-none items-center justify-center border bg-surface ${q.cols ? "aspect-square rounded-inset" : "min-h-24 gap-2 rounded-tile text-xl font-semibold"} ${
-              phase !== "wrong" ? "border-line" : i === flash?.i ? "border-warning" : "border-line opacity-40"
+            className={`flex touch-none select-none items-center justify-center border ${q.cols ? "aspect-square rounded-chip" : "min-h-24 gap-2 rounded-tile text-xl font-semibold"} ${
+              phase !== "wrong" ? "border-transparent bg-raised" : i === flash?.i ? "border-warning bg-warning-soft" : "border-transparent bg-raised opacity-40"
             } ${i === flash?.i ? "animate-[tile-miss_0.35s_ease-out]" : ""}`}
           >
             {option}
@@ -248,7 +248,7 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
         ))}
       </div>
       {q.cols && (
-        <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning" : "text-fg-muted"}`}>
+        <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : "text-fg-muted"}`}>
           {phase === "wrong" ? "Źle!" : q.status}
         </p>
       )}

@@ -154,7 +154,7 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
   return (
     <div className="flex flex-1 flex-col gap-3">
       {/* Szerokość jak kafelek nagłówka: z dwurzędowym paskiem akcji plansza mieści się w 640 px. */}
-      <div className="rounded-inset border border-line bg-surface-inset p-1">
+      <div className="rounded-chip bg-surface p-1">
         <svg
           viewBox={`${-PAD} ${-PAD} ${full + 2 * PAD} ${full + 2 * PAD}`}
           className="block w-full touch-none select-none"
@@ -172,7 +172,7 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
               <rect key={side} {...goalRect(side, size)} rx={0.4} fill={colorOf(i)} opacity={0.7} />
             ))}
             {Array.from({ length: size * size }, (_, i) => (
-              <rect key={i} x={(i % size) * CELL + GAP / 2} y={Math.floor(i / size) * CELL + GAP / 2} width={CELL - GAP} height={CELL - GAP} rx={1.2} fill="var(--color-surface)" />
+              <rect key={i} x={(i % size) * CELL + GAP / 2} y={Math.floor(i / size) * CELL + GAP / 2} width={CELL - GAP} height={CELL - GAP} rx={1.2} fill="var(--color-raised)" />
             ))}
             {targets.map((c) =>
               aimed && aimed.x === c.x && aimed.y === c.y ? (
@@ -284,7 +284,7 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
                 </button>
                 <button
                   type="button"
-                  className={`btn h-14 flex-1 font-semibold disabled:opacity-40 ${error === "blocks" ? "border border-warning text-warning" : "btn-player"}`}
+                  className={`btn h-14 flex-1 font-semibold disabled:opacity-40 ${error === "blocks" ? "border border-warning text-warning-text" : "btn-player"}`}
                   style={error === "blocks" ? undefined : { backgroundColor: myColor }}
                   disabled={!picked || error !== null}
                   onClick={place}

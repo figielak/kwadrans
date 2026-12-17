@@ -22,7 +22,7 @@ const PERFECT = 100;
 const CLOSE = 500;
 
 const seconds = (ms: number) => (ms / 1000).toFixed(2).replace(".", ",");
-const grade = (off: number) => (off <= PERFECT ? "text-success" : off <= CLOSE ? "" : "text-warning");
+const grade = (off: number) => (off <= PERFECT ? "text-success" : off <= CLOSE ? "" : "text-warning-text");
 
 /** Podgląd na ekranie instrukcji: pole świeci, potem palec trzyma tak samo długo. */
 export function Preview() {
@@ -30,7 +30,7 @@ export function Preview() {
     <>
       <span className="absolute size-20 animate-[preview-half_3s_linear_infinite] rounded-tile bg-fg" />
       <span
-        className="absolute flex size-20 animate-[preview-half_3s_linear_infinite] items-center justify-center rounded-tile border border-line bg-surface opacity-0"
+        className="absolute flex size-20 animate-[preview-half_3s_linear_infinite] items-center justify-center rounded-tile bg-raised opacity-0"
         style={{ animationDelay: "-1.5s" }}
       >
         <HandTap size={36} />

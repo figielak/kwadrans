@@ -4,6 +4,16 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-17",
+    changes: [
+      "Nowy wygląd całej strony: ciepłe, ciemnobrązowe tło zamiast szarego, brzoskwiniowy kolor głównych przycisków i nowe, czytelniejsze czcionki",
+      "Przyciski akcji leżą zawsze na dole ekranu, w zasięgu kciuka, a gdy czekamy na ciebie, ekran obramowuje twój kolor",
+      "Gry karciane (Licytacja na ślepo, Sabotaż, Memory) mają karty jak z papieru, a ujemna nagroda w Licytacji jest wyraźnie oznaczona słowem „Kara”",
+      "Plansze, kafle i tabele są spokojniejsze i lepiej odcinają się od tła; w Statkach trafienia i zatopione statki są teraz różowoczerwone",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-11-19",
     changes: [
@@ -68,14 +78,14 @@ export function Changelog({ onBack }: { onBack: () => void }) {
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
       </button>
-      <h1 className="text-3xl font-semibold tracking-tight">Co nowego</h1>
+      <h1 className="screen-title">Co nowego</h1>
       {CHANGELOG.map(({ version, date, changes }) => (
-        <section key={version} aria-labelledby={`v${version}`} className="tile flex flex-col gap-2">
+        <section key={version} aria-labelledby={`v${version}`} className="tile flex flex-col gap-2 p-4">
           <h2 id={`v${version}`} className="flex items-baseline justify-between gap-3">
-            <span className="font-mono font-semibold tabular-nums">{version}</span>
+            <span className="font-mono text-lg font-bold tabular-nums">{version}</span>
             <span className="text-sm text-fg-muted">{formatDate(date)}</span>
           </h2>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-3 text-[15px] leading-snug">
             {changes.map((change) => (
               <li key={change}>{change}</li>
             ))}

@@ -15,6 +15,6 @@ Awaiting user: 09,12
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 20 closed: cała aplikacja w stylu G „Ciepłe drewno”, wersja 1.6.0 gotowa na gałęzi, nie scalona
 - 19 closed: wyzwanie dnia ze wspólnym układem i serią, kafle z podglądem, Dla was teraz, pojedynki i rekord stołu
 - 18 closed: nowa gra główna Licytacja na ślepo gotowa
-- 16-kropki-i-kreski closed: nowa gra główna Kropki i kreski gotowa

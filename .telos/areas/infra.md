@@ -1,4 +1,4 @@
-<!-- telos-area: commit 44d721f9c5805f4a74c7e5979fa64a2d3faa10d5 · 2026-11-18 · paths: Dockerfile, docker-compose.yml, .dockerignore, cloudflared/, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
+<!-- telos-area: commit bd86ce19b71aeca5b350800a537a37c8885f23ec · 2026-12-17 · paths: Dockerfile, docker-compose.yml, .dockerignore, cloudflared/, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
 # infra
 
 ## Purpose
@@ -18,6 +18,7 @@ Workspace config, CI, the Docker image and deployment to the Raspberry Pi throug
 ## Decisions
 - Locally-managed tunnel created with the CLI; the house is behind CGNAT. Details: `.claude/memory/hosting-setup.md`.
 - `TZ` decides when the daily challenge changes (Polish midnight).
+- `@fontsource-variable/geist-mono` removed from the web app (20-04): fonts are files in `apps/web/public/fonts/`.
 
 ## Rejected
 - Cloudflare Zero Trust tunnel or `TUNNEL_TOKEN` — the user has no Zero Trust.

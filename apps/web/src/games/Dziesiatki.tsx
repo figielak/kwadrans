@@ -23,10 +23,10 @@ export function Preview() {
   return (
     <div className="flex gap-2">
       {[3, 6, 7, 2].map((n, i) => (
-        <span key={i} className="relative flex size-12 items-center justify-center rounded-inset border border-line bg-surface font-mono tabular-nums text-xl font-semibold">
+        <span key={i} className="relative flex size-12 items-center justify-center rounded-card bg-raised font-mono tabular-nums text-xl font-semibold">
           {n}
           {n !== 6 && n !== 2 && (
-            <span className="absolute -inset-px animate-[preview-half_2.4s_linear_infinite] rounded-inset border-2 border-success opacity-0 [animation-delay:-1.2s]" />
+            <span className="absolute inset-0 animate-[preview-half_2.4s_linear_infinite] rounded-card border-2 border-success opacity-0 [animation-delay:-1.2s]" />
           )}
         </span>
       ))}
@@ -159,8 +159,8 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
               aria-pressed={i === selected}
               disabled={phase !== "play"}
               onPointerDown={() => tap(i)}
-              className={`flex aspect-square touch-none select-none items-center justify-center rounded-inset border bg-surface font-mono text-3xl font-semibold tabular-nums ${
-                phase !== "wrong" ? "border-line" : flashed ? "border-warning" : "border-line opacity-40"
+              className={`flex aspect-square touch-none select-none items-center justify-center rounded-chip border font-mono text-3xl font-semibold tabular-nums ${
+                phase !== "wrong" ? "border-transparent bg-raised" : flashed ? "border-warning bg-warning-soft" : "border-transparent bg-raised opacity-40"
               } ${flashed ? (flash!.ok ? "animate-[tile-hit_0.35s_ease-out]" : "animate-[tile-miss_0.35s_ease-out]") : ""}`}
               // Zaznaczenie jak w Sudoku i Zakupach: pierścień 2 px w kolorze gracza, od razu, bez przejścia.
               style={i === selected ? { borderColor: color, boxShadow: `0 0 0 2px ${color}` } : undefined}
@@ -170,7 +170,7 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
           );
         })}
       </div>
-      <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning" : "text-fg-muted"}`}>
+      <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : "text-fg-muted"}`}>
         {phase === "wrong" ? "Źle!" : "Dotknij dwóch liczb, które dają 10"}
       </p>
     </div>

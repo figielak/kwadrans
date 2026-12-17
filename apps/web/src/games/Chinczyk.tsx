@@ -256,7 +256,7 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
           if (i === CENTER) return <Finish key={i} colors={seats.map((p) => (p ? tint(color(p), 0.62, 0.9) : UNUSED))} />;
           const cell = cells.get(i);
           if (!cell) return <span key={i} />;
-          if (cell.empty) return <span key={i} className="m-[3px] rounded-full border border-fg/15" aria-hidden />;
+          if (cell.empty) return <span key={i} className="m-[3px] rounded-full border border-line-2" aria-hidden />;
           const pawn = cell.pawn;
           const movable = !!pawn && myMove && pawn.player === me && view.movable.includes(pawn.index);
           const isPick = movable && pawn!.index === pick;
@@ -279,8 +279,8 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
               <ArrowRight weight="bold" className="size-[55%] text-bg" style={{ transform: `rotate(${cell.arrow}deg)` }} aria-hidden />
             )
           );
-          // Tor wyraźnie jaśniejszy od tła: surface-inset zlewał się ze stroną.
-          const className = `grid place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-fg)_11%,var(--color-bg))] ${
+          // Tor o dwa stopnie jaśniejszy od kafla planszy (`line` na `surface`): `raised` zlewał się z kaflem.
+          const className = `grid place-items-center rounded-full bg-line ${
             isTarget ? `outline-2 outline-offset-1 ${capture ? "outline-warning" : "outline-fg"}` : ""
           }`;
           const choose = (index: number) => {
@@ -371,7 +371,7 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
               {last ? (
                 <Die value={last.dice} rolling={rolling} color={color(last.player)} />
               ) : (
-                <span className="size-12 shrink-0 rounded-inset border border-line" aria-hidden />
+                <span className="size-12 shrink-0 rounded-chip border border-line" aria-hidden />
               )}
               <div className="flex flex-1 flex-col gap-0.5">
                 {last && (
@@ -414,7 +414,7 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
 function Finish({ colors }: { colors: string[] }) {
   const triangles = ["0,0 1,1 0,2", "0,0 2,0 1,1", "2,0 2,2 1,1", "0,2 2,2 1,1"];
   return (
-    <svg viewBox="0 0 2 2" className="size-full overflow-hidden rounded-inset" role="img" aria-label="Meta">
+    <svg viewBox="0 0 2 2" className="size-full overflow-hidden rounded-card" role="img" aria-label="Meta">
       {triangles.map((points, i) => (
         <polygon key={points} points={points} fill={colors[i]} />
       ))}

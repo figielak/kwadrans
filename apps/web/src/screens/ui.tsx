@@ -1,7 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ArrowLeft, CaretDown, CaretRight, Check, HandTap, ShareNetwork, SignOut, Smiley, Timer, Trophy, WifiSlash } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, CaretRight, Check, HandTap, Hourglass, ShareNetwork, SignOut, Smiley, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
 import { REACTIONS, type RoomView } from "@kwadrans/games";
-import { createContext, Fragment, type ReactNode, type Ref, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, type CSSProperties, Fragment, type MouseEvent, type ReactNode, type Ref, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, ReactionStore } from "../moments.ts";
@@ -89,16 +89,17 @@ export function VoteCards({ options, votes, nicks, colors, msLeft, me, seated, o
           const body = (
             <>
               <CardIcon size={22} weight={mine ? "fill" : "regular"} aria-hidden />
-              <span className="text-center text-xs leading-tight break-words">{name}</span>
+              <span className="text-center text-xs leading-tight font-bold break-words">{name}</span>
               <span className="flex min-h-3 flex-wrap justify-center gap-1" aria-hidden>
                 {voters.map((v) => <span key={v} className="size-3 rounded-full" style={{ backgroundColor: colors[v] }} />)}
               </span>
             </>
           );
-          const style = mine ? { borderColor: colors[me], backgroundColor: `color-mix(in srgb, ${colors[me]} 16%, transparent)` } : undefined;
-          const cls = "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-inset border border-line p-2";
+          // Karty leżą w tacy (`surface`), więc same są o stopień jaśniejsze; własny głos to obrys 2 px w moim kolorze (DESIGN §4).
+          const style = mine ? { borderColor: colors[me] } : undefined;
+          const cls = "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-btn border-2 border-transparent bg-raised p-2";
           return seated ? (
-            <button key={id} type="button" aria-pressed={mine} aria-label={label} className={`${cls} transition-colors duration-180 enabled:hover:border-line-hover`} style={style} onClick={() => onVote(id)}>
+            <button key={id} type="button" aria-pressed={mine} aria-label={label} className={`${cls} transition-[transform,border-color] duration-180 active:scale-[0.98] enabled:hover:border-line-2`} style={style} onClick={() => onVote(id)}>
               {body}
             </button>
           ) : (
@@ -114,18 +115,102 @@ export function VoteCards({ options, votes, nicks, colors, msLeft, me, seated, o
 
 export type Send = (type: string, payload?: unknown) => void;
 
-/** Wspólny układ ekranu: jedna kolumna, akcje przy dolnej krawędzi (strefa kciuka). */
-export function Screen({ dropped, children }: { dropped: boolean; children: ReactNode }) {
+/**
+ * Poświata u góry ekranu (domyślnie akcent, w partii kolor gracza, na którego czekamy) i ramka 3 px, gdy czekamy na mnie.
+ * Osobno od `Screen`, bo Kampus Tour rysuje własny układ poziomy.
+ */
+export function Glow({ color, frame = false }: { color?: string; frame?: boolean }) {
+  const style = color ? ({ "--glow": color } as CSSProperties) : undefined;
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <>
+      <div className="glow" style={style} aria-hidden />
+      {frame && color && <div className="my-turn-frame" style={style} aria-hidden />}
+    </>
+  );
+}
+
+/** Wspólny układ ekranu: jedna kolumna, akcje w tacy przy dolnej krawędzi (strefa kciuka). `glow` i `myTurn`: patrz `Glow`. */
+export function Screen({ dropped, glow, myTurn = false, children }: { dropped: boolean; glow?: string; myTurn?: boolean; children: ReactNode }) {
+  return (
+    <main className="screen mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3.5 px-4 pt-6">
+      <Glow color={glow} frame={myTurn} />
       {dropped && (
-        <p role="status" className="flex items-center gap-2 rounded-inset bg-accent-soft px-4 py-3 text-sm">
-          <WifiSlash size={18} aria-hidden />
+        <p role="status" className="flex items-center gap-2 rounded-chip bg-raised px-4 py-3 text-sm">
+          <WifiSlash size={18} className="text-accent" aria-hidden />
           Łączenie ponownie…
         </p>
       )}
       {children}
     </main>
+  );
+}
+
+/** Komunikat u góry ekranu na 2 s, jeden naraz; zdejmuje go właściciel (np. „Skopiowano link do pokoju”). */
+export function Toast({ text }: { text: string | null }) {
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-3.5 z-50 mx-auto max-w-md px-4" role="status">
+      {text && (
+        <p key={text} className="animate-[toast-in_2s_ease-out_forwards] rounded-icon bg-raised px-4 py-3 text-center text-sm font-semibold">
+          {text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Pokazuje toast na 2 s; kolejny zastępuje poprzedni. */
+export function useToast(): [string | null, (text: string) => void] {
+  const [text, setText] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return [
+    text,
+    (next) => {
+      clearTimeout(timer.current);
+      setText(next);
+      timer.current = setTimeout(() => setText(null), 2000);
+    },
+  ];
+}
+
+/**
+ * Okno potwierdzenia od dołu: `<dialog>` (Esc, pułapka fokusu, top layer), tło przyciemnione, dotknięcie tła zamyka.
+ * Otwiera je właściciel przez `ref.current.showModal()`. `landscape`: top layer nie dziedziczy obrotu, więc okno obraca się osobno.
+ */
+export function Sheet({ dialogRef, label, landscape = false, children }: { dialogRef: RefObject<HTMLDialogElement | null>; label: string; landscape?: boolean; children: ReactNode }) {
+  const closeOnBackdrop = (e: MouseEvent) => {
+    if (e.target === e.currentTarget) dialogRef.current?.close();
+  };
+  if (landscape)
+    return (
+      <dialog ref={dialogRef} aria-label={label} className="m-0 size-full max-h-none max-w-none bg-transparent p-0 text-fg backdrop:bg-bg/70">
+        <div className="landscape flex items-end justify-center" onClick={closeOnBackdrop}>
+          <div className="sheet m-0 w-80 max-w-none">{children}</div>
+        </div>
+      </dialog>
+    );
+  return (
+    <dialog ref={dialogRef} aria-label={label} className="sheet" onClick={closeOnBackdrop}>
+      {children}
+    </dialog>
+  );
+}
+
+/**
+ * Pigułka czasu w nagłówku partii. W ostatnich 10 s ikona ostrzeżenia, tło `warning-soft`, obrys `warning` i tekst `warning-text`:
+ * kolor nigdy nie jest jedynym sygnałem.
+ */
+export function TimePill({ seconds, warnAt = 10 }: { seconds: number; warnAt?: number }) {
+  const warn = seconds <= warnAt;
+  return (
+    <span
+      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-chip px-3 font-mono text-[15px] font-bold whitespace-nowrap tabular-nums ${warn ? "bg-warning-soft text-warning-text ring-2 ring-warning ring-inset" : "bg-surface"}`}
+      role="timer"
+      aria-label={`Zostało ${seconds} s${warn ? ", kończy się czas" : ""}`}
+    >
+      {warn ? <Warning size={16} weight="bold" aria-hidden /> : <Timer size={16} className="text-fg-muted" aria-hidden />}
+      {seconds}{"\u00a0"}s
+    </span>
   );
 }
 
@@ -143,12 +228,10 @@ export async function shareRoom(code: string): Promise<boolean> {
 
 /** Górny wiersz ekranów przed partią: gospodarz wraca do listy gier, gość wychodzi z pokoju; po prawej kod pokoju z udostępnianiem, w środku opcjonalny dodatek ekranu. */
 export function TopBar({ code, onBack, onLeave, children }: { code: string; onBack?: () => void; onLeave: () => void; children?: ReactNode }) {
-  const [copied, setCopied] = useState(false);
+  const [toast, showToast] = useToast();
 
   async function share() {
-    if (!(await shareRoom(code))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (await shareRoom(code)) showToast("Skopiowano link do pokoju");
   }
 
   return (
@@ -159,10 +242,11 @@ export function TopBar({ code, onBack, onLeave, children }: { code: string; onBa
       </button>
       {children}
       <button type="button" className="-mr-2 flex min-h-12 items-center gap-2 px-2" onClick={share} aria-label={`Kod pokoju ${code}, udostępnij link`}>
-        <span className="text-sm text-fg-muted">{copied ? "Skopiowano!" : "Kod"}</span>
-        <span className="font-mono tabular-nums text-lg font-medium tracking-[0.12em]">{code}</span>
-        {copied ? <Check size={16} weight="bold" aria-hidden /> : <ShareNetwork size={16} weight="bold" aria-hidden />}
+        <span className="text-sm text-fg-muted">Kod</span>
+        <span className="font-mono text-lg font-bold tracking-[0.06em] tabular-nums">{code}</span>
+        <ShareNetwork size={16} weight="bold" aria-hidden />
       </button>
+      <Toast text={toast} />
     </div>
   );
 }
@@ -296,7 +380,7 @@ export function ReactionBar({ onReact, className = "" }: { onReact: (index: numb
   return (
     <div className={`flex justify-center gap-1 ${className}`} role="group" aria-label="Reakcje">
       {REACTIONS.map((emoji, i) => (
-        <button key={emoji} type="button" className="grid size-12 place-items-center rounded-full text-2xl leading-none transition-colors duration-100 active:bg-line-hover" aria-label={REACTION_NAMES[i]} onClick={() => onReact(i)}>
+        <button key={emoji} type="button" className="grid size-12 place-items-center rounded-icon bg-surface text-2xl leading-none transition-transform duration-100 active:scale-90" aria-label={REACTION_NAMES[i]} onClick={() => onReact(i)}>
           {emoji}
         </button>
       ))}
@@ -314,7 +398,7 @@ export function ReactionToggle({ onReact }: { onReact: (index: number) => void }
       </button>
       {open && (
         <ReactionBar
-          className="absolute top-full right-0 z-40 rounded-full border border-line bg-surface p-1"
+          className="absolute top-full right-0 z-40 rounded-btn bg-raised p-1"
           onReact={(i) => {
             onReact(i);
             setOpen(false);
@@ -367,7 +451,7 @@ export function Moment({ store, color }: { store: MomentStore; color: (id: strin
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4" role="status">
       {moment && (
-        <span key={moment.id} className="animate-[moment-in_1.2s_ease-out_forwards] rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-semibold" style={{ color: color(moment.playerId) }}>
+        <span key={moment.id} className="animate-[moment-in_1.2s_ease-out_forwards] rounded-icon bg-raised px-4 py-1.5 text-sm font-semibold" style={{ color: color(moment.playerId) }}>
           {moment.text}
         </span>
       )}
@@ -418,42 +502,48 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
 
   const visible = new Set(revealOrder(hero.rows).slice(0, shown).map((r) => r.id));
   const list = count > 0 && (
-    <ol className={`flex flex-col gap-1 overflow-x-clip ${rowsOnly ? "text-sm" : ""}`}>
-      {hero.rows.map((r) => (
-        <li
-          key={r.id}
-          className={`flex items-center gap-3 ${visible.has(r.id) ? (pop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
-        >
-          <span className="w-5 shrink-0 font-mono text-fg-muted tabular-nums">{r.place}.</span>
-          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />
-          <span className={`min-w-0 flex-1 break-words ${r.place === 1 ? "font-semibold" : ""}`}>
-            {nick(r.id)}
-            {r.id === me && <span className="font-normal text-fg-muted"> (ty)</span>}
-          </span>
-          {r.score && (
-            <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
-              <span className={r.place === 1 ? "font-semibold" : ""}>{r.score}</span>
-              {r.gap && <span className="text-xs text-fg-muted">{r.gap}</span>}
+    <ol className={`flex flex-col overflow-x-clip ${rowsOnly ? "gap-1 text-sm" : "gap-1"}`}>
+      {hero.rows.map((r) => {
+        // DESIGN §3.5: zwycięzca to wielki wiersz w swoim kolorze (tekst `bg`), mój wiersz ma obrys w moim kolorze.
+        const win = !rowsOnly && r.id === winner;
+        const mine = !rowsOnly && !win && r.id === me;
+        return (
+          <li
+            key={r.id}
+            className={`flex items-center ${rowsOnly ? "gap-3" : win ? "min-h-16 gap-2.5 rounded-tile px-3.5 text-xl font-extrabold text-bg" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${visible.has(r.id) ? (pop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
+            style={win ? { backgroundColor: color(r.id) } : mine ? { boxShadow: `inset 0 0 0 1.5px ${color(r.id)}` } : undefined}
+          >
+            <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "opacity-60" : "text-fg-muted"}`}>{r.place}.</span>
+            {!win && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />}
+            <span className={`min-w-0 flex-1 break-words ${r.place === 1 && !win ? "font-semibold" : ""}`}>
+              {nick(r.id)}
+              {r.id === me && <span className={`font-normal ${win ? "opacity-70" : "text-fg-muted"}`}> (ty)</span>}
             </span>
-          )}
-        </li>
-      ))}
+            {r.score && (
+              <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
+                <span className={win ? "text-xl" : r.place === 1 ? "font-semibold" : ""}>{r.score}</span>
+                {r.gap && <span className={`text-xs font-normal ${win ? "opacity-70" : "text-fg-muted"}`}>{r.gap}</span>}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
   if (rowsOnly) return list || null;
 
   const titleShown = shown >= count;
   return (
-    <section aria-label="Wynik partii" className="tile flex flex-col gap-3 p-4">
+    <section aria-label="Wynik partii" className="flex flex-col gap-3">
       {/* Największy tekst po partii; podbicie tylko u zwycięzcy, jak dotąd w nagłówku. */}
       <h1
-        className={`origin-left text-3xl font-semibold tracking-tight break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
+        className={`origin-left px-1 text-3xl font-extrabold tracking-[-0.03em] break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
         style={winner ? { color: color(winner) } : undefined}
       >
         {hero.title}
       </h1>
       {list}
-      {slot && <div ref={slot} className={`text-sm text-fg-muted empty:hidden ${titleShown ? "" : "invisible"}`} />}
+      {slot && <div ref={slot} className={`px-1 text-sm text-fg-muted empty:hidden ${titleShown ? "" : "invisible"}`} />}
     </section>
   );
 }
@@ -548,7 +638,7 @@ export function ScoreTable({
               className={`text-right font-mono tabular-nums text-sm ${r.id === winner ? "font-semibold" : ""}`}
               style={r.id === winner ? { backgroundColor: `color-mix(in srgb, ${r.color} 16%, transparent)` } : undefined}
             >
-              <td className="max-w-0 rounded-l-inset px-2 py-1.5 text-left font-sans text-base">
+              <td className="max-w-0 rounded-l-chip px-2 py-1.5 text-left font-sans text-base">
                 <span className="flex items-center gap-2">
                   {r.id === winner ? (
                     <Trophy size={16} weight="fill" color={r.color} className="w-5 shrink-0" aria-label="Zwycięzca" />
@@ -567,7 +657,7 @@ export function ScoreTable({
                 </span>
               </td>
               {r.cells === null ? (
-                <td colSpan={heads.length} className="rounded-r-inset px-2 font-sans text-fg-muted">
+                <td colSpan={heads.length} className="rounded-r-chip px-2 font-sans text-fg-muted">
                   gra…
                 </td>
               ) : (
@@ -575,7 +665,7 @@ export function ScoreTable({
                   <td
                     key={i}
                     colSpan={c.span}
-                    className={`${i === r.cells!.length - 1 ? "rounded-r-inset pr-2 pl-1.5" : "px-1.5"} ${c.muted ? "font-sans text-fg-muted" : ""} ${c.warn ? "text-warning" : ""}`}
+                    className={`${i === r.cells!.length - 1 ? "rounded-r-chip pr-2 pl-1.5" : "px-1.5"} ${c.muted ? "font-sans text-fg-muted" : ""} ${c.warn ? "text-warning-text" : ""}`}
                   >
                     {c.value}
                   </td>
@@ -591,14 +681,17 @@ export function ScoreTable({
   );
 }
 
-/** Pasek statystyk nad planszą mini-gry: każda liczba ma etykietę, `warn` barwi wartość (kara, błędy). */
+/** Statystyki nad planszą mini-gry: osobny kafel na każdą liczbę z podpisem; `warn` (kara, błędy) dostaje ikonę X i `warning-text`. */
 export function Stats({ items }: { items: { label: string; value: ReactNode; warn?: boolean }[] }) {
   return (
-    <dl className="flex justify-between gap-3 rounded-inset border border-line bg-surface px-4 py-2">
+    <dl className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col items-center first:items-start last:items-end">
-          <dt className="label">{item.label}</dt>
-          <dd className={`font-mono text-lg leading-tight font-semibold tabular-nums ${item.warn ? "text-warning" : ""}`}>{item.value}</dd>
+        <div key={item.label} className="min-w-0 rounded-chip bg-surface px-2.5 py-2">
+          <dt className="truncate text-[11px] font-semibold text-fg-muted">{item.label}</dt>
+          <dd className={`mt-0.5 flex items-center gap-1 font-mono text-lg leading-tight font-bold tabular-nums ${item.warn ? "text-warning-text" : ""}`}>
+            {item.warn && <X size={16} weight="bold" aria-hidden />}
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -641,7 +734,7 @@ export const tenth = (n: number) => decimal(n, 1);
 
 /** Kolor według celności błędu: do `perfect` zielony, powyżej `close` ostrzegawczy. */
 export const grade = (d: number, perfect: number, close: number) =>
-  d <= perfect ? { text: "text-success", stroke: "stroke-success" } : d <= close ? { text: "", stroke: "stroke-fg" } : { text: "text-warning", stroke: "stroke-warning" };
+  d <= perfect ? { text: "text-success", stroke: "stroke-success" } : d <= close ? { text: "", stroke: "stroke-fg" } : { text: "text-warning-text", stroke: "stroke-warning-text" };
 
 /** „Najlepsza runda: Ola, Gdańsk, 4 km”; null, gdy gra nie ma błędów do porównania (`best`) albo najlepszej chwili nie ma jednej. */
 export function bestRoundLine({ rows, heads, labels, unit, shortUnit, format, best = true }: {
@@ -730,7 +823,7 @@ export function RoundTable({
           <>
             <span className="col-span-full text-left font-sans text-sm text-fg-muted">{goal.label}</span>
             {goal.values.map((v, i) => (
-              <span key={i} className="rounded-inset border border-line py-1 text-fg-muted">
+              <span key={i} className="rounded-card border border-line py-1 text-fg-muted">
                 {v}
               </span>
             ))}
@@ -755,7 +848,7 @@ export function RoundTable({
                   role="img"
                   key={i}
                   aria-label={own?.label}
-                  className={`rounded-inset border py-1 ${own ? own.className : `${grade(d, perfect, close).text} ${d <= perfect ? "font-semibold" : ""}`} ${bestIn(i) === r.id ? "" : "border-line"}`}
+                  className={`rounded-card border py-1 ${own ? own.className : `${grade(d, perfect, close).text} ${d <= perfect ? "font-semibold" : ""}`} ${bestIn(i) === r.id ? "" : "border-line"}`}
                   style={bestIn(i) === r.id ? { borderColor: r.color, backgroundColor: `color-mix(in srgb, ${r.color} 28%, transparent)` } : undefined}
                 >
                   {format(d, i, r.id)}
@@ -777,9 +870,19 @@ export function RoundTable({
   );
 }
 
-/** Przycisk przyklejony do dołu ekranu: przy otwartej klawiaturze i długiej liście zostaje pod kciukiem. */
+/** Taca: stały dół ekranu z akcjami (`.tray`). Przy otwartej klawiaturze i długiej liście zostaje pod kciukiem; gdy akcji nie ma, mówi, na co czekamy. */
 export function StickyBar({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`sticky bottom-0 -mx-4 flex items-center gap-3 bg-bg/90 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur ${className}`}>{children}</div>;
+  return <div className={`tray -mx-4 flex items-center gap-2 ${className}`}>{children}</div>;
+}
+
+/** Notka w tacy, gdy akcji nie ma: na co czekamy (ikona klepsydry w akcencie, nicki pogrubione przez `<b>`). */
+export function TrayNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex min-h-13.5 w-full items-center justify-center gap-2 rounded-btn bg-raised px-3.5 text-center text-sm text-fg-muted [&_b]:text-fg" role="status">
+      <Hourglass size={20} className="shrink-0 text-accent" aria-hidden />
+      <span className="min-w-0">{children}</span>
+    </p>
+  );
 }
 
 /** To, czego ekran instrukcji potrzebuje z pokoju; podaje `Game.tsx`, żeby nie przeciągać tego przez propsy każdej gry. */
@@ -842,18 +945,18 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
 
   const seconds = secondsLeft({ deadline, now, receivedAt });
   return (
-    <section className="tile my-auto flex flex-col gap-4 p-4">
-      <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-inset border border-line bg-bg" aria-hidden>
+    <section className="my-auto flex flex-col gap-3.5">
+      <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-preview bg-surface" aria-hidden>
         {preview}
         {stage === "countdown" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-bg/80">
-            <span key={seconds} className="intro-count text-6xl font-bold tabular-nums">
+          <div className="absolute inset-0 flex items-center justify-center bg-bg/85">
+            <span key={seconds} className="intro-count font-mono text-6xl font-bold text-accent tabular-nums">
               {seconds}
             </span>
           </div>
         )}
       </div>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col">
         {(
           [
             [Timer, time],
@@ -861,8 +964,10 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
             [Trophy, score],
           ] as const
         ).map(([PointIcon, text], i) => (
-          <li key={i} className="flex items-start gap-3">
-            <PointIcon size={20} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden />
+          <li key={i} className="flex min-h-13 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-chip bg-raised" aria-hidden>
+              <PointIcon size={20} />
+            </span>
             <span>{text}</span>
           </li>
         ))}

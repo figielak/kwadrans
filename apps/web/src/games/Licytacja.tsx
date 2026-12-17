@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Check, Gift } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, Check, Skull, Star } from "@phosphor-icons/react";
 import { initials, LICYTACJA_HAND, LICYTACJA_ROUNDS, type LicytacjaMove, type LicytacjaRound, type LicytacjaView, type LobbyPlayer } from "@kwadrans/games";
-import { useState } from "react";
-import { StickyBar, useFresh } from "../screens/ui.tsx";
+import { type CSSProperties, useState } from "react";
+import { StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
 
 interface Props {
   view: LicytacjaView;
@@ -60,7 +60,7 @@ function Dot({ id, label, players, ready = false }: { id: string; label: string;
     <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-bg" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true">
       {label}
       {ready && (
-        <span className="absolute -right-1 -bottom-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-fg text-bg">
+        <span className="absolute -right-1 -bottom-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-bg">
           <Check size={9} weight="bold" />
         </span>
       )}
@@ -82,12 +82,12 @@ function Header({ view }: { view: LicytacjaView }) {
   );
 }
 
-/** Nieodkryte nagrody jako małe żetony, ujemne w kolorze ostrzeżenia. */
+/** Nieodkryte nagrody jako małe żetony; kary w kolorze ostrzeżenia, zawsze ze znakiem minus. */
 function PrizesLeft({ prizes }: { prizes: number[] }) {
   return (
     <p className="flex flex-wrap items-center gap-1 text-xs">
       {prizes.map((prize, i) => (
-        <span key={i} data-left={prize} className={`rounded-[6px] border px-1 font-mono tabular-nums ${prize < 0 ? "border-warning/50 text-warning" : "border-line"}`}>
+        <span key={i} data-left={prize} className={`rounded-full border px-1.5 font-mono tabular-nums ${prize < 0 ? "border-warning text-warning-text" : "border-line-2"}`}>
           {signed(prize)}
         </span>
       ))}
@@ -95,30 +95,36 @@ function PrizesLeft({ prizes }: { prizes: number[] }) {
   );
 }
 
-/** Nagroda tej rundy; przy przeniesionej puli rozpisana suma i kierunek z najnowszej. */
+/** Nagroda tej rundy jako papierowa karta (kara: ta sama karta w kolorze kary, z czaszką i słowem); obok runda, rozpisana pula i kierunek. */
 function Prize({ view, fresh }: { view: LicytacjaView; fresh: boolean }) {
   const pot = view.pot;
   const newest = pot.at(-1) ?? 0;
   const up = upward(pot);
   const Arrow = up ? ArrowUp : ArrowDown;
+  const penalty = newest < 0;
   return (
-    <div className={`tile flex items-center gap-3 px-3 py-2.5 ${fresh ? "animate-[card-in_0.35s_ease-out]" : ""}`}>
-      <div className={`grid h-16 w-14 shrink-0 place-items-center rounded-inset border-2 ${newest < 0 ? "border-warning text-warning" : "border-fg"}`}>
-        <span className="font-mono text-2xl font-semibold tabular-nums">{signed(newest)}</span>
+    <div className={`flex items-center gap-5 px-1 py-2 ${fresh ? "animate-[card-in_0.35s_ease-out]" : ""}`}>
+      <div className={`paper-card paper-prize flex h-31 w-24 shrink-0 flex-col items-center justify-center gap-1.5 ${penalty ? "paper-penalty" : ""}`}>
+        <span className="flex items-center gap-1 text-xs font-bold">
+          {penalty ? <Skull size={13} weight="fill" aria-hidden="true" /> : <Star size={13} weight="fill" aria-hidden="true" />}
+          {penalty ? "Kara" : "Nagroda"}
+        </span>
+        <span className="font-mono text-3xl font-semibold tabular-nums">{signed(newest)}</span>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-center gap-1.5 label">
-          <Gift size={14} aria-hidden="true" />
-          {pot.length > 1 ? "Pula" : "Nagroda"}
-          <span className="ml-auto">Runda {view.round}/{LICYTACJA_ROUNDS}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="label">
+          Runda <span className="font-mono tabular-nums">{view.round}/{LICYTACJA_ROUNDS}</span>
         </span>
         {pot.length > 1 && (
-          <span className="font-mono text-sm tabular-nums" data-pot={total(pot)}>
-            {pot.map(signed).join(" ")} = <span className="font-semibold">{signed(total(pot))}</span>
+          <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+            <span className="text-fg-muted">Pula</span>
+            <span className="font-mono tabular-nums" data-pot={total(pot)}>
+              {pot.map(signed).join(" ")} = <span className="font-semibold">{signed(total(pot))}</span>
+            </span>
           </span>
         )}
         <span className="flex items-center gap-1 text-sm">
-          <Arrow size={14} weight="bold" aria-hidden="true" />
+          <Arrow size={14} weight="bold" className="shrink-0" aria-hidden="true" />
           {up ? "Bierze najwyższa karta bez pary" : "Bierze najniższa karta bez pary"}
         </span>
         {view.prizesLeft.length > 0 && (
@@ -131,6 +137,9 @@ function Prize({ view, fresh }: { view: LicytacjaView; fresh: boolean }) {
   );
 }
 
+/** Obrys chipa gracza: jego kolor w 45%. */
+const chip = (color: string | undefined): CSSProperties => ({ borderColor: `color-mix(in srgb, ${color ?? "var(--color-line)"} 45%, transparent)` });
+
 /** Gracze z punktami; w wyborze znak gotowości (nigdy wybrana karta). */
 function Roster({ view, me, players }: { view: LicytacjaView; me: string; players: LobbyPlayer[] }) {
   const labels = initials(view.players.map((id) => players.find((p) => p.id === id)?.nick ?? "?"));
@@ -141,7 +150,7 @@ function Roster({ view, me, players }: { view: LicytacjaView; me: string; player
         {view.players.map((id, i) => {
           const ready = view.phase === "choose" && view.ready.includes(id);
           return (
-            <li key={id} data-player={id} className={`flex flex-col items-center gap-0.5 rounded-inset border py-1 ${id === me ? "border-fg-muted" : "border-line"}`}>
+            <li key={id} data-player={id} className="flex flex-col items-center gap-0.5 rounded-chip border-[1.5px] bg-surface py-1" style={chip(players.find((p) => p.id === id)?.color)}>
               <Dot id={id} label={labels[i]} players={players} ready={ready} />
               <span className="font-mono text-xs font-semibold tabular-nums">{signed(view.score[id])}</span>
               <span className="sr-only">
@@ -160,7 +169,7 @@ function Roster({ view, me, players }: { view: LicytacjaView; me: string; player
       {view.players.map((id, i) => {
         const ready = view.phase === "choose" && view.ready.includes(id);
         return (
-          <li key={id} data-player={id} className={`flex min-h-10 items-center gap-1.5 rounded-inset border px-2 ${id === me ? "border-fg-muted" : "border-line"}`}>
+          <li key={id} data-player={id} className="flex min-h-10 items-center gap-1.5 rounded-chip border-[1.5px] bg-surface px-2" style={chip(players.find((p) => p.id === id)?.color)}>
             <Dot id={id} label={labels[i]} players={players} ready={ready} />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
               {players.find((p) => p.id === id)?.nick ?? "?"}
@@ -179,7 +188,7 @@ function Roster({ view, me, players }: { view: LicytacjaView; me: string; player
 function RivalHands({ view, me, nick }: { view: LicytacjaView; me: string; nick: (id: string) => string }) {
   const rivals = view.players.filter((id) => id !== me);
   return (
-    <details className="rounded-inset border border-line px-3">
+    <details className="rounded-chip bg-surface px-3">
       <summary className="flex min-h-12 cursor-pointer items-center text-sm">Talia i karty rywali</summary>
       {view.prizesLeft.length > 0 && <PrizesLeft prizes={view.prizesLeft} />}
       <ul className="flex flex-col gap-1 pt-2 pb-3 text-sm">
@@ -204,7 +213,7 @@ interface HandProps {
   onMove: (move: LicytacjaMove) => void;
 }
 
-/** Ręka 5×3 i „Gotowe”; zagrane karty zostają na miejscu, wygaszone. Bez hooków, żeby dało się ją sprawdzić bez DOM. */
+/** Ręka 5×3 papierowych kart i „Gotowe”: wybrana unosi się w kolorze gracza, zagrana zostawia wgłębienie, po zatwierdzeniu reszta ciemnieje. Bez hooków, żeby dało się ją sprawdzić bez DOM. */
 export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMove }: HandProps) {
   const { active, confirmed } = options(view, me, waitingFor);
   const hand = view.hands[me] ?? [];
@@ -212,8 +221,8 @@ export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMo
   const send = moves(view, me, draft).play;
   return (
     <StickyBar className="mt-auto">
-      <div className="flex w-full flex-col gap-2">
-        <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Twoja ręka">
+      <div className="flex w-full flex-col gap-3">
+        <div className="grid grid-cols-5 gap-1.5 pt-1.5" role="group" aria-label="Twoja ręka" style={{ "--pc": color } as CSSProperties}>
           {CARDS.map((card) => {
             const has = hand.includes(card);
             const on = picked === card;
@@ -222,8 +231,9 @@ export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMo
                 key={card}
                 type="button"
                 data-card={card}
-                className={`flex min-h-12 items-center justify-center rounded-inset border-2 font-mono text-lg font-semibold tabular-nums transition-colors duration-100 ${has ? "" : "border-dashed border-line text-fg-subtle opacity-40"}`}
-                style={on ? { borderColor: color, backgroundColor: `color-mix(in srgb, ${color} 22%, transparent)` } : has ? { borderColor: "var(--color-line)" } : undefined}
+                className={`flex h-13 items-center justify-center font-mono text-lg font-semibold tabular-nums transition-transform duration-180 ${
+                  !has ? "paper-hole text-transparent" : `paper-card ${on ? "paper-lift" : confirmed !== null ? "paper-dim" : ""}`
+                }`}
                 aria-pressed={on}
                 aria-label={has ? `Karta ${card}` : `Karta ${card}, zagrana`}
                 disabled={!has || !active}
@@ -242,10 +252,9 @@ export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMo
           })}
         </div>
         {confirmed !== null ? (
-          <p className="flex min-h-12 w-full items-center justify-center gap-1.5 text-sm font-medium">
-            <Check size={16} weight="bold" aria-hidden="true" />
-            Zatwierdzone: <span className="font-mono tabular-nums">{confirmed}</span>. Czekasz na pozostałych.
-          </p>
+          <TrayNote>
+            Zatwierdzone: <b className="font-mono tabular-nums">{confirmed}</b>. Czekasz na pozostałych.
+          </TrayNote>
         ) : (
           active && (
             <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} disabled={!send} onClick={() => send && onMove(send)}>
@@ -258,33 +267,41 @@ export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMo
   );
 }
 
-/** Odsłona rundy: karty wszystkich od najwyższej, zniesione przekreślone, zwycięzca w swoim kolorze. */
+/** Odsłona rundy: papierowe karty wszystkich od najwyższej z paskiem w kolorze właściciela, odwracane kolejno co 90 ms;
+ * zniesione przyciemnione i przekrzywione, wygrana z pierścieniem i poświatą zwycięzcy. */
 function RoundReveal({ record, players, nick, me, fresh, last }: { record: LicytacjaRound; players: LobbyPlayer[]; nick: (id: string) => string; me: string; fresh: boolean; last: boolean }) {
   const rows = Object.entries(record.plays).sort((a, b) => b[1] - a[1]);
   const color = (id: string) => players.find((p) => p.id === id)?.color;
   return (
-    <div className={`tile flex flex-col gap-2 p-3 ${fresh ? "animate-[card-in_0.35s_ease-out]" : ""}`}>
+    <div className="flex flex-col gap-3">
       <span className="label">
         Runda {record.round}: pula <span className="font-mono tabular-nums">{signed(record.value)}</span>
       </span>
-      <ul className="flex flex-col gap-1">
-        {rows.map(([id, card]) => {
+      <ul className={`grid gap-x-2 gap-y-3 ${rows.length > 4 ? "grid-cols-3" : "grid-cols-4"}`}>
+        {rows.map(([id, card], i) => {
           const won = record.winner === id;
           const cancelled = record.cancelled.includes(card);
           return (
-            <li key={id} data-play={id} className="relative flex min-h-9 items-center gap-2 rounded-[8px] border px-2" style={{ borderColor: won ? color(id) : "var(--color-line)", backgroundColor: won ? `color-mix(in srgb, ${color(id)} 16%, transparent)` : undefined }}>
-              <span className={`w-7 text-right font-mono text-lg font-semibold tabular-nums ${cancelled ? "text-fg-subtle line-through" : ""}`}>{card}</span>
-              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(id) }} aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-sm">
-                {nick(id)}
-                {id === me && <span className="text-fg-muted"> (ty)</span>}
+            <li key={id} data-play={id} className="relative flex min-w-0 flex-col items-center gap-1">
+              <span
+                className={`paper-card flex h-18 w-full items-center justify-center border-t-8 font-mono text-2xl font-semibold tabular-nums ${cancelled ? "paper-dim -rotate-4" : ""} ${won ? "paper-win" : ""} ${fresh ? "animate-[card-in_0.35s_ease-out_both]" : ""}`}
+                style={{ borderTopColor: color(id), "--pc": color(id), animationDelay: fresh ? `${i * 90}ms` : undefined } as CSSProperties}
+              >
+                {card}
+              </span>
+              <span className="flex w-full min-w-0 items-center justify-center gap-1 text-xs">
+                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color(id) }} aria-hidden="true" />
+                <span className="truncate">
+                  {nick(id)}
+                  {id === me && <span className="text-fg-muted"> (ty)</span>}
+                </span>
               </span>
               {cancelled && <span className="text-xs text-fg-muted">znosi się</span>}
               {won && (
-                <span className="font-mono text-sm font-semibold tabular-nums">
+                <span className="font-mono text-sm font-semibold tabular-nums" style={{ color: color(id) }}>
                   {signed(record.value)}
                   {fresh && (
-                    <span className="pointer-events-none absolute -top-2 right-2 animate-[float-up_1.6s_ease-out_forwards] font-mono font-semibold tabular-nums" aria-hidden="true">
+                    <span className="pointer-events-none absolute -top-3 right-1 animate-[float-up_1.6s_ease-out_forwards] font-mono font-semibold tabular-nums" aria-hidden="true">
                       {signed(record.value)}
                     </span>
                   )}
@@ -294,7 +311,9 @@ function RoundReveal({ record, players, nick, me, fresh, last }: { record: Licyt
           );
         })}
       </ul>
-      <p className="text-sm" data-verdict>{verdict(record, nick, last)}</p>
+      <p className="text-center font-semibold" data-verdict style={record.winner !== null ? { color: color(record.winner) } : undefined}>
+        {verdict(record, nick, last)}
+      </p>
     </div>
   );
 }
@@ -305,10 +324,7 @@ export function NextBar({ view, me, waitingFor, color, nick, onMove }: { view: L
   if (!waitingFor.includes(me)) {
     return (
       <StickyBar className="mt-auto">
-        <p className="flex min-h-12 w-full items-center justify-center gap-1.5 text-sm font-medium">
-          <Check size={16} weight="bold" aria-hidden="true" />
-          Czekamy na: {waitingFor.map(nick).join(", ")}…
-        </p>
+        <TrayNote>Czekamy na: {waitingFor.map(nick).join(", ")}…</TrayNote>
       </StickyBar>
     );
   }
@@ -341,7 +357,7 @@ function Final({ view, players, nick, me, places }: { view: LicytacjaView; playe
         ))}
       </ul>
       {last && <RoundReveal record={last} players={players} nick={nick} me={me} fresh={false} last />}
-      <details className="rounded-inset border border-line px-3">
+      <details className="rounded-chip bg-surface px-3">
         <summary className="flex min-h-12 cursor-pointer items-center text-sm">Przebieg rund</summary>
         <ol className="flex flex-col gap-1 pb-3 text-sm">
           {view.history.map((record) => (

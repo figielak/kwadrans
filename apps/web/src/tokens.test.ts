@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { KAMPUS_CORNERS, KAMPUS_GROUPS } from "./games/colors.ts";
 
 // P4-050: wspólna klasa akcji gracza, tokeny w swoich rolach, drugi znak właściciela i wyboru, nazwane wyjątki treści.
 const src = new URL(".", import.meta.url).pathname;
@@ -15,29 +16,40 @@ describe("akcja gracza", () => {
   test("btn-player w index.css i w każdym przycisku akcji gracza zamiast text-bg", () => {
     expect(css).toMatch(/\.btn-player \{/);
     for (const file of files(src)) {
-      for (const line of readFileSync(file, "utf8").split("\n").filter((l) => /\bbtn\b/.test(l))) expect(line, file).not.toMatch(/\btext-bg\b/);
+      // Sama klasa `btn`, nie `rounded-btn` (promień przycisku).
+      for (const line of readFileSync(file, "utf8").split("\n").filter((l) => /(?<![\w-])btn(?![\w-])/.test(l))) expect(line, file).not.toMatch(/\btext-bg\b/);
     }
     expect(rules).toContain("`btn-player`");
   });
 });
 
-describe("jaśniejsze powierzchnie i etykiety (19-02)", () => {
+describe("powierzchnie, etykiety i fonty stylu G (19-02, 20-04)", () => {
   const rule = (selector: string) => css.match(new RegExp(`\\${selector} \\{([^}]*)\\}`))?.[1] ?? "";
 
-  test(".label w Satoshi, bez wersalików i rozstrzelenia", () => {
+  test(".label w kroju tekstu (--font-sans), bez wersalików i rozstrzelenia", () => {
     const label = rule(".label");
     expect(label).toContain("var(--font-sans)");
     expect(label).not.toMatch(/font-mono|text-transform|letter-spacing/);
   });
 
-  test("surface-raised w @theme i w tabeli DESIGN §2", () => {
-    expect(css).toMatch(/--color-surface-raised: #[0-9a-f]{6};/);
-    expect(design).toContain("| `surface-raised` |");
+  test("raised w @theme i w tabeli DESIGN §2", () => {
+    expect(css).toMatch(/--color-raised: #[0-9a-f]{6};/);
+    expect(design).toContain("| `raised` |");
   });
 
-  test("kafle gier na surface-raised", () => {
-    expect(read("screens/MiniGames.tsx")).toContain("bg-surface-raised");
-    expect(read("screens/Lobby.tsx")).toContain("bg-surface-raised");
+  test("kafle gier: lista mini-gier na raised, siatka lobby to .tile na surface (DESIGN G §3.2)", () => {
+    expect(read("screens/MiniGames.tsx")).toContain("bg-raised");
+    expect(read("screens/Lobby.tsx")).toContain('className={`tile relative flex min-h-23');
+    expect(read("screens/Lobby.tsx")).not.toContain("bg-raised");
+  });
+
+  test("fonty stylu G z public/fonts, każdy z podzbiorem latin-ext dla polskich liter", () => {
+    expect(css).toMatch(/--font-sans: "Bricolage Grotesque"/);
+    expect(css).toMatch(/--font-mono: "Martian Mono"/);
+    for (const file of ["BricolageGrotesque-latin", "BricolageGrotesque-latin-ext", "MartianMono-latin", "MartianMono-latin-ext"]) {
+      expect(css).toContain(`url("/fonts/${file}.woff2")`);
+      expect(existsSync(join(src, `../public/fonts/${file}.woff2`)), file).toBe(true);
+    }
   });
 });
 
@@ -47,13 +59,13 @@ describe("tokeny w swoich rolach", () => {
     for (const name of ["KampusTour", "PiecWRzedzie"]) expect(read(`games/${name}.tsx`), name).not.toMatch(/\bwhite\b/);
   });
 
-  test("accent-fg tylko na akcencie", () => {
-    for (const name of ["Simon", "Stoj"]) expect(read(`games/${name}.tsx`), name).not.toContain("accent-fg");
+  test("accent-ink tylko na akcencie", () => {
+    for (const name of ["Simon", "Stoj"]) expect(read(`games/${name}.tsx`), name).not.toContain("accent-ink");
   });
 
-  test("Statki: strefa zakazana i zły duch w warning, akcent tylko dla trafienia", () => {
+  test("Statki: strefa zakazana, zły duch, trafienie i zatopienie w warning, bez akcentu", () => {
     const code = read("games/Statki.tsx");
-    expect(code).not.toContain("accent-soft");
+    expect(code).not.toContain("accent");
     expect(code).not.toMatch(/hull\(RED, true\)/);
     expect(code).toMatch(/hull\(WARN, true\)/);
   });
@@ -68,6 +80,19 @@ describe("tokeny w swoich rolach", () => {
 
   test("Rekordy: liczba „Do pobicia” bez ostrzeżenia", () => {
     expect(read("screens/Records.tsx")).not.toMatch(/warn: toBeat/);
+  });
+
+  test("Kampus Tour: kolory grup i rogów co najmniej 3:1 na brązowym polu, obrys wolnego pola 3:1 na planszy", () => {
+    const token = (name: string) => css.match(new RegExp(`--color-${name}: (#[0-9a-f]{6});`))![1];
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const c of KAMPUS_GROUPS) expect(ratio(c, token("raised")), c).toBeGreaterThanOrEqual(3);
+    for (const c of Object.values(KAMPUS_CORNERS)) expect(ratio(c, token("line")), c).toBeGreaterThanOrEqual(3);
+    expect(ratio(token("fg-subtle"), token("surface"))).toBeGreaterThanOrEqual(3);
+    expect(read("games/KampusTour.tsx")).toContain('TILE_RING = "inset 0 0 0 1px var(--color-fg-subtle)"');
   });
 
   test("Kampus Tour: pola do wyboru w kolorze gracza, nie akcentu", () => {

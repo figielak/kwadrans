@@ -67,8 +67,6 @@ export function Memory({ view, players, canMove, onMove }: Props) {
           const owner = view.owner[i];
           const up = face !== null && (owner !== null || i === view.first || (missShown && !!view.miss?.includes(i)));
           const [emoji, name] = face === null ? ["", ""] : EMOJI[face];
-          // Karta „w grze” (pierwsza w tej turze) świeci i pulsuje kolorem gracza na ruchu; zebrana para jest przygaszona
-          // w kolorze właściciela, a pudło zostaje neutralne.
           const live = owner === null && i === view.first;
           const color = owner !== null ? colorOf(owner) : live ? turnColor : undefined;
           return (
@@ -81,33 +79,26 @@ export function Memory({ view, players, canMove, onMove }: Props) {
               onClick={() => onMove({ card: i })}
             >
               <span className={`relative block size-full transition-transform duration-180 transform-3d ${up ? "rotate-y-180" : ""}`}>
-                {/* Rewers: jaśniejszy od tła, żeby karta wyglądała na kartę; poza moją turą przygaszony („teraz nic nie klikasz”). */}
+                {/* Rewers: ciemna karta `raised` ze wzorem; lico to papier. Poza moją turą rewers przygaszony („teraz nic nie klikasz”). */}
                 <span
-                  className={`absolute inset-0 grid place-items-center rounded-inset border border-line-hover bg-linear-to-br from-[color-mix(in_srgb,var(--color-fg)_12%,var(--color-bg))] to-surface text-fg-subtle transition-opacity duration-180 backface-hidden ${
-                    canMove ? "" : "opacity-40"
-                  }`}
+                  className={`absolute inset-0 grid place-items-center rounded-card border border-line-2 bg-raised text-fg-subtle transition-opacity duration-180 backface-hidden ${canMove ? "" : "opacity-40"}`}
                   aria-hidden
                 >
                   <DiamondsFour className="size-[38%]" weight="fill" />
                 </span>
+                {/* Lico: papier. Karta „w grze” (pierwsza w tej turze) pulsuje obwódką w kolorze gracza na ruchu; zebrana para ciemnieje
+                    i ma inicjał właściciela na jego kolorze, a pudło zostaje czystym papierem. */}
                 <span
-                  className={`@container absolute inset-0 grid rotate-y-180 place-items-center rounded-inset border bg-surface-inset backface-hidden ${
-                    live ? "animate-[ring-pulse_1.2s_ease-in-out_infinite] border-2 outline-2" : owner !== null ? "opacity-60" : "border-line-hover"
+                  className={`paper-card @container absolute inset-0 grid rotate-y-180 place-items-center backface-hidden ${
+                    live ? "animate-[ring-pulse_1.2s_ease-in-out_infinite] outline-2" : owner !== null ? "paper-dim" : ""
                   }`}
-                  style={
-                    color === undefined ? undefined : {
-                      borderColor: color,
-                      outlineColor: color,
-                      color,
-                      backgroundColor: `color-mix(in srgb, ${color} ${live ? 22 : 12}%, var(--color-surface-inset))`,
-                    }
-                  }
+                  style={live ? { outlineColor: color } : undefined}
                   aria-hidden
                 >
                   {/* Animacja na emoji, nie na ściance: transform z keyframes nadpisałby jej obrót. */}
                   <span className={`text-[50cqw] leading-none ${owner !== null && isNew(i) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>{emoji}</span>
                   {owner !== null && (
-                    <span className="absolute top-0.5 left-1 font-mono tabular-nums text-[18cqw] leading-none font-semibold" style={{ color }}>
+                    <span className="absolute top-1 left-1 rounded-full px-[5cqw] font-mono tabular-nums text-[16cqw] leading-tight font-semibold text-bg" style={{ backgroundColor: color }}>
                       {labels[view.players.indexOf(owner)]}
                     </span>
                   )}

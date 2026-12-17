@@ -79,7 +79,7 @@ export function Stoper({ view, me, players, ranking, onMove }: Props) {
             <span className="label">{stopped === undefined ? "Odchyłka" : id === me ? "Twój czas" : "Czas gracza"}</span>
             <span className="font-mono text-7xl font-semibold tabular-nums">{stopped === undefined ? `${seconds(off)} s` : seconds(stopped)}</span>
             {diff !== undefined && (
-              <span className={`text-2xl font-semibold tabular-nums ${off <= 100 ? "text-success" : off <= 500 ? "text-fg" : "text-warning"}`}>
+              <span className={`text-2xl font-semibold tabular-nums ${off <= 100 ? "text-success" : off <= 500 ? "text-fg" : "text-warning-text"}`}>
                 {diff < 0 ? "−" : "+"}
                 {seconds(off)} s
               </span>

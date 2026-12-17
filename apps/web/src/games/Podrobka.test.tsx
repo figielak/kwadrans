@@ -105,8 +105,8 @@ describe("pisanie", () => {
     const s = writing();
     const form = (keyboard: boolean) =>
       renderToStaticMarkup(<WriteForm view={view(s, A)} color="#3b9eff" draft={{ text: "Mleko" }} onText={() => {}} onMove={() => {}} keyboard={keyboard} />);
-    expect(form(false)).toContain("sticky");
-    expect(form(true)).not.toContain("sticky");
+    expect(form(false)).toContain(`class="tray `);
+    expect(form(true)).not.toContain(`class="tray `);
     expect(form(true)).toMatch(/<p class="[^"]*hidden[^"]*">Odpowiedz na swoje pytanie/);
     expect(buttons(form(true)).find((b) => text(b).includes("Gotowe"))).not.toMatch(/\sdisabled=/);
   });

@@ -1,4 +1,4 @@
-import { ArrowLeft, CaretDown, Crown, Play } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowUp, CaretDown, Crown, Play, Sparkle } from "@phosphor-icons/react";
 import { compareRecords, GAMES, KOLOR_COUNT, MINI_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
@@ -84,14 +84,15 @@ export function RecordList({ gameId, rows, me, color, limit = 5, onNick }: { gam
             style={i === mine ? { color } : undefined}
           >
             {first ? (
-              <Crown size={20} weight="fill" className={`shrink-0 ${i === mine ? "" : "text-gold"}`} aria-label="1. miejsce" />
+              <Crown size={20} weight="fill" className="shrink-0 text-gold" aria-label="1. miejsce" />
             ) : (
               <span className={`w-6 font-mono font-semibold tabular-nums ${i === mine ? "" : "text-fg-muted"}`}>{placeAt(gameId, rows, i)}.</span>
             )}
             <NickName nick={rows[i].nick} mine={i === mine} onNick={onNick} />
-            <span className="font-mono tabular-nums">
+            {/* Martian Mono jest szeroki: drugie kryterium mniejszym pismem, żeby nick lidera nie znikał na 360 px. */}
+            <span className="shrink-0 font-mono tabular-nums">
               {formatBest(gameId, rows[i].best)}
-              {formatTie(gameId, rows[i].tie) && <span className="opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
+              {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
             </span>
           </li>
         );
@@ -155,20 +156,25 @@ export function RecordPanel({ gameId, before, after, nick, color, score, underHe
         {fresh &&
           (was ? (
             <span
-              className="animate-[set-glow_0.9s_ease-in-out_4] rounded-full border border-success px-3 py-0.5 text-sm font-semibold text-success"
+              className="inline-flex animate-[set-glow_0.9s_ease-in-out_4] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset"
               style={{ "--glow": "var(--color-success)" } as CSSProperties}
             >
+              <Sparkle size={14} weight="fill" aria-hidden />
               Nowy rekord!
             </span>
           ) : (
-            <span className="rounded-full border border-line px-3 py-0.5 text-sm text-fg-muted">Pierwszy wynik</span>
+            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset">
+              <Sparkle size={14} weight="fill" aria-hidden />
+              Pierwszy wynik
+            </span>
           ))}
       </div>
 
       <div>
         <p className="flex items-baseline gap-2">
-          <span className={`font-mono ${underHero ? "text-2xl" : "text-4xl"} font-semibold tabular-nums`} style={{ color }}>
-            {now.place}. miejsce
+          {/* Liczba w Martian Mono, słowo w Bricolage: całość w mono łamała się na 360 px. */}
+          <span className={`whitespace-nowrap ${underHero ? "text-2xl" : "text-4xl"} font-semibold`} style={{ color }}>
+            <span className="font-mono tabular-nums">{now.place}.</span> miejsce
           </span>
           <span className="font-mono text-sm text-fg-muted tabular-nums">z {now.of}</span>
         </p>
@@ -187,14 +193,20 @@ export function RecordPanel({ gameId, before, after, nick, color, score, underHe
       </div>
 
       {(now.ahead || now.behind) && (
-        <p className="text-sm">
+        <p className="text-sm text-fg-muted">
           {now.ahead ? (
             <>
-              Wyżej: {now.ahead.nick}, brakuje <span className="font-mono font-semibold tabular-nums">{formatGap(gameId, now.ahead)}</span>
+              <ArrowUp size={16} weight="bold" className="mr-1.5 inline align-[-3px]" aria-hidden />
+              <span>
+                Wyżej: <span className="text-fg">{now.ahead.nick}</span>, brakuje <span className="font-mono font-semibold text-fg tabular-nums">{formatGap(gameId, now.ahead)}</span>
+              </span>
             </>
           ) : (
             <>
-              Prowadzisz, przewaga <span className="font-mono font-semibold tabular-nums">{formatGap(gameId, now.behind!)}</span> nad: {now.behind!.nick}
+              <Crown size={16} weight="fill" className="mr-1.5 inline align-[-3px] text-gold" aria-hidden />
+              <span>
+                Prowadzisz, przewaga <span className="font-mono font-semibold text-fg tabular-nums">{formatGap(gameId, now.behind!)}</span> nad: <span className="text-fg">{now.behind!.nick}</span>
+              </span>
             </>
           )}
         </p>
@@ -263,13 +275,13 @@ const distance = ({ rows, mine }: Entry) => {
 /** Kolejność „Do pobicia”: najbliższe rekordy, potem łatwe łupy, potem niegrane z najmniejszą liczbą rywali. */
 const byReach = (a: Entry, b: Entry) => distance(a) - distance(b) || Number(easyLoot(b)) - Number(easyLoot(a)) || a.rows.length - b.rows.length;
 
-/** Ikona gry na kafelku: u lidera w kolorze gracza. */
+/** Ikona gry w kwadracie `raised` (DESIGN §3.7): u lidera w kolorze gracza. */
 function GameBadge({ id, color, size = "size-10" }: { id: string; color?: string; size?: string }) {
   const GameIcon = ICONS[id] ?? Play;
   return (
     <span
-      className={`flex ${size} shrink-0 items-center justify-center rounded-inset border border-line bg-bg`}
-      style={color ? { color, background: `color-mix(in srgb, ${color} 14%, transparent)`, borderColor: `color-mix(in srgb, ${color} 35%, transparent)` } : undefined}
+      className={`flex ${size} shrink-0 items-center justify-center rounded-chip bg-raised`}
+      style={color ? { color, background: `color-mix(in srgb, ${color} 16%, var(--color-raised))` } : undefined}
       aria-hidden
     >
       <GameIcon size={20} />
@@ -306,12 +318,12 @@ function GameCard({ game, nick, color, loaded, onOpen, onPlay, onNick }: CardPro
   );
   return (
     // Wspólne `name` robi z kart akordeon: przeglądarka sama zamyka poprzednią.
-    <details name="rekordy" className="group rounded-inset border border-line bg-surface open:border-line-hover" onToggle={(e) => e.currentTarget.open && onOpen()}>
-      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+    <details name="rekordy" className="group rounded-tile bg-surface" onToggle={(e) => e.currentTarget.open && onOpen()}>
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
         <GameBadge id={id} color={lead ? color : undefined} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-medium">{GAMES[id].name}</span>
+            <span className="truncate font-bold">{GAMES[id].name}</span>
             {mine && !lead && (
               <span role="img" className="shrink-0 font-mono text-xs text-fg-muted tabular-nums" aria-label={`${mine.place}. miejsce z ${mine.of}`}>
                 {mine.place}/{mine.of}
@@ -319,14 +331,14 @@ function GameCard({ game, nick, color, loaded, onOpen, onPlay, onNick }: CardPro
             )}
           </span>
           <span className="flex min-w-0 items-center gap-1.5 text-sm text-fg-muted">
-            <Crown size={14} weight="fill" className={`shrink-0 ${lead && color ? "" : "text-gold"}`} style={lead ? { color } : undefined} aria-label="Lider" />
+            <Crown size={14} weight="fill" className="shrink-0 text-gold" aria-label="Lider" />
             <span className="truncate" style={lead ? { color } : undefined}>
               {lead ? "Ty" : leader.nick}
             </span>
           </span>
         </span>
         <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right">
-          <span className="font-mono text-lg leading-tight font-semibold tabular-nums" style={lead ? { color } : undefined}>
+          <span className="font-mono text-lg leading-tight font-bold tabular-nums" style={lead ? { color } : undefined}>
             {formatBest(id, leader.best)}
             {tie && <span className="sr-only"> · {tie}</span>}
           </span>
@@ -334,7 +346,7 @@ function GameCard({ game, nick, color, loaded, onOpen, onPlay, onNick }: CardPro
         </span>
         <CaretDown size={14} className="shrink-0 text-fg-muted transition-transform duration-180 group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="border-t border-line px-3 pb-3">
+      <div className="px-3.5 pb-3.5">
         <RecordList gameId={id} rows={rows} me={nick} color={color} limit={10} onNick={onNick} />
         {loaded && <TopGame gameId={id} nick={rows[0].nick} color={lead ? color : undefined} />}
         {onPlay && (
@@ -429,7 +441,9 @@ export function Records({
   const section = (title: string, list: Entry[]) =>
     list.length > 0 && (
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm text-fg-muted">{title}</h2>
+        <h2 className="section-title">
+          {title} <span className="font-mono text-sm font-normal text-fg-muted tabular-nums">{list.length}</span>
+        </h2>
         <ul className="flex flex-col gap-2">
           {list.map((g) => (
             <li key={g.id}>
@@ -456,7 +470,7 @@ export function Records({
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
       </button>
-      <h1 className="text-3xl font-semibold tracking-tight">Rekordy</h1>
+      <h1 className="screen-title">Rekordy</h1>
 
       {!records ? (
         <p role="status" className="text-fg-muted" aria-busy={records === undefined}>
@@ -471,11 +485,11 @@ export function Records({
                 { label: "Pierwsze miejsca", value: led.length },
                 { label: "Do pobicia", value: toBeat.length },
               ].map((item) => (
-                <div key={item.label} className="flex flex-col justify-between gap-1 rounded-inset bg-surface p-3">
-                  <dt className="label leading-tight">{item.label}</dt>
-                  <dd className="font-mono text-2xl leading-tight font-semibold tabular-nums">
+                <div key={item.label} className="flex flex-col justify-between gap-1 rounded-chip bg-surface p-3">
+                  <dt className="label text-[11px] leading-tight">{item.label}</dt>
+                  <dd className="font-mono text-lg leading-tight font-bold tabular-nums">
                     {item.value}
-                    {item.of && <span className="text-sm font-normal text-fg-muted"> z {item.of}</span>}
+                    {item.of && <span className="text-xs font-normal text-fg-muted"> z {item.of}</span>}
                   </dd>
                 </div>
               ))}
@@ -492,7 +506,9 @@ export function Records({
           {fresh.length > 0 && (
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm text-fg-muted">Jeszcze nie grane ({fresh.length})</h2>
+                <h2 className="section-title">
+                  Jeszcze nie grane <span className="font-mono text-sm font-normal text-fg-muted tabular-nums">{fresh.length}</span>
+                </h2>
                 {fresh.length > FRESH_SHOWN && (
                   <button type="button" className="-mr-2 min-h-12 px-2 text-sm text-fg-muted underline underline-offset-4" onClick={() => setAllFresh(!allFresh)}>
                     {allFresh ? "Zwiń" : "Pokaż wszystkie"}
@@ -507,7 +523,7 @@ export function Records({
                     <li key={id}>
                       <Tile
                         {...(onPlay && { type: "button", onClick: () => onPlay(id) })}
-                        className="flex h-full min-h-16 w-full flex-col items-center justify-center gap-1 rounded-inset bg-surface px-1 py-2 text-center text-xs leading-tight text-fg-muted"
+                        className="flex h-full min-h-16 w-full flex-col items-center justify-center gap-1 rounded-btn bg-surface px-1 py-2 text-center text-xs leading-tight text-fg-muted"
                       >
                         <GameIcon size={20} aria-hidden />
                         {GAMES[id].name}
@@ -535,23 +551,23 @@ function Wins({ ranking, me, color, onNick }: { ranking: Record<string, RankingR
   if (games.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm text-fg-muted">Wygrane partie</h2>
+      <h2 className="section-title">Ranking wygranych</h2>
       {games.map(([id, rows]) => (
-        <div key={id} className="rounded-inset border border-line bg-surface px-3 py-2">
-          <div className="flex justify-between gap-3">
-            <h3>{title(id)}</h3>
+        <div key={id} className="rounded-tile bg-surface px-3.5 py-3">
+          <div className="mb-1 flex justify-between gap-3">
+            <h3 className="font-bold">{title(id)}</h3>
             <span className="text-xs text-fg-muted" aria-hidden>
               wygrane z partii
             </span>
           </div>
-          <ol className="flex flex-col text-sm">
+          <ol className="flex flex-col divide-y divide-line text-sm">
             {rows.map((r) => {
               const place = rows.findIndex((x) => x.wins === r.wins && x.played === r.played) + 1;
               const mine = nickKey(r.nick) === key;
               return (
-                <li key={r.nick} className="flex items-center gap-3" style={mine ? { color } : undefined}>
+                <li key={r.nick} className={`flex min-h-12 items-center gap-3 ${mine ? "font-bold" : ""}`} style={mine ? { color } : undefined}>
                   <span className={`flex w-6 font-mono tabular-nums ${mine ? "" : "text-fg-muted"}`}>
-                    {place === 1 ? <Crown size={14} weight="fill" className={mine ? "" : "text-gold"} aria-label="1. miejsce" /> : `${place}.`}
+                    {place === 1 ? <Crown size={14} weight="fill" className="text-gold" aria-label="1. miejsce" /> : `${place}.`}
                   </span>
                   <NickName nick={r.nick} mine={mine} onNick={onNick} inset={false} />
                   <span role="img" className="font-mono tabular-nums" aria-label={`${r.wins} wygranych z ${r.played} partii`}>

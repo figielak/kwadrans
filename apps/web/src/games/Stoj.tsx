@@ -150,7 +150,7 @@ export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
         }}
         className={`flex min-h-80 flex-1 touch-none select-none items-center justify-center gap-3 rounded-tile border border-line text-2xl font-semibold ${
           missed
-            ? "animate-[tile-miss_0.35s_ease-out] bg-surface text-warning"
+            ? "animate-[tile-miss_0.35s_ease-out] bg-surface text-warning-text"
             : !lit
               ? "bg-surface text-fg-muted"
               : red

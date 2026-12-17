@@ -67,7 +67,7 @@ export function KropkiIKreskiScreen({ view, players, canMove, picked, onTap, onS
             key={id}
             aria-current={!over && view.turn === seat ? "true" : undefined}
             aria-label={`${nicks[seat]}: ${counts[seat]}`}
-            className="flex min-w-0 items-center justify-between gap-1 rounded-inset border border-line px-2 py-1 text-[13px]"
+            className="flex min-w-0 items-center justify-between gap-1 rounded-chip border border-transparent bg-surface px-2 py-1 text-[13px]"
             style={!over && view.turn === seat ? { borderColor: colorOf(seat) } : undefined}
           >
             <span className="flex min-w-0 items-center gap-1.5" aria-hidden>
@@ -79,7 +79,7 @@ export function KropkiIKreskiScreen({ view, players, canMove, picked, onTap, onS
         ))}
       </div>
 
-      <div className="rounded-inset border border-line bg-surface-inset p-1">
+      <div className="rounded-chip bg-surface p-1">
         <div className="relative aspect-square w-full">
           <svg viewBox={`-0.5 -0.5 ${n + 1} ${n + 1}`} className="absolute inset-0 size-full" role="img" aria-label={`Plansza ${n} na ${n} kwadratów`}>
             {view.boxes.map((owner, box) => {
@@ -106,7 +106,7 @@ export function KropkiIKreskiScreen({ view, players, canMove, picked, onTap, onS
             {view.edges.map((taken, edge) => {
               const [[x1, y1], [x2, y2]] = kreskiEdgeEnds(n, edge);
               const preview = pickedFree === edge;
-              if (!taken && !preview) return <line key={edge} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-line)" strokeWidth={0.03} />;
+              if (!taken && !preview) return <line key={edge} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-line-2)" strokeWidth={0.03} />;
               const isLast = lastEdge === edge && taken;
               return (
                 <line

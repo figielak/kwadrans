@@ -256,7 +256,7 @@ export function Kolo({ view, me, players, ranking, onMove }: Props) {
         </div>
         <div ref={controls} className="flex flex-col gap-3">
           {/* Stała wysokość (dwie linijki), żeby przycisk pod spodem nie skakał. */}
-          <p className={`min-h-10 text-center text-sm ${hint ? "text-warning" : "text-fg-muted"}`}>
+          <p className={`min-h-10 text-center text-sm ${hint ? "text-warning-text" : "text-fg-muted"}`}>
             {hint ?? (last && "Przerywana linia to idealne koło. Zielony: blisko niego, czerwony: daleko.")}
           </p>
           <div className="min-h-12">
@@ -302,7 +302,7 @@ export function Kolo({ view, me, players, ranking, onMove }: Props) {
                 const ideal = label === "Najlepsza" && koloJudge(attempt.points).circle;
                 return (
                   <figure key={label} className="flex flex-col gap-1">
-                    <svg viewBox="0 0 1 1" className="aspect-square w-full rounded-inset bg-bg" aria-label={`${label} próba gracza ${r.nick}`}>
+                    <svg viewBox="0 0 1 1" className="aspect-square w-full rounded-card bg-raised" aria-label={`${label} próba gracza ${r.nick}`}>
                       {ideal && <Ideal {...ideal} />}
                       <Drawing points={attempt.points} color={r.color} />
                     </svg>

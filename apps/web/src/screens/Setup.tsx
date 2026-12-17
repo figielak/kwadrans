@@ -30,23 +30,25 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
     <Screen dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
 
-      {/* Bez kafla, jak nagłówek Turnieju: nazwa gry jest tytułem ekranu. */}
-      <section className="px-1">
+      {/* Karta gry (DESIGN G, ekran gry): ikona w kwadracie akcentu, nazwa jako tytuł ekranu, opis i „Jak grać” na dole karty. */}
+      <section className="tile flex flex-col gap-2.5 p-4">
         <div className="flex items-center gap-3">
-          <GameIcon size={36} weight="fill" className="shrink-0" aria-hidden />
+          <span className="grid size-13 shrink-0 place-items-center rounded-btn bg-accent-soft text-accent" aria-hidden>
+            <GameIcon size={28} />
+          </span>
           <div className="min-w-0">
-            <h1 className="text-3xl font-semibold tracking-tight">{def.name}</h1>
+            <h1 className="screen-title">{def.name}</h1>
             <p className="font-mono text-xs text-fg-muted tabular-nums">{seats(def)}</p>
           </div>
         </div>
-        <p className="mt-2 text-sm text-fg-muted">{BLURBS[def.id]}</p>
+        <p className="leading-relaxed">{BLURBS[def.id]}</p>
         <RulesDetails gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />
       </section>
 
       {def.modes && (
         <section className="flex flex-col gap-2" role="radiogroup" aria-label="Tryb">
-          <h2 className="label px-1">Tryb</h2>
-          {!isHost && <p className="px-1 text-sm text-fg-muted">Tryb wybiera gospodarz.</p>}
+          <h2 className="label">Tryb</h2>
+          {!isHost && <p className="text-sm text-fg-muted">Tryb wybiera gospodarz.</p>}
           {def.modes.map((m) => {
             const on = view.mode === m.id;
             return (
@@ -56,13 +58,13 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
                 role="radio"
                 aria-checked={on}
                 disabled={!isHost}
-                className={`flex min-h-12 flex-col items-start justify-center rounded-inset border px-3 py-2 text-left transition-colors duration-180 ${
-                  on ? "border-2" : "border-line enabled:hover:border-line-hover disabled:opacity-40"
+                className={`flex min-h-13 flex-col items-start justify-center rounded-chip border-2 px-3.5 py-2 text-left transition-colors duration-180 ${
+                  on ? "" : "border-transparent bg-surface enabled:hover:border-line disabled:opacity-40"
                 }`}
                 style={on ? chosenStyle(hostColor) : undefined}
                 onClick={() => send("pickMode", { mode: m.id })}
               >
-                <span className="flex items-center gap-1.5 leading-tight">
+                <span className="flex items-center gap-1.5 leading-tight font-semibold">
                   {on && <Check size={16} weight="bold" aria-hidden />}
                   {m.name}
                 </span>
@@ -133,8 +135,8 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
         <PlayerDots view={view} />
       </TopBar>
 
-      <div className="flex flex-col gap-1 px-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Turniej</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="screen-title">Turniej</h1>
         <p className="text-sm text-fg-muted">
           {view.seats.length > 1
             ? "Seria mini-gier. Punkt za każdego pokonanego rywala, wygrywa najwięcej punktów."
@@ -142,7 +144,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
         </p>
       </div>
 
-      <section className="flex flex-col gap-3 px-1">
+      <section className="flex flex-col gap-3">
         <div className="flex min-h-12 items-center justify-between gap-3">
           <h2 className="label" id="tournament-length">
             Liczba gier
@@ -159,7 +161,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
                 <Minus size={18} weight="bold" aria-hidden />
               </button>
             )}
-            <span className="min-w-8 text-center font-mono text-2xl font-semibold tabular-nums" aria-live="polite">
+            <span className="min-w-8 text-center font-mono text-2xl font-bold tabular-nums" aria-live="polite">
               {length}
             </span>
             {isHost && (
@@ -177,8 +179,8 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
                 key={name}
                 type="button"
                 aria-pressed={length === games}
-                className={`flex min-h-12 flex-col items-center justify-center rounded-inset border text-sm transition-colors duration-180 ${
-                  length === games ? "border-2" : "border-transparent bg-surface hover:border-line-hover"
+                className={`flex min-h-13 flex-col items-center justify-center rounded-chip border-2 text-sm font-semibold transition-colors duration-180 ${
+                  length === games ? "" : "border-transparent bg-surface hover:border-line"
                 }`}
                 // Przyciski długości widzi tylko gospodarz, więc wybór jest w jego (moim) kolorze.
                 style={length === games ? chosenStyle(myColor) : undefined}
@@ -193,7 +195,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
       </section>
 
       {/* Przyklejony, bo lista jest dłuższa niż ekran, a dotknięcie kafla zależy od tego wyboru. */}
-      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-2 bg-bg/90 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-2 bg-bg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <span className="shrink-0 text-sm text-fg-muted">Dotknij, aby:</span>
         {(
           [
@@ -205,8 +207,8 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
             key={id}
             type="button"
             aria-pressed={tool === id}
-            className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-colors duration-180 ${
-              tool === id ? "border-2" : "border border-line-hover"
+            className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-btn border-2 text-sm font-semibold transition-colors duration-180 ${
+              tool === id ? "" : "border-line-2"
             }`}
             style={tool === id ? chosenStyle(myColor) : undefined}
             onClick={() => setTool(id)}
@@ -216,11 +218,11 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
           </button>
         ))}
       </div>
-      {tool === "skip" && skipBlocked && <p className="-mt-1 px-1 text-xs text-fg-muted">Najmniej {plural(MIN_LENGTH, "gra", "gry", "gier")} w turnieju, więcej nie wykluczysz.</p>}
+      {tool === "skip" && skipBlocked && <p className="-mt-1 text-xs text-fg-muted">Najmniej {plural(MIN_LENGTH, "gra", "gry", "gier")} w turnieju, więcej nie wykluczysz.</p>}
 
       {SECTIONS.map(([title, ids]) => (
         <section key={title}>
-          <h3 className="mb-2 px-1 text-sm text-fg-muted">{title}</h3>
+          <h3 className="label mb-2">{title}</h3>
           <div className="grid grid-cols-3 gap-2">
             {ids.map((id) => {
               const state = must.includes(id) ? "na pewno" : skip.includes(id) ? "bez" : "losowo";
@@ -231,8 +233,8 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
                   key={id}
                   type="button"
                   aria-label={`${GAMES[id].name}: ${state}${author && state !== "losowo" ? `, zaznaczył(a) ${author.nick}` : ""}`}
-                  className={`relative flex min-h-18 flex-col items-start gap-1 rounded-inset text-left transition-colors duration-180 ${
-                    state === "na pewno" ? "border-2 p-[7px]" : `border border-transparent bg-surface p-2 ${state === "bez" ? "opacity-60" : "hover:border-line-hover"}`
+                  className={`relative flex min-h-18 flex-col items-start gap-1 rounded-chip border-2 p-2 text-left transition-colors duration-180 ${
+                    state === "na pewno" ? "" : `border-transparent bg-surface ${state === "bez" ? "opacity-60" : "hover:border-line"}`
                   }`}
                   style={state === "na pewno" ? chosenStyle(author?.color) : undefined}
                   onClick={() => touch(id)}
@@ -265,7 +267,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
                 <span key={id} className="min-w-0 flex-1 rounded-full bg-fg-muted" style={{ backgroundColor: authorColor(id) }} />
               ))}
               {Array.from({ length: random }, (_, i) => (
-                <span key={i} className="min-w-0 flex-1 rounded-full border border-line-hover" />
+                <span key={i} className="min-w-0 flex-1 rounded-full border border-line-2" />
               ))}
             </div>
             <p className="text-sm" aria-live="polite">

@@ -21,6 +21,13 @@ describe("rejestr podglądów", () => {
     expect(renderToStaticMarkup(<GamePreview id="refleks" />)).not.toContain("still");
   });
 
+  test("ramka podglądu jest o stopień ciemniejsza od tła pod nią, z promieniem komórki (20-10)", () => {
+    const onRaised = renderToStaticMarkup(<GamePreview id="refleks" />);
+    const onSurface = renderToStaticMarkup(<GamePreview id="refleks" on="surface" />);
+    expect(onRaised).toMatch(/rounded-card bg-surface/);
+    expect(onSurface).toMatch(/rounded-card bg-bg/);
+  });
+
   test(".still zatrzymuje animacje potomków na klatce bazowej", () => {
     const rule = css.match(/\.still[^{]*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toMatch(/animation-play-state: paused/);
