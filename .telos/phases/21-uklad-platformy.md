@@ -27,7 +27,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
 - Explanatory sentences appear once: a `localStorage` flag per hint, never on every visit.
 
 ## Tasks
-- [ ] **21-01 Pure model of the mini-game result**
+- [x] **21-01 Pure model of the mini-game result**
     In `apps/web/src/screens/results.ts` add `resultModel({ before, after, nick, order, score, format, gap })` returning
     `{ goal: { kind: "new" | "first" | "promo" | "gap" | "own" | "equal" | "lead", text } | null, rows: RecordRow[] (me, ahead, leader, unique, in ranking order) }`.
     Reuse `standing`, `recordChange` (already in results.ts / core.ts); keep `recordSummary` until 21-02 removes its callers.
