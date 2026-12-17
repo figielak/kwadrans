@@ -68,7 +68,7 @@
   --color-paper-ink: #26180f;
   --color-paper-penalty: #b3203f;
 
-  /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety (CVD i kontrast 3:1). */
+  /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety (CVD i kontrast 3:1), także na tłach G `surface` i `bg` (20-13). */
   --color-series-1: #3987e5;
   --color-series-2: #d95926;
   --color-series-3: #199e70;
@@ -88,8 +88,6 @@
   --radius-card: 10px; /* karty papierowe, komórki podglądu */
   --radius-pip: 6px; /* małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy */
   --radius-oval: 50%; /* elipsa na prostokącie (Balon); rounded-full dałby pigułkę */
-  /* Przejściowo: stary promień 10 px; każde użycie dostaje promień z roli w zadaniach ekranowych (pilnuje style-guard.test.ts). */
-  --radius-inset: 10px;
 }
 
 html {

@@ -88,7 +88,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
   Gomoku, Statki (`WARN` zamiast czerwieni), Chińczyk, Labirynt, Kropki i kreski, Kampus Tour (kolory grup na brązie,
   kontrast ≥ 3:1 obramowania pola), Państwa-miasta. Wyjątki gęstych plansz z `DESIGN.md` §6 zostają.
   Accept: zrzuty 2 i 4 graczy; wyjątki usunięte poza modułem kolorów.
-- [ ] **20-13 Raport gier i stany połączenia**
+- [x] **20-13 Raport gier i stany połączenia**
   `Statystyki.tsx` (szeroki układ, tabele, `--color-series-*` sprawdzone walidatorem palety na nowym tle),
   rozłączenie, ponowne łączenie, czekanie na serwer. Accept: zrzuty 360×640 i 1400 px; strażnik ma **pustą** listę wyjątków.
 - [ ] **20-14 Dokumenty i zamknięcie**

@@ -54,13 +54,13 @@ export function Statystyki() {
           <h1 className="text-3xl font-semibold tracking-tight">Statystyki</h1>
           <p className="text-sm text-fg-muted">W co gracie, kiedy i co warto zostawić.</p>
         </div>
-        <div className="flex gap-1 rounded-inset bg-surface p-1" role="group" aria-label="Okres">
+        <div className="flex gap-1 rounded-chip bg-surface p-1" role="group" aria-label="Okres">
           {PERIODS.map((p) => (
             <button
               key={p.days}
               type="button"
               aria-pressed={days === p.days}
-              className={`min-h-10 rounded-[8px] px-4 text-sm ${days === p.days ? "bg-line font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
+              className={`min-h-10 rounded-card px-4 text-sm ${days === p.days ? "bg-line font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
               onClick={() => setDays(p.days)}
             >
               {p.label}
@@ -96,9 +96,9 @@ function Dashboard({ data }: { data: Data }) {
           { label: "Wieczory", value: String(t.evenings), hint: "pokoje z 2+ partiami" },
           { label: "Czas gry", value: hoursMinutes(t.playSeconds) },
         ].map((item) => (
-          <div key={item.label} className="flex flex-col gap-1 rounded-inset bg-surface p-3" title={item.hint}>
+          <div key={item.label} className="flex flex-col gap-1 rounded-chip bg-surface p-3" title={item.hint}>
             <dt className="label">{item.label}</dt>
-            <dd className="font-mono text-2xl font-semibold tabular-nums">{item.value}</dd>
+            <dd className="font-mono text-xl font-semibold whitespace-nowrap tabular-nums">{item.value}</dd>
           </div>
         ))}
       </dl>
@@ -153,7 +153,7 @@ function Dashboard({ data }: { data: Data }) {
 
 function Panel({ title, className = "", children, aside }: { title: string; className?: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className={`rounded-tile border border-line bg-surface p-4 ${className}`} aria-label={title}>
+    <section className={`rounded-tile bg-surface p-4 ${className}`} aria-label={title}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="font-semibold">{title}</h2>
         {aside}
@@ -256,7 +256,7 @@ function Heatmap({ hours }: { hours: number[][] }) {
             {row.map((n, h) => (
               <span
                 key={h}
-                className="h-[14px] rounded-[2px]"
+                className="h-[14px] rounded-xs"
                 style={{ background: n ? "var(--color-series-1)" : "var(--color-line)", opacity: n ? 0.25 + 0.75 * (n / max) : 1 }}
                 title={`${WEEKDAYS[d]} ${h}:00: ${n}`}
                 onMouseEnter={() => setHover([d, h])}
@@ -350,7 +350,7 @@ function GamesTable({ games, details }: { games: ReportGame[]; details: Record<s
               ["mini", "Mini-gry"],
             ] as const
           ).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={filter === id} className={`min-h-9 rounded-[8px] px-3 text-sm ${filter === id ? "bg-line font-semibold" : "text-fg-muted hover:text-fg"}`} onClick={() => setFilter(id)}>
+            <button key={id} type="button" aria-pressed={filter === id} className={`min-h-9 rounded-card px-3 text-sm ${filter === id ? "bg-line font-semibold" : "text-fg-muted hover:text-fg"}`} onClick={() => setFilter(id)}>
               {label}
             </button>
           ))}
@@ -397,7 +397,7 @@ function GamesTable({ games, details }: { games: ReportGame[]; details: Record<s
                         <span className="font-medium">{name(g.gameId)}</span>
                         {!main && <span className="text-xs text-fg-muted">mini</span>}
                         {notes.length > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-warning" title={notes.join(", ")}>
+                          <span className="flex items-center gap-1 text-xs text-warning-text" title={notes.join(", ")}>
                             <Warning size={12} aria-hidden />
                             {notes.join(", ")}
                           </span>
@@ -438,7 +438,7 @@ function GamesTable({ games, details }: { games: ReportGame[]; details: Record<s
   );
 }
 
-const Num = ({ children }: { children: ReactNode }) => <td className="py-1.5 pr-3 text-right font-mono whitespace-nowrap tabular-nums">{children}</td>;
+const Num = ({ children }: { children: ReactNode }) => <td className="py-1.5 pr-3 pl-3 text-right font-mono text-[13px] whitespace-nowrap tabular-nums">{children}</td>;
 
 function GameDetails({ gameId, detail }: { gameId: string; detail: GameDetail }) {
   const modeName = (mode: string | null) => (mode === null ? "domyślny" : (GAMES[gameId]?.modes?.find((m) => m.id === mode)?.name ?? mode));

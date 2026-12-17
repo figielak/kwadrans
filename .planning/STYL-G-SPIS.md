@@ -17,7 +17,7 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | home | `screens/Home.tsx` | bez nicku, z nickiem, z „Wróć do …”, wyzwanie z serią, pełny kod (Dołącz), błąd kodu | 20-06 | [x] | [x] |
 | profile | `screens/Profile.tsx` | własny (Zmień nick), cudzy, E (nowy gracz), historia strona 2 | 20-06 | [x] | [x] |
 | changelog | `screens/Changelog.tsx` | lista wersji | 20-06 | [x] | [x] |
-| app | `App.tsx` | ładowanie, R (łączenie, czekanie na serwer), wyrzucony, toast | 20-06 / 20-13 | [x] | [ ] |
+| app | `App.tsx` | ładowanie, R (łączenie, czekanie na serwer), wyrzucony, toast | 20-06 / 20-13 | [x] | [x] |
 | lobby | `screens/Lobby.tsx` | L1 (duży kod), L2, L6, W, wybór koloru, „Zaproś”, życzenia gości, wyrzucanie (okno) | 20-07 | [x] | [x] |
 | setup | `screens/Setup.tsx` | ekran gry głównej z trybami (gospodarz, gość gotowy/niegotowy), turniej (ustawienia, zaznaczona gra) | 20-07 | [x] | [x] |
 | duels | `screens/Duels.tsx` | linia pojedynku w lobby i po partii | 20-07 | [x] | [x] |
@@ -27,8 +27,8 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | ui | `screens/ui.tsx` | `Intro`, `Stats`, `StickyBar`→taca, `ResultHero`, `EveningTable`, `VoteCards`, `ReactionBar`, `LiveBoard` (widoczne na zrzutach innych ekranów) | 20-05 | [x] | [ ] |
 | records | `screens/Records.tsx` | trzy sekcje, akordeon otwarty, rekordowa partia, rankingi wygranych, E | 20-08 | [x] | [x] |
 | evening | `screens/Evening.tsx` | mistrz, współliderzy, tytuły, bez „Udostępnij” | 20-08 | [x] | [x] |
-| report | `screens/Statystyki.tsx` | 360×640 i 1400 px: liczby, wykres dni, siatka godzin, tabela gier rozwinięta, tabela graczy | 20-13 | [x] | [ ] |
-| dev | `Dev.tsx` | tylko dev, ramki `/dev?n=4` (bez zrzutu, ale bez starych kolorów) | 20-13 | n/d | [ ] |
+| report | `screens/Statystyki.tsx` | 360×640 i 1400 px: liczby, wykres dni, siatka godzin, tabela gier rozwinięta, tabela graczy | 20-13 | [x] | [x] |
+| dev | `Dev.tsx` | tylko dev, ramki `/dev?n=4` (bez zrzutu, ale bez starych kolorów) | 20-13 | n/d | [x] |
 
 ### A2. Gry główne (`games/`)
 
@@ -109,6 +109,13 @@ i rozmycia (`rounded-sheet`), także `KampusSummary`. Zrzuty „po”: `gomoku-P
 `panstwa-P-gracz1/2`, `kampus-wybor-postaci`, `kampus-rozbudowa(-poziomo)`, `kampus-P2-gracz1/2`, `kampus-P4-gracz1..4`, `kampus-P4-pion`.
 **Bez zrzutu „po”** (do obejrzenia w 20-14): ekrany końcowe K, podsumowanie Kampus Tour, Labirynt 7×7, Kropki 7×7, STOP i głosowanie w Państwach-miastach.
 
+20-13: raport bez obrysu paneli (`rounded-tile bg-surface`), kafle liczb `rounded-chip` z wartością `text-xl` bez łamania („1 h 8 min” w Martian Mono łamał się
+na 360 px), przełączniki okresu i filtru `rounded-chip`/`rounded-card`, komórki siatki godzin `rounded-xs`, uwagi w `warning-text`; liczby w tabeli gier
+13 px z odstępem `pl-3` (Martian Mono sklejał sąsiednie kolumny na 1400 px). Walidator palety (skill dataviz, `validate_palette.js --mode dark`) przechodzi
+dla `#3987e5,#d95926,#199e70` na `surface` `#261d18` i `bg` `#1a1411` (najsłabsza para CVD ΔE 9,4). Usunięty `--radius-inset`; strażnik ma pustą listę wyjątków
+i test, który tego pilnuje. Stany połączenia złapane przy restarcie serwera dev (`touch apps/server/src/index.ts`): `polaczenie-zerwane-w-pokoju`,
+`polaczenie-czekanie-na-serwer`; raport: `raport-360(-cala)`, `raport-360-tabela`, `raport-1400`, `raport-1400-tabela`, `raport-1400-cala`.
+
 ## B. Miejsca poza ekranami React
 
 | Miejsce | Co zmienić | Zadanie | Po |
@@ -116,7 +123,7 @@ i rozmycia (`rounded-sheet`), także `KampusSummary`. Zrzuty „po”: `gomoku-P
 | `games/previews.tsx` | podglądy kafli i instrukcji (pierwsza klatka `.still`); same tokeny, sprawdzić kontrast na `raised` | 20-10 | [x] |
 | canvas Kalamburów (`Kalambury.tsx`) | paleta pędzla `#4ade80 #60a5fa #b4763a #facc15` (treść), tło canvasu z tokenu | 20-10 | [x] |
 | canvas Narysuj koło (`Kolo.tsx`) | kolory linii z tokenów / koloru gracza | 20-10 | [x] |
-| wykresy `Statystyki.tsx` | `--color-series-*` sprawdzić walidatorem palety na `#1a1411` | 20-13 | [ ] |
+| wykresy `Statystyki.tsx` | `--color-series-*` sprawdzić walidatorem palety na `#1a1411` | 20-13 | [x] |
 | `index.html` | `<meta name="theme-color" content="#0e0e10">` → `#1a1411` | 20-04 | [x] |
 | `public/manifest.webmanifest` | `background_color`, `theme_color` `#0e0e10` → `#1a1411` | 20-04 | [x] |
 | `public/icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | znak z makiety (kwadrat `raised` z ćwiartką akcentu); PNG wygenerować z SVG | 20-04 | [x] |

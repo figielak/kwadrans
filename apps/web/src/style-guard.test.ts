@@ -47,12 +47,10 @@ const walk = (dir: string): string[] =>
   );
 
 /**
- * Wyjątki na starcie fazy 20 (plik → liczba naruszeń). Wolno je tylko obniżać i usuwać.
- * Stare tokeny i `rounded-inset` znikną w 20-04/20-05, reszta w zadaniach ekranowych.
+ * Wyjątki (plik → liczba naruszeń): od 20-13 pusto i tak ma zostać. Stała treść gier idzie do `games/colors.ts`,
+ * wyjątki wyglądu do nazwanych klas w `index.css`, nie tutaj.
  */
-const EXCEPTIONS: Record<string, number> = {
-  "screens/Statystyki.tsx": 6,
-};
+const EXCEPTIONS: Record<string, number> = {};
 
 describe("strażnik stylu G (20-02)", () => {
   const found = Object.fromEntries(
@@ -66,6 +64,10 @@ describe("strażnik stylu G (20-02)", () => {
       .filter(([file, list]) => list.length > (EXCEPTIONS[file] ?? 0))
       .map(([file, list]) => `${file} (${list.length} > ${EXCEPTIONS[file] ?? 0}):\n  ${list.join("\n  ")}`);
     expect(over, "kolory, promienie i fonty tylko z tokenów index.css").toEqual([]);
+  });
+
+  test("lista wyjątków jest pusta (20-13)", () => {
+    expect(EXCEPTIONS).toEqual({});
   });
 
   test("wyjątki nie są za duże (po poprawie obniż albo usuń wpis)", () => {
