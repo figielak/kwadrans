@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
-import { type GoalKind, resultModel } from "./results.ts";
+import { type GoalKind, keepUnits, resultModel } from "./results.ts";
 import { Profile } from "./Profile.tsx";
 import { formatBest, formatGap, formatRecord, formatTie, plural, type Score } from "./format.ts";
 import { Screen } from "./ui.tsx";
@@ -115,7 +115,7 @@ export function RecordPanel({ gameId, before, after, nick, color, score }: Panel
           {goal.kind === "lead" && <Crown size={22} weight="fill" className="mt-0.5 shrink-0 text-gold" aria-hidden />}
           {goal.kind === "gap" && <ArrowUp size={20} weight="bold" className="mt-1 shrink-0 text-fg-muted" aria-hidden />}
           {/* Jednostka bywa skrótem z kropką („traf.”), więc bez kropki na końcu zdania. */}
-          <span className="min-w-0">{goal.text}</span>
+          <span className="min-w-0">{keepUnits(goal.text)}</span>
         </p>
       )}
 

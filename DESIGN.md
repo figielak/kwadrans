@@ -154,10 +154,10 @@ Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wyni
 (miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze.
 Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Solo nie ma bohatera z wierszy: jest ekran końcowy gry pod jej nazwą (zamiast „Koniec”), a każda liczba pada raz, w jednostce rekordu.
 Panel rekordu (`surface`, 16 px): podpis „Rekordy · gra”, po prawej plakietka „Nowy rekord!” albo „Pierwszy wynik” obrysowana `success`. Pod nim jedna linia celu 18 px, 600:
-„Awans z 4. miejsca”, „Wyżej: Ola, brakuje 1,4 s” ze strzałką, „Prowadzisz, przewaga …” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
-Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
+„Awans z 4. miejsca” (na prowadzenie: „Awans na 1. miejsce, przed: Ola”), „Wyżej: Ola, brakuje 1,4 s” ze strzałką, „Prowadzisz, przewaga …” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
+Liczba nie odrywa się od jednostki (twarda spacja, `keepUnits`). Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze; lider widzi siebie i osobę tuż za sobą), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
 Nagroda za nowy rekord, awans i pierwszy wynik obok innych: linia celu i mój wynik podbijają się raz (`record-pop`, 0,6 s, poświata w moim kolorze) z wibracją `[30, 50, 30]`; bez dźwięku i konfetti.
-Dodatki pokoju: rekord stołu i pojedynek w jednym wyciszonym wierszu, pod nim tabela wieczoru. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą.
+Dodatki pokoju: rekord stołu i pojedynek w jednym wyciszonym wierszu, pod nim tabela wieczoru. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą. Oglądający gość nie ma akcji, więc taca ma notkę „Oglądasz. Gracze decydują, co dalej”.
 Taca ma dwa rzędy: „Inna gra” i „Do lobby” z obrysem, pod nimi wypełniony „Rewanż” na całą szerokość. Solo: „Wyjdź” i „Jeszcze raz”.
 
 Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu nie konkuruje z nim kolorem.

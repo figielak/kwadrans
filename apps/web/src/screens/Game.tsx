@@ -898,6 +898,12 @@ export function OverActions({ view, me, send, onLeave }: { view: RoomView; me: s
         </button>
       )}
       {lobby(!seatedMe)}
+      {/* Oglądający gość nie ma akcji, a pusta taca wygląda jak błąd: notka mówi, na co czeka. */}
+      {!seatedMe && !isHost && (
+        <div className="basis-full">
+          <TrayNote>Oglądasz. Gracze decydują, co dalej</TrayNote>
+        </div>
+      )}
       {seatedMe &&
         (iWant ? (
           // Po własnej prośbie akcji już nie ma: taca mówi, na kogo czekamy (DESIGN §4).

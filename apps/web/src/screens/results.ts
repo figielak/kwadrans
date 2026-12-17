@@ -101,6 +101,9 @@ export function recordChange(before: RecordRow[] | null, nick: string, order: Re
   };
 }
 
+/** Twarda spacja między liczbą a jednostką: linia celu łamie się przed „103 ms”, nie w środku. */
+export const keepUnits = (text: string) => text.replace(/(\d) (?=[^\d\s])/g, "$1\u00a0");
+
 export type GoalKind = "new" | "first" | "promo" | "gap" | "own" | "equal" | "lead";
 
 export interface ResultModel {
@@ -128,7 +131,9 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   const now = score ? standing(after, nick, order) : null;
   if (!now || !score) return { goal: null, rows: after.slice(0, 3), celebrate: false };
 
-  const keep = new Set([nickKey(nick), ...(now.ahead ? [nickKey(now.ahead.nick)] : []), ...(after[0] ? [nickKey(after[0].nick)] : [])]);
+  // Lider nie ma nikogo wyżej, więc zamiast tego widzi osobę tuż za sobą (cel ją wymienia).
+  const neighbour = now.ahead ?? (now.place === 1 ? now.behind : null);
+  const keep = new Set([nickKey(nick), ...(neighbour ? [nickKey(neighbour.nick)] : []), ...(after[0] ? [nickKey(after[0].nick)] : [])]);
   const rows = after.filter((r) => keep.has(nickKey(r.nick)));
   // Zaokrąglenie potrafi dać „0,0 s”: różnicy bez niezerowej cyfry nie pokazujemy.
   const shown = (g: { gap: number; onTie: boolean } | null | undefined) => {
@@ -139,7 +144,8 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
 
   const { was, fresh, missed } = recordChange(before, nick, order, now, score);
   // Numer miejsca stoi w wierszu rankingu: cel mówi tylko, skąd przyszedł awans.
-  const promoted = was && was.place > now.place ? `Awans z ${was.place}. miejsca` : null;
+  // Awans na prowadzenie mówi, kogo gracz wyprzedził: „z 5. miejsca” przy koronie nic by nie znaczyło.
+  const promoted = !was || was.place <= now.place ? null : now.place === 1 && now.behind ? `Awans na 1. miejsce, przed: ${now.behind.nick}` : `Awans z ${was.place}. miejsca`;
   const ahead = shown(now.ahead);
   const lead = now.place === 1 && shown(now.behind);
   const race = ahead ? `Wyżej: ${now.ahead!.nick}, brakuje ${ahead}` : lead ? `Prowadzisz, przewaga ${lead} nad: ${now.behind!.nick}` : null;
