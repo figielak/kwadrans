@@ -50,6 +50,15 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     the row shows "2783 ms"), make the hero the record score in its `FORMAT` unit and the other value a small detail line.
     With one seat (`view.seats.length === 1`) hide the own result row under the hero (it repeats the hero).
     Write the list of changed games in this task before editing.
+    Audit (2026-12-17): in a room (2+) `ResultHero` already shows the record score and the game screen sits under
+    "Szczegóły"; in solo `heroResult` is null, so the hero is the game's own end screen. Changed games:
+    - Stoper, Rytm: big tile shows another value (stop time, tempo) than the record (deviation in ms). The tile shows
+      the ms deviation; stop time / tempo become a small detail line; with one seat the own `Scores` row goes.
+    - Środek, Mapa, Tort, Zasłona, Nożyczki: the score stands in `Scores` and again in the `RoundTable` row; the table drops it.
+    - Policz kropki, Kąt, Który rok?, Sekwencja: the `Scores` row is a bare number ("750"), not the `FORMAT` unit ("750 kropek").
+    - `FORMAT` and its formatters move from `Records.tsx` to `screens/format.ts` (games import it without a cycle).
+    Unchanged: quiz/ScoreTable games (unit in the column head), Schulte, Sudoku, Koło, Kolor, Wieża, Śledzenie, Kubki,
+    W pamięci, Balon, Zakupy, Przytrzymaj, Refleks, Stój!, Dziesiątki (one number, record format).
     Accept: `pnpm --filter web test` green; screenshots of Stoper, Refleks, Schulte and Liczenie solo show each number once.
 
 - [ ] **21-04 Result screen order and the replay loop**

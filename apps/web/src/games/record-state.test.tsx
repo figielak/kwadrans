@@ -22,9 +22,11 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
     for (const record of [false, true]) {
       const view = JSON.parse(JSON.stringify(record ? soloState(state, A) : state)) as StoperView;
       const html = text(renderToStaticMarkup(<Stoper view={view} me={record ? "" : A} players={players} onMove={noMove} />));
-      expect(html).toContain(((initial.target + offset) / 1000).toFixed(2).replace(".", ","));
-      expect(html).toContain(`${offset < 0 ? "−" : "+"}${(Math.abs(offset) / 1000).toFixed(2).replace(".", ",")} s`);
-      expect(html).toContain(`${Math.abs(offset)} ms`);
+      // Bohater to odchyłka w jednostce rekordu (raz), czas zatrzymania i kierunek to drobna linia pod nią.
+      expect(html).toContain(`Zatrzymane na ${((initial.target + offset) / 1000).toFixed(2).replace(".", ",")} s`);
+      expect(html).toContain(offset < 0 ? "za wcześnie" : offset > 0 ? "za późno" : "w punkt");
+      expect(html.split(`${Math.abs(offset)} ms`).length - 1).toBe(1);
+      expect(html).not.toContain("Twój czas");
     }
   });
 
@@ -34,9 +36,8 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
     const view = JSON.parse(JSON.stringify(soloState(state, A))) as StoperView;
     const html = text(renderToStaticMarkup(<Stoper view={view} me="" players={players} onMove={noMove} />));
     expect(html).toContain("Odchyłka");
-    expect(html).toContain("0,12 s");
-    expect(html).toContain("123 ms");
-    expect(html).not.toContain("Twój czas");
+    expect(html.split("123 ms").length - 1).toBe(1);
+    expect(html).not.toContain("Zatrzymane");
     expect(html).not.toContain("+0,12");
     expect(html).not.toContain("−0,12");
   });
@@ -46,9 +47,8 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
     for (const record of [false, true]) {
       const view = JSON.parse(JSON.stringify(record ? soloState(state, A) : state)) as RytmView;
       const html = text(renderToStaticMarkup(<Rytm view={view} me={record ? "" : A} players={players} onMove={noMove} />));
-      expect(html).toMatch(/(?:Twoje tempo|Tempo gracza)100/);
-      expect(html).toContain(`cel ${Math.round(60000 / state.interval)} BPM`);
-      expect(html).toContain(`${state.results[A]} ms`);
+      expect(html).toContain(`Tempo 100 BPM, cel ${Math.round(60000 / state.interval)} BPM`);
+      expect(html.split(`${state.results[A]} ms`).length - 1).toBe(1);
     }
   });
 
@@ -60,8 +60,7 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
     expect(html).toContain(`${state.interval} ms`);
     expect(html).not.toContain("NaN");
     expect(html).not.toContain("Infinity");
-    expect(html).not.toContain("Twoje tempo");
-    expect(html).not.toContain("Tempo gracza");
+    expect(html).not.toContain("BPM");
   });
 
   test("obserwator partii wieloosobowej nie dostaje kafla cudzej osoby", () => {
@@ -74,8 +73,9 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
       }
       const props = { me: "", players, onMove: noMove };
       const html = text(renderToStaticMarkup(id === "stoper" ? <Stoper {...props} view={state} /> : <Rytm {...props} view={state} />));
-      expect(html).not.toContain("Twój czas");
-      expect(html).not.toContain("Twoje tempo");
+      // Bez kafla z odchyłką jednej osoby: obaj gracze w wierszach.
+      expect(html).not.toContain("Zatrzymane");
+      expect(html).not.toContain("BPM");
     }
   });
 });
