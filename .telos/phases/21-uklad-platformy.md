@@ -86,7 +86,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     Update KONCEPT §1 (Ekran główny, Stopka), DESIGN.md §Home (`DESIGN.md:106`) and the Home/Changelog tests that pin them.
     Accept: `pnpm --filter web test` green; `/?kod=ABCD` still joins; Home of a returning player has no explanatory sentence.
 
-- [ ] **21-07 Home: daily challenge as the hero, goals as goals**
+- [x] **21-07 Home: daily challenge as the hero, goals as goals**
     The daily tile (`Home.tsx`, section "Sam") becomes the largest element: still frame of the game `Preview`
     (as on mini-game tiles), name, one status line (not played: "Jeden wspólny układ dla wszystkich"; played: place
     today "3. z 12"), streak from 2 days (`dailyStreakText`). Rows "Do pobicia" / "Do obrony" (`Home.tsx` ~`:147`)

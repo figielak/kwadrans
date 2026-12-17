@@ -106,7 +106,8 @@ Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym
 Na górze wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), gdy są żywe pokoje; potem „Ze znajomymi”: podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
 w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu. Pod nimi „Sam”.
 Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
-„Sam”: wyzwanie dnia to kafel `raised` 72 px z ikoną gry, podpisem, nazwą i pigułką serii (`accent` na `accent-soft`); pod nim „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
+„Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), podpis, nazwa 20 px i trójkąt „Zagraj” w akcencie, pod spodem jedna linia stanu i pigułka serii (`accent` na `accent-soft`).
+Cele pod kaflem: wiersz z ikoną gry, nazwą i „mój wynik → cel” (mój wynik `fg-muted`, cel pogrubiony, mono) w pierwszej linii, „Do pobicia: nick” albo „Do obrony: nick” w drugiej, chevron. Pod nimi „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
 Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 
 Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.

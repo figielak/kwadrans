@@ -70,7 +70,7 @@ test("F4-144: Koło ma osobny Preview", () => {
 test("21-07: kafel wyzwania z nieruchomą klatką podglądu gry, cele jako „mój → cel”", () => {
   const home = read("screens/Home.tsx");
   expect(home).toMatch(/<GamePreview id=\{daily\.gameId\}[^>]*still/);
-  expect(home).toContain("dailyStatus(daily, me)");
+  expect(home).toContain("dailyStatus(daily, me");
   expect(home).toContain("homeGoals(");
   expect(home).toMatch(/→/);
 });

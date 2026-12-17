@@ -1,5 +1,5 @@
 import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
-import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, standing } from "@kwadrans/games";
+import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { Changelog } from "./Changelog.tsx";
@@ -9,6 +9,8 @@ import { Profile } from "./Profile.tsx";
 import { formatBest, Records } from "./Records.tsx";
 import { Screen, StickyBar } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
+import { dailyStatus, homeGoals } from "./home.ts";
+import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
@@ -135,24 +137,10 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     );
   }
 
-  // Dwie gry pod rekordy: cudzy rekord, do którego mam najbliżej (najwyższe miejsce poza pierwszym), i mój, którego broni się przed największą liczbą rywali.
-  // ponytail: bliskość liczona miejscem, nie różnicą wyniku (gry mają różne jednostki); do zmiany, gdyby podpowiedzi były nietrafione
-  const mine = MINI_GAME_IDS.filter((id) => id !== daily?.gameId).flatMap((id) => {
-    const rows = records?.[id] ?? [];
-    const order = GAMES[id].record!;
-    const at = me ? standing(rows, me, order) : null;
-    // Zero w grze, w której wyższy wynik jest lepszy, to brak rekordu: nie ma czego bić ani bronić.
-    return at && (order.lower || rows[0].best > 0) ? [{ id, at, top: rows[0] }] : [];
-  });
-  const chase = mine.filter((g) => g.at.place > 1).sort((a, b) => a.at.place - b.at.place || b.at.of - a.at.of)[0];
-  const defend = mine.filter((g) => g.at.place === 1 && g.at.of > 1).sort((a, b) => b.at.of - a.at.of)[0];
-  const picks = [
-    chase && { id: chase.id, reason: "Do pobicia", own: formatBest(chase.id, chase.at.best), value: formatBest(chase.id, chase.top.best) },
-    defend && { id: defend.id, reason: "Do obrony", own: null, value: formatBest(defend.id, defend.at.best) },
-  ].filter((p) => !!p);
+  // Do dwóch celów pod rekordy (cudzy do pobicia, mój do obrony), bez gry dnia.
+  const goals = homeGoals({ records, me: me ?? "", skip: daily?.gameId ?? null });
 
   const DailyIcon = (daily && ICONS[daily.gameId]) || Play;
-  const today = daily && me ? standing(daily.rows, me, GAMES[daily.gameId].record!) : null;
   const full = code.length === ROOM_CODE_LENGTH;
   const back = recent.filter((r) => r.players >= 2 && alive[r.code]);
 
@@ -164,58 +152,54 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       <h2 id="solo" className="section-title">
         Sam
       </h2>
+      {/* Bohater ekranu: nieruchoma klatka podglądu gry (jak na kaflach mini-gier), nazwa i jedna linia stanu; seria od 2 dni. */}
       {daily && (
         <button
           type="button"
-          className="tile flex min-h-18 w-full items-center gap-3 bg-raised px-3.5 py-3 text-left transition-transform duration-180 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+          className="tile flex w-full flex-col gap-2 bg-raised p-3 text-left transition-transform duration-180 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
           disabled={!!busy}
           onClick={() => play(daily.gameId, "daily")}
         >
-          <DailyIcon size={28} className="shrink-0" aria-hidden />
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-            <span className="label truncate">Wyzwanie dnia</span>
-            <span className="truncate text-[17px] font-bold">{GAMES[daily.gameId].name}</span>
-            <span className="truncate text-xs text-fg-muted">
-              {busy === "solo"
-                ? "Uruchamianie…"
-                : daily.rows.length === 0
-                  ? "Zdobądź pierwszy wynik dnia"
-                  : today?.place === 1
-                    ? `Prowadzisz: ${formatBest(daily.gameId, today.best)}`
-                    : `Lider ${daily.rows[0].nick} ${formatBest(daily.gameId, daily.rows[0].best)} · ty: ${today ? formatBest(daily.gameId, today.best) : "brak"}`}
+          <span className="flex w-full items-center gap-3">
+            {PREVIEWS[daily.gameId] ? <GamePreview id={daily.gameId} still className="w-24 shrink-0" /> : <DailyIcon size={32} className="shrink-0" aria-hidden />}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+              <span className="label truncate">Wyzwanie dnia</span>
+              <span className="truncate text-xl font-bold">{GAMES[daily.gameId].name}</span>
             </span>
+            <Play size={22} weight="fill" className="shrink-0 text-accent" aria-label="Zagraj" />
           </span>
-          {streak ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1.5 text-xs font-bold whitespace-nowrap text-accent first-letter:uppercase">
-              <Fire size={14} weight="fill" aria-hidden />
-              {streak}
-            </span>
-          ) : (
-            <Play size={18} weight="fill" className="shrink-0 text-accent" aria-label="Zagraj" />
-          )}
+          <span className="flex w-full items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-sm text-fg-muted">{busy === "solo" ? "Uruchamianie…" : dailyStatus(daily, me ?? "")}</span>
+            {streak && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent first-letter:uppercase">
+                <Fire size={14} weight="fill" aria-hidden />
+                {streak}
+              </span>
+            )}
+          </span>
         </button>
       )}
-      {picks.length > 0 && (
+      {/* Cele: gra, „mój wynik → cel” i kto nim jest; dotknięcie od razu startuje grę. */}
+      {goals.length > 0 && (
         <ul className="flex flex-col">
-          {picks.map(({ id, reason, own, value }) => {
-            const PickIcon = ICONS[id] ?? Play;
+          {goals.map(({ id, kind, own, target, who }) => {
+            const GoalIcon = ICONS[id] ?? Play;
             return (
               <li key={id} className="border-b border-line">
                 <button type="button" className="flex min-h-12 w-full items-center gap-2.5 text-left" disabled={!!busy} onClick={() => play(id, "records")}>
-                  <PickIcon size={18} className="shrink-0 text-fg-muted" aria-hidden />
+                  <GoalIcon size={18} className="shrink-0 text-fg-muted" aria-hidden />
+                  {/* Wartości w pierwszej linii, obok nazwy: druga linia ma całą szerokość na nick celu. */}
                   <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-tight">
-                    <span className="truncate">{GAMES[id].name}</span>
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate">{GAMES[id].name}</span>
+                      <span className="shrink-0 font-mono text-[13px] tabular-nums">
+                        <span className="text-fg-muted">{formatBest(id, own)}</span> → <span className="font-bold">{formatBest(id, target)}</span>
+                      </span>
+                    </span>
                     <span className="truncate text-sm text-fg-muted">
-                      {reason}
-                      {own && (
-                        <>
-                          {" · masz "}
-                          <span className="font-mono text-xs tabular-nums">{own}</span>
-                        </>
-                      )}
+                      {kind === "chase" ? "Do pobicia" : "Do obrony"}: {who}
                     </span>
                   </span>
-                  <span className="shrink-0 font-mono text-[13px] font-bold tabular-nums">{value}</span>
                   <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
                 </button>
               </li>
