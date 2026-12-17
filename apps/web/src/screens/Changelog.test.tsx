@@ -30,12 +30,19 @@ describe("changelog", () => {
     for (const s of ["lobby", "wyrzucić", "przerwać", "Rekordy", "gospodarz", "aktualizację", "Odświeżenie"]) expect(t).toContain(s);
   });
 
-  test("najnowsza wersja 1.6.0 opisuje nowy wygląd: tło, czcionki, tacę z akcjami, papierowe karty i plansze", () => {
-    expect(VERSION).toBe("1.6.0");
+  test("najnowsza wersja 1.7.0 opisuje ekran główny, cel po mini-grze, wynik raz, nagrodę, wersję w profilu i listę mini-gier", () => {
+    expect(VERSION).toBe("1.7.0");
     expect(CHANGELOG[0].date).toBe("2026-12-17");
     const t = CHANGELOG[0].changes.join(" ").toLowerCase();
+    for (const s of ["ekran główny", "wyzwanie dnia", "cele", "awans", "lider", "raz", "jeszcze raz", "wibruje", "profilu", "liście mini-gier"]) expect(t).toContain(s);
+    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
+  });
+
+  test("wersja 1.6.0 opisuje nowy wygląd: tło, czcionki, tacę z akcjami, papierowe karty i plansze", () => {
+    const entry = CHANGELOG.find((e) => e.version === "1.6.0")!;
+    expect(entry.date).toBe("2026-12-17");
+    const t = entry.changes.join(" ").toLowerCase();
     for (const s of ["nowy wygląd", "brązowe tło", "czcionki", "na dole ekranu", "twój kolor", "papieru", "kara", "plansze", "statkach"]) expect(t).toContain(s);
-    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
   });
 
   test("wersja 1.5.0 opisuje wyzwanie dnia, serię, podglądy, propozycje, pojedynki i rekord stołu", () => {

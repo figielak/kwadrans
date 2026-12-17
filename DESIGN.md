@@ -120,6 +120,9 @@ Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem p
 Nowy gracz wjeżdża krótką animacją. Pod rzędem pigułka pojedynku `surface` („Ty : Ola 7:4”, kropki w kolorach, wynik mono).
 Gry to siatka 3×2 kafli `surface` 92 px: ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
 Taca: „Start” z obrysem i wypełniona „Szybka seria”.
+Lista mini-gier: kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu; wybrany ma wewnętrzny obrys 2 px w moim kolorze i jako jedyny się animuje.
+Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 48 px, nazwa, opis w jednej linii (ucięty, cały jest na instrukcji), linia rekordu mono 11 px i „Losuj” obok.
+Taca rośnie po wyborze, więc dotknięty kafel, który by przykryła, przewija się nad nią.
 
 Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ ją; reszta zostaje w ciszy brązu.
 
@@ -149,8 +152,12 @@ Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, S
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px
 (miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze.
-Panel rekordu (`surface`, 20 px): plakietka „Nowy rekord!” obrysowana `success`, „3. miejsce wszech czasów”, potem linie z ikonami:
-„Do Oli brakuje 1,4 s”, lider z koroną `gold`, rekord stołu z kropką. Niżej jedna wyciszona linia wieczoru i rząd sześciu emotek 48 px.
+Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Solo nie ma bohatera z wierszy: jest ekran końcowy gry pod jej nazwą (zamiast „Koniec”), a każda liczba pada raz, w jednostce rekordu.
+Panel rekordu (`surface`, 16 px): podpis „Rekordy · gra”, po prawej plakietka „Nowy rekord!” albo „Pierwszy wynik” obrysowana `success`. Pod nim jedna linia celu 18 px, 600:
+„Awans z 4. miejsca”, „Wyżej: Ola, brakuje 1,4 s” ze strzałką, „Prowadzisz, przewaga …” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
+Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
+Nagroda za nowy rekord, awans i pierwszy wynik obok innych: linia celu i mój wynik podbijają się raz (`record-pop`, 0,6 s, poświata w moim kolorze) z wibracją `[30, 50, 30]`; bez dźwięku i konfetti.
+Dodatki pokoju: rekord stołu i pojedynek w jednym wyciszonym wierszu, pod nim tabela wieczoru. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą.
 Taca ma dwa rzędy: „Inna gra” i „Do lobby” z obrysem, pod nimi wypełniony „Rewanż” na całą szerokość. Solo: „Wyjdź” i „Jeszcze raz”.
 
 Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu nie konkuruje z nim kolorem.

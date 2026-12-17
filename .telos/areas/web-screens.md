@@ -35,5 +35,7 @@ Changelog, How to play, and shared UI pieces.
 
 ## Pitfalls
 - Measure at 360×640 with the real header, 2 and 6 players, long nicks and an observer (05-09).
-- The sticky bottom description panel of the host covers the first grid row under the cards (seen 19-13, panel predates 19).
+- The host tray grows when a mini-game is picked (84 → ~150 px). Fixed in 21-08: the tapped tile is scrolled just above the tray after the server answer
+  (`revealPick` in `MiniGames.tsx`), the tray note is one line per item. Bottom padding is not needed: the tray is sticky in flow, so at the end of the list nothing is covered.
+- The result screen shows every number once, in the `FORMAT` unit (`screens/format.ts`); a new hero or detail line must not repeat the record score (21-03).
 - Known defect: no "?" in a Kampus Tour match (15, still in 20).

@@ -238,9 +238,11 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Kafel mini-gry pokazuje nieruchomą pierwszą klatkę jej podglądu (`Preview`, ta sama co na ekranie instrukcji), animuje się tylko wybrany; gra z nieczytelną klatką zostaje przy ikonie.
   Tożsamości gry nie niesie kolor (kolor znaczy gracza). W pokoju z 2+ osobami nad listą stoi „Dla was teraz”: do 3 gier z powodem, w kolejności
   „Nowa dla …” (ktoś obecny nie ma w niej wyniku), „… prowadzi o …” (mała różnica między dwiema obecnymi osobami), „Jeszcze nie dziś” (spoza `evening.played`);
-  bez bieżącej gry i bez powtórek, liczone u klienta. Dotknięcie działa jak kafel. Karta wybranej gry ma duży animowany podgląd, opis, rekord stołu i pojedynek w tej grze.
+  bez bieżącej gry i bez powtórek, liczone u klienta. Dotknięcie działa jak kafel. Gość widzi kartę wybranej gry: duży animowany podgląd, opis, rekord stołu i pojedynek w tej grze.
+  U gospodarza wybrana gra trafia do tacy nad „Zagraj”, krótko, bo taca przykrywa listę: mały podgląd, nazwa, opis w jednej linii i linia rekordu;
+  dotknięty kafel, który taca by zasłoniła, przewija się tak, żeby stał nad nią (wylosowany przez „Losuj” idzie na środek ekranu).
 - **Rekord stołu**: najlepszy wynik wszech czasów spośród osób obecnych w pokoju (po `nickKey`), z wierszy `/api/records`, liczony u klienta (`tableRecord` w core.ts).
-  Stoi obok rekordu wszech czasów w panelu po partii, na ekranie instrukcji i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
+  Po partii stoi pod panelem rekordów, w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
 - **Pojedynki**: bilans dwóch osób (`nickKey`) w ukończonych partiach 2+ osób, kto był wyżej, na tych samych regułach co bilans w profilu
   (remis miejsc bez punktu, bez solo i partii nieukończonych; wyniki sprzed historii też się liczą), opcjonalnie zawężony do jednej gry (`/api/duels?n=…&n=…&game=…`, do 6 nicków).
   Lobby pokazuje pod graczami jedną linię „Ty : Ola 7:4” dla obecnych, z którymi gracz ma historię (obserwator jej nie widzi); po partii i na ekranie gry
@@ -292,10 +294,12 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 - **Rekordy**: po każdej skończonej mini-grze (także solo i w turnieju) serwer zapisuje wynik każdego gracza jako jedną liczbę
   (`record` w `GameDefinition`: `score` i kierunek `lower`) oraz, jeśli gra rozstrzyga remisy drugim kryterium, także je (`tie`: średnia reakcji
   w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
-  potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel`: miejsce wszech czasów, „Nowy rekord!” po pobiciu własnego albo „Pierwszy wynik”, awans,
-  ile brakuje do osoby wyżej), lista po wybraniu gry i linia „Rekord: …” na ekranie instrukcji, oraz ekran „Rekordy” (`Records.tsx`, z ekranu głównego i z listy mini-gier):
+  potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: plakietka „Nowy rekord!” albo „Pierwszy wynik”,
+  jedna linia celu wybrana w kolejności nowy rekord lub pierwszy wynik, awans, ile brakuje do osoby wyżej (lider: przewaga), ile zabrakło do własnego rekordu, wyrównany rekord,
+  i krótki ranking: ja, osoba tuż wyżej i lider; pełna lista jest na ekranie „Rekordy”. Liczba z bohatera wyniku nie powtarza się w celu, a wynik partii ma jedną jednostkę, tę z `FORMAT`;
+  nowy rekord, awans i pierwszy wynik obok innych to chwila nagrody: `record-pop` i `VIBRATE.record`, raz na partię), lista po wybraniu gry i linia „Rekord: …” na ekranie instrukcji, oraz ekran „Rekordy” (`Records.tsx`, z ekranu głównego i z listy mini-gier):
   trzy sekcje: „Twoje rekordy” (gry, w których gracz prowadzi), „Do pobicia” (rekord ma ktoś inny; lider z jasną koroną, własny rekord w kolorze gracza)
-  i „Jeszcze nie grane”. Karty gier to akordeon (otwarta jedna naraz); gospodarz w pokoju ma w nich „Pobij” i „Zagraj ponownie”, które wybierają grę na liście mini-gier. Miejsca liczy wspólne `standing` (core.ts), jednostki wyniku trzyma `FORMAT` w `Records.tsx`.
+  i „Jeszcze nie grane”. Karty gier to akordeon (otwarta jedna naraz); gospodarz w pokoju ma w nich „Pobij” i „Zagraj ponownie”, które wybierają grę na liście mini-gier. Miejsca liczy wspólne `standing` (core.ts), jednostki wyniku trzyma `FORMAT` w `screens/format.ts`.
   Lider każdej listy ma własny kafel z koroną. Serwer trzyma też **rekordową partię** każdej gry: stan lidera przycięty do jednego gracza (`soloState` w core.ts,
   gracz pod id `SOLO`, bez id sesji; kolumna `detail`, jedna partia na grę). Ekran „Rekordy” po rozwinięciu gry pobiera ją z `/api/records/:gameId/top`
   i pokazuje zwykłym ekranem końcowym tej gry (`MiniGame.tsx`), np. koło narysowane przez lidera albo jego tabelę rund. Rekordy sprzed tej zmiany partii nie mają.
