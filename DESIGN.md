@@ -103,8 +103,9 @@ Te ekrany najlepiej oddają styl. Nowy ekran powinien wyglądać jak ich rodzeń
 ### 3.1 Ekran główny i taca
 
 Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym rogu) i „kwadrans” małymi literami, po prawej okrągły awatar gracza.
-Sekcja „Ze znajomymi” stoi na górze: wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
-w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu.
+Na górze wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), gdy są żywe pokoje; potem „Ze znajomymi”: podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
+w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu. Pod nimi „Sam”.
+Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
 „Sam”: wyzwanie dnia to kafel `raised` 72 px z ikoną gry, podpisem, nazwą i pigułką serii (`accent` na `accent-soft`); pod nim „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
 Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 

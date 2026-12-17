@@ -14,9 +14,8 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
 ## Decisions
 - Scope split: platform screens here, main-game match screens and summaries in phase 22 (`22-uklad-gier-glownych`).
 - Lobby stays as it is, including the dimmed grid of main games when alone: a newcomer sees what the site offers (user, 2026-12-17).
-- Home order: "Wróć do …" rows (live rooms) on top when present, then "Sam" (daily challenge as the hero, goals),
-  then "Ze znajomymi" with the four code fields still visible (user: fields stay, lower). This reverses KONCEPT §1
-  ("Ze znajomymi" above "Sam"), so KONCEPT, DESIGN §Home and the Home tests change in the same task.
+- Home order: "Wróć do …" rows (live rooms) on top when present, then "Ze znajomymi" with the four code fields,
+  then "Sam" (user, 2026-12-17, after seeing "Sam" first: the code fields looked better on top).
   The link `/?kod=` keeps joining directly and focuses the fields.
 - Result ranking: only me, the person directly above and the leader (deduplicated; first-time and leader cases
   collapse to fewer rows). The full list lives on the Records screen.
@@ -79,9 +78,9 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     not for "first" when nobody else has played. Update the tables in `ZASADY.md` §5 (animation and vibration).
     Accept: `animations.test.ts` and the rest of `pnpm --filter web test` green.
 
-- [ ] **21-06 Home: order and quiet hints**
-    `apps/web/src/screens/Home.tsx`: render "Wróć do …" rows first (when any), then section "Sam", then "Ze znajomymi"
-    with "Masz kod od znajomych?" and the four fields. The sentence "Grasz jako … Kółko u góry…" (`:379`) shows once,
+- [x] **21-06 Home: order and quiet hints**
+    `apps/web/src/screens/Home.tsx`: render "Wróć do …" rows first (when any), then "Ze znajomymi"
+    with "Masz kod od znajomych?" and the four fields, then section "Sam" (user moved the fields back on top). The sentence "Grasz jako … Kółko u góry…" (`:379`) shows once,
     right after the nick is saved, behind a `localStorage` flag. Move "Wersja … · Co nowego" (`:395`) to the own
     Profile screen (`apps/web/src/screens/Profile.tsx`, below the history) and delete it from Home.
     Update KONCEPT §1 (Ekran główny, Stopka), DESIGN.md §Home (`DESIGN.md:106`) and the Home/Changelog tests that pin them.
@@ -115,7 +114,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
 
 ## Notes
 - Assumed: "Wróć do …" rows stay on top of Home, because a live room is more urgent than solo play.
-- Assumed: the four code fields stay visible (not behind a button), only moved below "Sam".
+- The four code fields stay visible (not behind a button) and on top, above "Sam" (user, 2026-12-17).
 - Risk: the Home order is pinned in KONCEPT §1 and probably in tests (`hierarchy.test.ts`, Home tests); change docs and tests in the same task, not later.
 - Risk: hero changes in 21-03 touch many game files; keep them to the hero value, game logic untouched.
 - Phase 22 (`22-uklad-gier-glownych`) starts with a screenshot inventory of every main game at 2 and 4-6 players.

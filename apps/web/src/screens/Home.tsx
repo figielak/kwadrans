@@ -2,14 +2,14 @@ import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, S
 import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import type { Room } from "@colyseus/sdk";
-import { Changelog, VERSION } from "./Changelog.tsx";
+import { Changelog } from "./Changelog.tsx";
 import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
 import { Profile } from "./Profile.tsx";
 import { formatBest, Records } from "./Records.tsx";
 import { Screen, StickyBar } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
-import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
+import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
 const onlyCodeChars = (s: string) =>
@@ -71,6 +71,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     // Wracać jest do czego tylko tam, gdzie byli inni gracze.
     const codes = recentRooms().filter((r) => r.players >= 2).map((r) => r.code);
     if (codes.length > 0) fetchRooms(codes).then(setAlive);
+    // Wejście z linku od razu ustawia kursor w polach kodu.
+    if (codeFromUrl()) document.getElementById("room-code")?.focus();
   }, []);
 
   function checkNick() {
@@ -107,13 +109,14 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
 
   const me = cleanNick(nick);
   if (screen === "records") return <Records nick={me} onBack={() => setScreen(null)} onPlay={(id) => play(id, "records")} />;
-  if (screen === "changelog") return <Changelog onBack={() => setScreen(null)} />;
+  // „Co nowego” otwiera się z własnego profilu, więc „Wróć” tam prowadzi.
+  if (screen === "changelog") return <Changelog onBack={() => setScreen("profile")} />;
   if (screen === "profile" && me) {
     const editNick = () => {
       setScreen(null);
       setEditing(true);
     };
-    return <Profile nick={me} me={me} onBack={() => setScreen(null)} onEditNick={editNick} />;
+    return <Profile nick={me} me={me} onBack={() => setScreen(null)} onEditNick={editNick} onChangelog={() => setScreen("changelog")} />;
   }
   if (screen === "all") {
     return (
@@ -241,31 +244,32 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     </section>
   );
 
+  // Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma.
+  const returning = back.length > 0 && (
+    <ul key="returning" aria-label="Wróć do pokoju" className="flex flex-col">
+      {back.map((r) => (
+        <li key={r.code} className="border-b border-line">
+          <button type="button" className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left disabled:opacity-40" disabled={!!busy} onClick={() => go("join", r.code)}>
+            <ClockCounterClockwise size={18} className="shrink-0 text-fg-muted" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">
+              Wróć do <b className="font-mono text-[13px] tabular-nums">{r.code}</b>
+              <span className="text-fg-muted">
+                {" · "}
+                {(r.gameId && GAMES[r.gameId]?.name) || "Lobby"} · {alive[r.code]} os. · {ago(r.at)}
+              </span>
+            </span>
+            <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
+          </button>
+        </li>
+      ))}
+      </ul>
+  );
+
   const friends = (
     <section key="friends" aria-labelledby="friends" className="flex flex-col gap-2">
       <h2 id="friends" className="section-title">
         Ze znajomymi
       </h2>
-      {/* Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma. */}
-      {back.length > 0 && (
-        <ul aria-label="Wróć do pokoju" className="flex flex-col">
-          {back.map((r) => (
-            <li key={r.code} className="border-b border-line">
-              <button type="button" className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left disabled:opacity-40" disabled={!!busy} onClick={() => go("join", r.code)}>
-                <ClockCounterClockwise size={18} className="shrink-0 text-fg-muted" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">
-                  Wróć do <b className="font-mono text-[13px] tabular-nums">{r.code}</b>
-                  <span className="text-fg-muted">
-                    {" · "}
-                    {(r.gameId && GAMES[r.gameId]?.name) || "Lobby"} · {alive[r.code]} os. · {ago(r.at)}
-                  </span>
-                </span>
-                <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
       <form
         id="join-form"
         className="flex flex-col gap-2"
@@ -348,7 +352,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
             saveNick(clean);
             setNick(clean);
             setEditing(false);
-            setNamed(true);
+            // Objaśnienie kółka raz na urządzenie, przy pierwszym zapisie nicku.
+            setNamed(hintOnce("nick"));
           }}
         >
           <label htmlFor="nick" className="label">
@@ -387,14 +392,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
         </p>
       )}
 
-      {/* Najwięcej radości daje gra z innymi, więc znajomi są na górze zawsze, także przy wejściu z linku. */}
-      {[friends, solo]}
-
-      <footer className="mt-auto flex justify-center">
-        <button type="button" className="min-h-12 px-2 text-sm text-fg-muted disabled:opacity-40" disabled={!!busy} onClick={() => setScreen("changelog")}>
-          Wersja <span className="font-mono text-[13px] tabular-nums">{VERSION}</span> · Co nowego
-        </button>
-      </footer>
+      {/* Żywy pokój jest najpilniejszy, potem pola kodu (użytkownik: wyglądało lepiej na górze), potem „Sam”; link z kodem ustawia w polach kursor. */}
+      {[returning, friends, solo]}
 
       {/* Taca: „Rekordy” wąsko z obrysem, jedna wypełniona akcja: „Utwórz pokój”, a z pełnym kodem „Dołącz” (wtedy „Utwórz pokój” to obrys). */}
       <StickyBar>

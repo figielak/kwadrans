@@ -2,6 +2,7 @@ import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play } from "@phospho
 import { GAMES, type HistoryRow, MINI_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import { fetchHistory, fetchProfile, fetchRecords } from "../net.ts";
+import { VERSION } from "./Changelog.tsx";
 import { ICONS } from "./Lobby.tsx";
 import { historyLine, matchesWord, resultOf, since } from "./profile.ts";
 import { formatBest, plural } from "./Records.tsx";
@@ -14,7 +15,8 @@ const GAMES_SHOWN = 5;
  * Profil gracza po nicku, publiczny jak rankingi. Rywala otwiera się z listy „Z kim grasz”, a „Wróć” cofa o jeden profil.
  * `me` to mój nick: przy własnym profilu pojawia się „Zmień nick” (o ile ekran ją obsługuje).
  */
-export function Profile({ nick, me, dropped = false, onBack, onEditNick }: { nick: string; me: string | null; dropped?: boolean; onBack: () => void; onEditNick?: () => void }) {
+/** `onChangelog`: tylko na własnym profilu stopka z wersją i „Co nowego” (przeniesiona z ekranu głównego). */
+export function Profile({ nick, me, dropped = false, onBack, onEditNick, onChangelog }: { nick: string; me: string | null; dropped?: boolean; onBack: () => void; onEditNick?: () => void; onChangelog?: () => void }) {
   const [stack, setStack] = useState([nick]);
   const current = stack.at(-1)!;
   const own = !!me && nickKey(me) === nickKey(current);
@@ -25,18 +27,20 @@ export function Profile({ nick, me, dropped = false, onBack, onEditNick }: { nic
       dropped={dropped}
       onBack={() => (stack.length > 1 ? setStack(stack.slice(0, -1)) : onBack())}
       onEditNick={own ? onEditNick : undefined}
+      onChangelog={own ? onChangelog : undefined}
       onOpen={(next) => setStack([...stack, next])}
       own={own}
     />
   );
 }
 
-function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
+function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOpen }: {
   nick: string;
   own: boolean;
   dropped: boolean;
   onBack: () => void;
   onEditNick?: () => void;
+  onChangelog?: () => void;
   onOpen: (nick: string) => void;
 }) {
   /** undefined do odpowiedzi, null: brak partii, false: serwer nie odpowiada. */
@@ -256,6 +260,14 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onOpen }: {
             </section>
           )}
         </>
+      )}
+
+      {onChangelog && (
+        <footer className="mt-auto flex justify-center">
+          <button type="button" className="min-h-12 px-2 text-sm text-fg-muted" onClick={onChangelog}>
+            Wersja <span className="font-mono text-[13px] tabular-nums">{VERSION}</span> · Co nowego
+          </button>
+        </footer>
       )}
     </Screen>
   );
