@@ -238,6 +238,20 @@ describe("ekran po partii", () => {
     expect(screen).toContain("<ResultDetails");
   });
 
+  test("21-04: solo bez nagłówka „Koniec”: nazwa gry, bo kafel gry mówi tylko, co mierzy", () => {
+    expect(screen).not.toMatch(/\? "Koniec"\s/);
+    expect(screen).toMatch(/game\.result\?\.ranking\?\.length === 1\s*\?\s*def\.name/);
+  });
+
+  test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
+    const panels = screen.slice(screen.indexOf("const panels ="), screen.indexOf("const panels =") + 4000);
+    const at = (s: string) => panels.indexOf(s);
+    expect(at("<RecordPanel")).toBeGreaterThan(-1);
+    expect(at("<RecordPanel")).toBeLessThan(at("<TableRecord"));
+    expect(at("<TableRecord")).toBeLessThan(at("<Duels"));
+    expect(at("<Duels")).toBeLessThan(at("eveningTable}"));
+  });
+
   test("panel rekordów: jeden cel z `resultModel` i krótki ranking, bez zdań o rankingu wszech czasów", () => {
     const panel = readFileSync(join(src, "screens", "Records.tsx"), "utf8");
     expect(screen).not.toContain("underHero");
