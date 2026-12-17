@@ -30,7 +30,7 @@ export function Preview() {
     <>
       <span className="absolute size-20 animate-[preview-half_3s_linear_infinite] rounded-tile bg-fg" />
       <span
-        className="absolute flex size-20 animate-[preview-half_3s_linear_infinite] items-center justify-center rounded-tile border border-line bg-surface opacity-0"
+        className="absolute flex size-20 animate-[preview-half_3s_linear_infinite] items-center justify-center rounded-tile bg-raised opacity-0"
         style={{ animationDelay: "-1.5s" }}
       >
         <HandTap size={36} />

@@ -20,11 +20,11 @@ export function Preview({ color }: { color?: string }) {
   return (
     <div className="grid grid-cols-3 gap-1">
       {["🍎", "🥛", "🍞", "🧀", "🍌", "🍫"].map((emoji, i) => (
-        <span key={emoji} className="relative flex size-9 items-center justify-center rounded-card border border-line bg-surface text-xl">
+        <span key={emoji} className="relative flex size-9 items-center justify-center rounded-card bg-raised text-xl">
           {emoji}
           {i % 2 === 0 && (
             <span
-              className="absolute -inset-px animate-[preview-half_3s_linear_infinite] rounded-card border-2 opacity-0"
+              className="absolute inset-0 animate-[preview-half_3s_linear_infinite] rounded-card border-2 opacity-0"
               style={{ borderColor: color, animationDelay: `${i * -0.5}s` }}
             />
           )}

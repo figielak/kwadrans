@@ -46,17 +46,19 @@ interface Props {
   still?: boolean;
   /** Pomniejszenie: podgląd widzi ramkę `1 / scale` razy większą od pudełka, więc na małym kaflu mieści się jak na instrukcji. */
   scale?: number;
+  /** Tło pod podglądem: ramka jest o stopień ciemniejsza (na `raised` tło `surface`, na `surface` i w tacy tło `bg`). */
+  on?: "raised" | "surface";
   className?: string;
 }
 
 /** Podgląd gry w pudełku o proporcjach ramki z instrukcji, pomniejszony do kafla. Ozdoba: nazwa gry stoi obok. */
-export function GamePreview({ id, color, still, scale = 0.5, className = "w-full" }: Props) {
+export function GamePreview({ id, color, still, scale = 0.5, on = "raised", className = "w-full" }: Props) {
   const Preview = PREVIEWS[id];
   if (!Preview) return null;
   const at = still ? STILL_AT[id] : undefined;
   return (
     <div
-      className={`relative aspect-[8/5] overflow-hidden rounded-inset bg-bg ${still ? "still" : ""} ${at ? "still-at" : ""} ${className}`}
+      className={`relative aspect-[8/5] overflow-hidden rounded-card ${on === "raised" ? "bg-surface" : "bg-bg"} ${still ? "still" : ""} ${at ? "still-at" : ""} ${className}`}
       style={at ? ({ "--still-at": at } as CSSProperties) : undefined}
       aria-hidden
     >

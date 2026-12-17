@@ -78,7 +78,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
 - [x] **20-09 Mini-gry na czas i quizy**
   `games/` mini-gry bez kart: Quiz i jego gry, Schulte §3.3 (pomyłka `warning-soft`, znalezione `line`), Sudoku,
   Szacowanie, Simon, Kolor, Stroop i reszta z listy spisu. Przejrzyj użycia `accent` pod D-03. Accept: zrzuty; wyjątki usunięte.
-- [ ] **20-10 Podglądy i canvas**
+- [x] **20-10 Podglądy i canvas**
   `games/previews.tsx`, Narysuj koło, Kalambury (kolory pędzla i tła canvasu czytane z tokenów przez
   `getComputedStyle`, nie stałe). Accept: `previews.test.tsx` zielony; zrzuty kafli i instrukcji; wyjątki usunięte.
 - [ ] **20-11 Gry karciane na papierze**

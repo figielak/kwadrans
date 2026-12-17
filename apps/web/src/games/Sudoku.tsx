@@ -25,12 +25,12 @@ export function Preview() {
         return (
           <span
             key={i}
-            className={`relative flex size-6 items-center justify-center rounded-card border border-line bg-surface font-mono tabular-nums text-xs font-semibold ${i % 4 === 1 ? "mr-1" : ""} ${Math.floor(i / 4) === 1 ? "mb-1" : ""}`}
+            className={`relative flex size-6 items-center justify-center rounded-card bg-raised font-mono tabular-nums text-xs font-semibold ${i % 4 === 1 ? "mr-1" : ""} ${Math.floor(i / 4) === 1 ? "mb-1" : ""}`}
           >
             {!blank && n}
             {order >= 0 && (
               <span
-                className="absolute -inset-px flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
+                className="absolute inset-0 flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
                 style={{ animationDelay: `${order * 0.6 - 2.4}s` }}
               >
                 {[2, 3, 2][order]}

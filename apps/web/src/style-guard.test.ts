@@ -53,10 +53,8 @@ const walk = (dir: string): string[] =>
 const EXCEPTIONS: Record<string, number> = {
   "Dev.tsx": 1,
   "games/Chinczyk.tsx": 3,
-  "games/Kalambury.tsx": 5,
   "games/KampusSummary.tsx": 3,
   "games/KampusTour.tsx": 36,
-  "games/Kolo.tsx": 2,
   "games/KropkiIKreski.tsx": 3,
   "games/Labirynt.tsx": 3,
   "games/Licytacja.tsx": 10,
@@ -67,7 +65,6 @@ const EXCEPTIONS: Record<string, number> = {
   "games/Sabotaz.tsx": 18,
   "games/Statki.tsx": 4,
   "games/Wyprawa.tsx": 13,
-  "games/previews.tsx": 1,
   "screens/Statystyki.tsx": 6,
 };
 

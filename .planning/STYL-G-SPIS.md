@@ -39,7 +39,7 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 | statki | `Statki.tsx` | ustawianie (zły duch, strefa), M, T, trafienie, zatopienie, K | 20-12 | [x] | [ ] |
 | chinczyk | `Chinczyk.tsx` | P2, P4, M (rzut), wybór pionka, K | 20-12 | [x] | [ ] |
 | memory | `Memory.tsx` | trzy rozmiary, odsłona pary, K | 20-11 | [x] | [ ] |
-| kalambury | `Kalambury.tsx` | rysujący, zgadujący, podpowiedź, K | 20-10 | [x] | [ ] |
+| kalambury | `Kalambury.tsx` | rysujący, zgadujący, podpowiedź, K | 20-10 | [x] | [x] |
 | labirynt | `Labirynt.tsx` | 9×9 P4, 7×7, ścianka, K | 20-12 | [x] | [ ] |
 | kropki-kreski | `KropkiIKreski.tsx` | 3×3, 7×7, zamknięty kwadrat, K | 20-12 | [x] | [ ] |
 | sabotaz | `Sabotaz.tsx` | stosy, licytacja, odkrywanie, K | 20-11 | [x] | [ ] |
@@ -79,18 +79,25 @@ Każda: **I** (z podglądem), **P**, **S**, **K** (ekran końcowy i rekordowa pa
 | przytrzymaj | `Przytrzymaj.tsx` | | [x] | [x] |
 | zaslona | `Zaslona.tsx` | | [x] | [x] |
 | rytm | `Rytm.tsx` | | [x] | [x] |
-| kolo | `Kolo.tsx` | canvas, zadanie 20-10 | [x] | [ ] |
+| kolo | `Kolo.tsx` | canvas, zadanie 20-10 | [x] | [x] |
 
 
 20-09: zrzuty „po” `<id>-I` i `<id>-P` dla 30 gier (Simon jako `sekwencja`, Odcień jako `odcien`), `schulte-znalezione`, `schulte-pomylka`, wspólna rama `stroop-S` i `stroop-K`. Odcień przewija się na 360×640 jak przed zmianą.
+
+20-10: Kalambury i Narysuj koło rysują w SVG, nie na `<canvas>`, więc `stroke="var(--color-fg)"` i tło `bg-surface` biorą tokeny wprost
+(sprawdzone `getComputedStyle` w przeglądarce); `getComputedStyle` w kodzie niepotrzebne. Ramka podglądu jest o stopień ciemniejsza od tła pod nią
+(`GamePreview` `on`: na `raised` tło `surface`, na `surface` i w tacy `bg`), promień `card`; pola w podglądach płaskie `raised` jak w grach (20-09);
+miniatury prób Koła `raised` w kafelku. Zrzuty „po”: `minigames-solo(-cala)`, `minigames-karta-gospodarz`, `minigames-karta-gosc`, `kolo-I`, `kolo-P`,
+`kolo-P-podpowiedz`, `kolo-K`, `schulte-I`, `kalambury-P-wybor`, `kalambury-P-rysujacy`, `kalambury-P-zgadujacy`, `kalambury-P-odslona`,
+`kalambury-P-podpowiedz`, `kalambury-K(-cala)`.
 
 ## B. Miejsca poza ekranami React
 
 | Miejsce | Co zmienić | Zadanie | Po |
 |---|---|---|---|
-| `games/previews.tsx` | podglądy kafli i instrukcji (pierwsza klatka `.still`); same tokeny, sprawdzić kontrast na `raised` | 20-10 | [ ] |
-| canvas Kalamburów (`Kalambury.tsx`) | paleta pędzla `#4ade80 #60a5fa #b4763a #facc15` (treść), tło canvasu z tokenu | 20-10 | [ ] |
-| canvas Narysuj koło (`Kolo.tsx`) | kolory linii z tokenów / koloru gracza | 20-10 | [ ] |
+| `games/previews.tsx` | podglądy kafli i instrukcji (pierwsza klatka `.still`); same tokeny, sprawdzić kontrast na `raised` | 20-10 | [x] |
+| canvas Kalamburów (`Kalambury.tsx`) | paleta pędzla `#4ade80 #60a5fa #b4763a #facc15` (treść), tło canvasu z tokenu | 20-10 | [x] |
+| canvas Narysuj koło (`Kolo.tsx`) | kolory linii z tokenów / koloru gracza | 20-10 | [x] |
 | wykresy `Statystyki.tsx` | `--color-series-*` sprawdzić walidatorem palety na `#1a1411` | 20-13 | [ ] |
 | `index.html` | `<meta name="theme-color" content="#0e0e10">` → `#1a1411` | 20-04 | [x] |
 | `public/manifest.webmanifest` | `background_color`, `theme_color` `#0e0e10` → `#1a1411` | 20-04 | [x] |
@@ -155,7 +162,7 @@ Kolory i efekty (wyjątki strażnika na starcie; po fazie zostaje tylko moduł k
 |---|---|---|
 | `games/KampusTour.tsx` | 12 hex (kolory grup i narożników), 2× `rgb(0 0 0 / …)`, 6× `shadow-[…rgb(0 0 0)…]`, 3× `backdrop-blur-sm`, `color-mix` tła, `rounded-[1px]`, `rounded-[3px]` | kolory grup do modułu kolorów gier (dane, sprawdzić kontrast na brązie); cienie i blur usunąć (G: bez cieni poza papierem) |
 | `games/KampusSummary.tsx` | `shadow-[…]`, `backdrop-blur-sm` | okno od dołu `surface`, bez cienia |
-| `games/Kalambury.tsx` | 4 hex palety pędzla | moduł kolorów treści |
+| `games/Kalambury.tsx` | 4 hex palety pędzla | moduł kolorów treści (`KALAMBURY_INKS` w `games/colors.ts`, 20-10) |
 | `games/Simon.tsx`, `games/Stroop.tsx` | 4 hex kolorów treści | moduł kolorów treści (jeden wspólny zestaw) |
 | `games/Kolor.tsx` | 2 hex, `rgb(${…})` z HSB | treść gry (liczona), wyjątek nazwany |
 | `games/Chinczyk.tsx`, `games/Memory.tsx` | `color-mix(var(--color-fg) 11-12%, var(--color-bg))` | token `raised` albo `line` |

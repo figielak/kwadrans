@@ -19,11 +19,11 @@ export function Preview() {
   return (
     <div className="grid grid-cols-3 gap-1">
       {[5, 2, 8, 1, 9, 3, 7, 4, 6].map((n) => (
-        <span key={n} className="relative flex size-8 items-center justify-center rounded-card border border-line bg-surface font-mono tabular-nums text-sm font-semibold">
+        <span key={n} className="relative flex size-8 items-center justify-center rounded-card bg-raised font-mono tabular-nums text-sm font-semibold">
           {n}
           {n <= 3 && (
             <span
-              className="absolute -inset-px flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
+              className="absolute inset-0 flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
               style={{ animationDelay: `${(n - 1) * 0.6 - 2.4}s` }}
             >
               {n}

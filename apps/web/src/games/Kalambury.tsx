@@ -2,6 +2,7 @@ import { ArrowCounterClockwise, Check, Eraser, PaperPlaneRight, PencilSimple, Tr
 import { initials, KALAMBURY_ANSWER_MAX, KALAMBURY_BATCH_POINTS, KALAMBURY_ERASER, KALAMBURY_MAX_POINTS, KALAMBURY_SIDE, type KalamburyMove, type KalamburyStroke, type KalamburyView, type LobbyPlayer } from "@kwadrans/games";
 import { type FormEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scores, StickyBar, useKeyboardOpen } from "../screens/ui.tsx";
+import { KALAMBURY_INKS } from "./colors.ts";
 
 interface Props {
   view: KalamburyView;
@@ -22,10 +23,10 @@ const MIN_STEP = 8;
 /** Kolory palety w kolejności indeksów z zasad; ostatni (gumka) to kolor płótna. Czarnego nie ma: zniknąłby na ciemnym tle. */
 const PALETTE = [
   { name: "Biały", color: "var(--color-fg)" },
-  { name: "Żółty", color: "#facc15" },
-  { name: "Zielony", color: "#4ade80" },
-  { name: "Niebieski", color: "#60a5fa" },
-  { name: "Brązowy", color: "#b4763a" },
+  { name: "Żółty", color: KALAMBURY_INKS[0] },
+  { name: "Zielony", color: KALAMBURY_INKS[1] },
+  { name: "Niebieski", color: KALAMBURY_INKS[2] },
+  { name: "Brązowy", color: KALAMBURY_INKS[3] },
   { name: "Gumka", color: "var(--color-surface)" },
 ];
 const WIDTH = 10;
@@ -329,7 +330,7 @@ function Pad({ view, nick, onMove }: { view: KalamburyView; nick: (id: string) =
               role="radio"
               aria-checked={ink === i}
               aria-label={p.name}
-              className={`flex size-12 items-center justify-center rounded-full border border-line-hover transition-colors duration-100 ${ink === i ? "ring-2 ring-fg ring-offset-2 ring-offset-bg" : ""}`}
+              className={`flex size-12 items-center justify-center rounded-full border border-line-2 transition-colors duration-100 ${ink === i ? "ring-2 ring-fg ring-offset-2 ring-offset-bg" : ""}`}
               style={{ backgroundColor: p.color }}
               onClick={() => setInk(i)}
             >

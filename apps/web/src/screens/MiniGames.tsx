@@ -214,7 +214,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
         <>
           <section className="tile flex flex-col gap-3">
             <h2 className="label">Wybrana gra</h2>
-            {PREVIEWS[def.id] ? <GamePreview id={def.id} color={self?.color} scale={0.8} /> : <DefIcon size={28} weight="fill" aria-hidden />}
+            {PREVIEWS[def.id] ? <GamePreview id={def.id} color={self?.color} scale={0.8} on="surface" /> : <DefIcon size={28} weight="fill" aria-hidden />}
             <div>
               <p className="text-lg leading-tight font-semibold">{def.name}</p>
               <p className="mt-1 text-sm text-fg-muted">{BLURBS[def.id]}</p>
@@ -258,7 +258,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
               <div className="flex flex-col gap-1">
                 <div className="flex items-start gap-2.5">
                   {PREVIEWS[def.id] ? (
-                    <GamePreview id={def.id} color={self?.color} className="w-16 shrink-0" />
+                    <GamePreview id={def.id} color={self?.color} on="surface" className="w-16 shrink-0" />
                   ) : (
                     <DefIcon size={24} weight="fill" className="shrink-0" aria-hidden />
                   )}
