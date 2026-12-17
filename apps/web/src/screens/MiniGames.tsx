@@ -117,6 +117,7 @@ function ForYou({ view, records, picked, color, onPick }: { view: RoomView; reco
             <button
               type="button"
               aria-pressed={picked === gameId}
+              data-for-you={gameId}
               className="flex min-h-16 w-full items-center gap-3 rounded-tile bg-raised p-2.5 text-left transition-transform duration-180 active:scale-[0.98]"
               style={picked === gameId ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
               onClick={() => onPick(gameId)}
@@ -154,19 +155,30 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
   // Gość bez wybranej gry dotyka gier jak życzeń; wybiera gospodarz. Drugie dotknięcie zdejmuje życzenie.
   const browsing = !isHost && !def;
 
-  // Wylosowana gra bywa poza ekranem, więc po odpowiedzi serwera przewijamy do jej kafla.
-  const revealPick = useRef(false);
+  // Po wyborze taca rośnie o opis gry. Wylosowany kafel bywa poza ekranem, więc idzie na środek; dotknięty, który
+  // wylądował pod tacą, przewijamy tylko tyle, żeby stał cały nad nią. Po odpowiedzi serwera, gdy taca ma już nową wysokość.
+  const revealPick = useRef<{ selector: string; center: boolean } | null>(null);
   useEffect(() => {
-    if (!revealPick.current || !view.gameId) return;
-    revealPick.current = false;
-    document.querySelector(`[data-game="${view.gameId}"]`)?.scrollIntoView({
-      block: "center",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
+    const reveal = revealPick.current;
+    revealPick.current = null;
+    const tile = reveal && view.gameId ? document.querySelector(reveal.selector.replace("$", view.gameId)) : null;
+    if (!tile) return;
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    if (reveal!.center) return tile.scrollIntoView({ block: "center", behavior });
+    const { top, bottom } = tile.getBoundingClientRect();
+    const limit = (document.querySelector(".tray")?.getBoundingClientRect().top ?? innerHeight) - 8;
+    const delta = bottom > limit ? bottom - limit : top < 8 ? top - 8 : 0;
+    if (delta) scrollBy({ top: delta, behavior });
   }, [view.gameId]);
 
+  function pick(gameId: string, selector: string) {
+    if (!isHost) return send("wish", { id: myWish === gameId ? null : gameId });
+    revealPick.current = { selector, center: false };
+    send("pickGame", { gameId });
+  }
+
   function random() {
-    revealPick.current = true;
+    revealPick.current = { selector: '[data-game="$"]', center: true };
     const others = MINI_GAMES.filter((g) => g.id !== view.gameId);
     send("pickGame", { gameId: others[Math.floor(Math.random() * others.length)].id });
   }
@@ -196,7 +208,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
           records={records}
           color={self?.color}
           picked={isHost ? view.gameId : (myWish ?? null)}
-          onPick={(gameId) => (isHost ? send("pickGame", { gameId }) : send("wish", { id: myWish === gameId ? null : gameId }))}
+          onPick={(gameId) => pick(gameId, '[data-for-you="$"]')}
         />
       )}
       {(isHost || browsing) && (
@@ -206,7 +218,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
           color={self?.color}
           picked={isHost ? view.gameId : (myWish ?? null)}
           wishes={wishes}
-          onPick={(gameId) => (isHost ? send("pickGame", { gameId }) : send("wish", { id: myWish === gameId ? null : gameId }))}
+          onPick={(gameId) => pick(gameId, '[data-game="$"]')}
         />
       )}
 
@@ -256,18 +268,19 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
             isHost &&
             def && (
               <div className="flex flex-col gap-1">
-                <div className="flex items-start gap-2.5">
+                {/* Krótko: taca przykrywa listę, więc opis to jedna linia (cały jest na ekranie instrukcji). */}
+                <div className="flex items-center gap-2.5">
                   {PREVIEWS[def.id] ? (
-                    <GamePreview id={def.id} color={self?.color} on="surface" className="w-16 shrink-0" />
+                    <GamePreview id={def.id} color={self?.color} on="surface" className="w-12 shrink-0" />
                   ) : (
                     <DefIcon size={24} weight="fill" className="shrink-0" aria-hidden />
                   )}
                   <div className="min-w-0">
-                    <p className="leading-tight font-bold">{def.name}</p>
-                    <p className="text-sm text-fg-muted">{BLURBS[def.id]}</p>
+                    <p className="truncate leading-tight font-bold">{def.name}</p>
+                    <p className="truncate text-sm text-fg-muted">{BLURBS[def.id]}</p>
                   </div>
                 </div>
-                <p className="font-mono text-[11px] text-fg-muted tabular-nums">
+                <p className="truncate font-mono text-[11px] text-fg-muted tabular-nums">
                   {top
                     ? `Rekord: ${formatRecord(def.id, top)} (${top === mine(def.id) ? "ty" : top.nick})`
                     : records

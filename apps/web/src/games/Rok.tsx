@@ -1,5 +1,6 @@
 import { type LobbyPlayer, ROK_MAX_YEAR as MAX_YEAR, ROK_MIN_YEAR as MIN_YEAR, ROK_REVEAL_MS, ROK_ROUND_MS, ROK_ROUNDS, type RokView } from "@kwadrans/games";
 import { useEffect, useRef, useState } from "react";
+import { formatBest } from "../screens/format.ts";
 import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 
 interface Props {
@@ -101,7 +102,7 @@ export function Rok({ view, me, players, ranking, onMove }: Props) {
   const over = ranking !== undefined;
   const rows = (ranking ?? view.players).map((id) => {
     const p = players.find((pl) => pl.id === id);
-    return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? String(view.results[id]) : null };
+    return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? formatBest("rok", view.results[id]) : null };
   });
 
   if (!playing || phase === "sent") {

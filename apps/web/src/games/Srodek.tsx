@@ -105,7 +105,7 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
 
   if (!playing || phase === "sent") {
     // Na koniec rundy wszystkich w jednej tabeli; w trakcie tylko własne.
-    const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map((r) => ({ ...r, errors: distances(view.taps[r.id]) }));
+    const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: distances(view.taps[r.id]) }));
     return (
       <>
         <Scores rows={rows} />

@@ -29,6 +29,7 @@ export function Kropki({ view, ...props }: Props) {
   return (
     <Szacowanie
       {...props}
+      gameId="kropki"
       view={view}
       truths={view.rounds.map((r) => r.length)}
       showMs={KROPKI_SHOW_MS}

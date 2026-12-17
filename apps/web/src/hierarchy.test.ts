@@ -11,7 +11,7 @@ test("07-06, 20-06: jedyny wypełniony przycisk to „Utwórz pokój” w tacy, 
   // „Utwórz pokój” oddaje wypełnienie po pełnym kodzie, „Dołącz” pojawia się dopiero wtedy; oba w tacy (DESIGN §3.1).
   expect(home).toContain('className={`btn min-w-0 ${full ? "btn-ghost shrink-0" : "btn-primary flex-1"}`} disabled={!!busy} onClick={() => go("create")}');
   expect(home).toMatch(/\{full && \(\s*<button type="submit" form="join-form" className="btn btn-primary/);
-  const tray = home.slice(home.indexOf("<StickyBar>"), home.indexOf("</StickyBar>"));
+  const tray = home.slice(home.indexOf("<StickyBar"), home.indexOf("</StickyBar>"));
   expect(tray).toContain('go("create")');
   expect(tray).toContain('form="join-form"');
   // Wyzwanie dnia: cały kafel jest przyciskiem, bez btn-primary w żadnym stanie.
@@ -23,11 +23,11 @@ test("07-06, 20-06: jedyny wypełniony przycisk to „Utwórz pokój” w tacy, 
   expect(home.match(/btn-primary/g)).toHaveLength(2);
 });
 
-test("07-06: „Ze znajomymi” stoi przed „Sam”, także przy wejściu z linku", () => {
+test("21-06: „Wróć do …” na górze, potem pola kodu „Ze znajomymi”, potem „Sam” (użytkownik); link z kodem ustawia kursor w polach", () => {
   const home = read("screens/Home.tsx");
-  expect(home).toContain("{[friends, solo]}");
-  expect(home).not.toContain("codeFromUrl() ? [friends, solo]");
-  expect(home).not.toContain("[solo, friends]");
+  expect(home).toContain("{[returning, friends, solo]}");
+  expect(home).not.toContain("[returning, solo, friends]");
+  expect(home).toMatch(/if \(codeFromUrl\(\)\)[^\n]*getElementById\("room-code"\)[^\n]*focus/);
 });
 
 test("F4-068: przycisk listy mini-gier mieści się w kolumnie przy powiększonym tekście", () => {
@@ -65,4 +65,12 @@ test("F4-144: Koło ma osobny Preview", () => {
   const kolo = read("games/Kolo.tsx");
   expect(kolo).toContain("function Preview(");
   expect(kolo).toContain("preview={<Preview");
+});
+
+test("21-07: kafel wyzwania z nieruchomą klatką podglądu gry, cele jako „mój → cel”", () => {
+  const home = read("screens/Home.tsx");
+  expect(home).toMatch(/<GamePreview id=\{daily\.gameId\}[^>]*still/);
+  expect(home).toContain("dailyStatus(daily, me");
+  expect(home).toContain("homeGoals(");
+  expect(home).toMatch(/→/);
 });

@@ -110,7 +110,8 @@ export function Zaslona({ view, me, players, ranking, onMove }: Props) {
     // Na koniec rundy wszystkich w jednej tabeli; w trakcie tylko własne.
     const shown = rows
       .filter((r) => (over || r.me) && view.taps[r.id])
-      .map((r) => ({ ...r, errors: view.taps[r.id].map((t, i) => zaslonaDeviation(view.rounds[i].hidden, t)) }));
+      // Wynik stoi już w `Scores` nad tabelą: w wierszu rund tylko błędy.
+      .map(({ score: _, ...r }) => ({ ...r, errors: view.taps[r.id].map((t, i) => zaslonaDeviation(view.rounds[i].hidden, t)) }));
     return (
       <>
         <Scores rows={rows} />

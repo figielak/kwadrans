@@ -236,8 +236,45 @@ describe("ekran po partii", () => {
   test("stara lista rankingu zniknęła, gry stoją w `ResultDetails`", () => {
     expect(screen).not.toContain("OWN_RANKING");
     expect(screen).toContain("<ResultDetails");
-    // Tytuł bohatera (30 px) ma być największy: „N. miejsce” w panelu rekordów pod nim maleje.
-    expect(screen).toContain("underHero={!!hero}");
+  });
+
+  test("21-04: solo bez nagłówka „Koniec”: nazwa gry, bo kafel gry mówi tylko, co mierzy", () => {
+    expect(screen).not.toMatch(/\? "Koniec"\s/);
+    expect(screen).toMatch(/game\.result\?\.ranking\?\.length === 1\s*\?\s*def\.name/);
+  });
+
+  test("21-04: reakcje po partii z przycisku w nagłówku, bez paska nad tacą (wynik w pokoju bez przewijania)", () => {
+    expect(screen).not.toContain('<ReactionBar onReact={react} className="mt-auto" />');
+    expect(screen).toContain("{reactable && <ReactionToggle onReact={react} />}");
+  });
+
+  test("21-04: rekord stołu i pojedynek w jednym wierszu", () => {
+    expect(screen).toMatch(/<div className="[^"]*flex-wrap[^"]*">\s*\{view\.phase === "over" && def\.record[\s\S]{0,200}<TableRecord[\s\S]{0,400}<Duels[^\n]*\n\s*<\/div>/);
+  });
+
+  test("21-05: record-pop na linii celu, wierszu bohatera w pokoju i kaflu gry w solo", () => {
+    const panel = readFileSync(join(src, "screens", "Records.tsx"), "utf8");
+    const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
+    expect(panel).toContain("animate-[record-pop_0.6s_ease-out]");
+    expect(ui).toContain("animate-[record-pop_0.6s_ease-out]");
+    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate\}/);
+    expect(screen).toMatch(/<ResultDetails[^>]*pop=\{celebrate\}/);
+  });
+
+  test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
+    const panels = screen.slice(screen.indexOf("const panels ="), screen.indexOf("const panels =") + 4000);
+    const at = (s: string) => panels.indexOf(s);
+    expect(at("<RecordPanel")).toBeGreaterThan(-1);
+    expect(at("<RecordPanel")).toBeLessThan(at("<TableRecord"));
+    expect(at("<TableRecord")).toBeLessThan(at("<Duels"));
+    expect(at("<Duels")).toBeLessThan(at("eveningTable}"));
+  });
+
+  test("panel rekordów: jeden cel z `resultModel` i krótki ranking, bez zdań o rankingu wszech czasów", () => {
+    const panel = readFileSync(join(src, "screens", "Records.tsx"), "utf8");
+    expect(screen).not.toContain("underHero");
+    expect(panel).toContain("resultModel(");
+    expect(panel).not.toMatch(/Ranking wszech czasów|Twój wynik:|recordSummary/);
   });
 
   test("ZASADY opisują bohatera, a stone-pop obejmuje odsłonę wierszy", () => {
@@ -396,5 +433,12 @@ describe("OverActions (07-20)", () => {
     const t = render(view(), "c");
     expect(t).not.toContain("Rewanż");
     expect(t).not.toContain("Inna gra");
+  });
+
+  test("21-10: oglądający gość nie zostaje z pustą tacą, tylko z notką; gospodarz spoza miejsc ma Do lobby", () => {
+    expect(render(view(), "c")).toContain("Oglądasz. Gracze decydują, co dalej");
+    const host = render(view({ hostId: "c" }), "c");
+    expect(host).toContain("Do lobby");
+    expect(host).not.toContain("Oglądasz");
   });
 });

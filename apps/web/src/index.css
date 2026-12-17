@@ -523,6 +523,22 @@ html {
   }
 }
 
+/* Chwila nagrody: nowy rekord albo awans po mini-grze. Mój wynik i linia celu podbijają się z poświatą w moim kolorze (`--glow`). */
+@keyframes record-pop {
+  0% {
+    transform: scale(0.92);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  45% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 14px var(--glow));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+
 /* Nagłówek gry: „Wygrywasz!” u zwycięzcy, 0,5 s ze sprężystym wyhamowaniem (jedyny tytuł z animacją). */
 @keyframes title-pop {
   from {

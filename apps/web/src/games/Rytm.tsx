@@ -108,17 +108,25 @@ export function Rytm({ view, me, players, ranking, onMove }: Props) {
       const p = players.find((pl) => pl.id === id);
       return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, score: id in view.results ? `${view.results[id]} ms` : null };
     });
+    const off = id === undefined ? undefined : view.results[id];
+    const tile = taps.length > 0 && off !== undefined;
+    // Bohater to wynik rekordu (średnia odchyłka w ms); tempo to drobna linia. Sam w partii: wiersz pod spodem powtarzałby liczbę.
     return (
       <>
-        {taps.length > 0 && (
+        {tile && (
           <section className="tile flex flex-col items-center gap-1 p-6">
-            <span className="label">{id === me ? "Twoje tempo" : "Tempo gracza"}</span>
+            <span className="label">Średnia odchyłka</span>
+            <span className="font-mono font-semibold tabular-nums">
+              <span className="font-mono text-7xl tabular-nums">{off}</span>
+              <span className="text-2xl"> ms</span>
+            </span>
             {/* Średni odstęp to czas ostatniego stuknięcia podzielony przez ich liczbę. */}
-            <span className="font-mono text-7xl font-semibold tabular-nums">{bpm(taps[taps.length - 1] / taps.length)}</span>
-            <span className="text-2xl font-semibold tabular-nums text-fg-muted">cel {bpm(view.interval)} BPM</span>
+            <span className="text-sm text-fg-muted tabular-nums">
+              Tempo {bpm(taps[taps.length - 1] / taps.length)} BPM, cel {bpm(view.interval)} BPM
+            </span>
           </section>
         )}
-        <Scores rows={rows} />
+        {!(tile && view.players.length === 1) && <Scores rows={rows} />}
       </>
     );
   }

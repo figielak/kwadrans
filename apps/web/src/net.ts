@@ -92,6 +92,14 @@ function write(key: string, value: string | null) {
 }
 
 export const savedNick = () => read(NICK_KEY) ?? "";
+
+/** Zdanie z objaśnieniem pokazujemy raz na urządzenie: true przy pierwszym pytaniu, potem już zawsze false. */
+export function hintOnce(key: string): boolean {
+  const flag = `mg.hint.${key}`;
+  if (read(flag)) return false;
+  write(flag, "1");
+  return true;
+}
 export const saveNick = (nick: string) => write(NICK_KEY, nick);
 
 /** Pokoje, w których gracz ostatnio był: szybki powrót z ekranu głównego. Pokój żyje najwyżej godzinę bez ruchu, więc starsze niż doba znikają. */

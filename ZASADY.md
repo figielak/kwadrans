@@ -153,10 +153,14 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
   przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
-  „Oglądasz”, komunikat o rozłączeniu, przyciski „Rewanż” i „Inna gra” obok siebie oraz małe „Do lobby” pod nimi (tylko gospodarz). To wszystko daje `screens/Game.tsx`.
+  „Oglądasz”, komunikat o rozłączeniu, przyciski „Rewanż” i „Inna gra” obok siebie oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
   jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Solo bohatera nie ma, po ostatniej grze turnieju tytuł należy do turnieju.
   Własny ekran końcowy gry trafia pod „Szczegóły” (`ResultDetails`, zwinięte), gra pozostaje zamontowana od początku partii. Kampus Tour: własny tytuł i pod nim same wiersze, bez odsłony.
+- Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, czas stopu albo tempo to mała linia szczegółu;
+  tabela rund nie powtarza wyniku z `Scores`, a w solo znika własny wiersz pod kaflem. Kolejność ekranu: bohater (w solo ekran końcowy gry pod jej nazwą zamiast „Koniec”),
+  panel rekordu z `resultModel` (jedna linia celu i najwyżej trzy wiersze: ja, osoba tuż wyżej, lider; lider widzi siebie i osobę tuż za sobą), rekord stołu z pojedynkiem w jednym wierszu, tabela wieczoru, taca.
+  Solo z jednym wynikiem mieści się w 360×640 bez przewijania, a „Jeszcze raz” jest jedyną wypełnioną akcją. Zdanie objaśniające pokazuje się raz na urządzenie (`hintOnce`), nie przy każdej wizycie.
 - Własny nagłówek ma tylko gra, której wspólny nie wystarcza (Państwa-miasta, Kampus Tour), i wtedy przejmuje cały jego zakres.
 
 **Z czego gra się składa**
@@ -244,6 +248,7 @@ animacja tylko go dogania na ekranie.
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
   | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s` |
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
+  | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
@@ -267,6 +272,7 @@ animacja tylko go dogania na ekranie.
   | rzut kośćmi | 700 ms |
   | pływająca liczba | 1,6 s |
   | świeże osiągnięcie (`set-glow`) | 0,9 s × 4 |
+  | chwila nagrody (`record-pop`), raz na partię | 600 ms |
   | reakcja (`reaction-float`), od jednej osoby najwyżej jedna na sekundę | 1,2 s |
   | komunikat `Moment` (`moment-in`), najwyżej jeden na 3 s, nigdy w grach ciszy pomiaru | 1,2 s |
   | pętla „to można wybrać” (`ring-pulse`) | 1,2 s |
@@ -324,6 +330,7 @@ animacja tylko go dogania na ekranie.
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie i złe pole w Sekwencji | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, trafienie mojej floty, wykupienie mojego pola, STOP w Państwach-miastach, trafiona cudza pułapka w Sabotażu (u odkrywającego, raz; własna pułapka to legalne pudło) | [60, 40, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
+  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury, własna pułapka w Sabotażu) | bez wibracji |
 

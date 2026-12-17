@@ -4,6 +4,19 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-17",
+    changes: [
+      "Spokojniejszy ekran główny: na górze powrót do żywego pokoju i pola kodu, niżej wyzwanie dnia jako największy kafel z podglądem gry i twoim miejscem dziś",
+      "Pod wyzwaniem dnia cele zamiast podpowiedzi: twój wynik i rekord, który możesz pobić albo musisz obronić",
+      "Po mini-grze jedna linijka o tym, co najważniejsze: nowy rekord, awans albo ile brakuje do osoby wyżej, a pod nią tylko ty, osoba przed tobą i lider. Gdy wskakujesz na pierwsze miejsce, widzisz, kogo wyprzedzasz",
+      "Każdy wynik widać raz i w tej samej jednostce co w rekordach, a gra solo kończy się bez przewijania, z „Jeszcze raz” pod kciukiem",
+      "Nowy rekord i awans mają swoją krótką chwilę: wynik podskakuje w twoim kolorze, a telefon delikatnie wibruje",
+      "Wersja strony i „Co nowego” są teraz na dole twojego profilu",
+      "Na liście mini-gier wybrana gra nie chowa się już pod dolnym paskiem",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-17",
     changes: [

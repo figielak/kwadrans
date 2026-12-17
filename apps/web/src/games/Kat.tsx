@@ -47,6 +47,7 @@ export function Kat({ view, ...props }: Props) {
   return (
     <Szacowanie
       {...props}
+      gameId="kat"
       view={view}
       truths={view.rounds.map((r) => r.angle)}
       showMs={KAT_SHOW_MS}

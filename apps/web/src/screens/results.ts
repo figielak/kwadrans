@@ -1,4 +1,4 @@
-import { compareRecords, type GameResult, type RecordOrder, type RecordRow, type RoomView, standing } from "@kwadrans/games";
+import { compareRecords, type GameResult, nickKey, type RecordOrder, type RecordRow, type RoomView, standing } from "@kwadrans/games";
 
 type Phase = RoomView["phase"];
 
@@ -101,11 +101,25 @@ export function recordChange(before: RecordRow[] | null, nick: string, order: Re
   };
 }
 
+/** Twarda spacja między liczbą a jednostką: linia celu łamie się przed „103 ms”, nie w środku. */
+export const keepUnits = (text: string) => text.replace(/(\d) (?=[^\d\s])/g, "$1\u00a0");
+
+export type GoalKind = "new" | "first" | "promo" | "gap" | "own" | "equal" | "lead";
+
+export interface ResultModel {
+  /** Jedna linia celu pod bohaterem; null: obserwator, wynik spoza rankingu albo nie ma czego powiedzieć bez powtarzania liczb. */
+  goal: { kind: GoalKind; text: string } | null;
+  /** Krótki ranking: ja, osoba tuż wyżej i lider, bez powtórek, w kolejności rankingu. Bez mojego wiersza: pierwsza trójka. */
+  rows: RecordRow[];
+  /** Chwila nagrody (`record-pop`, `VIBRATE.record`): nowy rekord, awans, pierwszy wynik w grze, w którą grał już ktoś inny. */
+  celebrate: boolean;
+}
+
 /**
- * Panel rekordów przy bohaterze: `full`, gdy padł rekord, awans albo pierwszy wynik, inaczej jedna linia.
- * null: obserwator albo wynik, którego nie ma w rankingu.
+ * Model panelu rekordów po partii mini-gry. Cel w kolejności: nowy rekord albo pierwszy wynik, awans, brak do osoby wyżej
+ * (lider: przewaga), brak do własnego rekordu, wyrównany rekord. Liczba z bohatera (wynik partii) w celu się nie powtarza.
  */
-export function recordSummary({ before, after, nick, order, score, format, gap }: {
+export function resultModel({ before, after, nick, order, score, format, gap }: {
   before: RecordRow[] | null;
   after: RecordRow[];
   nick: string;
@@ -113,12 +127,34 @@ export function recordSummary({ before, after, nick, order, score, format, gap }
   score: HeroScore | undefined;
   format: (score: HeroScore) => string;
   gap: (gap: { gap: number; onTie: boolean }) => string;
-}): { full: true } | { line: string } | null {
+}): ResultModel {
   const now = score ? standing(after, nick, order) : null;
-  if (!now || !score) return null;
+  if (!now || !score) return { goal: null, rows: after.slice(0, 3), celebrate: false };
+
+  // Lider nie ma nikogo wyżej, więc zamiast tego widzi osobę tuż za sobą (cel ją wymienia).
+  const neighbour = now.ahead ?? (now.place === 1 ? now.behind : null);
+  const keep = new Set([nickKey(nick), ...(neighbour ? [nickKey(neighbour.nick)] : []), ...(after[0] ? [nickKey(after[0].nick)] : [])]);
+  const rows = after.filter((r) => keep.has(nickKey(r.nick)));
+  // Zaokrąglenie potrafi dać „0,0 s”: różnicy bez niezerowej cyfry nie pokazujemy.
+  const shown = (g: { gap: number; onTie: boolean } | null | undefined) => {
+    const text = g && gap(g);
+    return text && /[1-9]/.test(text) ? text : null;
+  };
+  const goal = (kind: GoalKind, text: string) => ({ goal: { kind, text }, rows, celebrate: kind === "new" || kind === "promo" || (kind === "first" && now.of > 1) });
+
   const { was, fresh, missed } = recordChange(before, nick, order, now, score);
-  if (fresh || (was && was.place > now.place)) return { full: true };
-  const short = missed && gap(missed);
-  if (short && /[1-9]/.test(short)) return { line: `Do Twojego rekordu zabrakło ${short}` };
-  return { line: `${before && !missed ? "Wyrównany rekord" : "Twój rekord"}: ${format(now)}` };
+  // Numer miejsca stoi w wierszu rankingu: cel mówi tylko, skąd przyszedł awans.
+  // Awans na prowadzenie mówi, kogo gracz wyprzedził: „z 5. miejsca” przy koronie nic by nie znaczyło.
+  const promoted = !was || was.place <= now.place ? null : now.place === 1 && now.behind ? `Awans na 1. miejsce, przed: ${now.behind.nick}` : `Awans z ${was.place}. miejsca`;
+  const ahead = shown(now.ahead);
+  const lead = now.place === 1 && shown(now.behind);
+  const race = ahead ? `Wyżej: ${now.ahead!.nick}, brakuje ${ahead}` : lead ? `Prowadzisz, przewaga ${lead} nad: ${now.behind!.nick}` : null;
+  if (fresh && !was) return goal("first", now.of === 1 ? "Na razie jedyny wynik w tej grze" : (race ?? `${now.place}. miejsce z ${now.of}`));
+  if (fresh) return goal("new", promoted ?? `Poprzedni rekord: ${format(was!)}`);
+  if (promoted) return goal("promo", promoted);
+  if (race) return goal(ahead ? "gap" : "lead", race);
+  const own = shown(missed);
+  if (own) return goal("own", `Do Twojego rekordu zabrakło ${own}`);
+  if (before && !missed) return goal("equal", "Wyrównany rekord");
+  return { goal: null, rows, celebrate: false };
 }

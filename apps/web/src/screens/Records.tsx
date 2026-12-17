@@ -1,77 +1,28 @@
 import { ArrowLeft, ArrowUp, CaretDown, Crown, Play, Sparkle } from "@phosphor-icons/react";
-import { compareRecords, GAMES, KOLOR_COUNT, MINI_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
+import { compareRecords, GAMES, MINI_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
-import { recordChange, recordSummary } from "./results.ts";
+import { type GoalKind, keepUnits, resultModel } from "./results.ts";
 import { Profile } from "./Profile.tsx";
+import { formatBest, formatGap, formatRecord, formatTie, plural, type Score } from "./format.ts";
 import { Screen } from "./ui.tsx";
 
-const num = (n: number) => n.toFixed(1).replace(".", ",");
-export const plural = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? few : many}`;
-const hits = (n: number) => `${n} traf.`;
-const points = (n: number) => `${n} pkt`;
-const ms = (n: number) => `${n} ms`;
-const tenthsPercent = (n: number) => `${num(n / 10)}%`;
-
-/**
- * Wynik zapisany tak, jak pokazuje go gra. `gap` osobno tam, gdzie różnica dwóch wyników nie jest wynikiem (Odcień: zgodność w %).
- * `tie` to drugie kryterium gry (średnia reakcji, trafione cele, szerokość klocka), pokazywane obok wyniku.
- */
-const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string }> = {
-  refleks: { value: ms },
-  stroop: { value: hits, tie: ms },
-  liczenie: { value: hits, tie: ms },
-  inny: { value: hits, tie: ms },
-  dziesiatki: { value: (n) => plural(n, "para", "pary", "par"), tie: ms },
-  obrot: { value: points, tie: ms },
-  literowka: { value: points, tie: ms },
-  stoj: { value: points, tie: ms },
-  simon: { value: (n) => `seria ${n}` },
-  kubki: { value: (n) => plural(n, "runda", "rundy", "rund") },
-  sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
-  "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
-  wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
-  kolo: { value: tenthsPercent },
-  stoper: { value: ms },
-  rytm: { value: ms },
-  przytrzymaj: { value: ms },
-  zaslona: { value: ms },
-  balon: { value: points, tie: (n) => plural(n, "pęknięty", "pęknięte", "pękniętych") },
-  schulte: { value: (n) => `${num(n / 1000)} s` },
-  sudoku: { value: (n) => `${num(n / 1000)} s` },
-  kolor: { value: (n) => `${num(100 - n / (10 * KOLOR_COUNT))}%`, gap: (n) => `${num(n / (10 * KOLOR_COUNT))}%` },
-  kropki: { value: (n) => plural(n, "kropka", "kropki", "kropek") },
-  kat: { value: (n) => `${n}°` },
-  rok: { value: (n) => plural(n, "rok", "lata", "lat") },
-  srodek: { value: tenthsPercent },
-  tort: { value: tenthsPercent },
-  zakupy: { value: points, tie: (n) => `${num(n / 1000)} s` },
-  nozyczki: { value: tenthsPercent },
-  mapa: { value: (n) => `${n} km` },
-};
-
-type Score = { best: number; tie: number | null };
-
-export const formatBest = (gameId: string, n: number) => (FORMAT[gameId]?.value ?? String)(n);
-const formatTie = (gameId: string, n: number | null) => (n === null ? null : (FORMAT[gameId]?.tie?.(n) ?? null));
-/** „12 traf. · 256 ms”: wynik z drugim kryterium, jeśli gra je ma. */
-export const formatRecord = (gameId: string, { best, tie }: Score) => [formatBest(gameId, best), formatTie(gameId, tie)].filter(Boolean).join(" · ");
-/** Różnica dwóch rekordów: w głównym wyniku albo, przy równym, w drugim kryterium. */
-export const formatGap = (gameId: string, { gap, onTie }: { gap: number; onTie: boolean }) =>
-  ((onTie ? FORMAT[gameId]?.tie : (FORMAT[gameId]?.gap ?? FORMAT[gameId]?.value)) ?? String)(gap);
+export { formatBest, formatGap, formatRecord, plural } from "./format.ts";
 
 const orderOf = (gameId: string) => GAMES[gameId].record!;
 /** Miejsce wiersza w posortowanej liście; remis = to samo miejsce. */
 const placeAt = (gameId: string, rows: RecordRow[], i: number) => rows.findIndex((r) => compareRecords(orderOf(gameId))(r, rows[i]) === 0) + 1;
 /** Ranking rekordów jednej gry: czołówka, a gdy mój wiersz jest niżej, dochodzi na końcu z prawdziwym miejscem. */
 /** `onNick` (ekran „Rekordy”): nick jest przyciskiem, który otwiera profil. */
-export function RecordList({ gameId, rows, me, color, limit = 5, onNick }: { gameId: string; rows: RecordRow[]; me: string | null; color?: string; limit?: number; onNick?: (nick: string) => void }) {
+/** `only`: tylko te wiersze (krótki ranking po partii), z miejscami liczonymi w całym `rows`. */
+/** `fromMatch`: wynik partii nad panelem; gdy to mój rekord, mój wiersz mówi „ten wynik” zamiast powtarzać liczbę. */
+export function RecordList({ gameId, rows, me, color, limit = 5, only, fromMatch, onNick }: { gameId: string; rows: RecordRow[]; me: string | null; color?: string; limit?: number; only?: RecordRow[]; fromMatch?: Score; onNick?: (nick: string) => void }) {
   if (rows.length === 0) return <p className="text-sm text-fg-muted">Nikt jeszcze nie grał. Pierwszy wynik będzie rekordem.</p>;
   const mine = me ? rows.findIndex((r) => nickKey(r.nick) === nickKey(me)) : -1;
-  const shown = rows.slice(0, limit).map((_, i) => i);
-  if (mine >= limit) shown.push(mine);
+  const shown = only ? only.map((r) => rows.findIndex((x) => nickKey(x.nick) === nickKey(r.nick))).filter((i) => i >= 0) : rows.slice(0, limit).map((_, i) => i);
+  if (!only && mine >= limit) shown.push(mine);
   return (
     <ol className="flex flex-col divide-y divide-line text-sm">
       {shown.map((i) => {
@@ -90,10 +41,14 @@ export function RecordList({ gameId, rows, me, color, limit = 5, onNick }: { gam
             )}
             <NickName nick={rows[i].nick} mine={i === mine} onNick={onNick} />
             {/* Martian Mono jest szeroki: drugie kryterium mniejszym pismem, żeby nick lidera nie znikał na 360 px. */}
-            <span className="shrink-0 font-mono tabular-nums">
-              {formatBest(gameId, rows[i].best)}
-              {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
-            </span>
+            {i === mine && fromMatch && compareRecords(orderOf(gameId))(rows[i], fromMatch) === 0 ? (
+              <span className="shrink-0 text-sm">ten wynik</span>
+            ) : (
+              <span className="shrink-0 font-mono tabular-nums">
+                {formatBest(gameId, rows[i].best)}
+                {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
+              </span>
+            )}
           </li>
         );
       })}
@@ -127,92 +82,44 @@ interface PanelProps {
   color?: string;
   /** Wynik z tej partii (z drugim kryterium); brak u obserwatora. */
   score?: Score;
-  /** Nad panelem stoi bohater wyników: to jego tytuł ma być największym tekstem, a zwykła partia składa panel do jednej linii. */
-  underHero?: boolean;
 }
 
-/** Po partii: gdzie jestem w rankingu wszech czasów, czy padł rekord i ile brakuje do osoby wyżej. */
-export function RecordPanel({ gameId, before, after, nick, color, score, underHero }: PanelProps) {
-  const order = orderOf(gameId);
-  const now = score === undefined ? null : standing(after, nick, order);
-  const title = <h2 className="label">Rekordy · {GAMES[gameId].name}</h2>;
-  const summary = underHero ? recordSummary({ before, after, nick, order, score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) }) : { full: true };
-  if (!summary) return null;
-  if ("line" in summary) return <p className="px-1 text-sm" aria-live="polite">{summary.line}</p>;
-  if (!now || score === undefined) {
-    return (
-      <section className="tile flex flex-col gap-3 p-4">
-        {title}
-        <RecordList gameId={gameId} rows={after} me={nick} color={color} />
-      </section>
-    );
-  }
-  const { was, fresh, missed } = recordChange(before, nick, order, now, score);
+/** Cele o własnym postępie stoją w kolorze gracza; brak do kogoś albo do rekordu zwykłym tekstem. */
+const OWN_PROGRESS: GoalKind[] = ["new", "first", "promo", "equal"];
+
+/** Po partii: jeden cel (rekord, awans, ile brakuje) i krótki ranking: ja, osoba wyżej i lider. Pełna lista jest na ekranie „Rekordy”. */
+export function RecordPanel({ gameId, before, after, nick, color, score }: PanelProps) {
+  const { goal, rows, celebrate } = resultModel({ before, after, nick, order: orderOf(gameId), score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) });
+  const badge = goal?.kind === "new" ? "Nowy rekord!" : goal?.kind === "first" ? "Pierwszy wynik" : null;
 
   return (
     <section className="tile flex flex-col gap-3 p-4" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        {title}
-        {fresh &&
-          (was ? (
-            <span
-              className="inline-flex animate-[set-glow_0.9s_ease-in-out_4] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset"
-              style={{ "--glow": "var(--color-success)" } as CSSProperties}
-            >
-              <Sparkle size={14} weight="fill" aria-hidden />
-              Nowy rekord!
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset">
-              <Sparkle size={14} weight="fill" aria-hidden />
-              Pierwszy wynik
-            </span>
-          ))}
-      </div>
-
-      <div>
-        <p className="flex items-baseline gap-2">
-          {/* Liczba w Martian Mono, słowo w Bricolage: całość w mono łamała się na 360 px. */}
-          <span className={`whitespace-nowrap ${underHero ? "text-2xl" : "text-4xl"} font-semibold`} style={{ color }}>
-            <span className="font-mono tabular-nums">{now.place}.</span> miejsce
+        <h2 className="label">Rekordy · {GAMES[gameId].name}</h2>
+        {badge && (
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success ring-[1.5px] ring-success ring-inset ${goal?.kind === "new" ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
+            style={{ "--glow": "var(--color-success)" } as CSSProperties}
+          >
+            <Sparkle size={14} weight="fill" aria-hidden />
+            {badge}
           </span>
-          <span className="font-mono text-sm text-fg-muted tabular-nums">z {now.of}</span>
-        </p>
-        <p className="mt-1 text-sm text-fg-muted">
-          Ranking wszech czasów. {was && was.place > now.place ? `Awans z ${was.place}. miejsca. ` : ""}
-          {/* Jednostka bywa skrótem z kropką („traf.”): zdanie nie kończy się wtedy dwiema. */}
-          {(fresh
-            ? was
-              ? `Poprzedni rekord: ${formatRecord(gameId, was)}.`
-              : `Twój wynik: ${formatRecord(gameId, now)}.`
-            : missed
-              ? `Twój rekord: ${formatRecord(gameId, now)}, teraz zabrakło ${formatGap(gameId, missed)}.`
-              : `Wyrównany rekord: ${formatRecord(gameId, now)}.`
-          ).replace("..", ".")}
-        </p>
+        )}
       </div>
 
-      {(now.ahead || now.behind) && (
-        <p className="text-sm text-fg-muted">
-          {now.ahead ? (
-            <>
-              <ArrowUp size={16} weight="bold" className="mr-1.5 inline align-[-3px]" aria-hidden />
-              <span>
-                Wyżej: <span className="text-fg">{now.ahead.nick}</span>, brakuje <span className="font-mono font-semibold text-fg tabular-nums">{formatGap(gameId, now.ahead)}</span>
-              </span>
-            </>
-          ) : (
-            <>
-              <Crown size={16} weight="fill" className="mr-1.5 inline align-[-3px] text-gold" aria-hidden />
-              <span>
-                Prowadzisz, przewaga <span className="font-mono font-semibold text-fg tabular-nums">{formatGap(gameId, now.behind!)}</span> nad: <span className="text-fg">{now.behind!.nick}</span>
-              </span>
-            </>
-          )}
+      {goal && (
+        <p
+          className={`flex origin-left items-start gap-2 text-lg leading-snug font-semibold ${celebrate ? "animate-[record-pop_0.6s_ease-out]" : ""}`}
+          style={{ ...(OWN_PROGRESS.includes(goal.kind) && { color }), "--glow": color } as CSSProperties}
+        >
+          {goal.kind === "lead" && <Crown size={22} weight="fill" className="mt-0.5 shrink-0 text-gold" aria-hidden />}
+          {goal.kind === "gap" && <ArrowUp size={20} weight="bold" className="mt-1 shrink-0 text-fg-muted" aria-hidden />}
+          {/* Jednostka bywa skrótem z kropką („traf.”), więc bez kropki na końcu zdania. */}
+          <span className="min-w-0">{keepUnits(goal.text)}</span>
         </p>
       )}
 
-      <RecordList gameId={gameId} rows={after} me={nick} color={color} />
+      <RecordList gameId={gameId} rows={after} me={nick} color={color} only={rows} fromMatch={score} />
     </section>
   );
 }

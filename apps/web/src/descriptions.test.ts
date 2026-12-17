@@ -36,7 +36,7 @@ test("F4-043: Refleks na liście gier z wynikiem liczonym na serwerze", () => {
 });
 
 test("F4-044: rekord Sekwencji to długość serii, nie punkty", () => {
-  const records = read("apps/web/src/screens/Records.tsx");
+  const records = read("apps/web/src/screens/format.ts");
   expect(records).not.toContain("simon: { value: points }");
   expect(records).toContain("simon: { value: (n) => `seria ${n}` }");
 });

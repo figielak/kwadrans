@@ -72,21 +72,25 @@ export function Stoper({ view, me, players, ranking, onMove }: Props) {
     const off = id === undefined ? undefined : view.results[id];
     const stopped = id === undefined ? undefined : view.stops?.[id];
     const diff = stopped === undefined ? undefined : stopped - view.target;
+    // Bohater to wynik rekordu (odchyłka w ms); czas zatrzymania i kierunek to drobna linia. Sam w partii: wiersz pod spodem powtarzałby liczbę.
     return (
       <>
         {off !== undefined && (
           <section className="tile flex flex-col items-center gap-1 p-6">
-            <span className="label">{stopped === undefined ? "Odchyłka" : id === me ? "Twój czas" : "Czas gracza"}</span>
-            <span className="font-mono text-7xl font-semibold tabular-nums">{stopped === undefined ? `${seconds(off)} s` : seconds(stopped)}</span>
-            {diff !== undefined && (
-              <span className={`text-2xl font-semibold tabular-nums ${off <= 100 ? "text-success" : off <= 500 ? "text-fg" : "text-warning-text"}`}>
-                {diff < 0 ? "−" : "+"}
-                {seconds(off)} s
+            <span className="label">Odchyłka</span>
+            <span className="font-mono font-semibold tabular-nums">
+              <span className="font-mono text-7xl tabular-nums">{off}</span>
+              <span className="text-2xl"> ms</span>
+            </span>
+            {stopped !== undefined && diff !== undefined && (
+              <span className="text-sm text-fg-muted tabular-nums">
+                Zatrzymane na {seconds(stopped)} s,{" "}
+                <span className={off <= 100 ? "text-success" : off <= 500 ? "text-fg" : "text-warning-text"}>{diff < 0 ? "za wcześnie" : diff > 0 ? "za późno" : "w punkt"}</span>
               </span>
             )}
           </section>
         )}
-        <Scores rows={rows} />
+        {!(off !== undefined && view.players.length === 1) && <Scores rows={rows} />}
       </>
     );
   }

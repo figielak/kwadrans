@@ -103,9 +103,11 @@ Te ekrany najlepiej oddają styl. Nowy ekran powinien wyglądać jak ich rodzeń
 ### 3.1 Ekran główny i taca
 
 Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym rogu) i „kwadrans” małymi literami, po prawej okrągły awatar gracza.
-Sekcja „Ze znajomymi” stoi na górze: wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
-w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu.
-„Sam”: wyzwanie dnia to kafel `raised` 72 px z ikoną gry, podpisem, nazwą i pigułką serii (`accent` na `accent-soft`); pod nim „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
+Na górze wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), gdy są żywe pokoje; potem „Ze znajomymi”: podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
+w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu. Pod nimi „Sam”.
+Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
+„Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), podpis, nazwa 20 px i trójkąt „Zagraj” w akcencie, pod spodem jedna linia stanu i pigułka serii (`accent` na `accent-soft`).
+Cele pod kaflem: wiersz z ikoną gry, nazwą i „mój wynik → cel” (mój wynik `fg-muted`, cel pogrubiony, mono) w pierwszej linii, „Do pobicia: nick” albo „Do obrony: nick” w drugiej, chevron. Pod nimi „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
 Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 
 Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.
@@ -118,6 +120,9 @@ Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem p
 Nowy gracz wjeżdża krótką animacją. Pod rzędem pigułka pojedynku `surface` („Ty : Ola 7:4”, kropki w kolorach, wynik mono).
 Gry to siatka 3×2 kafli `surface` 92 px: ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
 Taca: „Start” z obrysem i wypełniona „Szybka seria”.
+Lista mini-gier: kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu; wybrany ma wewnętrzny obrys 2 px w moim kolorze i jako jedyny się animuje.
+Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 48 px, nazwa, opis w jednej linii (ucięty, cały jest na instrukcji), linia rekordu mono 11 px i „Losuj” obok.
+Taca rośnie po wyborze, więc dotknięty kafel, który by przykryła, przewija się nad nią.
 
 Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ ją; reszta zostaje w ciszy brązu.
 
@@ -147,8 +152,12 @@ Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, S
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px
 (miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze.
-Panel rekordu (`surface`, 20 px): plakietka „Nowy rekord!” obrysowana `success`, „3. miejsce wszech czasów”, potem linie z ikonami:
-„Do Oli brakuje 1,4 s”, lider z koroną `gold`, rekord stołu z kropką. Niżej jedna wyciszona linia wieczoru i rząd sześciu emotek 48 px.
+Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Solo nie ma bohatera z wierszy: jest ekran końcowy gry pod jej nazwą (zamiast „Koniec”), a każda liczba pada raz, w jednostce rekordu.
+Panel rekordu (`surface`, 16 px): podpis „Rekordy · gra”, po prawej plakietka „Nowy rekord!” albo „Pierwszy wynik” obrysowana `success`. Pod nim jedna linia celu 18 px, 600:
+„Awans z 4. miejsca” (na prowadzenie: „Awans na 1. miejsce, przed: Ola”), „Wyżej: Ola, brakuje 1,4 s” ze strzałką, „Prowadzisz, przewaga …” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
+Liczba nie odrywa się od jednostki (twarda spacja, `keepUnits`). Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze; lider widzi siebie i osobę tuż za sobą), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
+Nagroda za nowy rekord, awans i pierwszy wynik obok innych: linia celu i mój wynik podbijają się raz (`record-pop`, 0,6 s, poświata w moim kolorze) z wibracją `[30, 50, 30]`; bez dźwięku i konfetti.
+Dodatki pokoju: rekord stołu i pojedynek w jednym wyciszonym wierszu, pod nim tabela wieczoru. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą. Oglądający gość nie ma akcji, więc taca ma notkę „Oglądasz. Gracze decydują, co dalej”.
 Taca ma dwa rzędy: „Inna gra” i „Do lobby” z obrysem, pod nimi wypełniony „Rewanż” na całą szerokość. Solo: „Wyjdź” i „Jeszcze raz”.
 
 Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu nie konkuruje z nim kolorem.
