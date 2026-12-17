@@ -1,6 +1,6 @@
 import { createRng, GAMES, MINI_GAME_IDS } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { bestRound, heroResult, resultModel, revealOrder, shouldReveal } from "./results.ts";
+import { bestRound, heroResult, keepUnits, resultModel, revealOrder, shouldReveal } from "./results.ts";
 
 const NICKS: Record<string, string> = { a: "Ala", b: "Bob", c: "Cyd" };
 const base = { places: null, seats: ["a", "b", "c"], me: "x", nick: (id: string) => NICKS[id] ?? "Gracz" };
@@ -194,11 +194,12 @@ describe("resultModel", () => {
   const ten = (ala: number) =>
     [row("Ola", 100), row("Ewa", 90), row("Jan", 80), row("Kuba", 70), row("Ida", 60), row("Zoe", 50), row("Ala", ala), row("Tom", 30), row("Ula", 20), row("Max", 10)].sort((a, b) => b.best - a.best);
 
-  test("lider bez rekordu: przewaga nad drugim, w rankingu tylko ja", () => {
+  test("lider bez rekordu: przewaga nad drugim, w rankingu ja i osoba tuż za mną", () => {
     const rows = [row("Ala", 30), row("Ola", 25), row("Ewa", 20)];
     const m = resultModel({ ...common, before: rows, after: rows, score: score(28) });
     expect(m.goal).toEqual({ kind: "lead", text: "Prowadzisz, przewaga 5 traf. nad: Ola" });
-    expect(nicks(m)).toEqual(["Ala"]);
+    // 21-10: lider widzi też osobę tuż za sobą, bo cel ją wymienia.
+    expect(nicks(m)).toEqual(["Ala", "Ola"]);
   });
 
   test("2. miejsce: brak do osoby wyżej, osoba wyżej to lider", () => {
@@ -236,6 +237,25 @@ describe("resultModel", () => {
     const m = resultModel({ ...common, before: ten(40), after: ten(85), score: score(85) });
     expect(m.goal).toEqual({ kind: "new", text: "Awans z 7. miejsca" });
     expect(nicks(m)).toEqual(["Ola", "Ewa", "Ala"]);
+  });
+
+  test("21-10: nowy rekord z awansem na 1. miejsce: kogo wyprzedzam, w rankingu ja i ta osoba", () => {
+    const before = [row("Ola", 30), row("Ewa", 25), row("Ala", 20)];
+    const m = resultModel({ ...common, before, after: [row("Ala", 35), row("Ola", 30), row("Ewa", 25)], score: score(35) });
+    expect(m.goal).toEqual({ kind: "new", text: "Awans na 1. miejsce, przed: Ola" });
+    expect(nicks(m)).toEqual(["Ala", "Ola"]);
+    expect(m.celebrate).toBe(true);
+  });
+
+  test("21-10: awans na 1. miejsce bez własnego rekordu też mówi, kogo wyprzedzam", () => {
+    const m = resultModel({ ...common, before: [row("Ola", 30), row("Ala", 20), row("Ewa", 10)], after: [row("Ala", 20), row("Ewa", 10)], score: score(18) });
+    expect(m.goal).toEqual({ kind: "promo", text: "Awans na 1. miejsce, przed: Ewa" });
+  });
+
+  test("21-10: liczba nie odrywa się od jednostki przy łamaniu linii celu", () => {
+    expect(keepUnits("Wyżej: Trzeci2102, brakuje 103 ms")).toBe("Wyżej: Trzeci2102, brakuje 103\u00a0ms");
+    expect(keepUnits("Prowadzisz, przewaga 1,4 s nad: Ola")).toBe("Prowadzisz, przewaga 1,4\u00a0s nad: Ola");
+    expect(keepUnits("Awans z 5. miejsca")).toBe("Awans z 5. miejsca");
   });
 
   test("nowy rekord bez zmiany miejsca: poprzedni rekord", () => {

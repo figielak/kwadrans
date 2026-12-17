@@ -434,4 +434,11 @@ describe("OverActions (07-20)", () => {
     expect(t).not.toContain("Rewanż");
     expect(t).not.toContain("Inna gra");
   });
+
+  test("21-10: oglądający gość nie zostaje z pustą tacą, tylko z notką; gospodarz spoza miejsc ma Do lobby", () => {
+    expect(render(view(), "c")).toContain("Oglądasz. Gracze decydują, co dalej");
+    const host = render(view({ hostId: "c" }), "c");
+    expect(host).toContain("Do lobby");
+    expect(host).not.toContain("Oglądasz");
+  });
 });
