@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 21-uklad-platformy
 Task: none
-Next: 21-08 Mini-game list: selected card does not cover the grid
+Next: 21-09 Docs and changelog
 Blockers: none
 Awaiting user: 09,12
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

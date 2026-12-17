@@ -94,7 +94,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     "Losowa gra" and "Wszystkie mini-gry (30)" stay one row below.
     Accept: Home for a returning player at 360×640 shows the daily tile, goals and the code fields without scrolling.
 
-- [ ] **21-08 Mini-game list: selected card does not cover the grid**
+- [x] **21-08 Mini-game list: selected card does not cover the grid**
     `apps/web/src/screens/MiniGames.tsx`: the sticky selected-game panel covers the first rows (pitfall in
     `.telos/areas/web-screens.md`). Add bottom padding equal to the panel height and scroll the tapped tile into view;
     shorten the panel to preview, name, one-line description, record line and the buttons.
