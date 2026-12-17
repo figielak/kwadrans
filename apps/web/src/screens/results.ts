@@ -101,28 +101,6 @@ export function recordChange(before: RecordRow[] | null, nick: string, order: Re
   };
 }
 
-/**
- * Panel rekordów przy bohaterze: `full`, gdy padł rekord, awans albo pierwszy wynik, inaczej jedna linia.
- * null: obserwator albo wynik, którego nie ma w rankingu.
- */
-export function recordSummary({ before, after, nick, order, score, format, gap }: {
-  before: RecordRow[] | null;
-  after: RecordRow[];
-  nick: string;
-  order: RecordOrder;
-  score: HeroScore | undefined;
-  format: (score: HeroScore) => string;
-  gap: (gap: { gap: number; onTie: boolean }) => string;
-}): { full: true } | { line: string } | null {
-  const now = score ? standing(after, nick, order) : null;
-  if (!now || !score) return null;
-  const { was, fresh, missed } = recordChange(before, nick, order, now, score);
-  if (fresh || (was && was.place > now.place)) return { full: true };
-  const short = missed && gap(missed);
-  if (short && /[1-9]/.test(short)) return { line: `Do Twojego rekordu zabrakło ${short}` };
-  return { line: `${before && !missed ? "Wyrównany rekord" : "Twój rekord"}: ${format(now)}` };
-}
-
 export type GoalKind = "new" | "first" | "promo" | "gap" | "own" | "equal" | "lead";
 
 export interface ResultModel {
@@ -158,14 +136,15 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   const goal = (kind: GoalKind, text: string) => ({ goal: { kind, text }, rows });
 
   const { was, fresh, missed } = recordChange(before, nick, order, now, score);
-  const promoted = was && was.place > now.place ? `Awans z ${was.place}. na ${now.place}. miejsce` : null;
-  if (fresh && !was) return goal("first", now.of === 1 ? "Pierwszy wynik w tej grze" : `${now.place}. miejsce z ${now.of}`);
+  // Numer miejsca stoi w wierszu rankingu: cel mówi tylko, skąd przyszedł awans.
+  const promoted = was && was.place > now.place ? `Awans z ${was.place}. miejsca` : null;
+  const ahead = shown(now.ahead);
+  const lead = now.place === 1 && shown(now.behind);
+  const race = ahead ? `Wyżej: ${now.ahead!.nick}, brakuje ${ahead}` : lead ? `Prowadzisz, przewaga ${lead} nad: ${now.behind!.nick}` : null;
+  if (fresh && !was) return goal("first", now.of === 1 ? "Na razie jedyny wynik w tej grze" : (race ?? `${now.place}. miejsce z ${now.of}`));
   if (fresh) return goal("new", promoted ?? `Poprzedni rekord: ${format(was!)}`);
   if (promoted) return goal("promo", promoted);
-  const ahead = shown(now.ahead);
-  if (ahead) return goal("gap", `Wyżej: ${now.ahead!.nick}, brakuje ${ahead}`);
-  const lead = now.place === 1 && shown(now.behind);
-  if (lead) return goal("lead", `Prowadzisz, przewaga ${lead} nad: ${now.behind!.nick}`);
+  if (race) return goal(ahead ? "gap" : "lead", race);
   const own = shown(missed);
   if (own) return goal("own", `Do Twojego rekordu zabrakło ${own}`);
   if (before && !missed) return goal("equal", "Wyrównany rekord");

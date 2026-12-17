@@ -35,7 +35,7 @@ The look (style G from phase 20) stays; this phase changes density, order and hi
     new record with promotion, equalled record, tie on the main score decided by `tie`, observer (no score → rows = top 3).
     Accept: `pnpm --filter web exec vitest run src/screens/results.test.ts` green.
 
-- [ ] **21-02 RecordPanel: one goal, short ranking**
+- [x] **21-02 RecordPanel: one goal, short ranking**
     `apps/web/src/screens/Records.tsx:134-215` `RecordPanel` renders from `resultModel`: header label, the goal line
     as the main text (player colour for own progress, gold crown when leading), badge only for "Nowy rekord!"/"Pierwszy wynik",
     then `RecordList` with the rows from the model (leader keeps its crown row). Drop "Ranking wszech czasów",

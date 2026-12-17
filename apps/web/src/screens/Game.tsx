@@ -368,7 +368,6 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                   nick={nick(me)}
                   color={myColor}
                   score={seated ? { best: def.record.score(game.view, me), tie: finite(def.record.tie?.score(game.view, me)) } : undefined}
-            underHero={!!hero}
                 />
               )}
               {view.phase === "over" && def.record && game.result?.ranking && records.after && (

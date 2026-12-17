@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
-import { recordChange, recordSummary } from "./results.ts";
+import { type GoalKind, resultModel } from "./results.ts";
 import { Profile } from "./Profile.tsx";
 import { Screen } from "./ui.tsx";
 
@@ -67,11 +67,12 @@ const orderOf = (gameId: string) => GAMES[gameId].record!;
 const placeAt = (gameId: string, rows: RecordRow[], i: number) => rows.findIndex((r) => compareRecords(orderOf(gameId))(r, rows[i]) === 0) + 1;
 /** Ranking rekordów jednej gry: czołówka, a gdy mój wiersz jest niżej, dochodzi na końcu z prawdziwym miejscem. */
 /** `onNick` (ekran „Rekordy”): nick jest przyciskiem, który otwiera profil. */
-export function RecordList({ gameId, rows, me, color, limit = 5, onNick }: { gameId: string; rows: RecordRow[]; me: string | null; color?: string; limit?: number; onNick?: (nick: string) => void }) {
+/** `only`: tylko te wiersze (krótki ranking po partii), z miejscami liczonymi w całym `rows`. */
+export function RecordList({ gameId, rows, me, color, limit = 5, only, onNick }: { gameId: string; rows: RecordRow[]; me: string | null; color?: string; limit?: number; only?: RecordRow[]; onNick?: (nick: string) => void }) {
   if (rows.length === 0) return <p className="text-sm text-fg-muted">Nikt jeszcze nie grał. Pierwszy wynik będzie rekordem.</p>;
   const mine = me ? rows.findIndex((r) => nickKey(r.nick) === nickKey(me)) : -1;
-  const shown = rows.slice(0, limit).map((_, i) => i);
-  if (mine >= limit) shown.push(mine);
+  const shown = only ? only.map((r) => rows.findIndex((x) => nickKey(x.nick) === nickKey(r.nick))).filter((i) => i >= 0) : rows.slice(0, limit).map((_, i) => i);
+  if (!only && mine >= limit) shown.push(mine);
   return (
     <ol className="flex flex-col divide-y divide-line text-sm">
       {shown.map((i) => {
@@ -127,92 +128,41 @@ interface PanelProps {
   color?: string;
   /** Wynik z tej partii (z drugim kryterium); brak u obserwatora. */
   score?: Score;
-  /** Nad panelem stoi bohater wyników: to jego tytuł ma być największym tekstem, a zwykła partia składa panel do jednej linii. */
-  underHero?: boolean;
 }
 
-/** Po partii: gdzie jestem w rankingu wszech czasów, czy padł rekord i ile brakuje do osoby wyżej. */
-export function RecordPanel({ gameId, before, after, nick, color, score, underHero }: PanelProps) {
-  const order = orderOf(gameId);
-  const now = score === undefined ? null : standing(after, nick, order);
-  const title = <h2 className="label">Rekordy · {GAMES[gameId].name}</h2>;
-  const summary = underHero ? recordSummary({ before, after, nick, order, score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) }) : { full: true };
-  if (!summary) return null;
-  if ("line" in summary) return <p className="px-1 text-sm" aria-live="polite">{summary.line}</p>;
-  if (!now || score === undefined) {
-    return (
-      <section className="tile flex flex-col gap-3 p-4">
-        {title}
-        <RecordList gameId={gameId} rows={after} me={nick} color={color} />
-      </section>
-    );
-  }
-  const { was, fresh, missed } = recordChange(before, nick, order, now, score);
+/** Cele o własnym postępie stoją w kolorze gracza; brak do kogoś albo do rekordu zwykłym tekstem. */
+const OWN_PROGRESS: GoalKind[] = ["new", "first", "promo", "equal"];
+
+/** Po partii: jeden cel (rekord, awans, ile brakuje) i krótki ranking: ja, osoba wyżej i lider. Pełna lista jest na ekranie „Rekordy”. */
+export function RecordPanel({ gameId, before, after, nick, color, score }: PanelProps) {
+  const { goal, rows } = resultModel({ before, after, nick, order: orderOf(gameId), score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) });
+  const badge = goal?.kind === "new" ? "Nowy rekord!" : goal?.kind === "first" ? "Pierwszy wynik" : null;
 
   return (
     <section className="tile flex flex-col gap-3 p-4" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        {title}
-        {fresh &&
-          (was ? (
-            <span
-              className="inline-flex animate-[set-glow_0.9s_ease-in-out_4] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset"
-              style={{ "--glow": "var(--color-success)" } as CSSProperties}
-            >
-              <Sparkle size={14} weight="fill" aria-hidden />
-              Nowy rekord!
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset">
-              <Sparkle size={14} weight="fill" aria-hidden />
-              Pierwszy wynik
-            </span>
-          ))}
-      </div>
-
-      <div>
-        <p className="flex items-baseline gap-2">
-          {/* Liczba w Martian Mono, słowo w Bricolage: całość w mono łamała się na 360 px. */}
-          <span className={`whitespace-nowrap ${underHero ? "text-2xl" : "text-4xl"} font-semibold`} style={{ color }}>
-            <span className="font-mono tabular-nums">{now.place}.</span> miejsce
+        <h2 className="label">Rekordy · {GAMES[gameId].name}</h2>
+        {badge && (
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-success ring-[1.5px] ring-success ring-inset ${goal?.kind === "new" ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
+            style={{ "--glow": "var(--color-success)" } as CSSProperties}
+          >
+            <Sparkle size={14} weight="fill" aria-hidden />
+            {badge}
           </span>
-          <span className="font-mono text-sm text-fg-muted tabular-nums">z {now.of}</span>
-        </p>
-        <p className="mt-1 text-sm text-fg-muted">
-          Ranking wszech czasów. {was && was.place > now.place ? `Awans z ${was.place}. miejsca. ` : ""}
-          {/* Jednostka bywa skrótem z kropką („traf.”): zdanie nie kończy się wtedy dwiema. */}
-          {(fresh
-            ? was
-              ? `Poprzedni rekord: ${formatRecord(gameId, was)}.`
-              : `Twój wynik: ${formatRecord(gameId, now)}.`
-            : missed
-              ? `Twój rekord: ${formatRecord(gameId, now)}, teraz zabrakło ${formatGap(gameId, missed)}.`
-              : `Wyrównany rekord: ${formatRecord(gameId, now)}.`
-          ).replace("..", ".")}
-        </p>
+        )}
       </div>
 
-      {(now.ahead || now.behind) && (
-        <p className="text-sm text-fg-muted">
-          {now.ahead ? (
-            <>
-              <ArrowUp size={16} weight="bold" className="mr-1.5 inline align-[-3px]" aria-hidden />
-              <span>
-                Wyżej: <span className="text-fg">{now.ahead.nick}</span>, brakuje <span className="font-mono font-semibold text-fg tabular-nums">{formatGap(gameId, now.ahead)}</span>
-              </span>
-            </>
-          ) : (
-            <>
-              <Crown size={16} weight="fill" className="mr-1.5 inline align-[-3px] text-gold" aria-hidden />
-              <span>
-                Prowadzisz, przewaga <span className="font-mono font-semibold text-fg tabular-nums">{formatGap(gameId, now.behind!)}</span> nad: <span className="text-fg">{now.behind!.nick}</span>
-              </span>
-            </>
-          )}
+      {goal && (
+        <p className="flex items-start gap-2 text-lg leading-snug font-semibold" style={OWN_PROGRESS.includes(goal.kind) ? { color } : undefined}>
+          {goal.kind === "lead" && <Crown size={22} weight="fill" className="mt-0.5 shrink-0 text-gold" aria-hidden />}
+          {goal.kind === "gap" && <ArrowUp size={20} weight="bold" className="mt-1 shrink-0 text-fg-muted" aria-hidden />}
+          {/* Jednostka bywa skrótem z kropką („traf.”), więc bez kropki na końcu zdania. */}
+          <span className="min-w-0">{goal.text}</span>
         </p>
       )}
 
-      <RecordList gameId={gameId} rows={after} me={nick} color={color} />
+      <RecordList gameId={gameId} rows={after} me={nick} color={color} only={rows} />
     </section>
   );
 }
