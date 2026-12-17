@@ -9,7 +9,7 @@ Sources of truth for rules, platform and look, the unstarted proposal plans, and
 - `ZASADY-GIER.md` — exact rules: table at the top, one section per game
 - `ZASADY.md` — §1 before a new game, §2 tests, §3 rule consistency, §4 look, §5 animations and vibration, §6 wiring and acceptance
 - `DESIGN.md` — visual style; `README.md` — dev and deploy
-- `.planning/` — unstarted plans: Blef na kościach (09), Wspólny szyfr (12)
+- `.planning/` — proposal plans (`*-PLAN.md`) and the phase 20 style checklist `STYL-G-SPIS.md`
 - `.claude/memory/` — hosting, Kampus Tour economy, dev-server habit
 
 ## Invariants
@@ -18,8 +18,9 @@ Sources of truth for rules, platform and look, the unstarted proposal plans, and
 - A change of rules, constants or UI words updates `ZASADY-GIER.md` (and `ZASADY.md`/`DESIGN.md` for UI) in the same task; `KONCEPT.md` only for the catalogue or platform rules.
 
 ## Decisions
-- `DESIGN.md` no longer says tokens are 1:1 from figielak.dev: `surface`, `surface-raised`, `line` and `surface-glass` are lighter here, because boards and game tiles merged into one plane on near black (19-01, `fg-muted` contrast 5.0:1 and 4.6:1).
-- `.label` is Satoshi 13 px in normal case; mono stays only for codes, times and results (19-01).
+- `DESIGN.md` is style G "Ciepłe drewno" (20-14, replaced the mockup folder `design/`, removed): §2 is the only token and radius catalogue, §6 lists exceptions (dense boards, content colours in `games/colors.ts`, off-scale radii, Statki, Kampus 2.5D, wide report) and layouts to keep.
+- `ZASADY.md` §4-5 speak of the tray (`StickyBar`), Bricolage Grotesque and Martian Mono; tests read `DESIGN.md` and `ZASADY.md` strings, so a rewrite keeps the tested phrases.
+- Phase 20 checklist and before/after screenshots: `.planning/STYL-G-SPIS.md` (images in `.planning/styl-g/`, outside git).
 - Audit M1 (phases 01-05) lives in git at `fb0f5d2`; the post-audit digests (audit summary, proposals, games digest, lessons) were archived in git when telos moved to areas.
 
 ## Rejected

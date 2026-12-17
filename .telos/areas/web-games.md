@@ -1,4 +1,4 @@
-<!-- telos-area: commit c63fb3e1abfbfd98b57e743183261d2d59a13136 · 2026-11-19 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit bd86ce19b71aeca5b350800a537a37c8885f23ec · 2026-12-17 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -18,20 +18,21 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - A mini-game end screen is drawn only from state (maps by player id), because the record match is shown with `me=""` (05-33).
 
 ## Decisions
-- Licytacja screen: the local card draft is stored under `draftKey` (`nonce:round:phase`), so a new round or rematch drops it and another player's ready mark does not.
-  Controls (`HandControls`, `NextBar`) are hook-free functions so tests call them without a DOM; screen tests build views from the real `playerView`.
-- Licytacja at 360×640: the choose screen is exactly 640 px with 2 and 6 players because the round number and deck count live in the prize tile
-  and 5-6 players are one row of dots with scores (nicks stay as `sr-only`); reveal and end may scroll.
+- Licytacja: the card draft is keyed `nonce:round:phase`; controls are hook-free functions tested without a DOM; the choose screen is exactly 640 px with 2 and 6 players.
 - Refleks and Stój! measure from the first frame with the stimulus (rAF) to `e.timeStamp`; Stoper and Wieża from their own start via `performance.now()` (P4-061).
 - Kampus Tour characters are Phosphor icons.
+- Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja, Sabotaż and Memory.
+- Statki: hit and sunk ship are `warning`/`warning-text`, no accent (the accent became peach, a platform colour).
+- Kampus Tour group and corner colours live in `games/colors.ts` (≥ 3:1 on their tile, tested); free tile ring `fg-subtle`; the 2.5D table and pawn shadow are classes in `index.css`, windows have no shadow.
 
-- Tile preview is the real intro `Preview` scaled down, frozen by `.still` (`animation-play-state: paused`), not `animation: none`: with animation off Koło, Wieża, Balon and Stoper were empty (19-03). Koło and Refleks need a chosen frozen moment in `STILL_AT`.
+- Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.
 
 ## Pitfalls
-- Browser acceptance with many Playwright tabs: background tabs are throttled, so `bringToFront()` before each action; otherwise a click misses the 20 s limit and the timeout plays the card.
+- Playwright: background tabs are throttled; `bringToFront()` before each action or the timeout plays the move.
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show (05-14).
 - A test file that imports a screen pulling `net.ts` fails with `location is not defined`; keep pure helpers in `screens/profile.ts` or `forYou.ts`.
+- `KropkiIKreski.test.tsx` finds the board by its class; a restyle moves that anchor.
 - Mini games duplicate the intro, timeout and ranking skeleton; a fix in one does not reach the others.
