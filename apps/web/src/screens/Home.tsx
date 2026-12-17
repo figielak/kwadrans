@@ -380,7 +380,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       {[returning, friends, solo]}
 
       {/* Taca: „Rekordy” wąsko z obrysem, jedna wypełniona akcja: „Utwórz pokój”, a z pełnym kodem „Dołącz” (wtedy „Utwórz pokój” to obrys). */}
-      <StickyBar>
+      <StickyBar className="mt-auto">
         <button type="button" className="btn btn-ghost w-16 shrink-0 flex-col gap-px p-0 text-[11px]" aria-label="Rekordy i rankingi" disabled={!!busy} onClick={() => setScreen("records")}>
           <Trophy size={20} aria-hidden />
           <span aria-hidden>Rekordy</span>

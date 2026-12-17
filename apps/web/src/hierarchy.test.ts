@@ -11,7 +11,7 @@ test("07-06, 20-06: jedyny wypełniony przycisk to „Utwórz pokój” w tacy, 
   // „Utwórz pokój” oddaje wypełnienie po pełnym kodzie, „Dołącz” pojawia się dopiero wtedy; oba w tacy (DESIGN §3.1).
   expect(home).toContain('className={`btn min-w-0 ${full ? "btn-ghost shrink-0" : "btn-primary flex-1"}`} disabled={!!busy} onClick={() => go("create")}');
   expect(home).toMatch(/\{full && \(\s*<button type="submit" form="join-form" className="btn btn-primary/);
-  const tray = home.slice(home.indexOf("<StickyBar>"), home.indexOf("</StickyBar>"));
+  const tray = home.slice(home.indexOf("<StickyBar"), home.indexOf("</StickyBar>"));
   expect(tray).toContain('go("create")');
   expect(tray).toContain('form="join-form"');
   // Wyzwanie dnia: cały kafel jest przyciskiem, bez btn-primary w żadnym stanie.
