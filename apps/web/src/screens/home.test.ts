@@ -1,0 +1,43 @@
+import { describe, expect, test } from "vitest";
+import { dailyStatus, homeGoals } from "./home.ts";
+
+const row = (nick: string, best: number) => ({ nick, best, tie: null, played: 1 });
+
+describe("21-07: cele na ekranie głównym", () => {
+  test("do pobicia: mój wynik → rekord lidera; do obrony: mój rekord i osoba tuż za mną", () => {
+    // Stoper: niżej lepiej; Refleks też (ms).
+    const records = {
+      stoper: [row("Ola", 85), row("Ala", 300), row("Ewa", 900)],
+      refleks: [row("Ala", 200), row("Ola", 260)],
+    };
+    const goals = homeGoals({ records, me: "Ala", skip: null });
+    expect(goals).toEqual([
+      { id: "stoper", kind: "chase", own: 300, target: 85, who: "Ola" },
+      { id: "refleks", kind: "defend", own: 200, target: 260, who: "Ola" },
+    ]);
+  });
+
+  test("gra dnia nie jest celem, a zero w grze, w której więcej znaczy lepiej, nie jest rekordem", () => {
+    const records = { stoper: [row("Ola", 85), row("Ala", 300)], liczenie: [row("Ala", 0), row("Ola", 0)] };
+    expect(homeGoals({ records, me: "Ala", skip: "stoper" })).toEqual([]);
+  });
+
+  test("bez nicku albo rekordów: brak celów", () => {
+    expect(homeGoals({ records: null, me: "Ala", skip: null })).toEqual([]);
+    expect(homeGoals({ records: { stoper: [row("Ola", 85)] }, me: "", skip: null })).toEqual([]);
+  });
+});
+
+describe("21-07: jedna linia stanu wyzwania dnia", () => {
+  const daily = (rows: ReturnType<typeof row>[]) => ({ gameId: "stoper", rows, me: null });
+
+  test("niezagrane: wspólny układ", () => {
+    expect(dailyStatus(daily([row("Ola", 85)]), "Ala")).toBe("Jeden wspólny układ dla wszystkich");
+    expect(dailyStatus(daily([]), "")).toBe("Jeden wspólny układ dla wszystkich");
+  });
+
+  test("zagrane: miejsce dziś", () => {
+    expect(dailyStatus(daily([row("Ola", 85), row("Ewa", 200), row("Ala", 300)]), "ala")).toBe("3. z 3 dziś");
+    expect(dailyStatus(daily([row("Ala", 85)]), "Ala")).toBe("1. z 1 dziś");
+  });
+});
