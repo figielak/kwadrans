@@ -238,12 +238,12 @@ z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy
   gradient oceny odcinków w Kole (zielony → czerwony). Wyjątek dotyczy tylko tej treści, nie dowolnych ozdób wokół niej.
 - **Suwaki Odcienia i Roku**: uchwyt suwaka ma promień 6 px, obwódkę `fg` i obrys `bg`, żeby był widoczny na każdej barwie toru.
 - **Promień 4 px**: odznaka turnieju przy kropce gracza, pola planszy Kampus Tour (32 pola w małej skali) i małe karty Sabotażu; poza tym tylko 20 / 10 / 999 px.
-- **Statki**: trafienie i zatopiony statek są w `accent`. To utrwalony znak tej gry, czerwień nie oznacza tam akcji.
+- **Statki**: trafienie (płomień w `warning-text`) i zatopiony statek (kształt w `warning`, przekreślony w pasku floty) są w kolorze ostrzeżenia, zawsze z kształtem, nie samym kolorem. Akcent (brzoskwinia) w Statkach nie występuje.
 - **Kalambury** mają własny nagłówek: duże hasło, pod nim rząd kropek z inicjałami i punktami (ja pierwszy, 6 osób w jednej linii) zamiast paska `Stats`, a czas tuż nad płótnem.
   Kropki mają stałą szerokość, a ołówek i fajka są odznakami poza układem, więc trafienie nie zmienia rozmiaru płótna. Przy otwartej klawiaturze zostają hasło i czas w jednym wierszu.
 - **Państwa-miasta** mają własny nagłówek: litera 64 px, runda, czas, w partii rząd kropek z inicjałami (ja pierwszy, fajka przy gotowych, 6 osób w jednej linii).
   Punkty są dopiero w wynikach rundy. Przy pisaniu tytuł fazy jest tylko dla czytników, a jego miejsce po STOP zajmuje komunikat, kto oddał kartkę. Przy otwartej klawiaturze zostają litera i czas.
-- **Kampus Tour** ma własny układ poziomy, planszę 2.5D (krawędź i cień „stołu”), poświatę pola gracza na turze oraz cienie pod oknami i pionkami. Przyciski decyzji i zamknięcia mają minimum 48 px po skalowaniu sceny; dawne 44 px budowy nie jest już wyjątkiem.
+- **Kampus Tour** ma własny układ poziomy, planszę 2.5D (krawędź i cień „stołu”, `.kampus-table`; grubość pola od spodu), poświatę pola gracza na turze oraz cień pod pionkami (`.kampus-pawn`); okna są bez cienia, jak w reszcie aplikacji. Kolory grup i rogów są treścią w `games/colors.ts` i mają co najmniej 3:1 na swoim polu (`raised`, rogi `line`); wolne pole ma obrys `fg-subtle` (3,9:1 na podstawie planszy `surface`), zajęte obrys w kolorze właściciela. Przyciski decyzji i zamknięcia mają minimum 48 px po skalowaniu sceny; dawne 44 px budowy nie jest już wyjątkiem.
 
 Zwykłe kontrolki nie korzystają z wyjątku gęstych plansz: suwaki Odcienia i Roku, wyjście z Lobby i wiersze graczy
 w Lobby/Setup mają cele minimum 48 px. Sześć próbek koloru ma osobne cele 48×48 px przy widocznych kropkach 28 px;

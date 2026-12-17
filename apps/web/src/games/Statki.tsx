@@ -167,7 +167,7 @@ export function FleetLeft({ board, color, lengths: all }: { board: Board; color:
       {fleet.map((ship, i) => (
         <span key={i} className={`relative flex gap-px ${ship.sunk ? "opacity-40" : ""}`} aria-hidden>
           {ship.hits.map((h, j) => (
-            <span key={j} className="size-1.5 rounded-none" style={{ backgroundColor: h ? RED : color }} />
+            <span key={j} className="size-1.5 rounded-none" style={{ backgroundColor: h ? WARN : color }} />
           ))}
           {ship.sunk && <span className="absolute inset-x-[-1px] top-1/2 h-px bg-fg" />}
         </span>
@@ -176,8 +176,10 @@ export function FleetLeft({ board, color, lengths: all }: { board: Board; color:
   );
 }
 
-const RED = "var(--color-accent)";
-/** Niedozwolone ustawienie (strefa wokół statku, zły duch): ostrzeżenie przed skutkiem ruchu, nie trafienie. */
+/**
+ * Ostrzeżenie: w rozstawianiu niedozwolone ustawienie (strefa wokół statku, zły duch), w bitwie trafienie i zatopiony statek.
+ * Akcent w stylu G to brzoskwinia głównej akcji, więc czerwień trafienia przeszła na warning (zawsze z płomieniem albo przekreśleniem).
+ */
 const WARN = "var(--color-warning)";
 
 /** Rozstawianie: przeciągnij statek albo dotknij go, a potem pola, gdzie ma się zaczynać. */
@@ -397,14 +399,14 @@ function Battle({
         vt={vt}
         cross={pickedFree}
         compact={compact}
-        // Zatopiony: czerwony kształt. Pozostałe (tylko własne): w kolorze gracza.
-        shapes={board.ships.map((ship) => ({ ship, style: hull(isSunk(ship, board.shots) ? RED : color) }))}
+        // Zatopiony: kształt w warning. Pozostałe (tylko własne): w kolorze gracza.
+        shapes={board.ships.map((ship) => ({ ship, style: hull(isSunk(ship, board.shots) ? WARN : color) }))}
         cell={(i) => {
           const { x, y } = at(i);
           const shot = shotAt(board.shots, x, y);
           const ring = pickedFree === i || lastIndex === i;
           // Trafienie to płomień, pudło to kropka: różnią się kształtem, a płomień nie krzyczy tak jak pełne czerwone pole.
-          if (shot?.result === "hit") return { content: <Fire size={compact ? 10 : 18} weight="fill" className={`text-accent ${pop(i)}`} aria-hidden />, ring, state: "trafiony" };
+          if (shot?.result === "hit") return { content: <Fire size={compact ? 10 : 18} weight="fill" className={`text-warning-text ${pop(i)}`} aria-hidden />, ring, state: "trafiony" };
           if (shot?.result === "miss") return { content: <span className={`size-1.5 rounded-full bg-fg-muted ${pop(i)}`} aria-hidden />, ring, state: "pudło" };
           // Pole wykluczone wokół zatopionego: przygaszony ×.
           if (shot?.result === "around") return { content: <X size={compact ? 8 : 12} className="text-fg-subtle" aria-hidden />, state: "obok zatopionego" };
@@ -487,7 +489,7 @@ function Grid({
         {label}
       </h2>
       <div
-        className={`grid rounded-inset border border-line bg-surface-inset ${compact ? "p-1" : "p-1.5"} ${pointer ? "touch-none select-none" : ""}`}
+        className={`grid rounded-chip bg-surface ${compact ? "p-1" : "p-1.5"} ${pointer ? "touch-none select-none" : ""}`}
         style={{ gridTemplateColumns: `${compact ? "0.9rem" : "1.25rem"} repeat(${SIZE}, minmax(0, 1fr))` }}
         onPointerDown={pointer && ((e) => pointer.down(cellUnder(e)))}
         onPointerMove={pointer && ((e) => pointer.move(cellUnder(e)) && e.currentTarget.setPointerCapture(e.pointerId))}
@@ -510,7 +512,7 @@ function Grid({
           return (
             <span
               key={`s${k}`}
-              className={`pointer-events-none rounded-inset transition-colors duration-100 ${outline ? "outline-2 -outline-offset-2 outline-fg" : ""}`}
+              className={`pointer-events-none rounded-pip transition-colors duration-100 ${outline ? "outline-2 -outline-offset-2 outline-fg" : ""}`}
               style={{
                 gridColumn: `${ship.x + 2} / span ${ship.vertical ? 1 : span}`,
                 gridRow: `${ship.y + 2} / span ${ship.vertical ? span : 1}`,
@@ -526,7 +528,7 @@ function Grid({
           const label = `${name({ x, y })}${state ? `, ${state}` : ""}`;
           const crossed = x === px || y === py ? "color-mix(in srgb, var(--color-fg) 6%, transparent)" : undefined;
           const style = { gridColumn: x + 2, gridRow: y + 2, background: background ?? crossed };
-          const className = `grid aspect-square place-items-center border-r border-b border-line-hover ${x === 0 ? "border-l" : ""} ${
+          const className = `grid aspect-square place-items-center border-r border-b border-line-2 ${x === 0 ? "border-l" : ""} ${
             y === 0 ? "border-t" : ""
           } ${ring ? "outline-2 -outline-offset-2 outline-fg" : ""}`;
           return onTap ? (

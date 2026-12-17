@@ -38,11 +38,11 @@ export function KampusSummary({ title, winner, stats, players, nick, color, fina
   );
 
   return (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-bg/60 backdrop-blur-sm">
+    <div className="absolute inset-0 z-30 grid place-items-center bg-bg/75">
       <div
         role="dialog"
         aria-label="Podsumowanie partii"
-        className="flex max-h-[calc(100%-1rem)] w-[36rem] animate-[card-in_0.35s_ease-out] flex-col gap-2 overflow-hidden rounded-inset border border-line bg-surface p-4 shadow-[0_16px_48px_rgb(0_0_0/0.7)]"
+        className="flex max-h-[calc(100%-1rem)] w-[36rem] animate-[card-in_0.35s_ease-out] flex-col gap-2 overflow-hidden rounded-sheet bg-surface p-4"
       >
         <h2 className="text-center text-lg font-semibold" style={winner ? { color: color(winner) } : undefined}>
           {title}

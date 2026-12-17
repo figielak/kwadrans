@@ -42,7 +42,7 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
         <header className="flex items-center gap-3">
           <span
             role="img"
-            className={`flex shrink-0 items-center justify-center border border-line bg-surface font-semibold ${compact ? "size-12 rounded-inset text-3xl" : "size-16 rounded-tile text-5xl"}`}
+            className={`flex shrink-0 items-center justify-center bg-raised font-semibold ${compact ? "size-12 rounded-chip text-3xl" : "size-16 rounded-tile text-5xl"}`}
             aria-label={`Litera ${letter}`}
           >
             {letter}
@@ -151,7 +151,7 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
 
 function StopBanner({ nick }: { nick: string }) {
   return (
-    <span role="status" className="flex animate-[stone-pop_0.35s_ease-out] items-center gap-1.5 text-warning">
+    <span role="status" className="flex animate-[stone-pop_0.35s_ease-out] items-center gap-1.5 text-warning-text">
       <HandPalm size={18} weight="fill" className="shrink-0" aria-hidden />
       <span className="min-w-0 break-words">STOP! {nick} oddaje kartkę</span>
     </span>
@@ -255,7 +255,7 @@ function Writing({ view, me, color, onMove }: { view: PanstwaMiastaView; me: str
           const typed = answers[i].trim() !== "";
           const ok = valid[i];
           return (
-            <div key={category} className="shrink-0 px-4 focus-within:bg-surface-inset focus-within:shadow-[inset_3px_0_0_var(--pm-color)]">
+            <div key={category} className="shrink-0 border-l-3 border-l-transparent pr-4 pl-3.25 focus-within:border-l-[var(--pm-color)] focus-within:bg-raised">
               <div className="flex min-h-14 items-center gap-3">
                 <label htmlFor={`pm-${i}`} className="w-18 shrink-0 text-sm font-medium text-fg-muted">
                   {category}
@@ -279,7 +279,7 @@ function Writing({ view, me, color, onMove }: { view: PanstwaMiastaView; me: str
               </div>
               {/* Zła pierwsza litera: ikona i tekst (DESIGN §4, błąd formularza), wyrównane do pola. */}
               {typed && !ok && (
-                <p role="alert" className="flex items-center gap-1.5 pb-2 pl-21 text-sm text-warning">
+                <p role="alert" className="flex items-center gap-1.5 pb-2 pl-21 text-sm text-warning-text">
                   <Warning size={16} weight="fill" className="shrink-0" aria-hidden />
                   Zła litera: zacznij od {letter}
                 </p>
@@ -390,9 +390,9 @@ function Answers({
           "aria-pressed": voted,
           "aria-label": `${player(id)?.nick ?? "Gracz"}, ${category}: ${answer}. ${voted ? "Odrzucasz" : "Uznajesz"}`,
         })}
-        className={`flex min-h-12 w-full items-center gap-1.5 rounded-inset border px-2 py-1.5 text-left ${
-          canToggle && !voted ? "bg-surface-inset" : ""
-        } ${canToggle ? (voted ? "" : "border-line-hover") : "border-transparent"} ${onToggle && id === me ? "opacity-60" : ""}`}
+        className={`flex min-h-12 w-full items-center gap-1.5 rounded-chip border px-2 py-1.5 text-left ${
+          canToggle && !voted ? "bg-raised" : ""
+        } ${canToggle ? (voted ? "" : "border-line-2") : "border-transparent"} ${onToggle && id === me ? "opacity-60" : ""}`}
         // Mój głos przeciw to mój wybór: obrys w moim kolorze; odrzucenie mówią ikona X, przekreślenie i 0 pkt, bez tła.
         style={canToggle && voted ? { borderColor: myColor } : undefined}
       >
@@ -402,7 +402,7 @@ function Answers({
           <span className="flex-1 text-fg-muted">brak</span>
         )}
         {voted ? (
-          <X size={16} weight="bold" className="shrink-0 text-warning" aria-hidden />
+          <X size={16} weight="bold" className="shrink-0 text-warning-text" aria-hidden />
         ) : (
           canToggle && <Check size={16} weight="bold" className="shrink-0 text-success" aria-hidden />
         )}

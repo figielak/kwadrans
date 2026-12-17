@@ -34,19 +34,19 @@ Id zrzutu: `<id>-<stan>`, np. `lobby-L1` (1 osoba), `lobby-L6` (6 osób), `schul
 
 | Id | Plik | Stany | Zadanie | Przed | Po |
 |---|---|---|---|---|---|
-| kampus | `KampusTour.tsx`, `KampusSummary.tsx` | P2, P4, M, T, kupno, karta Dziekanatu, Juwenalia, K (podsumowanie) | 20-12 | [x] | [ ] |
-| gomoku | `PiecWRzedzie.tsx` | M, T, K (linia), remis | 20-12 | [x] | [ ] |
-| statki | `Statki.tsx` | ustawianie (zły duch, strefa), M, T, trafienie, zatopienie, K | 20-12 | [x] | [ ] |
-| chinczyk | `Chinczyk.tsx` | P2, P4, M (rzut), wybór pionka, K | 20-12 | [x] | [ ] |
+| kampus | `KampusTour.tsx`, `KampusSummary.tsx` | P2, P4, M, T, kupno, karta Dziekanatu, Juwenalia, K (podsumowanie) | 20-12 | [x] | [x] |
+| gomoku | `PiecWRzedzie.tsx` | M, T, K (linia), remis | 20-12 | [x] | [x] |
+| statki | `Statki.tsx` | ustawianie (zły duch, strefa), M, T, trafienie, zatopienie, K | 20-12 | [x] | [x] |
+| chinczyk | `Chinczyk.tsx` | P2, P4, M (rzut), wybór pionka, K | 20-12 | [x] | [x] |
 | memory | `Memory.tsx` | trzy rozmiary, odsłona pary, K | 20-11 | [x] | [x] |
 | kalambury | `Kalambury.tsx` | rysujący, zgadujący, podpowiedź, K | 20-10 | [x] | [x] |
-| labirynt | `Labirynt.tsx` | 9×9 P4, 7×7, ścianka, K | 20-12 | [x] | [ ] |
-| kropki-kreski | `KropkiIKreski.tsx` | 3×3, 7×7, zamknięty kwadrat, K | 20-12 | [x] | [ ] |
+| labirynt | `Labirynt.tsx` | 9×9 P4, 7×7, ścianka, K | 20-12 | [x] | [x] |
+| kropki-kreski | `KropkiIKreski.tsx` | 3×3, 7×7, zamknięty kwadrat, K | 20-12 | [x] | [x] |
 | sabotaz | `Sabotaz.tsx` | stosy, licytacja, odkrywanie, K | 20-11 | [x] | [x] |
 | wyprawa | `Wyprawa.tsx` | decyzja (M), czekanie, odsłona zagrożenia, K | 20-11 | [x] | [x] |
 | podrobka | `Podrobka.tsx` | pytanie, głosowanie, odsłona, K | 20-11 | [x] | [x] |
 | licytacja | `Licytacja.tsx` | wybór karty (M), czekanie, odsłona, kara, K | 20-11 | [x] | [x] |
-| panstwa | `PanstwaMiasta.tsx` | pisanie, STOP, głosowanie, K | 20-12 | [x] | [ ] |
+| panstwa | `PanstwaMiasta.tsx` | pisanie, STOP, głosowanie, K | 20-12 | [x] | [x] |
 
 ### A3. Mini-gry (`games/`, wspólnie `MiniGame.tsx`, `Quiz.tsx`, `Szacowanie.tsx`)
 
@@ -98,6 +98,16 @@ Podróbka i Wyprawa płaskie: pola `surface` bez obrysu, w tacy `raised`, ostrze
 `sabotaz-P-podbij`, `sabotaz-P-odkrywanie`, `memory-P-pierwsza`, `memory-P-pudlo`, `memory-P-para`, `podrobka-P-pytanie`, `podrobka-P-glosowanie`,
 `podrobka-P-odslona`, `wyprawa-P(-cala)`. **Bez zrzutu „po”** (do obejrzenia w 20-14): ekrany końcowe K wszystkich pięciu gier, Memory w trzech rozmiarach,
 czekanie i odsłona zagrożenia w Wyprawie.
+
+20-12: gęste plansze na tokenach G: plansza to `surface` (`rounded-chip`), pola `raised` z liniami `line-2` (Gomoku, Statki, Labirynt), tor Chińczyka `line`
+(`raised` zlewał się z kaflem), kreski Kropek `line-2`; `surface-inset`, `line-hover` i `rounded-inset` usunięte z tych plików. Statki: trafienie i zatopienie w
+`warning`/`warning-text`, bez akcentu (`DESIGN.md` §6, `tokens.test.ts`). Państwa-miasta: aktywny wiersz `raised` z lewą belką w kolorze gracza (bez cienia),
+pola głosu `rounded-chip`. Kampus Tour: kolory grup i rogów w `games/colors.ts` (`KAMPUS_GROUPS`, `KAMPUS_CORNERS`, test kontrastu ≥ 3:1), pola `raised`,
+rogi `line`, obrys wolnego pola `fg-subtle` (3,9:1), podstawa i cień pionka jako `.kampus-table`/`.kampus-pawn`/`.kampus-halo` w `index.css`, okna bez cienia
+i rozmycia (`rounded-sheet`), także `KampusSummary`. Zrzuty „po”: `gomoku-P2-gracz1`, `gomoku-M-wybrane-pole`, `labirynt-P4-gracz-w-turze`, `labirynt-P4-czeka`,
+`kropki-kreski-P4-gracz-w-turze`, `kropki-kreski-P4-czeka`, `chinczyk-P4-gracz-w-turze`, `chinczyk-P4-czeka`, `statki-ustawianie`, `statki-P2-gracz1/2`,
+`panstwa-P-gracz1/2`, `kampus-wybor-postaci`, `kampus-rozbudowa(-poziomo)`, `kampus-P2-gracz1/2`, `kampus-P4-gracz1..4`, `kampus-P4-pion`.
+**Bez zrzutu „po”** (do obejrzenia w 20-14): ekrany końcowe K, podsumowanie Kampus Tour, Labirynt 7×7, Kropki 7×7, STOP i głosowanie w Państwach-miastach.
 
 ## B. Miejsca poza ekranami React
 

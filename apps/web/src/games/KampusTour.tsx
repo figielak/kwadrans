@@ -59,6 +59,7 @@ import { useHarm } from "../vibrate.ts";
 import { createMomentStore, momentFrom } from "../moments.ts";
 import { Moment } from "../screens/ui.tsx";
 import { KampusSummary } from "./KampusSummary.tsx";
+import { KAMPUS_CORNERS, KAMPUS_GROUPS } from "./colors.ts";
 
 interface Props {
   view: KampusTourView;
@@ -88,13 +89,13 @@ const SEAT_CORNERS = ["top-0 left-0", "top-0 right-0", "bottom-0 right-0", "bott
  * Mogą się powtarzać z kolorami graczy, bo właściciela pokazuje dolny pasek pola, nie górny.
  * Ikona grupy odróżnia je bez rozpoznawania barw.
  */
-const GROUP_COLORS = ["#ff8a3d", "#38bdf8", "#d946ef", "#a3e635", "#6366f1", "#facc15", "#14b8a6", "#d4d4d8"];
+const GROUP_COLORS: readonly string[] = KAMPUS_GROUPS;
 const GROUP_NAMES = ["Rano", "Kampus", "Zajęcia", "Po zajęciach", "Na mieście", "Wieczór", "Spacer", "Noc w centrum"];
 const GROUP_ICONS: Icon[] = [SunHorizon, Books, Flask, SoccerBall, ShoppingBag, FilmSlate, Tree, Crown];
 /** Pola specjalne (Dziekanat, Ksero, Stołówka, Akademik): neutralne, w ukośne paski zamiast koloru. */
 const SPECIAL_COLOR = "var(--color-fg)";
 const SPECIAL_BACKGROUND =
-  "repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-fg) 12%, var(--color-bg)) 0 6px, color-mix(in srgb, var(--color-fg) 7%, var(--color-bg)) 6px 12px)";
+  "repeating-linear-gradient(135deg, var(--color-raised) 0 6px, color-mix(in srgb, var(--color-raised) 50%, var(--color-surface)) 6px 12px)";
 
 /** Krótkie podpisy na planszy; pełna nazwa jest w okienku po stuknięciu. */
 const SHORT: Record<number, string> = {
@@ -123,28 +124,27 @@ const SHORT: Record<number, string> = {
   31: "Rynek",
 };
 
-/** Rogi: większe pola z własnym kolorem i opisem działania. */
 /**
  * Rogi: neutralne tło (żeby nie myliły się z polami graczy i Dziekanatu), duża kolorowa ikona,
  * krótki podpis działania (przy Juwenaliach aktualny mnożnik).
  */
 const CORNERS: Record<string, { icon: Icon; color: string; sub: string; info: string }> = {
-  start: { icon: Sun, color: "#ffb224", sub: `+${ALLOWANCE} zł`, info: `Za każde przejście dostajesz ${ALLOWANCE} zł kieszonkowego.` },
+  start: { icon: Sun, color: KAMPUS_CORNERS.start, sub: `+${ALLOWANCE} zł`, info: `Za każde przejście dostajesz ${ALLOWANCE} zł kieszonkowego.` },
   kolokwium: {
     icon: Exam,
-    color: "#ff6369",
+    color: KAMPUS_CORNERS.kolokwium,
     sub: "dublet albo 1 tura",
     info: "Trafiasz tu przez trzeci dublet z rzędu albo kartę Spóźnienie. W swojej turze rzucasz: dublet = zdajesz i od razu idziesz dalej, bez dubletu czekasz jedną turę. Karta Zaliczenie wyprowadza bez rzutu. Samo stanięcie tutaj nic nie robi.",
   },
   juwenalia: {
     icon: Confetti,
-    color: "#e879f9",
+    color: KAMPUS_CORNERS.juwenalia,
     sub: "×2 czynsz",
     info: "Wybierasz jedno ze swoich pól: czynsz na nim rośnie. Pierwsze Juwenalia ×2, kolejne ×3, ×4 itd. Juwenalia są tylko na jednym polu naraz, nowe przenoszą je z poprzedniego.",
   },
   mpk: {
     icon: Bus,
-    color: "#3dd68c",
+    color: KAMPUS_CORNERS.mpk,
     sub: "dowolne pole",
     info: "Tura się kończy, a w następnej zamiast rzutu możesz pojechać na dowolne pole (bez kieszonkowego za Początek). Zwykły rzut zużywa bilet.",
   },
@@ -166,7 +166,7 @@ const groupChip = (group: number) => {
   const GroupIcon = GROUP_ICONS[group];
   return (
     <span className="inline-flex items-center gap-1 align-middle">
-      <span className="grid size-4 place-items-center rounded-[3px] text-bg" style={{ backgroundColor: GROUP_COLORS[group] }}>
+      <span className="grid size-4 place-items-center rounded-sm text-bg" style={{ backgroundColor: GROUP_COLORS[group] }}>
         <GroupIcon size={11} weight="fill" aria-hidden />
       </span>
       {GROUP_NAMES[group]}
@@ -207,7 +207,12 @@ const BOARD_WIDTH = "min(100cqw, calc(100cqh * 13 / 7))";
 /** Płaska nakładka na środek planszy: mniej więcej obszar wewnątrz pochylonego pierścienia pól. */
 const CENTER_WIDTH = `calc(${BOARD_WIDTH} * 0.72)`;
 const CENTER_HEIGHT = `calc(${BOARD_WIDTH} * 0.27)`;
-const TILE_EDGE = "0 3px 0 rgb(0 0 0 / 0.45)";
+/** Grubość pola (krawędź od spodu, wyjątek 2.5D z DESIGN §6). */
+const TILE_EDGE = "0 3px 0 var(--color-bg)";
+/** Obrys wolnego pola: `fg-subtle` ma 3,9:1 na podstawie planszy (`surface`), więc granica pola jest czytelna. */
+const TILE_RING = "inset 0 0 0 1px var(--color-fg-subtle)";
+/** Tło rogów: o stopień jaśniejsze od zwykłego pola (`raised`), neutralne. */
+const CORNER_BACKGROUND = "var(--color-line)";
 
 /** Tempo animacji: krok pionka o jedno pole i czas turlania kostek. */
 const STEP_MS = 220;
@@ -561,7 +566,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
         key={p}
         role="img"
         aria-label={nick(p)}
-        className="grid shrink-0 place-items-center rounded-full border-2 border-fg text-bg shadow-[0_2px_4px_rgb(0_0_0/0.8)]"
+        className="grid shrink-0 place-items-center rounded-full border-2 border-fg text-bg kampus-pawn"
         style={{ width: size, height: size, marginLeft: first ? 0 : -size * 0.45, backgroundColor: color(p) }}
       >
         <Pawn size={size * 0.6} weight="fill" />
@@ -628,7 +633,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
               level(i) > 0 && (
                 <span role="img" className="flex gap-[2px]" aria-label={`Poziom ${level(i)}`}>
                   {Array.from({ length: level(i) }, (_, k) => (
-                    <span key={k} className="size-[5px] rounded-[1px] bg-bg" />
+                    <span key={k} className="size-[5px] rounded-xs bg-bg" />
                   ))}
                 </span>
               )
@@ -694,7 +699,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
       <div
         role="dialog"
         aria-label={`Szczegóły: ${tile.name}`}
-        className="absolute inset-x-0 top-1/2 z-10 flex max-h-[calc(100cqh-1rem)] -translate-y-1/2 flex-col gap-2 overflow-auto rounded-inset border border-line bg-surface p-3 shadow-[0_12px_32px_rgb(0_0_0/0.6)]"
+        className="absolute inset-x-0 top-1/2 z-10 flex max-h-[calc(100cqh-1rem)] -translate-y-1/2 flex-col gap-2 overflow-auto rounded-tile bg-surface p-3"
         style={{ borderTop: `6px solid ${accent}` }}
       >
         <div className="sticky -top-3 z-10 flex items-start justify-between gap-2 bg-surface py-1">
@@ -784,8 +789,8 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
           return (
             <div
               key={id}
-              className={`absolute flex w-20 flex-col items-center gap-0.5 rounded-inset border-2 bg-surface p-1.5 text-center text-xs ${SEAT_CORNERS[i]} ${
-                active ? "" : "border-line"
+              className={`absolute flex w-20 flex-col items-center gap-0.5 rounded-chip border-2 bg-surface p-1.5 text-center text-xs ${SEAT_CORNERS[i]} ${
+                active ? "" : "border-transparent"
               } ${out ? "opacity-40" : ""}`}
               // Wszystkie panele mają ten sam kształt; gracz na turze tylko obwódkę i poświatę w swoim kolorze.
               style={active ? { borderColor: color(id), boxShadow: `0 0 14px ${mix(color(id), 55)}` } : undefined}
@@ -812,8 +817,8 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                 .map((f) => (
                   <span
                     key={f.key}
-                    className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 animate-[float-up_1.6s_ease-out_forwards] font-mono tabular-nums text-base font-semibold whitespace-nowrap drop-shadow-[0_1px_2px_rgb(0_0_0/0.9)]"
-                    style={{ color: f.amount > 0 ? "var(--color-success)" : "var(--color-warning)" }}
+                    className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 animate-[float-up_1.6s_ease-out_forwards] font-mono tabular-nums text-base font-semibold whitespace-nowrap kampus-halo"
+                    style={{ color: f.amount > 0 ? "var(--color-success)" : "var(--color-warning-text)" }}
                     aria-hidden
                   >
                     {zl(`${f.amount > 0 ? "+" : "−"}${Math.abs(f.amount)}`)}
@@ -826,16 +831,13 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
         {/* Plansza 13:7 (rogi 1,5 raza większe) możliwie duża w dostępnym miejscu (jednostki kontenera), lekko pochylona. */}
         <div className="relative grid h-full w-full place-items-center" style={{ containerType: "size", perspective: PERSPECTIVE }}>
           <div
-            className="grid gap-[3px] rounded-inset p-[3px]"
+            className="kampus-table grid gap-[3px] rounded-card p-[3px]"
             style={{
               width: BOARD_WIDTH,
               aspectRatio: "13 / 7",
               gridTemplateColumns: "1.5fr repeat(10, 1fr) 1.5fr",
               gridTemplateRows: "1.5fr repeat(4, 1fr) 1.5fr",
               transform: `rotateX(${TILT}deg) scale(${TILT_SCALE})`,
-              // Podstawa planszy: krawędź od spodu i cień na „stole”.
-              backgroundColor: "color-mix(in srgb, var(--color-fg) 6%, var(--color-bg))",
-              boxShadow: "0 10px 0 color-mix(in srgb, var(--color-fg) 3%, var(--color-bg)), 0 28px 40px rgb(0 0 0 / 0.6)",
             }}
           >
             {BOARD.map((tile, i) => {
@@ -844,20 +846,20 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
               const sellable = (selling || festive) && owner === me;
               const background =
                 tile.kind in CORNERS
-                  ? "color-mix(in srgb, var(--color-fg) 17%, var(--color-bg))"
+                  ? CORNER_BACKGROUND
                   : tile.kind === "property"
                     ? undefined
                     : SPECIAL_BACKGROUND;
               // Właściciel: dolny pasek i cienka obwódka w jego kolorze (przy komplecie grubszy pasek).
               const ownerEdge = owner ? `inset 0 ${complete(i) ? -7 : -5}px 0 ${color(owner)}, inset 0 0 0 3px ${color(owner)}` : null;
-              const edges = [TILE_EDGE, ownerEdge, deciding === i && `0 0 16px ${color(view.turn!)}`].filter(Boolean).join(", ");
+              const edges = [TILE_EDGE, ownerEdge ?? TILE_RING, deciding === i && `0 0 16px ${color(view.turn!)}`].filter(Boolean).join(", ");
               return (
                 <button
                   key={i}
                   type="button"
                   aria-label={tile.name}
                   aria-pressed={selected === i}
-                  className={`relative flex min-h-0 min-w-0 flex-col items-center justify-center rounded-sm bg-[color-mix(in_srgb,var(--color-fg)_12%,var(--color-bg))] transition-[opacity,translate] duration-180 ${
+                  className={`relative flex min-h-0 min-w-0 flex-col items-center justify-center rounded-sm bg-raised transition-[opacity,translate] duration-180 ${
                     sellable ? "z-10 outline-2" : deciding === i ? "z-10 -translate-y-0.5 outline-2" : selected === i ? "outline-2 outline-fg" : ""
                   } ${pickable(i) === false ? "opacity-40" : ""} ${fresh.includes(i) ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
                   style={{
@@ -889,7 +891,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                       <Star
                         size={16}
                         weight="fill"
-                        className="absolute -top-1.5 -right-1.5 drop-shadow-[0_0_1.5px_var(--color-bg)]"
+                        className="kampus-halo absolute -top-1.5 -right-1.5"
                         style={{ color: color(owner) }}
                         aria-label={`Komplet: ${nick(owner)}`}
                       />
@@ -924,8 +926,8 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                   {!seated && <span className="text-xs font-normal text-fg-muted">Oglądasz</span>}
                 </h1>
                 {dropped && (
-                  <p role="status" className="flex items-center gap-2 rounded-inset bg-accent-soft px-3 py-1.5 text-sm">
-                    <WifiSlash size={16} aria-hidden />
+                  <p role="status" className="flex items-center gap-2 rounded-chip bg-raised px-3 py-1.5 text-sm">
+                    <WifiSlash size={16} className="text-accent" aria-hidden />
                     Łączenie ponownie…
                   </p>
                 )}
@@ -1054,11 +1056,11 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
 
         {/* Wybór postaci na starcie: wszyscy naraz, zajęte postaci w kolorze i z nickiem właściciela. */}
         {!over && view.phase === "pick" && (
-          <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 backdrop-blur-sm">
+          <div className="absolute inset-0 z-20 grid place-items-center bg-bg/75">
             <div
               role="dialog"
               aria-label="Wybór postaci"
-              className="flex w-[30rem] animate-[card-in_0.35s_ease-out] flex-col gap-3 rounded-inset border border-line bg-surface p-4 shadow-[0_16px_48px_rgb(0_0_0/0.7)]"
+              className="flex w-[30rem] animate-[card-in_0.35s_ease-out] flex-col gap-3 rounded-sheet bg-surface p-4"
             >
               <h2 className="text-center text-lg font-semibold">{canMove ? "Wybierz postać" : "Czekamy na wybór postaci"}</h2>
               <div className="grid grid-cols-6 gap-2">
@@ -1071,7 +1073,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                       type="button"
                       disabled={!canMove || !!owner}
                       aria-label={owner ? `${name}: ${nick(owner)}` : name}
-                      className="flex flex-col items-center gap-1 rounded-inset p-1 text-center text-[11px] leading-tight enabled:hover:bg-line disabled:cursor-default"
+                      className="flex flex-col items-center gap-1 rounded-chip p-1 text-center text-[11px] leading-tight enabled:hover:bg-line disabled:cursor-default"
                       onClick={() => onMove({ type: "pick", character: k })}
                     >
                       <span
@@ -1079,7 +1081,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                         style={
                           owner
                             ? { backgroundColor: color(owner), borderColor: "var(--color-fg)", color: "var(--color-bg)" }
-                            : { borderColor: "var(--color-line-hover)", color: canMove ? color(me) : "var(--color-fg-muted)" }
+                            : { borderColor: "var(--color-line-2)", color: canMove ? color(me) : "var(--color-fg-muted)" }
                         }
                       >
                         <Pawn size={30} weight="fill" aria-hidden />
@@ -1100,11 +1102,11 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
 
         {/* Karta Dziekanatu: plansza się rozmywa, karta na środku, efekt dopiero po kliknięciu. */}
         {settled && !over && view.phase === "card" && view.card !== null && (
-          <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 backdrop-blur-sm">
+          <div className="absolute inset-0 z-20 grid place-items-center bg-bg/75">
             <div
               role="dialog"
               aria-label="Karta Dziekanatu"
-              className="flex w-72 animate-[card-in_0.35s_ease-out] flex-col overflow-hidden rounded-inset border border-line bg-surface shadow-[0_16px_48px_rgb(0_0_0/0.7)]"
+              className="flex w-72 animate-[card-in_0.35s_ease-out] flex-col overflow-hidden rounded-sheet bg-surface"
             >
               <div className="flex items-center gap-2 px-4 py-2.5 text-bg" style={{ backgroundColor: SPECIAL_COLOR }}>
                 <Cards size={22} weight="fill" aria-hidden />
@@ -1142,11 +1144,11 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
 
         {/* Ostrzeżenie: ktoś ma 2 pełne grupy, trzecia to monopol i koniec gry. */}
         {warning.player && !over && (
-          <div className="absolute inset-0 z-30 grid place-items-center bg-bg/60 backdrop-blur-sm">
+          <div className="absolute inset-0 z-30 grid place-items-center bg-bg/75">
             <div
               role="alertdialog"
               aria-label="Groźba monopolu"
-              className="flex w-80 animate-[card-in_0.35s_ease-out] flex-col overflow-hidden rounded-inset border border-line bg-surface shadow-[0_16px_48px_rgb(0_0_0/0.7)]"
+              className="flex w-80 animate-[card-in_0.35s_ease-out] flex-col overflow-hidden rounded-sheet bg-surface"
             >
               <div className="flex items-center gap-2 px-4 py-2.5 text-bg" style={{ backgroundColor: color(warning.player) }}>
                 <Warning size={22} weight="fill" aria-hidden />

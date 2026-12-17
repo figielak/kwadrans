@@ -51,15 +51,6 @@ const walk = (dir: string): string[] =>
  * Stare tokeny i `rounded-inset` znikną w 20-04/20-05, reszta w zadaniach ekranowych.
  */
 const EXCEPTIONS: Record<string, number> = {
-  "Dev.tsx": 1,
-  "games/Chinczyk.tsx": 3,
-  "games/KampusSummary.tsx": 3,
-  "games/KampusTour.tsx": 36,
-  "games/KropkiIKreski.tsx": 3,
-  "games/Labirynt.tsx": 3,
-  "games/PanstwaMiasta.tsx": 9,
-  "games/PiecWRzedzie.tsx": 4,
-  "games/Statki.tsx": 4,
   "screens/Statystyki.tsx": 6,
 };
 

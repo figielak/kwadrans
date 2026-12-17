@@ -162,7 +162,7 @@ describe("licznik i kwadraty", () => {
 });
 
 describe("licznik przy wielu graczach", () => {
-  const counter = (html: string) => html.match(/<div class="grid gap-1.5"[^>]*>(.*?)<\/div><\/div><div class="rounded-inset/)![1];
+  const counter = (html: string) => html.match(/<div class="grid gap-1.5"[^>]*>(.*?)<\/div><\/div><div class="rounded-chip bg-surface p-1"/)![1];
   const LONG = [lobby(A, "Aleksandra-Maria", "#3b9eff"), lobby(B, "Bartłomiej-Jan", "#ffc53d"), lobby(C, "Celina-Zofia", "#46a758"), lobby(D, "Dominik-Piotr", "#8e7cff")];
 
   test("zawsze jeden rząd, przy 2 osobach nicki", () => {

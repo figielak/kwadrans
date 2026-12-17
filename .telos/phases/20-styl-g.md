@@ -84,7 +84,7 @@ stary wygląd (chłodne szarości, czerwony akcent, Satoshi/Geist, szkło, pigu�
 - [x] **20-11 Gry karciane na papierze**
   Licytacja §3.4, Sabotaż, Memory: `.paper-card`, ręka, odsłona, „Kara” z ikoną i słowem. Podróbka, Wyprawa bez papieru.
   Accept: testy `*.test.tsx` tych gier zielone; zrzuty; wyjątki usunięte.
-- [ ] **20-12 Gęste plansze**
+- [x] **20-12 Gęste plansze**
   Gomoku, Statki (`WARN` zamiast czerwieni), Chińczyk, Labirynt, Kropki i kreski, Kampus Tour (kolory grup na brązie,
   kontrast ≥ 3:1 obramowania pola), Państwa-miasta. Wyjątki gęstych plansz z `DESIGN.md` §6 zostają.
   Accept: zrzuty 2 i 4 graczy; wyjątki usunięte poza modułem kolorów.

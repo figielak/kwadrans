@@ -47,11 +47,11 @@ export function PiecWRzedzie({ view, players, canMove, onMove }: Props) {
   return (
     <div className="flex flex-1 flex-col gap-3">
       {/* Prawie cała szerokość ekranu: każdy piksel pola ułatwia celowanie palcem. Margines, żeby kamień nie dotykał ramki. */}
-      <div className="-mx-3 rounded-inset border border-line bg-surface-inset p-1.5">
+      <div className="-mx-3 rounded-chip bg-surface p-1.5">
         <div className="relative">
         {/* Linie to obramowania pól, nie odstępy siatki: obramowanie ma zawsze równy piksel, odstęp przy ułamkowej szerokości pola nie. */}
         <div
-          className="grid aspect-square w-full border-t border-l border-line"
+          className="grid aspect-square w-full border-t border-l border-line-2"
           style={{ gridTemplate: `repeat(${view.size}, minmax(0, 1fr)) / repeat(${view.size}, minmax(0, 1fr))` }}
         >
           {view.board.map((cell, i) => {
@@ -61,14 +61,14 @@ export function PiecWRzedzie({ view, players, canMove, onMove }: Props) {
             // Wiersz i kolumna wybranego pola: celownik na gęstej siatce. Neutralny i ledwo widoczny, żeby nie zlewał się z kamieniami.
             const cross = x === px || y === py;
             // Zwycięskie pola są przezroczyste i nad resztą: inaczej tła sąsiadów przycinają poświatę kamieni do prostokąta.
-            const background = win.has(i) ? "transparent" : cross ? "color-mix(in srgb, var(--color-fg) 6%, var(--color-surface-inset))" : undefined;
+            const background = win.has(i) ? "transparent" : cross ? "color-mix(in srgb, var(--color-fg) 6%, var(--color-raised))" : undefined;
             return (
               <button
                 key={i}
                 type="button"
                 disabled={!canMove || cell !== null}
                 aria-label={`Pole ${name(i)}${cell === null ? "" : `, ${nicks[cell]}`}`}
-                className={`relative grid place-items-center border-r border-b border-line bg-surface-inset ${win.has(i) ? "z-10" : ""}`}
+                className={`relative grid place-items-center border-r border-b border-line-2 bg-raised ${win.has(i) ? "z-10" : ""}`}
                 style={{ background }}
                 onClick={() => (preview ? place(i) : setPicked(i))}
               >

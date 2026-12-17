@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { KAMPUS_CORNERS, KAMPUS_GROUPS } from "./games/colors.ts";
 
 // P4-050: wspólna klasa akcji gracza, tokeny w swoich rolach, drugi znak właściciela i wyboru, nazwane wyjątki treści.
 const src = new URL(".", import.meta.url).pathname;
@@ -62,9 +63,9 @@ describe("tokeny w swoich rolach", () => {
     for (const name of ["Simon", "Stoj"]) expect(read(`games/${name}.tsx`), name).not.toContain("accent-ink");
   });
 
-  test("Statki: strefa zakazana i zły duch w warning, akcent tylko dla trafienia", () => {
+  test("Statki: strefa zakazana, zły duch, trafienie i zatopienie w warning, bez akcentu", () => {
     const code = read("games/Statki.tsx");
-    expect(code).not.toContain("accent-soft");
+    expect(code).not.toContain("accent");
     expect(code).not.toMatch(/hull\(RED, true\)/);
     expect(code).toMatch(/hull\(WARN, true\)/);
   });
@@ -79,6 +80,19 @@ describe("tokeny w swoich rolach", () => {
 
   test("Rekordy: liczba „Do pobicia” bez ostrzeżenia", () => {
     expect(read("screens/Records.tsx")).not.toMatch(/warn: toBeat/);
+  });
+
+  test("Kampus Tour: kolory grup i rogów co najmniej 3:1 na brązowym polu, obrys wolnego pola 3:1 na planszy", () => {
+    const token = (name: string) => css.match(new RegExp(`--color-${name}: (#[0-9a-f]{6});`))![1];
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const c of KAMPUS_GROUPS) expect(ratio(c, token("raised")), c).toBeGreaterThanOrEqual(3);
+    for (const c of Object.values(KAMPUS_CORNERS)) expect(ratio(c, token("line")), c).toBeGreaterThanOrEqual(3);
+    expect(ratio(token("fg-subtle"), token("surface"))).toBeGreaterThanOrEqual(3);
+    expect(read("games/KampusTour.tsx")).toContain('TILE_RING = "inset 0 0 0 1px var(--color-fg-subtle)"');
   });
 
   test("Kampus Tour: pola do wyboru w kolorze gracza, nie akcentu", () => {
