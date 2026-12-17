@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 22-uklad-gier-glownych
 Task: none
-Next: /telos:plan 22
+Next: 22-01 Screenshot inventory and findings
 Blockers: none
 Awaiting user: 09,12
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
