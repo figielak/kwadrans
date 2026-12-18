@@ -46,7 +46,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Keep `decisionKey` and vibration behaviour (`apps/web/src/vibrate.ts`) unchanged.
     Accept: `pnpm --filter web test` green; header screenshots of 3 games (turn-based, simultaneous, Kampus) at 360×640.
 
-- [ ] **22-04 Shared main-game result**
+- [x] **22-04 Shared main-game result**
     `apps/web/src/screens/Game.tsx:358-400` (panels), `:592` (`ResultHero`), `:838-930` (`OverActions`) and `ResultHero` in
     `apps/web/src/screens/ui.tsx`: order is hero (winner or my place, once) → one line for the evening ("Prowadzisz w wieczorze",
     "Do lidera: 2 pkt") → evening table / duels → tray with Rewanż. Win moment: `record-pop` and `VIBRATE.record` once for the winner.

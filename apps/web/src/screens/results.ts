@@ -158,3 +158,22 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   if (before && !missed) return goal("equal", "Wyrównany rekord");
   return { goal: null, rows, celebrate: false };
 }
+
+/**
+ * Jedna linia wieczoru pod bohaterem gry głównej (22-04): czy prowadzę i o ile, albo ile brakuje do lidera.
+ * Od drugiej partii, jak tabela wieczoru; null dla osoby spoza tabeli i gdy wszyscy mają zero.
+ */
+export function eveningLine(evening: RoomView["evening"], meKey: string): string | null {
+  if (evening.games < 2) return null;
+  const mine = evening.table.find((r) => r.key === meKey);
+  if (!mine) return null;
+  const top = Math.max(...evening.table.map((r) => r.points));
+  if (top === 0) return null;
+  if (mine.points < top) return `Do lidera wieczoru: ${top - mine.points} pkt`;
+  const rest = evening.table.filter((r) => r.key !== meKey).map((r) => r.points);
+  const second = rest.length ? Math.max(...rest) : 0;
+  return second === top ? "Remis na prowadzeniu wieczoru" : `Prowadzisz w wieczorze o ${top - second} pkt`;
+}
+
+/** Krok odsłony wyniku: 0,6 s, ale cała odsłona nie dłuższa niż około 2 s (przy 6 osobach pusty kafel trwał 4 s, W03). */
+export const revealStep = (count: number) => Math.min(600, Math.floor(2000 / Math.max(1, count)));

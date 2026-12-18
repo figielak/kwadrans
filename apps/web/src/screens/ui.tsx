@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, ReactionStore } from "../moments.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
-import { bestRound, type Hero, revealOrder } from "./results.ts";
+import { bestRound, type Hero, revealOrder, revealStep } from "./results.ts";
 
 /**
  * Tabela wieczoru: punkty za wszystkie partie w pokoju. Tylko przy 2+ grach, zwięzła (jeden wiersz na osobę, bez tytułów),
@@ -459,13 +459,11 @@ export function Moment({ store, color }: { store: MomentStore; color: (id: strin
   );
 }
 
-const REVEAL_STEP_MS = 600;
-
 /** Miejsce w bohaterze na linię najlepszej rundy z gry; poza ekranem po partii (np. „Rekordy”) brak, więc linii nie ma. */
 export const HeroSlot = createContext<HTMLElement | null>(null);
 
 /**
- * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: wiersze od ostatniego co 0,6 s, tytuł na końcu;
+ * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: wiersze od ostatniego co 0,6 s (razem najwyżej około 2 s, `revealStep`), tytuł na końcu;
  * dotknięcie gdziekolwiek kończy pokaz, a przyciski działają przez cały czas. `rowsOnly`: same wiersze pod cudzym tytułem (Kampus Tour).
  */
 /** `pop`: chwila nagrody (nowy rekord, awans): mój wynik w wierszu dostaje `record-pop` w moim kolorze. */
@@ -489,7 +487,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   useEffect(() => {
     if (!animated) return;
     if (shown >= count) return onDone?.();
-    const timer = setTimeout(() => setShown((n) => n + 1), REVEAL_STEP_MS);
+    const timer = setTimeout(() => setShown((n) => n + 1), revealStep(count));
     const finish = () => {
       setRowPop(false);
       setShown(count);
@@ -503,6 +501,8 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   }, [shown, count]);
 
   const visible = new Set(revealOrder(hero.rows).slice(0, shown).map((r) => r.id));
+  // Tytuł na końcu odsłony; podbicie wyniku dopiero wtedy, bo wiersz zwycięzcy był do tej chwili niewidoczny.
+  const titleShown = shown >= count;
   const list = count > 0 && (
     <ol className={`flex flex-col overflow-x-clip ${rowsOnly ? "gap-1 text-sm" : "gap-1"}`}>
       {hero.rows.map((r) => {
@@ -524,7 +524,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
             {r.score && (
               <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
                 <span
-                  className={`${win ? "text-xl" : r.place === 1 ? "font-semibold" : ""} ${pop && r.id === me ? "inline-block animate-[record-pop_0.6s_ease-out]" : ""}`}
+                  className={`${win ? "text-xl" : r.place === 1 ? "font-semibold" : ""} ${pop && titleShown && r.id === me ? "inline-block animate-[record-pop_0.6s_ease-out]" : ""}`}
                   style={{ "--glow": color(r.id) } as CSSProperties}
                 >
                   {r.score}
@@ -539,7 +539,6 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   );
   if (rowsOnly) return list || null;
 
-  const titleShown = shown >= count;
   return (
     <section aria-label="Wynik partii" className="flex flex-col gap-3">
       {/* Największy tekst po partii; podbicie tylko u zwycięzcy, jak dotąd w nagłówku. */}

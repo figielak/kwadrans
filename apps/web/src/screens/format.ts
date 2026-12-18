@@ -44,6 +44,16 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   zakupy: { value: points, tie: (n) => `${num(n / 1000)} s` },
   nozyczki: { value: tenthsPercent },
   mapa: { value: (n) => `${n} km` },
+  // Gry główne: wynik w wierszu bohatera po partii (22-04), bez rekordów.
+  memory: { value: (n) => plural(n, "para", "pary", "par") },
+  chinczyk: { value: (n) => `${n} w domu`, gap: (n) => plural(n, "pionek", "pionki", "pionków") },
+  "kropki-i-kreski": { value: (n) => plural(n, "kwadrat", "kwadraty", "kwadratów") },
+  kalambury: { value: points },
+  sabotaz: { value: points },
+  wyprawa: { value: points },
+  podrobka: { value: points },
+  licytacja: { value: points },
+  "panstwa-miasta": { value: points },
 };
 
 export type Score = { best: number; tie: number | null };

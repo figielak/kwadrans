@@ -21,7 +21,7 @@ import { canReact, createMomentStore, createReactionStore, leadChange, leaderOf,
 import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
-import { heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
+import { eveningLine, heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
 import { myPhaseTitle, waitingTitle } from "./header.ts";
 import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
@@ -37,10 +37,25 @@ interface Props {
   onLeave: () => void;
 }
 
-/** Gry główne, których wynik to jedna liczba: bohater po partii pokazuje ją przy graczu z różnicą do osoby wyżej. */
+/**
+ * Gry główne, których wynik to jedna liczba: bohater po partii pokazuje ją przy graczu z różnicą do osoby wyżej.
+ * Od 22-04 to jedyne miejsce wyniku po partii (pigułki znikają), więc wynik ma każda gra z rankingiem i liczbą.
+ */
+const totals = (view: unknown, id: string) => (view as { totals: Record<string, number> }).totals[id] ?? Number.NaN;
 const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
   wyprawa: (view, id) => (view as { bank: Record<string, number> }).bank[id] ?? Number.NaN,
   licytacja: (view, id) => (view as { score: Record<string, number> }).score[id] ?? Number.NaN,
+  memory: (view, id) => (view as MemoryView).owner.filter((o) => o === id).length / 2,
+  chinczyk: (view, id) => (view as ChinczykView).pawns[id]?.filter((p) => p >= CHINCZYK_TRACK).length ?? Number.NaN,
+  "kropki-i-kreski": (view, id) => {
+    const v = view as KropkiIKreskiView;
+    const seat = v.players.indexOf(id);
+    return seat < 0 ? Number.NaN : v.boxes.filter((b) => b === seat).length;
+  },
+  kalambury: totals,
+  sabotaz: totals,
+  podrobka: totals,
+  "panstwa-miasta": totals,
 };
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
@@ -177,11 +192,20 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const prevPhase = useRef<RoomView["phase"] | null>(null);
   const revealStarts = shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
   const [revealing, setRevealing] = useState(false);
+  // Wygrana gry głównej na moich oczach: wibracja nagrody raz, po odsłonie (22-04). Odświeżenie w `over` jej nie powtarza.
+  const [wonHere, setWonHere] = useState(false);
   useEffect(() => {
+    setWonHere(prevPhase.current === "playing" && view.phase === "over" && def.minPlayers > 1 && !!seated && game.result?.winner === me);
     prevPhase.current = view.phase;
     setRevealing(revealStarts);
   }, [view.phase]);
   const reveal = revealStarts || revealing;
+  const winPop = def.minPlayers > 1 && seated && game.result?.winner === me;
+  useEffect(() => {
+    if (!wonHere || reveal) return;
+    navigator.vibrate?.(VIBRATE.record);
+    setWonHere(false);
+  }, [wonHere, reveal]);
   // Miejsce na linię najlepszej rundy: stoi w bohaterze, a pisze do niego tabela rund spod „Szczegółów”.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
@@ -352,7 +376,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const timer =
     view.phase === "playing" && !game.intro && !((def.id === "stoper" || def.id === "rytm" || def.id === "przytrzymaj" || def.id === "zaslona") && myTurn);
   // Sam w partii: pigułka z własnym nickiem i postępem nic nie mówi, zostaje tytuł i czas.
-  const pillsHidden = (dots && !open) || (seated && view.seats.length === 1);
+  // Po partii z bohaterem pigułki tylko powtarzałyby jego wiersze, a przy 6 osobach spychały go pod tacę (W01).
+  const pillsHidden = (dots && !open) || (seated && view.seats.length === 1) || !!hero;
 
   const compact = view.phase === "playing" && !!dots;
 
@@ -367,6 +392,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     record: recordHint(def.id, records.before, nick(me), view.seats.map(nick)),
   };
 
+  const eveningText = eveningLine(view.evening, nickKey(nick(me)));
   const eveningTable = <EveningTable evening={view.evening} present={view.players.map((p) => nickKey(p.nick))} meKey={nickKey(nick(me))} />;
 
   // Rekordy i tabela turnieju: z bohaterem nad szczegółami, a w trakcie odsłony bez zdradzania wyniku.
@@ -593,7 +619,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {hero && <ResultHero hero={hero} winner={game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={setSlot} pop={celebrate} />}
+        {hero && <ResultHero hero={hero} winner={game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={setSlot} pop={celebrate || winPop} />}
+        {/* Jedna linia wieczoru pod bohaterem, tabela niżej (22-04). Turniej ma własną tabelę. */}
+        {hero && seated && !t && eveningText && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{eveningText}</p>}
         {hero && panels}
 
         <HeroSlot.Provider value={slot}>
