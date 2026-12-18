@@ -268,6 +268,13 @@ describe("ekran po partii", () => {
     expect(screen).toMatch(/const pillsHidden = [^\n]*\|\| !!hero;/);
   });
 
+  test("22-05: wynik gry w trakcie partii przy kropkach nagłówka zamiast osobnego rzędu (Kropki i kreski, D01)", () => {
+    expect(screen).toMatch(/const SCORE_ON_DOTS = new Set\(\[[^\]]*"kropki-i-kreski"/);
+    expect(screen).toMatch(/score: view\.phase === "playing" && SCORE_ON_DOTS\.has\(def\.id\) \? MAIN_SCORE\[def\.id\]\(game\.view, id\) : undefined/);
+    const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
+    expect(ui).toContain("score: row?.score ?? d.score");
+  });
+
   test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
     const panels = screen.slice(screen.indexOf("const panels ="), screen.indexOf("const panels =") + 4000);
     const at = (s: string) => panels.indexOf(s);

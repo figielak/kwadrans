@@ -10,8 +10,9 @@ import { edgeName, freePick, KropkiIKreskiScreen, tap } from "./KropkiIKreski.ts
 // - bez wyboru przycisk mówi „Wybierz kreskę” i jest wyłączony; wybór pokazuje podgląd i „Postaw kreskę A1-B1”,
 // - tap: pierwsze dotknięcie wybiera, drugie w tym samym miejscu wysyła, inne miejsce zmienia wybór,
 // - wybór znika, gdy kreska jest zajęta albo gracz nie ma ruchu,
-// - po własnym kwadracie komunikat o następnej kresce, czekający widzi, kto się zastanawia, po końcu nie ma komunikatu ani przycisku,
-// - licznik kwadratów przy 2 i 4 osobach, kwadrat ma inicjał właściciela,
+// - po własnym kwadracie komunikat o następnej kresce, po końcu nie ma komunikatu ani przycisku,
+// - 22-05: czekający nie widzi zdania „… się zastanawia” (mówi to nagłówek), zostaje dla czytnika ekranu;
+//   rzędu licznika nie ma (wynik kwadratów stoi przy kropkach nagłówka, D01), kwadrat ma inicjał właściciela,
 // - stan zastany nie ma klas animacji; ekran nie wibruje i nie ma em-dashy.
 
 const A = "p1";
@@ -119,9 +120,9 @@ describe("komunikaty", () => {
     expect(render(view(draw(setup([A, B], "mala"), [0]), B))).not.toMatch(/następn\S+ kresk/i);
   });
 
-  test("czekający widzi, kto się zastanawia", () => {
+  test("czekający: kto się zastanawia tylko dla czytnika ekranu, nagłówek mówi to samo (22-05, W06)", () => {
     const html = render(view(setup([A, B], "mala"), B), { canMove: false });
-    expect(html).toContain("Ania się zastanawia");
+    expect(html).toMatch(/<span class="sr-only">Ania się zastanawia/);
     expect(html).not.toContain("data-confirm");
   });
 
@@ -141,45 +142,13 @@ describe("komunikaty", () => {
   });
 });
 
-describe("licznik i kwadraty", () => {
-  test("licznik pokazuje kwadraty każdego gracza przy 2 osobach", () => {
-    const state = draw(setup([A, B], "mala"), [0, 3, 12, 13]);
-    const html = render(view(state, A), { canMove: false });
-    expect(html).toContain("Ania");
-    expect(html).toContain("Bartek");
-    expect(html).toMatch(/data-count="0"[^>]*>0</);
-    expect(html).toMatch(/data-count="1"[^>]*>1</);
-  });
-
-  test("licznik ma wszystkie 4 osoby, a kwadrat ma inicjał właściciela", () => {
+describe("wynik i kwadraty (22-05, D01)", () => {
+  test("ekran nie ma rzędu licznika: kropki nagłówka niosą wynik", () => {
     const state = draw(setup([A, B, C, D], "mala"), [0, 3, 12, 13]);
     const html = render(view(state, A), { canMove: false });
-    expect(count(html, /data-count=/g)).toBe(4);
-    for (const nick of ["Ania", "Bartek", "Celina", "Darek"]) expect(html).toContain(nick);
+    expect(html).not.toContain("data-count");
     // kwadrat 0 zamknął Darek (czwarta kreska to jego ruch): jego inicjał leży w SVG, nie tylko kolor
     expect(html).toMatch(/data-box="0"[^>]*>[^]*?>D</);
-  });
-});
-
-describe("licznik przy wielu graczach", () => {
-  const counter = (html: string) => html.match(/<div class="grid gap-1.5"[^>]*>(.*?)<\/div><\/div><div class="rounded-chip bg-surface p-1"/)![1];
-  const LONG = [lobby(A, "Aleksandra-Maria", "#3b9eff"), lobby(B, "Bartłomiej-Jan", "#ffc53d"), lobby(C, "Celina-Zofia", "#46a758"), lobby(D, "Dominik-Piotr", "#8e7cff")];
-
-  test("zawsze jeden rząd, przy 2 osobach nicki", () => {
-    const html = render(view(setup([A, B], "mala"), A), { canMove: false, players: LONG });
-    expect(html).toContain("grid-template-columns:repeat(2,");
-    expect(counter(html)).toMatch(/>Aleksandra-Maria</);
-  });
-
-  test("przy 3-4 osobach inicjał zamiast nicku, pełny nick w etykiecie, żeby długie nicki nie ucinały się w 360 px", () => {
-    for (const ids of [[A, B, C], [A, B, C, D]]) {
-      const html = render(view(setup(ids, "mala"), A), { canMove: false, players: LONG });
-      expect(html).toContain(`grid-template-columns:repeat(${ids.length},`);
-      const row = counter(html);
-      expect(row).not.toMatch(/>Aleksandra-Maria</);
-      expect(row).toMatch(/>A</);
-      expect(row).toContain('aria-label="Aleksandra-Maria: 0"');
-    }
   });
 });
 
