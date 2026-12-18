@@ -1,4 +1,5 @@
 import { initials, type LabiryntCell, labiryntPawnMoves, labiryntWallError, type LabiryntView, type LabiryntWall, type LobbyPlayer } from "@kwadrans/games";
+import { ArrowsClockwise, PersonSimple, Wall } from "@phosphor-icons/react";
 import { type PointerEvent, useEffect, useState } from "react";
 import { StickyBar, useFresh } from "../screens/ui.tsx";
 
@@ -69,7 +70,7 @@ function stepName(from: LabiryntCell, to: LabiryntCell, angle: number) {
 }
 
 /**
- * Dwa tryby w przełączniku: „Pionek” (kropki dozwolonych pól; dotknięcie wybiera pole, „Idź…” albo drugie dotknięcie robi krok)
+ * Dwa tryby w przełączniku (ikony pionka i ściany): „Pionek” (kropki dozwolonych pól; dotknięcie wybiera pole, „Idź…” albo drugie dotknięcie robi krok)
  * i „Ściana” (podgląd półprzezroczysty z przerywanym obrysem, „Obróć”, „Postaw”). Plansza jest obrócona tak, żeby własny pionek stał na dole.
  */
 export function Labirynt({ view, me, players, canMove, onMove }: Props) {
@@ -239,32 +240,39 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
 
       {canMove && (
         <StickyBar>
-          <div className="flex w-full flex-col gap-2">
+          {/* Jeden rząd (22-05, L02): przełącznik to dwie ikony 48 px, obok akcja wybranego rodzaju ruchu. */}
+          <div className="flex w-full items-center gap-2">
             {/* Przełącznik dwóch stanów: zaznaczony kafel w kolorze gracza. */}
-            <div className="flex gap-2" role="group" aria-label="Rodzaj ruchu">
+            <div className="flex shrink-0 gap-1" role="group" aria-label="Rodzaj ruchu">
               {(["step", "wall"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   aria-pressed={mode === m}
+                  aria-label={m === "step" ? "Pionek" : `Ściana, zostało ${myWalls}`}
                   disabled={m === "wall" && myWalls === 0}
-                  className="btn btn-ghost h-12 flex-1 disabled:opacity-40"
+                  className="btn btn-ghost relative h-14 w-12 px-0 disabled:opacity-40"
                   style={mode === m ? { borderColor: myColor, backgroundColor: `color-mix(in srgb, ${myColor} 16%, transparent)` } : undefined}
                   onClick={() => switchMode(m)}
                 >
-                  {m === "step" ? "Pionek" : `Ściana (${myWalls})`}
+                  {m === "step" ? <PersonSimple size={22} weight="bold" aria-hidden /> : <Wall size={22} weight="bold" aria-hidden />}
+                  {m === "wall" && (
+                    <span className="absolute top-1 right-1 font-mono text-[11px] leading-none text-fg-muted tabular-nums" aria-hidden>
+                      {myWalls}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
             {mode === "step" ? (
               stuck ? (
-                <button type="button" className="btn btn-ghost h-14 w-full" onClick={() => onMove({ type: "pass" })}>
+                <button type="button" className="btn btn-ghost h-14 min-w-0 flex-1" onClick={() => onMove({ type: "pass" })}>
                   Nie masz kroku, czekam
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="btn h-14 w-full text-lg font-semibold btn-player disabled:opacity-40"
+                  className="btn h-14 min-w-0 flex-1 text-base font-semibold btn-player disabled:opacity-40"
                   style={{ backgroundColor: myColor }}
                   disabled={!aimed}
                   onClick={() => aimed && step(aimed)}
@@ -273,25 +281,26 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
                 </button>
               )
             ) : (
-              <div className="flex gap-2">
+              <>
                 <button
                   type="button"
-                  className="btn btn-ghost h-14 px-5 disabled:opacity-40"
+                  aria-label="Obróć"
+                  className="btn btn-ghost h-14 w-12 shrink-0 px-0 disabled:opacity-40"
                   disabled={!picked}
                   onClick={() => picked && setPicked({ ...picked, dir: picked.dir === "h" ? "v" : "h" })}
                 >
-                  Obróć
+                  <ArrowsClockwise size={22} weight="bold" aria-hidden />
                 </button>
                 <button
                   type="button"
-                  className={`btn h-14 flex-1 font-semibold disabled:opacity-40 ${error === "blocks" ? "border border-warning text-warning-text" : "btn-player"}`}
+                  className={`btn h-14 min-w-0 flex-1 text-base font-semibold disabled:opacity-40 ${error === "blocks" ? "border border-warning text-warning-text" : "btn-player"}`}
                   style={error === "blocks" ? undefined : { backgroundColor: myColor }}
                   disabled={!picked || error !== null}
                   onClick={place}
                 >
-                  {!picked ? "Dotknij krawędzi pola" : error === "taken" ? "Zajęte" : error === "blocks" ? "Zamyka drogę" : "Postaw"}
+                  {!picked ? "Dotknij krawędzi" : error === "taken" ? "Zajęte" : error === "blocks" ? "Zamyka drogę" : "Postaw"}
                 </button>
-              </div>
+              </>
             )}
           </div>
         </StickyBar>

@@ -369,7 +369,7 @@ export function LiveGameDots({ store, reactions, def, room, progressOf, dots, ..
   const merged = dots.map((d) => {
     const row = rows.find((r) => r.id === d.id);
     const own = floating.filter((r) => r.id === d.id);
-    return { ...d, fraction: row?.fraction ?? d.fraction, score: row?.score, reactions: own.length ? own : undefined };
+    return { ...d, fraction: row?.fraction ?? d.fraction, score: row?.score ?? d.score, reactions: own.length ? own : undefined };
   });
   return <GameDots dots={merged} {...rest} />;
 }

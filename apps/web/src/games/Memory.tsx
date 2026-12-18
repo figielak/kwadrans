@@ -111,10 +111,10 @@ export function Memory({ view, players, canMove, onMove }: Props) {
 
       {!over && (
         <p role="status" className="flex h-8 items-center justify-center gap-2 text-fg-muted">
-          {/* Pełny kolor gracza; fala rozchodzi się tylko wtedy, gdy czekamy na rywala. */}
-          <span className="relative size-2.5 rounded-full" style={{ backgroundColor: turnColor }} aria-hidden>
-          </span>
-          {canMove ? (view.first === null ? "Odkryj pierwszą kartę" : "Odkryj drugą kartę") : `${turnNick} szuka pary…`}
+          {/* Pełny kolor gracza przy własnej podpowiedzi. */}
+          {canMove && <span className="relative size-2.5 rounded-full" style={{ backgroundColor: turnColor }} aria-hidden />}
+          {/* Kto szuka pary, mówi nagłówek („Ruch: Ola”); dla czekającego zdanie zostaje tylko dla czytnika ekranu (W06). */}
+          {canMove ? (view.first === null ? "Odkryj pierwszą kartę" : "Odkryj drugą kartę") : <span className="sr-only">{turnNick} szuka pary…</span>}
         </p>
       )}
     </div>

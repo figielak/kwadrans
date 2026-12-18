@@ -53,7 +53,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     If the line is computed, add a pure helper in `apps/web/src/screens/results.ts` with tests first (separate commit).
     Accept: result of Gomoku 2 players and Memory 4 players fits 360×640 down to the tray; no number twice.
 
-- [ ] **22-05 Board games: Gomoku, Labirynt, Kropki i kreski, Memory**
+- [x] **22-05 Board games: Gomoku, Labirynt, Kropki i kreski, Memory**
     Accepted findings in `apps/web/src/games/{PiecWRzedzie,Labirynt,KropkiIKreski,Memory}.tsx`. Keep board anchors used by tests
     (`KropkiIKreski.test.tsx` finds the board by its class).
     Accept: `pnpm --filter web test` green; after-screenshots of each in my turn and waiting.

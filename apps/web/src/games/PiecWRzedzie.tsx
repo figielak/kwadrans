@@ -133,9 +133,9 @@ export function PiecWRzedzie({ view, players, canMove, onMove }: Props) {
         </StickyBar>
       ) : (
         !over && (
-          <p role="status" className="flex h-14 items-center justify-center gap-2 text-fg-muted">
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: myColor }} aria-hidden />
-            {turnNick} się zastanawia…
+          // Kto ma ruch, mówi nagłówek („Ruch: Ola”); tu tylko dla czytnika ekranu, a wysokość tacy zostaje, żeby plansza nie skakała (W06).
+          <p role="status" className="h-14">
+            <span className="sr-only">{turnNick} się zastanawia…</span>
           </p>
         )
       )}

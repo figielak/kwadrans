@@ -58,6 +58,9 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
   "panstwa-miasta": totals,
 };
 
+/** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski"]);
+
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
   const def = GAMES[view.gameId!];
@@ -331,6 +334,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               fraction: def.minPlayers > 1 ? (game.waitingFor.includes(id) ? 1 : 0) : done ? 1 : progress ? progress.done / progress.total : 0,
               reading,
               connected: p?.connected ?? false,
+              score: view.phase === "playing" && SCORE_ON_DOTS.has(def.id) ? MAIN_SCORE[def.id](game.view, id) : undefined,
               status: !p?.connected ? "rozłączony" : reading ? "czyta zasady" : playing ? (def.minPlayers > 1 ? (game.waitingFor.includes(id) ? "ma ruch" : "czeka") : done ? "wynik oddany" : "gra") : undefined,
             };
           })
