@@ -257,8 +257,15 @@ describe("ekran po partii", () => {
     const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
     expect(panel).toContain("animate-[record-pop_0.6s_ease-out]");
     expect(ui).toContain("animate-[record-pop_0.6s_ease-out]");
-    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate\}/);
+    // 22-04: zwycięzca gry głównej dostaje podbicie wyniku w wierszu bohatera i wibrację nagrody po odsłonie.
+    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate \|\| winPop\}/);
     expect(screen).toMatch(/<ResultDetails[^>]*pop=\{celebrate\}/);
+    expect(screen).toMatch(/const winPop = def\.minPlayers > 1 && seated && game\.result\?\.winner === me;/);
+    expect(screen).toMatch(/navigator\.vibrate\?\.\(VIBRATE\.record\);\s*setWonHere\(false\)/);
+  });
+
+  test("22-04: po partii z bohaterem bez pigułek graczy nad nim", () => {
+    expect(screen).toMatch(/const pillsHidden = [^\n]*\|\| !!hero;/);
   });
 
   test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
