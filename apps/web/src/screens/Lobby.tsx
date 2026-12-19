@@ -292,91 +292,98 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
   const isHost = view.hostId === me;
   const def = picked(view);
   if (!def) return <PlayerRow view={view} me={me} send={send} />;
-  const playing = view.seats.map((id) => view.players.find((p) => p.id === id)!);
   const watching = view.players.filter((p) => !view.seats.includes(p.id));
   const isReady = (p: LobbyPlayer) => p.ready || p.id === view.hostId;
   // Gotowość zgłaszają tylko goście (tak liczy też StartBar); sam gospodarz nie ma na kogo czekać, więc licznika nie ma.
-  const guests = playing.filter((p) => p.id !== view.hostId);
+  const guests = view.seats.map((id) => view.players.find((p) => p.id === id)!).filter((p) => p.id !== view.hostId);
   const count = guests.length > 0 ? `Gotowość ${guests.filter(isReady).length}/${guests.length}` : null;
+  // Grający najpierw, oglądający przygaszeni na końcu rzędu.
+  const order = [...view.players].sort((a, b) => Number(!view.seats.includes(a.id)) - Number(!view.seats.includes(b.id)));
+  const labels = initials(view.players.map((p) => p.nick));
+  const label = (id: string) => labels[view.players.findIndex((p) => p.id === id)];
+  const seatedMe = view.seats.includes(me);
+  const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
+  // Gracze jak w lobby: rząd awatarów zamiast listy wierszy, żeby tryby i start mieściły się na 360×640 (22-10, W09).
   return (
     <section>
-      <div className="mb-2 flex items-baseline justify-between">
+      <div className="mb-1 flex items-baseline justify-between">
         <h2 className="label">Gracze</h2>
         {count && <span className="font-mono text-xs text-fg-muted tabular-nums">{count}</span>}
       </div>
-      {(
-        [
-          // Podpis tylko wtedy, gdy jest od czego odróżnić; limit miejsc widać dopiero, gdy pokój jest większy niż gra.
-          [view.players.length > def.maxPlayers ? `Grają ${view.seats.length}/${def.maxPlayers} (limit gry)` : watching.length > 0 ? "Grają" : "", playing],
-          ["Oglądają", watching],
-        ] as [string, LobbyPlayer[]][]
-      )
-        .filter(([, players]) => players.length > 0)
-        .map(([title, players]) => (
-          <div key={title} className="mt-2 first:mt-0">
-            {title && <h3 className="mb-1 text-sm text-fg-muted">{title}</h3>}
-            <ul className="flex flex-col gap-1">
-              {players.map((p) => {
-                const seated = view.seats.includes(p.id);
-                const mine = p.id === me;
-                const row = (
-                  <>
-                    {/* Miejsce na kropkę zawsze 24 px, bo własna jest większa i leży na wierzchu jako osobny przycisk: dotknięcie wiersza to u gospodarza zmiana miejsca. */}
-                    <span className="grid size-6 shrink-0 place-items-center">
-                      {!mine && <span className={`size-3.5 rounded-sm transition-opacity duration-180 ${p.connected ? "" : "opacity-40"}`} style={{ backgroundColor: p.color }} aria-hidden />}
-                    </span>
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate">
-                        {p.nick}
-                        {mine && <span className="text-fg-muted"> (ty)</span>}
-                      </span>
-                      {p.id === view.hostId && <Crown size={16} weight="fill" className="shrink-0 text-gold" aria-label="Gospodarz" />}
-                    </span>
-                    <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-fg-muted">
-                      {!p.connected && "rozłączony"}
-                      {/* Gospodarz niczego nie zgłasza, ma koronę. Słowem mówimy tylko „czeka”, bo na to wszyscy patrzą; gotowość mówią tło i znak. */}
-                      {seated && p.id !== view.hostId && (p.ready ? <Check size={18} weight="bold" className="text-success" aria-label="gotowe" /> : "czeka")}
-                    </span>
-                  </>
-                );
-                // Rozłączenie mówią przygaszona kropka i słowo; nick zostaje czytelny.
-                const className = `flex w-full min-h-13 items-center gap-3 rounded-chip border-[1.5px] px-3 text-left transition-colors duration-180 ${seated && !isReady(p) ? "border-line" : "border-transparent"} ${seated ? "" : "bg-surface"}`;
-                // Tło znaczy gotowość: lista wypełnia się kolorami, gdy kolejne osoby potwierdzają.
-                const style = seated && isReady(p) ? { backgroundColor: `color-mix(in srgb, ${p.color} 10%, transparent)` } : undefined;
-                return (
-                  <li key={p.id} className="relative">
-                    {isHost ? (
-                      <button
-                        type="button"
-                        className={className}
-                        style={style}
-                        aria-pressed={seated}
-                        onClick={() => send("toggleSeat", { id: p.id })}
-                      >
-                        {row}
-                      </button>
-                    ) : (
-                      <div className={className} style={style}>
-                        {row}
-                      </div>
-                    )}
-                    {mine && (
-                      <button type="button" className="absolute top-0 left-px grid size-12 place-items-center" aria-expanded={editing} aria-label="zmień kolor" onClick={() => setEditing(!editing)}>
-                        <span className={`grid size-6 place-items-center rounded-lg text-bg ${editing ? "outline-2 outline-offset-2 outline-fg" : ""}`} style={{ backgroundColor: p.color }}>
-                          <PencilSimple size={12} weight="bold" aria-hidden />
-                        </span>
-                      </button>
-                    )}
-                    {mine && editing && <ColorPicker view={view} me={me} send={send} onPicked={() => setEditing(false)} />}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      {/* Tylko gdy ktoś ogląda (także ponad limit gry): wtedy przenoszenie ma sens, a przy pełnym składzie podpowiedź zabierałaby miejsce. */}
-      {isHost && watching.length > 0 && (
-        <p className="mt-2 text-sm text-fg-muted">Dotknij gracza, żeby przenieść go między grającymi a oglądającymi.</p>
+      <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(5, view.players.length)}, minmax(0, 1fr))` }} aria-label="Gracze przy grze">
+        {order.map((p) => {
+          const seated = view.seats.includes(p.id);
+          const mine = p.id === me;
+          const host = p.id === view.hostId;
+          // Status jednym słowem pod nickiem; gotowość to znak przy awatarze, gospodarz ma koronę.
+          const status = !p.connected ? "rozłączony" : !seated ? "ogląda" : !isReady(p) ? "czeka" : null;
+          const body = (
+            <>
+              <span className="relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn">
+                <span
+                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
+                  aria-hidden
+                >
+                  {label(p.id)}
+                </span>
+                {host && (
+                  <span className="absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold">
+                    <Crown size={15} weight="fill" aria-label="Gospodarz" />
+                  </span>
+                )}
+                {seated && !host && p.ready && (
+                  <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-bg">
+                    <Check size={15} weight="bold" className="text-success" aria-label="gotowe" />
+                  </span>
+                )}
+              </span>
+              <span className="w-full truncate text-xs leading-tight font-semibold" title={p.nick}>{p.nick}</span>
+              {status ? (
+                <span className="w-full truncate text-[11px] leading-tight text-fg-muted">{status}</span>
+              ) : (
+                mine && (
+                  <span className="flex items-center gap-1 text-[11px] leading-tight text-fg-muted">
+                    ty <PencilSimple size={11} weight="bold" aria-hidden />
+                  </span>
+                )
+              )}
+            </>
+          );
+          return (
+            <li key={p.id} className="min-w-0">
+              {mine ? (
+                <button type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => setEditing(!editing)}>
+                  {body}
+                </button>
+              ) : isHost ? (
+                <button type="button" className={cell} aria-pressed={seated} aria-label={`${p.nick}: ${seated ? "gra" : "ogląda"}`} onClick={() => send("toggleSeat", { id: p.id })}>
+                  {body}
+                </button>
+              ) : (
+                <div className={cell}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {editing && (
+        <>
+          <ColorPicker view={view} me={me} send={send} onPicked={() => setEditing(false)} />
+          {/* Gospodarz przenosi siebie tutaj: dotknięcie własnego awatara otwiera kolory. */}
+          {isHost && (
+            <button type="button" className="btn btn-ghost mt-2 w-full" onClick={() => { send("toggleSeat", { id: me }); setEditing(false); }}>
+              {seatedMe ? "Przejdź do oglądających" : "Wróć do grających"}
+            </button>
+          )}
+        </>
+      )}
+      {/* Jedna linia pod rzędem: limit gry i (u gospodarza) jak przenieść. Podpowiedź tylko, gdy ktoś ogląda: wtedy przenoszenie ma sens. */}
+      {(view.players.length > def.maxPlayers || (isHost && watching.length > 0)) && (
+        <p className="mt-1 text-sm text-fg-muted">
+          {view.players.length > def.maxPlayers && `Grają ${view.seats.length}/${def.maxPlayers} (limit gry). `}
+          {isHost && watching.length > 0 && "Dotknij gracza, żeby przenieść go między grającymi a oglądającymi."}
+        </p>
       )}
     </section>
   );
@@ -574,19 +581,19 @@ export function seats(g: { minPlayers: number; maxPlayers: number }) {
 
 /** Jedno zdanie o grze dla gościa, zanim zgłosi gotowość. */
 export const BLURBS: Record<string, string> = {
-  "piec-w-rzedzie": "Na zmianę stawiacie kamienie na planszy 15×15. Wygrywa pięć lub więcej w linii.",
-  "kropki-i-kreski": "Na zmianę rysujecie kreski między kropkami. Kto zamknie kwadrat, bierze go i rysuje dalej. Wygrywa najwięcej kwadratów.",
-  labirynt: "W turze idziesz pionkiem o pole albo stawiasz ściankę. Wygrywa ten, kto pierwszy dojdzie na drugą stronę planszy.",
-  statki: "Rozstawiasz flotę, potem strzelacie na zmianę. Trafienie daje kolejny strzał, wygrywa ten, kto zatopi wszystko.",
-  chinczyk: "Rzucasz kostką i prowadzisz pionki dookoła planszy do domku. Stając na pionku rywala, odsyłasz go na start.",
-  memory: "Na zmianę odkrywacie po dwie karty. Para zostaje u ciebie i daje kolejny ruch, wygrywa najwięcej par.",
-  "kampus-tour": "Planszówka ekonomiczna: rzut dwiema kośćmi, kupujesz pola kampusu, rozbudowujesz je i zbierasz czynsz. Wygrywa ostatni wypłacalny albo najbogatszy po 20 rundach.",
-  "panstwa-miasta": "5 rund, każda na inną literę i 6 kategorii. Kto pierwszy odda kartkę, daje STOP, potem głosujecie nad odpowiedziami.",
-  kalambury: "Po kolei rysujecie palcem hasło wybrane z trzech, reszta zgaduje na czacie. Im szybciej trafisz, tym więcej punktów.",
-  wyprawa: "Wspólnym szlakiem odkrywacie skarby i zagrożenia, a każdy potajemnie wybiera: idę dalej albo wracam z tym, co niosę.",
-  licytacja: "Co rundę odkrywa się nagroda, a wszyscy naraz kładą zakrytą kartę od 1 do 15. Równe karty się znoszą, bierze najlepsza bez pary.",
-  podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne, podobne. Tajnie głosujecie, kto jest Podróbką.",
-  sabotaz: "Dokładasz zakryte karty na swój stos, potem licytujecie, ile Przejść odkryjecie. Uważaj na cudze Pułapki.",
+  "piec-w-rzedzie": "Na zmianę stawiacie kamienie na planszy 15×15, wygrywa pięć w linii.",
+  "kropki-i-kreski": "Rysujecie kreski między kropkami, a kto zamknie kwadrat, bierze go i rysuje dalej.",
+  labirynt: "W turze idziesz pionkiem albo stawiasz ściankę, wygrywa pierwszy po drugiej stronie.",
+  statki: "Rozstawiasz flotę i strzelacie na zmianę, wygrywa ten, kto zatopi wszystko.",
+  chinczyk: "Rzucasz kostką i prowadzisz pionki do domku, odsyłając rywali na start.",
+  memory: "Odkrywacie po dwie karty, para zostaje u ciebie i daje kolejny ruch.",
+  "kampus-tour": "Kupujesz pola kampusu, rozbudowujesz je i zbierasz czynsz, wygrywa najbogatszy.",
+  "panstwa-miasta": "Wszyscy naraz piszą słowa na jedną literę, potem głosujecie nad odpowiedziami.",
+  kalambury: "Po kolei rysujecie hasło palcem, a reszta zgaduje: im szybciej, tym więcej punktów.",
+  wyprawa: "Idziecie wspólnym szlakiem po skarby, a każdy tajnie decyduje, kiedy wrócić z łupem.",
+  licytacja: "Wszyscy naraz licytują nagrodę zakrytą kartą, a równe karty się znoszą.",
+  podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
+  sabotaz: "Dokładasz zakryte karty i licytujesz, ile Przejść odkryjesz, uważając na cudze Pułapki.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średni czas reakcji, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą sekwencję 4 kolorów. Liczy się najdłuższa seria.",
   stoper: "Licznik znika po 3 s. Dotknij dokładnie po 10 sekundach, wygrywa najmniejsza odchyłka.",

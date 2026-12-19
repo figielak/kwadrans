@@ -316,7 +316,7 @@ test("W09: gracze to rząd awatarów (jak w lobby) nad trybami", () => {
   const html = setupHtml("chinczyk");
   const row = html.indexOf('aria-label="Gracze przy grze"');
   expect(row).toBeGreaterThan(-1);
-  expect(html.slice(row, row + 200)).toMatch(/grid-template-columns:repeat\(5/);
+  expect(html.slice(row - 200, row)).toMatch(/grid-template-columns:repeat\(5/);
   expect(row).toBeLessThan(html.indexOf('aria-label="Tryb"'));
   expect(html).not.toContain("min-h-13 items-center gap-3 rounded-chip");
 });
@@ -424,4 +424,16 @@ test("16-04: Game montuje Kropki i kreski po nonce z graczami, ruchem i polem ca
   for (const prop of ["players={view.players}", "canMove={myTurn}", 'send("move", move)']) expect(mount).toContain(prop);
   expect(game.indexOf("<ResultDetails")).toBeLessThan(game.indexOf("<KropkiIKreski"));
   expect(game.indexOf("<KropkiIKreski")).toBeLessThan(game.indexOf("</ResultDetails>"));
+});
+
+test("W09: tryby to jeden rząd nazw, opis tylko wybranego trybu", () => {
+  const html = setupHtml("chinczyk");
+  const modes = GAMES.chinczyk.modes!;
+  for (const m of modes) expect(html).toContain(`>${m.name}<`);
+  const chosen = modes.find((m) => m.default) ?? modes[0];
+  expect(html).toContain(chosen.hint);
+  for (const m of modes.filter((m) => m !== chosen)) expect(html).not.toContain(m.hint);
+  expect(html).toMatch(/aria-label="Tryb"[^>]*grid-template-columns:repeat\(2/);
+  // Cztery tryby Statków w dwóch rzędach po dwa.
+  expect(setupHtml("statki")).toMatch(/grid-template-columns:repeat\(2, minmax\(0, 1fr\)\)/);
 });

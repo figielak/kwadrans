@@ -76,7 +76,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     (align with the shared result from 22-04: winner and my place once, then details).
     Accept: tests green; screenshots of my turn, buying, a card and the summary at 4 players.
 
-- [ ] **22-10 Setup screen of main games**
+- [x] **22-10 Setup screen of main games**
     Accepted findings in `apps/web/src/screens/Setup.tsx` (description, mode, players, start, "Jak grać"): shorter text, one filled action.
     Accept: tests green; Setup of Chińczyk (modes) and Sabotaż (3-6) at 360×640.
 
