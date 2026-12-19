@@ -71,7 +71,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Accepted findings in `apps/web/src/games/{Kalambury,PanstwaMiasta}.tsx`: drawing / guessing roles, writing, STOP, voting.
     Accept: tests green; screenshots of each phase at 4 players.
 
-- [ ] **22-09 Kampus Tour and its summary**
+- [x] **22-09 Kampus Tour and its summary**
     Accepted findings in `apps/web/src/games/KampusTour.tsx` (board, action panel, cards) and `KampusSummary.tsx`
     (align with the shared result from 22-04: winner and my place once, then details).
     Accept: tests green; screenshots of my turn, buying, a card and the summary at 4 players.

@@ -32,6 +32,7 @@ describe("Kampus Tour: plansza", () => {
 
   test("W06: bez zdania, że rywal rzuca kośćmi", () => {
     expect(tour).not.toContain("rzuca kośćmi…");
+    expect(tour).not.toMatch(/\{nick\(view\.turn!\)\} decyduje o/);
   });
 });
 

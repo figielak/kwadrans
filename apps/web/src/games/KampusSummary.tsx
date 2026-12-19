@@ -15,11 +15,15 @@ interface Props {
   actions: ReactNode;
   /** Miejsca graczy pod tytułem (wiersze `ResultHero`). */
   hero: ReactNode;
+  /** Linia o wieczorze pod miejscami, jak w wyniku innych gier (22-04). */
+  evening?: string | null;
+  /** Podbicie tytułu u zwycięzcy (T03). */
+  pop?: boolean;
   onClose: () => void;
 }
 
 /** Podsumowanie partii: wykres majątku po rundach i kilka ciekawostek. */
-export function KampusSummary({ title, winner, stats, players, nick, color, finalWealth, actions, hero, onClose }: Props) {
+export function KampusSummary({ title, winner, stats, players, nick, color, finalWealth, actions, hero, evening, pop = false, onClose }: Props) {
   // Ostatni punkt: majątek końcowy, chyba że koniec rundy już go zapisał (koniec po limicie rund).
   const series = players.map((id) => {
     const history = stats.wealth[id] ?? [];
@@ -44,11 +48,12 @@ export function KampusSummary({ title, winner, stats, players, nick, color, fina
         aria-label="Podsumowanie partii"
         className="flex max-h-[calc(100%-1rem)] w-[36rem] animate-[card-in_0.35s_ease-out] flex-col gap-2 overflow-hidden rounded-sheet bg-surface p-4"
       >
-        <h2 className="text-center text-lg font-semibold" style={winner ? { color: color(winner) } : undefined}>
+        <h2 className={`text-center text-lg font-semibold ${pop ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`} style={winner ? { color: color(winner) } : undefined}>
           {title}
         </h2>
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
           {hero}
+          {evening && <p className="text-sm font-semibold">{evening}</p>}
           <div className="flex gap-4">
             <WealthChart series={series} nick={nick} color={color} />
             {!rent && !tile && !doubles && <p className="w-40 shrink-0 text-xs text-fg-muted">Za krótka partia na ciekawostki.</p>}

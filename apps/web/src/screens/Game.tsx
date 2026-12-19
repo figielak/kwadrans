@@ -23,7 +23,7 @@ import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
 import { eveningLine, heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
 import { myPhaseTitle, waitingTitle } from "./header.ts";
-import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
+import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
 import { ICONS } from "./Lobby.tsx";
@@ -193,7 +193,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Decyzja przed gałęzią Kampus Tour (hooki). Poprzednia faza zapisana w efekcie: podwójny render StrictMode widzi to samo.
   // `revealing` trzyma pokaz, gdy kolejne wiadomości (np. prośba o rewanż) przyjdą już po zmianie fazy.
   const prevPhase = useRef<RoomView["phase"] | null>(null);
-  const revealStarts = shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
+  // Kampus Tour pokazuje miejsca od razu w podsumowaniu (bez odsłony), więc wibracja wygranej nie czeka na jej koniec.
+  const revealStarts = def.id !== "kampus-tour" && shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
   const [revealing, setRevealing] = useState(false);
   // Wygrana gry głównej na moich oczach: wibracja nagrody raz, po odsłonie (22-04). Odświeżenie w `over` jej nie powtarza.
   const [wonHere, setWonHere] = useState(false);
@@ -234,10 +235,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           </div>
         </div>
       )}
+      {/* Po partii reakcje zwinięte jak w innych grach (T03): wynik pierwszy. Prawa krawędź między kaflami graczy, bo górę zajmuje tytuł podsumowania. */}
       {reactable && view.phase === "over" && (
         <div className="landscape pointer-events-none z-50">
-          <div className="pointer-events-auto absolute top-1 left-1/2 -translate-x-1/2">
-            <ReactionBar onReact={react} className="rounded-full border border-line bg-surface p-1" />
+          <div className="pointer-events-auto absolute top-1/2 right-1 flex -translate-y-1/2 rounded-full border border-line bg-surface px-1 py-4">
+            <ReactionToggle onReact={react} />
           </div>
         </div>
       )}
@@ -246,14 +248,15 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         me={me}
         players={view.players}
         dropped={dropped}
-        scores={view.scores}
         seated={seated}
         canMove={myTurn}
         result={game.result}
         onMove={(move) => send("move", move)}
         timer={view.phase === "playing" && <Countdown game={game} total={def.turnSeconds} color={turnColor} />}
         actions={view.phase === "over" && <div className="flex w-full flex-wrap gap-2"><OverActions view={view} me={me} send={send} /></div>}
-        hero={hero && <ResultHero hero={hero} me={me} nick={nick} color={colorOf} rowsOnly />}
+        hero={hero && <ResultHero hero={hero} me={me} nick={nick} color={colorOf} rowsOnly pop={winPop} />}
+        evening={seated ? eveningLine(view.evening, nickKey(nick(me))) : null}
+        pop={winPop}
       />
       </>
     );
