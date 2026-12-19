@@ -368,6 +368,15 @@ test.each(MINI_GAME_IDS)("%s: rekord idzie w tę samą stronę co miejsca", (id)
   expect(game.places!(tied)).toEqual({ a: 1, b: 2 });
 });
 
+// Ekran gry i zapis historii pytają o wynik także przed jego oddaniem (partia w toku, partia przerwana).
+// Wyjątek wywracał cały ekran (czarny ekran w 1.7.0), więc brak wyniku to liczba nieskończona albo NaN, które serwer i klient pomijają.
+test.each(MINI_GAME_IDS)("%s: rekord bez oddanego wyniku to brak wyniku, nie wyjątek", (id) => {
+  const game = GAMES[id];
+  const state = game.setup(["a", "b"], createRng(1));
+  expect(Number.isFinite(game.record!.score(state, "a"))).toBe(false);
+  if (game.record!.tie) expect(Number.isFinite(game.record!.tie.score(state, "a"))).toBe(false);
+});
+
 // Rekordowa partia w rankingu: stan przycięty do jednego gracza pod kluczem "1", bez id sesji; wyzwanie zostaje, a wynik się nie zmienia.
 test.each(MINI_GAME_IDS)("%s: soloState zostawia jednego gracza i ten sam wynik", (id) => {
   const game = GAMES[id];

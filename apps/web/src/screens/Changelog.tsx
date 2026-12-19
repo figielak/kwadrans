@@ -4,6 +4,11 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-17",
+    changes: ["Połowa mini-gier, m.in. Stój!, Sudoku i Balon, po starcie pokazywała czarny ekran. Znowu działają wszystkie"],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-17",
     changes: [
