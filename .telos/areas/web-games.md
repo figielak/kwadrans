@@ -18,15 +18,12 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - A mini-game end screen is drawn only from state (maps by player id), because the record match is shown with `me=""` (05-33).
 
 ## Decisions
-- Licytacja: the card draft is keyed `nonce:round:phase`; controls are hook-free functions tested without a DOM; the choose screen is exactly 640 px with 2 and 6 players.
-- Refleks and Stój! measure from the first frame with the stimulus (rAF) to `e.timeStamp`; Stoper and Wieża from their own start via `performance.now()` (P4-061).
-- Kampus Tour characters are Phosphor icons.
+- Licytacja: the card draft is keyed `nonce:round:phase`; controls are hook-free functions tested without a DOM; the choose screen fits 640 px with 2 and 6 players (no roster row since 22-07).
+- Refleks/Stój! measure from the stimulus frame (rAF) to `e.timeStamp`; Stoper/Wieża via `performance.now()` (P4-061).
 - Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja, Sabotaż and Memory.
-- Statki: hit and sunk ship are `warning`/`warning-text`, no accent (the accent became peach, a platform colour).
 - Kampus Tour colours live in `games/colors.ts` (≥ 3:1, tested); 2.5D table and pawn shadow are classes in `index.css`.
-
+- Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition; one-tap Wyprawa. Tests: `boards`, `turns`, `simultaneous`, `drawing-writing`, `kampus-layout` `.test.tsx`.
 - Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
-
 - End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line (21-03).
 
 ## Rejected
@@ -37,5 +34,4 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show (05-14).
 - A test file that imports a screen pulling `net.ts` fails with `location is not defined`; keep pure helpers in `screens/profile.ts` or `forYou.ts`.
 - `KropkiIKreski.test.tsx` finds the board by its class; a restyle moves that anchor.
-- Intro button: "Gotowy" with 2+ players, else "Start".
 - Mini games duplicate the intro, timeout and ranking skeleton; a fix in one does not reach the others.

@@ -80,7 +80,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Accepted findings in `apps/web/src/screens/Setup.tsx` (description, mode, players, start, "Jak grać"): shorter text, one filled action.
     Accept: tests green; Setup of Chińczyk (modes) and Sabotaż (3-6) at 360×640.
 
-- [ ] **22-11 Docs and changelog**
+- [x] **22-11 Docs and changelog**
     `DESIGN.md` (match header, main-game result), `ZASADY.md` §4-5 if a rule of layout or animation changed, `KONCEPT.md` §3 only if a
     platform rule changed. One `CHANGELOG` entry in `apps/web/src/screens/Changelog.tsx` (number by content: new things raise the second
     number), pinned version in `Changelog.test.tsx`. Refresh `.telos/areas/web-games.md` and `web-screens.md`.
