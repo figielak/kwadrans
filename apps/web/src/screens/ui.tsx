@@ -334,7 +334,8 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
           )}
           {d.score !== undefined && (
             <span className="absolute -right-1 -bottom-1 grid h-4 min-w-4 place-items-center rounded-full border border-line bg-surface px-0.5 font-mono text-[10px] leading-none text-fg tabular-nums" aria-hidden>
-              {d.score}
+              {/* Ujemny wynik (kara w Licytacji) z typograficznym minusem, jak w całej grze. */}
+              {d.score < 0 ? `−${-d.score}` : d.score}
             </span>
           )}
           {d.reactions?.map((r) => (

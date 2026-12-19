@@ -59,7 +59,7 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
 };
 
 /** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
-const SCORE_ON_DOTS = new Set(["kropki-i-kreski"]);
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja"]);
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;

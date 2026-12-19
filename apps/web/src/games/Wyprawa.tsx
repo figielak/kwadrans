@@ -1,6 +1,6 @@
 import { Bridge, Bug, Check, Coins, Footprints, Mountains, Tent, Warning, Waves } from "@phosphor-icons/react";
 import { initials, type LobbyPlayer, WYPRAWA_EXPEDITIONS, WYPRAWA_HAZARDS, type WyprawaMove, type WyprawaView } from "@kwadrans/games";
-import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useRef } from "react";
 import { Stats, StickyBar, useFresh } from "../screens/ui.tsx";
 
 interface Props {
@@ -17,9 +17,6 @@ type Card = WyprawaView["trail"][number];
 type Hazard = (typeof WYPRAWA_HAZARDS)[number];
 type Choice = NonNullable<WyprawaView["myChoice"]>;
 
-/** Lokalny szkic wyboru; serwer nic o nim nie wie, dopóki gracz nie dotknie „Gotowe”. */
-export type Draft = { choice?: Choice };
-export type Stored = { key: string; draft: Draft };
 
 const HAZARD: Record<Hazard, { name: string; icon: ComponentType<{ size?: number; weight?: "regular" | "fill"; "aria-hidden"?: "true" }> }> = {
   osuwisko: { name: "Osuwisko", icon: Mountains },
@@ -44,18 +41,11 @@ export function revealedCards(count: number) {
 
 const cardName = (card: Card) => (card.kind === "treasure" ? `Skarb ${card.value}` : HAZARD[card.hazard].name);
 
-/** Klucz szkicu: nonce, wyprawa, odkrycie i faza, więc nowa karta, nowa wyprawa i rewanż kasują wybór, a cudza gotowość nie. */
-export function decisionKey(view: WyprawaView) {
-  return `${view.nonce}:${view.expedition}:${view.reveal}:${view.phase}`;
-}
-
-export const currentDraft = (stored: Stored, view: WyprawaView): Draft => (stored.key === decisionKey(view) ? stored.draft : {});
-
-/** Ruchy z pól widoku; o legalności decyduje serwer. `choose` jest tylko po wyborze. */
-export function moves(view: WyprawaView, draft: Draft) {
+/** Ruchy z pól widoku; o legalności decyduje serwer. `choose` jest tylko z wyborem. */
+export function moves(view: WyprawaView, choice?: Choice) {
   const stamp = { nonce: view.nonce, expedition: view.expedition };
   return {
-    choose: draft.choice ? ({ type: "choose", choice: draft.choice, ...stamp, reveal: view.reveal } satisfies WyprawaMove) : null,
+    choose: choice ? ({ type: "choose", choice, ...stamp, reveal: view.reveal } satisfies WyprawaMove) : null,
     next: { type: "next", ...stamp } satisfies WyprawaMove,
   };
 }
@@ -79,13 +69,14 @@ interface ControlsProps {
   me: string;
   waitingFor: string[];
   color: string;
-  draft: Draft;
-  onDraft: (draft: Draft) => void;
   onMove: (move: WyprawaMove) => void;
 }
 
-/** Dolny pasek decyzji: dwie opcje, „Gotowe” albo zatwierdzony wybór. Bez hooków, żeby dało się go sprawdzić bez DOM. */
-export function DecisionControls({ view, me, waitingFor, color, draft, onDraft, onMove }: ControlsProps) {
+/**
+ * Dolny pasek decyzji: dwie opcje, dotknięcie od razu wysyła wybór (22-07, X01), potem zatwierdzony wybór.
+ * Bez „Gotowe” i bez zdania o limicie (zasady są pod „?”). Bez hooków, żeby dało się go sprawdzić bez DOM.
+ */
+export function DecisionControls({ view, me, waitingFor, color, onMove }: ControlsProps) {
   const { active, confirmed } = options(view, me, waitingFor);
   if (confirmed) {
     return (
@@ -98,35 +89,21 @@ export function DecisionControls({ view, me, waitingFor, color, draft, onDraft, 
     );
   }
   if (!active) return null;
-  const send = moves(view, draft).choose;
   return (
     <StickyBar className="mt-auto">
-      <div className="flex w-full flex-col gap-2">
-        <p className="text-center text-xs text-fg-muted">Bez Gotowe po czasie wracasz.</p>
-        <div className="grid grid-cols-2 gap-2">
-          {CHOICES.map(({ choice, label, icon: Icon }) => {
-            const picked = draft.choice === choice;
-            return (
-              <button
-                key={choice}
-                type="button"
-                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-btn border-2 bg-raised px-2 py-2 transition-colors duration-150"
-                style={{
-                  borderColor: picked ? color : "transparent",
-                  backgroundColor: picked ? `color-mix(in srgb, ${color} 18%, var(--color-raised))` : undefined,
-                }}
-                aria-pressed={picked}
-                onClick={() => onDraft({ choice })}
-              >
-                {picked ? <Check size={22} weight="bold" aria-hidden="true" /> : <Icon size={22} aria-hidden="true" />}
-                <span className="text-base font-semibold">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} disabled={!send} onClick={() => send && onMove(send)}>
-          {draft.choice ? `Gotowe · ${LABEL[draft.choice].toLowerCase()}` : "Gotowe"}
-        </button>
+      <div className="grid w-full grid-cols-2 gap-2">
+        {CHOICES.map(({ choice, label, icon: Icon }) => (
+          <button
+            key={choice}
+            type="button"
+            className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-btn border-2 px-2 py-2"
+            style={{ borderColor: color, backgroundColor: `color-mix(in srgb, ${color} 14%, var(--color-raised))` }}
+            onClick={() => onMove(moves(view, choice).choose!)}
+          >
+            <Icon size={22} aria-hidden="true" />
+            <span className="text-base font-semibold">{label}</span>
+          </button>
+        ))}
       </div>
     </StickyBar>
   );
@@ -370,7 +347,7 @@ export function NextBar({ view, me, waitingFor, color, nick, onMove }: { view: W
   }
   return (
     <StickyBar className="mt-auto">
-      <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} onClick={() => onMove(moves(view, {}).next)}>
+      <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} onClick={() => onMove(moves(view).next)}>
         Dalej
       </button>
     </StickyBar>
@@ -393,14 +370,21 @@ function Reveal({ view, record, nick, players }: { view: WyprawaView; record: Ex
                 bank <span className="font-mono font-semibold tabular-nums">{view.bank[id]}</span>
               </span>
             </span>
-            <span className="flex gap-x-3 text-xs text-fg-muted">
-              <span>
-                zdobyte <span className="font-mono tabular-nums">+{record.gain[id]}</span>
+            {/* Tylko niezerowe zmiany: wiersz bez zmian to sam nick i bank (22-07, X02). */}
+            {(record.gain[id] > 0 || record.lost[id] > 0) && (
+              <span className="flex gap-x-3 text-xs text-fg-muted">
+                {record.gain[id] > 0 && (
+                  <span>
+                    zdobyte <span className="font-mono tabular-nums">+{record.gain[id]}</span>
+                  </span>
+                )}
+                {record.lost[id] > 0 && (
+                  <span>
+                    utracone <span className="font-mono tabular-nums">−{record.lost[id]}</span>
+                  </span>
+                )}
               </span>
-              <span>
-                utracone <span className="font-mono tabular-nums">-{record.lost[id]}</span>
-              </span>
-            </span>
+            )}
           </li>
         ))}
       </ul>
@@ -493,28 +477,45 @@ function AfterExpedition({ view, me, nick, players, waitingFor, onMove, places, 
   );
 }
 
-/** Gracz na szlaku: to, co może stracić, jest największe; bank i resztki szlaku obok, mniejsze. */
+/**
+ * Gracz na szlaku: to, co może stracić. Z łupem duża liczba w kolorze gracza, bez łupu kafel w jednej linii (22-07, X03).
+ * Bank i resztki szlaku obok, mniejsze.
+ */
 function Haul({ view, me, color }: { view: WyprawaView; me: string; color: string }) {
+  const carried = view.carried[me];
+  const side = (
+    <>
+      <div className="flex items-baseline gap-2">
+        <dt className="text-fg-muted">W banku</dt><dd className="font-mono font-semibold tabular-nums">{view.bank[me]}</dd>
+      </div>
+      <div className="flex items-baseline gap-2">
+        <dt className="text-fg-muted">Resztki szlaku</dt><dd className="font-mono font-semibold tabular-nums">{view.loose}</dd>
+      </div>
+    </>
+  );
+  if (carried === 0) {
+    return (
+      <dl className="tile flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+        <div className="flex items-baseline gap-2">
+          <dt className="text-fg-muted">Niesiesz</dt><dd className="font-mono font-semibold tabular-nums">0</dd>
+        </div>
+        {side}
+      </dl>
+    );
+  }
   return (
     <dl className="tile flex items-end justify-between gap-3 px-4 py-3">
       <div className="flex flex-col">
         <dt className="label">Niesiesz</dt>
-        <dd className="font-mono text-4xl leading-none font-semibold tabular-nums" style={{ color }}>{view.carried[me]}</dd>
+        <dd className="font-mono text-4xl leading-none font-semibold tabular-nums" style={{ color }}>{carried}</dd>
         <span className="mt-1 text-xs text-fg-muted">do stracenia na szlaku</span>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1 text-sm">
-        <div className="flex items-baseline gap-2">
-          <dt className="text-fg-muted">W banku</dt><dd className="font-mono font-semibold tabular-nums">{view.bank[me]}</dd>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <dt className="text-fg-muted">Resztki szlaku</dt><dd className="font-mono font-semibold tabular-nums">{view.loose}</dd>
-        </div>
-      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1 text-sm">{side}</div>
     </dl>
   );
 }
 
-export function WyprawaBoard({ view, me, players, waitingFor, onMove, places, draft, onDraft }: Props & { draft: Draft; onDraft: (draft: Draft) => void }) {
+export function WyprawaBoard({ view, me, players, waitingFor, onMove, places }: Props) {
   // Zastane po wejściu albo odświeżeniu leży od razu; animuje się tylko to, co stało się przy graczu.
   const { isNew } = useFresh([...view.trail.map((_, i) => `card:${view.expedition}:${i}`), ...(view.last ? [`last:${view.expedition}:${view.last.reveal}`] : [])]);
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "?";
@@ -551,13 +552,10 @@ export function WyprawaBoard({ view, me, players, waitingFor, onMove, places, dr
       <Hazards view={view} />
       <LastResolution view={view} me={me} nick={nick} fresh={!!view.last && isNew(`last:${view.expedition}:${view.last.reveal}`)} />
       <Roster view={view} me={me} players={players} />
-      <DecisionControls view={view} me={me} waitingFor={waitingFor} color={color} draft={draft} onDraft={onDraft} onMove={onMove} />
+      <DecisionControls view={view} me={me} waitingFor={waitingFor} color={color} onMove={onMove} />
     </div>
   );
 }
 
-export function Wyprawa(props: Props) {
-  const key = decisionKey(props.view);
-  const [stored, setStored] = useState<Stored>({ key, draft: {} });
-  return <WyprawaBoard {...props} draft={currentDraft(stored, props.view)} onDraft={(draft) => setStored({ key, draft })} />;
-}
+/** Wybór idzie od razu na serwer, więc ekran nie trzyma szkicu. */
+export const Wyprawa = WyprawaBoard;

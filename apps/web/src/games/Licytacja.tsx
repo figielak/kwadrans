@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Check, Skull, Star } from "@phosphor-icons/react";
-import { initials, LICYTACJA_HAND, LICYTACJA_ROUNDS, type LicytacjaMove, type LicytacjaRound, type LicytacjaView, type LobbyPlayer } from "@kwadrans/games";
+import { LICYTACJA_HAND, LICYTACJA_ROUNDS, type LicytacjaMove, type LicytacjaRound, type LicytacjaView, type LobbyPlayer } from "@kwadrans/games";
 import { type CSSProperties, useState } from "react";
 import { StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
 
@@ -53,19 +53,6 @@ export function options(view: LicytacjaView, me: string, waitingFor: string[]) {
 export function verdict(record: LicytacjaRound, nick: (id: string) => string, last: boolean) {
   if (record.winner !== null) return `${nick(record.winner)} bierze ${signed(record.value)}.`;
   return last ? `Nikt nie bierze, pula ${signed(record.value)} przepada.` : `Nikt nie bierze, pula ${signed(record.value)} przechodzi dalej.`;
-}
-
-function Dot({ id, label, players, ready = false }: { id: string; label: string; players: LobbyPlayer[]; ready?: boolean }) {
-  return (
-    <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-bg" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true">
-      {label}
-      {ready && (
-        <span className="absolute -right-1 -bottom-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-bg">
-          <Check size={9} weight="bold" />
-        </span>
-      )}
-    </span>
-  );
 }
 
 /** „Runda n/15” i liczba nagród w talii; same nagrody są w zwijanej sekcji pod graczami. */
@@ -137,53 +124,6 @@ function Prize({ view, fresh }: { view: LicytacjaView; fresh: boolean }) {
   );
 }
 
-/** Obrys chipa gracza: jego kolor w 45%. */
-const chip = (color: string | undefined): CSSProperties => ({ borderColor: `color-mix(in srgb, ${color ?? "var(--color-line)"} 45%, transparent)` });
-
-/** Gracze z punktami; w wyborze znak gotowości (nigdy wybrana karta). */
-function Roster({ view, me, players }: { view: LicytacjaView; me: string; players: LobbyPlayer[] }) {
-  const labels = initials(view.players.map((id) => players.find((p) => p.id === id)?.nick ?? "?"));
-  // Przy 5-6 osobach jeden rząd: kropka z inicjałem i punkty; nicki są w kropkach nagłówka, a czytnik dostaje je tekstem.
-  if (view.players.length > 4) {
-    return (
-      <ul className="grid grid-cols-6 gap-1">
-        {view.players.map((id, i) => {
-          const ready = view.phase === "choose" && view.ready.includes(id);
-          return (
-            <li key={id} data-player={id} className="flex flex-col items-center gap-0.5 rounded-chip border-[1.5px] bg-surface py-1" style={chip(players.find((p) => p.id === id)?.color)}>
-              <Dot id={id} label={labels[i]} players={players} ready={ready} />
-              <span className="font-mono text-xs font-semibold tabular-nums">{signed(view.score[id])}</span>
-              <span className="sr-only">
-                {players.find((p) => p.id === id)?.nick ?? "?"}
-                {id === me ? " (ty)" : ""}
-                {ready ? ", gotowe" : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  }
-  return (
-    <ul className="grid grid-cols-2 gap-1.5">
-      {view.players.map((id, i) => {
-        const ready = view.phase === "choose" && view.ready.includes(id);
-        return (
-          <li key={id} data-player={id} className="flex min-h-10 items-center gap-1.5 rounded-chip border-[1.5px] bg-surface px-2" style={chip(players.find((p) => p.id === id)?.color)}>
-            <Dot id={id} label={labels[i]} players={players} ready={ready} />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">
-              {players.find((p) => p.id === id)?.nick ?? "?"}
-              {id === me && <span className="text-fg-muted"> (ty)</span>}
-            </span>
-            <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">{signed(view.score[id])}</span>
-            {ready && <span className="sr-only">gotowe</span>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 /** Nagrody w talii i karty, które zostały rywalom (jawne, bo zagrane karty wszyscy widzieli). */
 function RivalHands({ view, me, nick }: { view: LicytacjaView; me: string; nick: (id: string) => string }) {
   const rivals = view.players.filter((id) => id !== me);
@@ -252,8 +192,9 @@ export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMo
           })}
         </div>
         {confirmed !== null ? (
+          // Na kogo czekamy, mówi nagłówek (22-07, Z02).
           <TrayNote>
-            Zatwierdzone: <b className="font-mono tabular-nums">{confirmed}</b>. Czekasz na pozostałych.
+            Zatwierdzone: <b className="font-mono tabular-nums">{confirmed}</b>
           </TrayNote>
         ) : (
           active && (
@@ -398,7 +339,7 @@ export function LicytacjaBoard({ view, me, players, waitingFor, onMove, places, 
       ) : (
         <Prize view={view} fresh={isNew(`prize:${view.nonce}:${view.round}`)} />
       )}
-      <Roster view={view} me={me} players={players} />
+      {/* Wynik każdego gracza stoi przy jego kropce w nagłówku (22-07, Z01); gotowość też. */}
       <RivalHands view={view} me={me} nick={nick} />
       {view.phase === "choose" && seated && <HandControls view={view} me={me} waitingFor={waitingFor} color={color} draft={draft} onDraft={onDraft} onMove={onMove} />}
       <NextBar view={view} me={me} waitingFor={waitingFor} color={color} nick={nick} onMove={onMove} />

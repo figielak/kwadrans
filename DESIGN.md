@@ -185,7 +185,7 @@ Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, j
 | naciśnięcie | skala 0,98 (przycisk), 0,9 (emotka) | każdy przycisk |
 | czekamy na mnie | poświata i ramka 3 px w moim kolorze dookoła ekranu | wybór karty w Licytacji |
 | czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione) | „Czekasz na: Bartek i Zuza” |
-| gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | chipy Licytacji, lista na ekranie gry |
+| gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | kropki nagłówka w Licytacji, lista na ekranie gry |
 | wybrany element gracza | wypełnienie albo pierścień w kolorze gracza | wybrana karta, własny głos, własny awatar |
 | wybrana opcja głosowania | obrys 2 px w kolorze gracza; wygrana: obrys akcentu i tło akcentu 14%, pozostałe krycie 40% | „Inna gra” |
 | ostatnie sekundy | `warning-soft`, obrys `warning`, ikona i tekst `warning-text`; pasek czasu w `warning` | pigułka czasu, pasek wyboru karty |

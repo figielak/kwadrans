@@ -345,8 +345,11 @@ describe("odsłona po wyprawie", () => {
     for (const id of THREE) {
       const line = row(seen, id);
       expect(line).toContain(NICK[id]);
-      expect(line).toContain(`+${record.gain[id]}`);
-      expect(line).toContain(`-${record.lost[id]}`);
+      // Tylko niezerowe zmiany (22-07, X02).
+      if (record.gain[id] > 0) expect(line).toContain(`+${record.gain[id]}`);
+      else expect(line).not.toContain("zdobyte");
+      if (record.lost[id] > 0) expect(line).toContain(`−${record.lost[id]}`);
+      else expect(line).not.toContain("utracone");
       expect(line).toContain(`bank ${v.bank[id]}`);
     }
     expect(record.lost[B] + record.lost[C]).toBeGreaterThan(0);

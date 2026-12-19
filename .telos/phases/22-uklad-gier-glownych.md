@@ -62,7 +62,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Accepted findings in `apps/web/src/games/Statki.tsx` (placing and shooting phases) and `Chinczyk.tsx` (pawns, dice, home count
     in the header). Accept: tests green; screenshots placing/shooting and Chińczyk 4 players.
 
-- [ ] **22-07 Simultaneous games: Sabotaż, Wyprawa, Licytacja, Podróbka**
+- [x] **22-07 Simultaneous games: Sabotaż, Wyprawa, Licytacja, Podróbka**
     Accepted findings in `apps/web/src/games/{Sabotaz,Wyprawa,Licytacja,Podrobka}.tsx`: decision, waiting after my choice, reveal.
     Licytacja choose screen must stay within 640 px with 2 and 6 players (area decision).
     Accept: tests green; screenshots at 6 players for each phase.
@@ -97,3 +97,4 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
 - Risk: Kampus Tour (`KampusTour.tsx`, ~1200 lines) may produce many findings; keep 22-09 to accepted lines and move the rest to a later phase.
 - Carry-over 06 (device acceptances U03, U04, U09, U14, P11) stays with phase 06.
 - Dev servers stay running after work (user tests them).
+- Proposal (rule change, not in this phase): Wyprawa X01 asked to let a player change the choice until the phase ends; `validateMove` rejects a second `choose`, so 22-07 only sends on one tap.

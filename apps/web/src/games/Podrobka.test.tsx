@@ -338,7 +338,7 @@ describe("głosowanie", () => {
     }
   });
 
-  test("własne wcześniejsze pytanie jest w rozwijanym szczególe, z prośbą o obronę odpowiedzi", () => {
+  test("własne wcześniejsze pytanie jest w rozwijanym szczególe", () => {
     const s = voting(THREE, 2);
     const fake = impostorOf(s);
     const real = THREE.find((id) => id !== fake)!;
@@ -347,8 +347,8 @@ describe("głosowanie", () => {
       const details = markup.match(/<details.*?<\/details>/)![0];
       expect(text(details)).toContain("Twoje pytanie");
       expect(text(details)).toContain(view(s, id).myQuestion!);
-      expect(text(markup)).toMatch(/broń odpowiedzi/);
-      expect(text(markup)).toMatch(/nie cytuj/);
+      // Rada o obronie odpowiedzi jest pod „?”, ekran głosowania ma jedno zdanie (22-07, P02).
+      expect(text(markup)).not.toMatch(/broń odpowiedzi/);
     }
     expect(view(s, fake).myQuestion).toBe(dealOf(s).other);
     expect(text(html(s, fake))).toContain(dealOf(s).majority);
@@ -718,7 +718,7 @@ describe("koniec partii", () => {
     expect(text(markup)).toContain(last.majorityQuestion);
     expect(text(markup)).toContain(last.otherQuestion);
     expect(text(markup)).toContain("Runda 6: ostatnia");
-    expect(text(markup)).toMatch(/Najwięcej głosów \(2 głosy\): Bartek, ale to nie Podróbka/);
+    expect(text(markup)).toMatch(/Najwięcej głosów: Bartek \(2 głosy\)/);
     for (const id of THREE) expect(text(markup)).toContain(answerOf(id));
     // Wcześniejsze rundy są w rozwijanych szczegółach, z ich własnymi pytaniami.
     const earlier = markup.match(/<details.*?<\/details>/g)!;

@@ -386,6 +386,8 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
   const small = (view.bid ?? 0) > 8;
   const step = reducedMotion ? 0 : Math.min(REVEAL_MS, REVEAL_SHOW_MS / Math.max(1, view.reveals.length - revealFrom));
 
+  // Kto ma ruch, mówi nagłówek i podświetlony stos: czekający dostaje to zdanie tylko w czytniku ekranu (22-07, B01/B02).
+  const quiet = !active && (view.phase === "place" || view.phase === "bid");
   const prompt = (() => {
     switch (view.phase) {
       case "initial":
@@ -394,7 +396,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
         if (!active) return `${nick(view.turn)} dokłada albo otwiera licytację.`;
         return kinds.length > 0 ? "Dołóż kartę albo otwórz licytację." : "Ręka pusta: otwórz licytację.";
       case "bid":
-        if (!active) return `Teraz decyduje: ${nick(view.turn)}.`;
+        if (!active) return `${nick(view.turn)} podbija albo pasuje.`;
         return bid ? "Podbij albo spasuj." : "To już wszystkie karty na stole: zostaje pas.";
       case "reveal":
         return active ? "Wybierz stos, z którego odkryjesz wierzchnią kartę." : `${nick(view.leader)} odkrywa karty.`;
@@ -417,7 +419,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
           const turn = view.turn === id;
           const count = view.stackSizes[id];
           const label = [`${nick(id)}: ${coveredLabel(count)}`, leads && "lider", passed && "pas", revealed.length > 0 && `odkryte ${revealed.length}`].filter(Boolean).join(", ");
-          const status = passed ? "Pas" : leads ? "Lider" : turn ? "Teraz" : null;
+          const status = passed ? "Pas" : leads ? "Lider" : null;
           const body = (
             <>
               <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-bg" style={{ backgroundColor: colorOf(id) }} aria-hidden="true">
@@ -500,7 +502,7 @@ export function SabotazBoard({ view, me, players, waitingFor, onMove, places, dr
             )}
           </>
         )}
-        {prompt && <p className="text-sm text-fg-muted">{prompt}</p>}
+        {prompt && <p className={quiet ? "sr-only" : "text-sm text-fg-muted"}>{prompt}</p>}
       </section>
 
       {view.me && (
