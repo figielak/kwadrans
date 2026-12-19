@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-05 decision 05: P4-027: MoveContext {source} nadaje serwer; hint Kalamburów tylko z timeoutu (2026-10-29)
 - 2026-11-05 decision 05: P4-022: mini-gra ma jeden termin od końca instrukcji; wyniki rywali go nie odnawiają (2026-10-31)
 - 2026-11-05 decision 05: Losowanie trudności kompletami: Liczenie czwórki działań, Obrót szóstki, W pamięci floor(n/3) mnożeń, Balon 11-20 (P4-057..060, 2026-10-31)
 - 2026-11-05 decision 05: P4-061: Refleks i Stój! mierzą od pierwszej klatki z bodźcem (rAF) do e.timeStamp; Stoper i Wieża bez zmian (2026-10-31)

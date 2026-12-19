@@ -1,4 +1,4 @@
-<!-- telos-area: commit c63fb3e1abfbfd98b57e743183261d2d59a13136 · 2026-11-19 · paths: packages/games/ -->
+<!-- telos-area: commit 5b059678a8b388293de0bf7d69a76544b8033949 · 2026-12-19 · paths: packages/games/ -->
 # games
 
 ## Purpose
