@@ -258,10 +258,12 @@ Kolory wykresów to `--color-series-1..3`, sprawdzone walidatorem palety na `sur
 
 Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 są w historii gita):
 
-- **Statki**: rozstawianie ma „Obróć”, „Losuj” i „Zgłaszam gotowość” w jednym wierszu. W bitwie aktywna plansza jest duża u góry
-  razem z akcją (obrońca i obserwator: ostrzeliwana plansza). Mała plansza drugiej floty (3/5 szerokości) może leżeć poniżej 640 px
-  i dochodzi się do niej przewinięciem, bo przy obu planszach naraz miałaby pole około 6 px; pasek bitwy nie jest przyklejony, więc nic jej nie zasłania.
-- **Chińczyk**: „Rzuć” albo kostka z „Rusz…” pod planszą. Kafelek pokazuje najwyżej linię rzutu i komunikat;
+- **Statki**: w rozstawianiu podpowiedź z mniejszym rzędem „Obróć” i „Losuj” stoi nad tacą, a w tacy sama „Zgłaszam gotowość” na całą szerokość.
+  W bitwie aktywna plansza jest duża razem z akcją (obrońca i obserwator: ostrzeliwana plansza). Nad nią jeden wiersz: miniatura drugiej floty
+  (76 px, SVG bez opisów osi, ramka w kolorze właściciela), tytuł dużej planszy i komunikat o ostatnim strzale rywala; całość z przyciskiem strzału mieści się na 360×640.
+  Plansze zamieniają się bez przelotu, po pudle dopiero po `SWAP_MS`.
+- **Chińczyk**: „Rzuć” albo kostka z „Rusz…” pod planszą; jeden możliwy pionek (albo same pionki w bazie) jest wybrany od razu, więc przycisk od razu nazywa ruch.
+  Kafelek pokazuje najwyżej linię rzutu bez czasu teraźniejszego („Twój rzut: 4”, „Ola: rzut 4”) i komunikat;
   „X rzuca kostką…” tylko bez komunikatu, bo kto ma ruch, mówi nagłówek.
 - **Gomoku**: po końcu cała plansza zostaje nad „Rewanż”, a wyniki przewijają się jak w ZASADY §4.
 - **Memory**: wszystkie rozmiary mieszczą planszę i instrukcję na 360×640 przy zwiniętym nagłówku, także u obserwatora i z długimi nickami.

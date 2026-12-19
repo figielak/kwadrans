@@ -158,7 +158,9 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
     setSelected(null);
     setBlocked(null);
   }, [event, view.phase, view.turn]);
-  const pick = selected !== null && myMove && view.movable.includes(selected) ? selected : null;
+  // Jeden możliwy wybór (jeden pionek z ruchem albo same pionki w bazie) jest wybrany od razu: przycisk nazywa ruch.
+  const only = myMove && new Set(view.movable.map((i) => view.pawns[me][i])).size === 1 ? view.movable[0] : null;
+  const pick = selected !== null && myMove && view.movable.includes(selected) ? selected : only;
 
   // Zbity pionek: wibracja u właściciela raz na ruch, gdy pokaz dojdzie do zbicia (albo zastąpi go kolejne zdarzenie).
   // Ruch zastany przy wejściu do gry nie wibruje.
@@ -215,7 +217,7 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
       if (last.dice === 6) return "Brak ruchu, ale szóstka daje kolejny rzut.";
       if (view.pawns[last.player].some((p) => p >= 0 && p < TRACK)) return "Brak możliwego ruchu.";
       const miss = quick ? "Bez 1 i 6" : "Bez szóstki";
-      return view.turn === last.player ? `${miss}. Próba ${4 - view.tries} z 3.` : `${miss}, tura przechodzi.`;
+      return view.turn === last.player ? `${miss}. Próba ${4 - view.tries} z 3.` : `${miss}, koniec tury.`;
     }
     if (!last.move || !settled) return null;
     if (last.move.to >= TRACK && view.ranking.includes(last.player))
@@ -375,11 +377,12 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
               )}
               <div className="flex flex-1 flex-col gap-0.5">
                 {last && (
+                  // Bez czasu teraźniejszego: po rzucie tura bywa już u kogoś innego, a kto ma ruch, mówi nagłówek.
                   <p className="text-sm">
                     <span className="font-semibold" style={{ color: color(last.player) }}>
-                      {last.player === me ? "Ty" : nick(last.player)}
-                    </span>{" "}
-                    {last.player === me ? (rolling ? "rzucasz…" : `wyrzucasz ${last.dice}`) : rolling ? "rzuca…" : `wyrzuca ${last.dice}`}
+                      {last.player === me ? "Twój" : nick(last.player)}
+                    </span>
+                    {last.player === me ? (rolling ? " rzut…" : ` rzut: ${last.dice}`) : rolling ? " rzuca…" : `: rzut ${last.dice}`}
                   </p>
                 )}
                 {status && <p className="text-sm font-semibold">{status}</p>}

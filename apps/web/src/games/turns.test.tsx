@@ -8,7 +8,7 @@ import { Statki } from "./Statki.tsx";
 // Statki i Chińczyk (22-06):
 // - S01: miniatura drugiej planszy stoi nad dużą planszą (i nad przyciskiem strzału), więc mieści się na 360×640,
 // - S02: w rozstawianiu „Obróć” i „Losuj” to rząd nad tacą, w tacy sama gotowość na całą szerokość,
-// - S03: plansze zamieniają się bez view transition (nakładające się plansze były nieczytelne),
+// - S03: plansze zamieniają się bez przelotu (startViewTransition nakładał plansze na siebie),
 // - C01: pasek czekającego mówi o ostatnim rzucie bez czasu teraźniejszego („Twój rzut: 2”), bo nagłówek mówi już, kto ma ruch,
 // - C02: jeden możliwy pionek (albo same pionki w bazie) jest wybrany od razu, przycisk nazywa ruch.
 
@@ -48,7 +48,7 @@ describe("Statki", () => {
     expect(html.slice(tray)).toMatch(/<button[^>]*class="[^"]*w-full[^"]*"[^>]*>.*Zgłaszam gotowość/);
   });
 
-  test("S03: plansze zamieniają się bez view transition", () => {
+  test("S03: plansze zamieniają się bez przelotu", () => {
     const source = readFileSync(new URL("./Statki.tsx", import.meta.url), "utf8");
     const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
     expect(source).not.toContain("startViewTransition");

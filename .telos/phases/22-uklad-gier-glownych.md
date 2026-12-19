@@ -58,7 +58,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     (`KropkiIKreski.test.tsx` finds the board by its class).
     Accept: `pnpm --filter web test` green; after-screenshots of each in my turn and waiting.
 
-- [ ] **22-06 Statki and Chińczyk**
+- [x] **22-06 Statki and Chińczyk**
     Accepted findings in `apps/web/src/games/Statki.tsx` (placing and shooting phases) and `Chinczyk.tsx` (pawns, dice, home count
     in the header). Accept: tests green; screenshots placing/shooting and Chińczyk 4 players.
 
