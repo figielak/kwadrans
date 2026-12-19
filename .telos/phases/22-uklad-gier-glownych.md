@@ -86,7 +86,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     number), pinned version in `Changelog.test.tsx`. Refresh `.telos/areas/web-games.md` and `web-screens.md`.
     Accept: `pnpm typecheck && pnpm test` green.
 
-- [ ] **22-12 After-screenshot review**
+- [x] **22-12 After-screenshot review**
     Repeat the 22-01 states for changed screens into `.playwright-mcp/22/po/`, show the user, fix rejections, then `pnpm --filter web build`.
     Accept: user accepts; build passes.
 
