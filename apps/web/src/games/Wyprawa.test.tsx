@@ -107,6 +107,10 @@ describe("główna karta i zagrożenia", () => {
     const seen = text(html(s, A));
     expect(seen).toContain(`Skarb ${card.value}`);
     expect(seen).toContain(`po ${Math.floor(card.value / 3)} na osobę`);
+    // 22-12: jedna krótka linia z liczbą na szlak zamiast zdania z zasadą.
+    const rest = card.value % 3;
+    expect(seen).toContain(rest > 0 ? `po ${Math.floor(card.value / 3)} na osobę, ${rest} na szlak` : `po ${Math.floor(card.value / 3)} na osobę`);
+    expect(seen).not.toContain("reszta zostaje na szlaku");
   });
 
   test("zagrożenie: nazwa i krótkie „Pierwsze ostrzeżenie.”; zasada o drugim takim samym jest w „Jak grać”, nie przy każdej karcie (22-12)", () => {
@@ -512,6 +516,8 @@ describe("układ na 360×640", () => {
   test("gracz na szlaku z łupem ma „Niesiesz” jako największą liczbę w swoim kolorze", () => {
     const seen = html(treasure(THREE), A);
     expect(seen).toMatch(/<dt[^>]*>Niesiesz<\/dt><dd[^>]*text-4xl[^>]*color:#3b9eff/);
+    // 22-12: kafel w jednym rzędzie, bez podpisu powtarzanego co kartę; przy 6 osobach liczniki zagrożeń mieszczą się nad przyciskami.
+    expect(text(seen)).not.toContain("do stracenia na szlaku");
   });
 
   test("ryzyko liczy dwie kopie każdego odkrytego zagrożenia z pozostałych kart", () => {
