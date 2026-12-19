@@ -519,9 +519,10 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
           >
             <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "opacity-60" : "text-fg-muted"}`}>{r.place}.</span>
             {!win && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />}
-            <span className={`min-w-0 flex-1 break-words ${r.place === 1 && !win ? "font-semibold" : ""}`}>
-              {nick(r.id)}
-              {r.id === me && <span className={`font-normal ${win ? "opacity-70" : "text-fg-muted"}`}> (ty)</span>}
+            {/* Nick w jednej linii (pełny w `title`), „(ty)” zostaje widoczne; u zwycięzcy, który to ja, „(ty)” powtarzałoby „Wygrywasz!” (22-12). */}
+            <span className={`flex min-w-0 flex-1 items-baseline ${r.place === 1 && !win ? "font-semibold" : ""}`}>
+              <span className="min-w-0 truncate" title={nick(r.id)}>{nick(r.id)}</span>
+              {r.id === me && !win && <span className="shrink-0 font-normal whitespace-pre text-fg-muted"> (ty)</span>}
             </span>
             {r.score && (
               <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">

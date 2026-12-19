@@ -2,7 +2,7 @@ import { Check, Minus, Play, Plus, Prohibit } from "@phosphor-icons/react";
 import { GAMES, MIN_LENGTH, type RoomView } from "@kwadrans/games";
 import { useState } from "react";
 import { BLURBS, ICONS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
-import { Duels } from "./Duels.tsx";
+import { useDuelScores } from "./Duels.tsx";
 import { RulesDetails } from "./HowToPlay.tsx";
 import { SECTIONS } from "./MiniGames.tsx";
 import { plural } from "./Records.tsx";
@@ -29,6 +29,8 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   // Bez zapisanego trybu gra rusza w domyślnym, więc ten jest zaznaczony.
   const mode = view.mode ?? def.modes?.find((m) => m.default)?.id ?? def.modes?.[0]?.id;
   const chosenMode = def.modes?.find((m) => m.id === mode);
+  // Bilans pojedynków w tej grze pod awatarami rywali (22-12).
+  const duels = useDuelScores(view, me, def.id);
   return (
     <Screen dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
@@ -49,7 +51,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
       </section>
 
       {/* Gracze nad trybami: przy 6 osobach i trzech trybach lista nie chowa się pod tacą (W09). */}
-      <Players view={view} me={me} send={send} />
+      <Players view={view} me={me} send={send} duels={duels} />
 
       {/* Tryby jednym rzędem nazw (przy czterech: dwa na dwa), opis tylko wybranego: tryby i start mieszczą się nad tacą (W09). */}
       {def.modes && (
@@ -85,7 +87,6 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
         </section>
       )}
 
-      <Duels view={view} me={me} gameId={def.id} />
       <StartBar view={view} me={me} send={send} />
     </Screen>
   );

@@ -114,12 +114,13 @@ function CurrentCard({ card, view, fresh }: { card: Card; view: WyprawaView; fre
   if (card.kind === "treasure") {
     const people = Math.max(1, view.onTrail.length);
     return (
-      <div className={`tile flex items-center gap-3 p-4 ${shown}`}>
+      <div className={`tile flex items-center gap-3 px-4 py-3 ${shown}`}>
         <Coins size={32} aria-hidden="true" />
         <div className="flex flex-col">
           <span className="font-mono text-2xl font-semibold tabular-nums">Skarb {card.value}</span>
+          {/* Jedna linia z liczbami (22-12): zasada podziału jest w „Jak grać”. */}
           <span className="text-sm text-fg-muted">
-            Dzieli się po równo: po {Math.floor(card.value / people)} na osobę, reszta zostaje na szlaku.
+            Dzielicie: po {Math.floor(card.value / people)} na osobę{card.value % people > 0 && `, ${card.value % people} na szlak`}
           </span>
         </div>
       </div>
@@ -128,11 +129,11 @@ function CurrentCard({ card, view, fresh }: { card: Card; view: WyprawaView; fre
   const Icon = HAZARD[card.hazard].icon;
   const seen = view.trail.filter((c) => c.kind === "hazard" && c.hazard === card.hazard).length;
   return (
-    <div className={`tile flex items-center gap-3 p-4 ${shown}`}>
+    <div className={`tile flex items-center gap-3 px-4 py-3 ${shown}`}>
       <Icon size={32} aria-hidden="true" />
       <div className="flex flex-col">
         <span className="text-2xl font-semibold">{HAZARD[card.hazard].name}</span>
-        <span className="text-sm text-fg-muted">{seen > 1 ? "Drugie takie samo: wyprawa się kończy." : "Pierwsze ostrzeżenie. Drugie takie samo kończy wyprawę."}</span>
+        <span className="text-sm text-fg-muted">{seen > 1 ? "Drugie takie samo: wyprawa się kończy." : "Pierwsze ostrzeżenie." /* zasada o drugim jest w „Jak grać” (22-12) */}</span>
       </div>
     </div>
   );
@@ -165,15 +166,16 @@ function Hazards({ view }: { view: WyprawaView }) {
           const count = view.trail.filter((c) => c.kind === "hazard" && c.hazard === hazard).length;
           const warned = count > 0;
           return (
+            // Ikona i liczba w jednej linii (22-12): przy 6 osobach rząd z podpisami chował się pod przyciski. Nazwę mówi karta zagrożenia, a czytnik dostaje ją z etykiety.
             <li
               key={hazard}
               data-hazard={hazard}
-              className={`flex flex-col items-center gap-0.5 rounded-chip border px-1 py-1.5 text-center ${warned ? "border-warning bg-warning-soft text-warning-text" : "border-transparent bg-surface text-fg-subtle"}`}
+              title={HAZARD[hazard].name}
+              className={`flex h-8 items-center justify-center gap-1 rounded-chip border px-1 ${warned ? "border-warning bg-warning-soft text-warning-text" : "border-transparent bg-surface text-fg-subtle"}`}
               aria-label={`${HAZARD[hazard].name}: ${count} z 2`}
             >
-              <Icon size={20} weight={warned ? "fill" : "regular"} aria-hidden="true" />
-              <span className="flex h-[2.5em] items-center text-[10px] leading-tight">{HAZARD[hazard].name}</span>
-              <span className="font-mono text-xs font-semibold tabular-nums">{count}/2</span>
+              <Icon size={18} weight={warned ? "fill" : "regular"} aria-hidden="true" />
+              <span className="font-mono text-xs font-semibold tabular-nums" aria-hidden="true">{count}/2</span>
             </li>
           );
         })}
@@ -503,14 +505,14 @@ function Haul({ view, me, color }: { view: WyprawaView; me: string; color: strin
       </dl>
     );
   }
+  // Jeden rząd (22-12): etykieta, duża liczba w moim kolorze i obok bank z resztkami; przy 6 osobach liczniki zagrożeń mieszczą się nad przyciskami.
   return (
-    <dl className="tile flex items-end justify-between gap-3 px-4 py-3">
-      <div className="flex flex-col">
+    <dl className="tile flex items-center justify-between gap-3 px-4 py-2.5">
+      <div className="flex items-center gap-2">
         <dt className="label">Niesiesz</dt>
         <dd className="font-mono text-4xl leading-none font-semibold tabular-nums" style={{ color }}>{carried}</dd>
-        <span className="mt-1 text-xs text-fg-muted">do stracenia na szlaku</span>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1 text-sm">{side}</div>
+      <div className="flex shrink-0 flex-col items-end gap-0.5 text-sm">{side}</div>
     </dl>
   );
 }

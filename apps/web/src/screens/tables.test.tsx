@@ -104,7 +104,7 @@ describe("ResultHero", () => {
   test("22-12: wygrałem: wiersz zwycięzcy bez „(ty)”, bo tytuł mówi „Wygrywasz!”; nick w jednej linii z pełnym w `title`", () => {
     const html = renderToStaticMarkup(<ResultHero {...common} me="a" hero={{ ...hero, title: "Wygrywasz!" }} winner="a" />);
     expect(text(html)).not.toContain("(ty)");
-    expect(html).not.toContain("break-words");
+    expect(html.slice(html.indexOf("<ol"))).not.toContain("break-words");
     expect(html).toMatch(/class="[^"]*truncate[^"]*" title="Ala"/);
     // Przegrany dalej widzi siebie z „(ty)”.
     expect(text(renderToStaticMarkup(<ResultHero {...common} hero={hero} winner="a" />))).toContain("Bob (ty)");

@@ -53,7 +53,7 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, type LobbyPlayer, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView } from "@kwadrans/games";
+import { DEFAULT_LENGTH, GAMES, initials, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView } from "@kwadrans/games";
 import { type ReactNode, useState } from "react";
 import { Duels } from "./Duels.tsx";
 import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
@@ -287,7 +287,8 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
 }
 
 /** Lista graczy z miejscami, gotowością i wyborem koloru; wspólna dla lobby i ekranu gry. */
-export function Players({ view, me, send }: { view: RoomView; me: string; send: Send }) {
+/** `duels`: bilans z rywalem po `nickKey` (ekran gry): stoi pod jego awatarem zamiast osobnej pigułki, która nie mieściła się nad tacą (22-12). */
+export function Players({ view, me, send, duels = {} }: { view: RoomView; me: string; send: Send; duels?: Record<string, { mine: number; theirs: number }> }) {
   const [editing, setEditing] = useState(false);
   const isHost = view.hostId === me;
   const def = picked(view);
@@ -302,6 +303,10 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
   const labels = initials(view.players.map((p) => p.nick));
   const label = (id: string) => labels[view.players.findIndex((p) => p.id === id)];
   const seatedMe = view.seats.includes(me);
+  const duel = (p: LobbyPlayer) => {
+    const d = duels[nickKey(p.nick)];
+    return d ? `${d.mine}:${d.theirs}` : null;
+  };
   const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
   // Gracze jak w lobby: rząd awatarów zamiast listy wierszy, żeby tryby i start mieściły się na 360×640 (22-10, W09).
   return (
@@ -347,6 +352,11 @@ export function Players({ view, me, send }: { view: RoomView; me: string; send: 
                     ty <PencilSimple size={11} weight="bold" aria-hidden />
                   </span>
                 )
+              )}
+              {!mine && duel(p) && (
+                <span role="img" className="font-mono text-[11px] leading-tight font-semibold tabular-nums" aria-label={`Ty : ${p.nick} ${duel(p)}`}>
+                  {duel(p)}
+                </span>
               )}
             </>
           );

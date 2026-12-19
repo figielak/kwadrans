@@ -124,7 +124,8 @@ Lista mini-gier: kafle `raised` po trzy w rzędzie z nieruchomą klatką podglą
 Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 48 px, nazwa, opis w jednej linii (ucięty, cały jest na instrukcji), linia rekordu mono 11 px i „Losuj” obok.
 Taca rośnie po wyborze, więc dotknięty kafel, który by przykryła, przewija się nad nią.
 Ekran gry głównej (`Setup.tsx`): opis w jednym zdaniu 14 px (reszta w zwiniętym „Jak grać”), pod nim gracze tym samym rzędem awatarów co w lobby, niżej tryby jednym rzędem nazw
-(przy czterech dwa na dwa, bez trybu zapisanego zaznaczony domyślny) i pod nimi opis tylko wybranego. Całość z „Start” mieści się nad tacą przy 6 osobach.
+(przy czterech dwa na dwa, bez trybu zapisanego zaznaczony domyślny) i pod nimi opis tylko wybranego. Bilans pojedynku w tej grze stoi pod awatarem rywala (mono 11 px, „5:1”), bez osobnej pigułki.
+Całość z „Start” mieści się nad tacą przy 6 osobach.
 
 Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ ją; reszta zostaje w ciszy brązu.
 
@@ -158,7 +159,8 @@ Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, S
 ### 3.5 Wynik po partii
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px
-(miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze.
+(miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze. Nick jest w jednej linii (ucięty, pełny w `title`), „(ty)” nie znika,
+a w wierszu zwycięzcy, który to ja, „(ty)” nie ma, bo tytuł mówi „Wygrywasz!”.
 Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Po partii z bohaterem pigułek graczy w nagłówku nie ma: wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera.
 Odsłona wierszy idzie co 0,6 s, ale cała trwa najwyżej około 2 s, więc przy 6 osobach zwycięzcę widać szybko.
 Gra główna: pod bohaterem jedna linia wieczoru 14 px, 600 od drugiej partii („Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”, „Remis na prowadzeniu wieczoru”), tabela wieczoru niżej.
@@ -282,6 +284,8 @@ Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 
   Strzały widzą wszyscy, także rysujący (na ekranie niższym niż 720 px jeden, żeby nie zabierać płótna); ich blok ma stałą wysokość. Pole, wysyłka i „Pasuję” (drugie dotknięcie: „Na pewno?”) są w jednym wierszu.
   Przy otwartej klawiaturze zgadujący widzi hasło, czas, rysunek, ostatni strzał, pole i wysyłkę, a „Pasuję” chowa się do zamknięcia klawiatury; minimalny bok płótna to 48 px.
   Odsłona rundy mieści się bez przewijania: duże hasło z podpisem „to było” i liczbą trafień, płótno w miejscu, które zostaje po tabeli, jedna tabela (suma i punkty tej rundy, bez zer), bez kropek w nagłówku. Pusty rysunek to wiersz „Bez rysunku”. Pasek czasu odsłony jest neutralny, bez ostrzegania.
+- **Wyprawa** przy 6 osobach mieści decyzję nad przyciskami: kafel „Niesiesz” w jednym rzędzie (z łupem duża liczba w kolorze gracza obok banku i resztek),
+  karta skarbu jedną linią („Dzielicie: po 4 na osobę, 1 na szlak”), zagrożenia „Pierwsze ostrzeżenie.” (zasada o drugim w „Jak grać”), liczniki zagrożeń jako ikona z liczbą (32 px, nazwa w etykiecie).
 - **Sabotaż**: rywale stoją w jednym rzędzie w kolejności tury od gracza (własnego kafla nie ma), stosy to koszulki kart, a na środku jest stół: wachlarz zakrytych kart w kolorach właścicieli z liczbą na odznace (nie trzeba liczyć), deklaracja i odkryte karty.
   Przejście i Pułapka w ręce mają ten sam neutralny wygląd, żeby sąsiad nie rozpoznał ich kątem oka. Ręki nie ma po zamknięciu dokładania, a bez wyboru miejsce na zatwierdzenie stoi puste, zamiast nieaktywnego przycisku.
   Świeżo rozstrzygnięta runda pokazuje nowe karty po kolei (`stone-pop`, odstęp 350 ms, razem najwyżej 1,5 s), potem werdykt; dotknięcie stawia całość od razu. Kończąca Pułapka jest wypełniona kolorem właściciela.

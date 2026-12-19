@@ -11,9 +11,9 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
       "Po partii od razu widać zwycięzcę i twoje miejsce, z wynikiem gry w jednym wierszu, linijką o tym, czy prowadzisz w wieczorze, i „Rewanż” pod kciukiem. Zwycięzca dostaje krótką chwilę z wibracją",
       "Statki: twoja flota i plansza rywala mieszczą się na ekranie naraz, a rozstawianie ma jeden duży przycisk gotowości",
       "Chińczyk sam wybiera jedyny pionek, którym można ruszyć, a Labirynt ma całe sterowanie w jednym rzędzie",
-      "Wyprawa: „Idę dalej” i „Wracam” działają jednym dotknięciem. Podróbka pokazuje w odsłonie duży tytuł, a Licytacja i Kropki i kreski trzymają punkty przy kropkach graczy",
+      "Wyprawa: „Idę dalej” i „Wracam” działają jednym dotknięciem, a cała decyzja mieści się na ekranie także przy 6 osobach. Podróbka pokazuje w odsłonie duży tytuł, a Licytacja i Kropki i kreski trzymają punkty przy kropkach graczy",
       "Kalambury i Państwa-miasta bez objaśnień powtarzanych co rundę, a Kampus Tour otwiera decyzję od razu po zatrzymaniu pionka i ma „Jak grać” w trakcie partii",
-      "Ekran wyboru gry jest krótszy: opis w jednym zdaniu, gracze nad trybami i opis tylko wybranego trybu",
+      "Ekran wyboru gry jest krótszy: opis w jednym zdaniu, gracze nad trybami, bilans z każdym rywalem pod jego awatarem i opis tylko wybranego trybu",
     ],
   },
   {
