@@ -66,13 +66,16 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   dropped: boolean;
-  scores: Record<string, number>;
   seated: boolean;
   canMove: boolean;
   /** Wynik partii (także walkower bez rankingu); null w trakcie gry. */
   result: GameResult | null;
   /** Miejsca graczy w podsumowaniu partii. */
   hero: ReactNode;
+  /** Jedna linia o wieczorze pod miejscami („Prowadzisz w wieczorze”). */
+  evening?: string | null;
+  /** Wygrana na moich oczach: podbicie tytułu podsumowania. */
+  pop?: boolean;
   onMove: (move: KampusMove) => void;
   timer: ReactNode;
   actions: ReactNode;
@@ -375,7 +378,7 @@ export function boughtOut(before: Record<number, string>, after: Record<number, 
     .filter((t) => before[t] === me && after[t] !== undefined && after[t] !== me);
 }
 
-export function KampusTour({ view, me, players, dropped, scores, seated, canMove, result, onMove, timer, actions, hero }: Props) {
+export function KampusTour({ view, me, players, dropped, seated, canMove, result, onMove, timer, actions, hero, evening, pop = false }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
   const stage = useStage();
   const { shown, rolling, settled, finish: finishAnimation } = useMoveAnimation(view);
@@ -800,7 +803,6 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                 {nick(id)}
                 {id === me && " (ty)"}
               </span>
-              <span className="font-mono text-[10px] tabular-nums">wygrane {scores[id] ?? 0}</span>
               <span className="text-sm">{out ? "bankrut" : zl(cash[id])}</span>
               {!out && (
                 <span className="text-fg-muted" title="Majątek: gotówka + ceny pól + koszt budynków">
@@ -954,7 +956,6 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                       </button>
                     </>
                   )}
-                  {settled && !over && !canMove && view.phase === "roll" && <p className="text-sm text-fg-muted">{nick(view.turn!)} rzuca kośćmi…</p>}
                   {settled && canMove && view.phase === "build" && (
                     <>
                       <button type="button" style={mine} className="btn px-3" onClick={() => setSelected(here)}>
@@ -975,8 +976,8 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                       </button>
                     </>
                   )}
-                  {settled && !over && !canMove && view.phase === "buy" && <p className="text-sm text-fg-muted">{nick(view.turn!)} decyduje o zakupie</p>}
-                  {settled && !over && !canMove && view.phase === "buyout" && <p className="text-sm text-fg-muted">{nick(view.turn!)} decyduje o wykupie</p>}
+                  {settled && !over && !canMove && view.phase === "buy" && <p className="text-sm text-fg-muted">Decyzja o zakupie</p>}
+                  {settled && !over && !canMove && view.phase === "buyout" && <p className="text-sm text-fg-muted">Decyzja o wykupie</p>}
                   {settled && !over && view.phase === "juwenalia" && (
                     <p className="text-center text-sm">
                       {canMove
@@ -984,7 +985,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                         : `${nick(view.turn!)} wybiera pole na Juwenalia (×${nextFactor})`}
                     </p>
                   )}
-                  {settled && !over && !canMove && view.phase === "build" && <p className="text-sm text-fg-muted">{nick(view.turn!)} decyduje o budowie</p>}
+                  {settled && !over && !canMove && view.phase === "build" && <p className="text-sm text-fg-muted">Decyzja o budowie</p>}
                 </div>
                 <div className="min-h-0 w-full flex-1 overflow-y-auto">
                   {settled && canMove && view.phase === "buy" && <p className="text-center text-sm font-medium">{buyInfo(here)}</p>}
@@ -995,9 +996,9 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
                   )}
                   {traveling && <p className="text-center text-sm font-medium">MPK: dotknij pole i jedź albo rzuć kośćmi</p>}
                   {settled && canMove && view.phase === "build" && (
-                    <p className="text-center text-sm font-medium">
+                    // Jedna linia: uwaga o komplecie jest przy wyborze poziomu (T02).
+                    <p className="truncate text-center text-sm font-medium">
                       Budujesz: {BOARD[here].name}
-                      {maxLevel(owners, here) < LANDMARK && " · wyższe poziomy po zebraniu kompletu"}
                     </p>
                   )}
 
@@ -1047,11 +1048,7 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
             className="absolute inset-0 z-40 cursor-pointer"
             aria-label="Pomiń animację"
             onClick={(e) => { e.stopPropagation(); finishAnimation(); }}
-          >
-            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-bg/90 px-3 py-1 text-xs whitespace-nowrap text-fg-muted">
-              Dotknij, aby przejść do decyzji
-            </span>
-          </button>
+          />
         )}
 
         {/* Wybór postaci na starcie: wszyscy naraz, zajęte postaci w kolorze i z nickiem właściciela. */}
@@ -1138,6 +1135,8 @@ export function KampusTour({ view, me, players, dropped, scores, seated, canMove
             finalWealth={wealth}
             actions={actions}
             hero={hero}
+            evening={evening}
+            pop={pop}
             onClose={() => setSummaryHidden(true)}
           />
         )}

@@ -148,14 +148,16 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
 (oraz `canMove` albo `ranking`) i nie wie nic o sieci.
 
 **Czego gra nie rysuje sama**
-- Nagłówek ze statusem („Twój ruch”, „Ruch: <nick>” z nickiem w kolorze gracza, „Czekamy na: ...” przy kilku osobach, „Wygrywasz!”), pasek czasu w kolorze gracza z ruchem, lista graczy z liczbą wygranych partii (puchar i podpis „wygrane” przed liczbą, „+1” nad pigułką zwycięzcy),
+- Nagłówek ze statusem („Twój ruch”, „Ruch: <nick>” z nickiem w kolorze gracza, „Wygrywasz!”; w fazie, w której wszyscy działają naraz, u mnie „Twój wybór” albo nazwa fazy z `myPhaseTitle` w `screens/header.ts`, np. „Ustaw statki”, „Głosowanie”, „Odsłona”;
+  czekając na kilka osób w zwiniętym nagłówku krótko „Jeszcze 5 osób” z `waitingTitle`, a kto, mówią kropki; ikony zostają w pierwszej linii), pasek czasu w kolorze gracza z ruchem, lista graczy z liczbą wygranych partii (puchar i podpis „wygrane” przed liczbą; po partii z bohaterem pigułek nie ma, bo powtarzałyby jego wiersze),
   w aktywnej partii zamiast pigułek rząd kropek przy liczniku (`GameDots` w ui.tsx): inicjał z `initials`,
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
-  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać);
+  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach oraz Licytacji w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
   „Oglądasz”, komunikat o rozłączeniu, przyciski „Rewanż” i „Inna gra” obok siebie oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
-  jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Solo bohatera nie ma, po ostatniej grze turnieju tytuł należy do turnieju.
+  jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera. Pod bohaterem jedna linia wieczoru od drugiej partii (`eveningLine` w `results.ts`: „Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”), tabela wieczoru niżej.
+  Solo bohatera nie ma, po ostatniej grze turnieju tytuł należy do turnieju.
   Własny ekran końcowy gry trafia pod „Szczegóły” (`ResultDetails`, zwinięte), gra pozostaje zamontowana od początku partii. Kampus Tour: własny tytuł i pod nim same wiersze, bez odsłony.
 - Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, czas stopu albo tempo to mała linia szczegółu;
   tabela rund nie powtarza wyniku z `Scores`, a w solo znika własny wiersz pod kaflem. Kolejność ekranu: bohater (w solo ekran końcowy gry pod jej nazwą zamiast „Koniec”),
@@ -220,7 +222,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   („Start”, „Dalej”, „Rewanż”, „Do lobby”, „(ty)”). Słownik ról:
   - „Dalej”: przejście po odsłonie do następnej rundy, koloru albo kroku (nie „OK”, „Następna runda”); „Wyniki” tylko do końcowego podsumowania;
   - „Gotowe”: oddanie odpowiedzi albo kartki (Zakupy, Państwa-miasta po STOP); gotowość to „Zgłaszam gotowość” (lobby, ekran gry, Statki);
-  - po własnym „Dalej”: „Czekamy na: {nicki}…”; nagłówek tury: „Twój ruch”, „Ruch: {nick}”, „Remis”, „Koniec”;
+  - po własnym „Dalej”: notka w tacy `WaitingNote` (ui.tsx), „Czekamy na: {nick}” przy jednej osobie, „Czekamy na 5 osób” przy kilku, bez wypełnienia; nagłówek tury: „Twój ruch”, „Ruch: {nick}”, „Remis”, „Koniec”;
   - wynik bez błędu: „Idealnie!”; „Nowy rekord!” tylko dla rekordu wszech czasów (lepsza próba w partii to „Najlepsza próba!”);
   - czynność gry zostaje własnym słowem („Pokrój”, „Zgarnij”, „Rzuć”), nie mechanicznym „Dalej”.
 - Elementy ozdobne mają `aria-hidden`, a przyciski bez tekstu `aria-label`.
@@ -248,7 +250,7 @@ animacja tylko go dogania na ekranie.
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
   | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s` |
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
-  | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; przy `prefers-reduced-motion` bez ruchu | `0.6s` |
+  | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
@@ -276,7 +278,7 @@ animacja tylko go dogania na ekranie.
   | reakcja (`reaction-float`), od jednej osoby najwyżej jedna na sekundę | 1,2 s |
   | komunikat `Moment` (`moment-in`), najwyżej jeden na 3 s, nigdy w grach ciszy pomiaru | 1,2 s |
   | pętla „to można wybrać” (`ring-pulse`) | 1,2 s |
-  | odsłona wyników: kolejny wiersz, od ostatniego miejsca, przy 3+ wierszach | 600 ms na wiersz |
+  | odsłona wyników: kolejny wiersz, od ostatniego miejsca, przy 3+ wierszach | 600 ms na wiersz, cała odsłona najwyżej około 2 s (`revealStep`) |
   | pasek czasu | przejście szerokości `linear` równe krokowi odświeżania (`TICK_MS` 250 ms), z zegara, nie jednym długim przejściem |
   | pojawienie w pokazie na czas (W pamięci) | 180 ms (wyjątek: działanie co 1,5 s) |
   | Szybki Chińczyk: krok pionka i rzut | 110 ms na pole, 400 ms (wyjątek: tryb na 20 s tury) |
@@ -330,7 +332,7 @@ animacja tylko go dogania na ekranie.
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie i złe pole w Sekwencji | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, trafienie mojej floty, wykupienie mojego pola, STOP w Państwach-miastach, trafiona cudza pułapka w Sabotażu (u odkrywającego, raz; własna pułapka to legalne pudło) | [60, 40, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
-  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
+  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury, własna pułapka w Sabotażu) | bez wibracji |
 

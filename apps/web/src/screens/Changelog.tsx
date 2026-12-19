@@ -4,6 +4,19 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-19",
+    changes: [
+      "Spokojniejsze ekrany gier głównych: nagłówek mówi jedno, „Twój ruch”, „Ruch: Ola” albo „Twój wybór”, gdy wszyscy decydują naraz, a pod planszą nie powtarzamy, kto się zastanawia",
+      "Po partii od razu widać zwycięzcę i twoje miejsce, z wynikiem gry w jednym wierszu, linijką o tym, czy prowadzisz w wieczorze, i „Rewanż” pod kciukiem. Zwycięzca dostaje krótką chwilę z wibracją",
+      "Statki: twoja flota i plansza rywala mieszczą się na ekranie naraz, a rozstawianie ma jeden duży przycisk gotowości",
+      "Chińczyk sam wybiera jedyny pionek, którym można ruszyć, a Labirynt ma całe sterowanie w jednym rzędzie",
+      "Wyprawa: „Idę dalej” i „Wracam” działają jednym dotknięciem, a cała decyzja mieści się na ekranie także przy 6 osobach. Podróbka pokazuje w odsłonie duży tytuł, a Licytacja i Kropki i kreski trzymają punkty przy kropkach graczy",
+      "Kalambury i Państwa-miasta bez objaśnień powtarzanych co rundę, a Kampus Tour otwiera decyzję od razu po zatrzymaniu pionka i ma „Jak grać” w trakcie partii",
+      "Ekran wyboru gry jest krótszy: opis w jednym zdaniu, gracze nad trybami, bilans z każdym rywalem pod jego awatarem i opis tylko wybranego trybu",
+    ],
+  },
+  {
     version: "1.7.1",
     date: "2026-12-17",
     changes: ["Połowa mini-gier, m.in. Stój!, Sudoku i Balon, po starcie pokazywała czarny ekran. Znowu działają wszystkie"],

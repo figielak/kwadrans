@@ -2,7 +2,7 @@ import { Check, Minus, Play, Plus, Prohibit } from "@phosphor-icons/react";
 import { GAMES, MIN_LENGTH, type RoomView } from "@kwadrans/games";
 import { useState } from "react";
 import { BLURBS, ICONS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
-import { Duels } from "./Duels.tsx";
+import { useDuelScores } from "./Duels.tsx";
 import { RulesDetails } from "./HowToPlay.tsx";
 import { SECTIONS } from "./MiniGames.tsx";
 import { plural } from "./Records.tsx";
@@ -26,6 +26,11 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   const GameIcon = ICONS[def.id] ?? Play;
   // Tryb wybiera gospodarz: zaznaczenie w jego kolorze i z ikoną, nie w akcencie i nie samym kolorem.
   const hostColor = view.players.find((p) => p.id === view.hostId)?.color;
+  // Bez zapisanego trybu gra rusza w domyślnym, więc ten jest zaznaczony.
+  const mode = view.mode ?? def.modes?.find((m) => m.default)?.id ?? def.modes?.[0]?.id;
+  const chosenMode = def.modes?.find((m) => m.id === mode);
+  // Bilans pojedynków w tej grze pod awatarami rywali (22-12).
+  const duels = useDuelScores(view, me, def.id);
   return (
     <Screen dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
@@ -41,42 +46,47 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
             <p className="font-mono text-xs text-fg-muted tabular-nums">{seats(def)}</p>
           </div>
         </div>
-        <p className="leading-relaxed">{BLURBS[def.id]}</p>
+        <p className="text-sm leading-snug">{BLURBS[def.id]}</p>
         <RulesDetails gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />
       </section>
 
+      {/* Gracze nad trybami: przy 6 osobach i trzech trybach lista nie chowa się pod tacą (W09). */}
+      <Players view={view} me={me} send={send} duels={duels} />
+
+      {/* Tryby jednym rzędem nazw (przy czterech: dwa na dwa), opis tylko wybranego: tryby i start mieszczą się nad tacą (W09). */}
       {def.modes && (
-        <section className="flex flex-col gap-2" role="radiogroup" aria-label="Tryb">
-          <h2 className="label">Tryb</h2>
-          {!isHost && <p className="text-sm text-fg-muted">Tryb wybiera gospodarz.</p>}
-          {def.modes.map((m) => {
-            const on = view.mode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={!isHost}
-                className={`flex min-h-13 flex-col items-start justify-center rounded-chip border-2 px-3.5 py-2 text-left transition-colors duration-180 ${
-                  on ? "" : "border-transparent bg-surface enabled:hover:border-line disabled:opacity-40"
-                }`}
-                style={on ? chosenStyle(hostColor) : undefined}
-                onClick={() => send("pickMode", { mode: m.id })}
-              >
-                <span className="flex items-center gap-1.5 leading-tight font-semibold">
-                  {on && <Check size={16} weight="bold" aria-hidden />}
+        <section className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between">
+            <h2 className="label">Tryb</h2>
+            {!isHost && <span className="text-xs text-fg-muted">Tryb wybiera gospodarz</span>}
+          </div>
+          <div className="grid gap-2" role="radiogroup" aria-label="Tryb" style={{ gridTemplateColumns: `repeat(${def.modes.length > 3 ? 2 : def.modes.length}, minmax(0, 1fr))` }}>
+            {def.modes.map((m) => {
+              const on = mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-describedby={on ? "mode-hint" : undefined}
+                  disabled={!isHost}
+                  className={`flex min-h-12 items-center justify-center gap-1.5 rounded-chip border-2 px-2 text-center leading-tight font-semibold transition-colors duration-180 ${
+                    on ? "" : "border-transparent bg-surface enabled:hover:border-line disabled:opacity-40"
+                  }`}
+                  style={on ? chosenStyle(hostColor) : undefined}
+                  onClick={() => send("pickMode", { mode: m.id })}
+                >
+                  {on && <Check size={16} weight="bold" className="shrink-0" aria-hidden />}
                   {m.name}
-                </span>
-                <span className="font-mono text-xs text-fg-muted tabular-nums">{m.hint}</span>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
+          {chosenMode && <p id="mode-hint" className="font-mono text-xs text-fg-muted tabular-nums">{chosenMode.hint}</p>}
         </section>
       )}
 
-      <Players view={view} me={me} send={send} />
-      <Duels view={view} me={me} gameId={def.id} />
       <StartBar view={view} me={me} send={send} />
     </Screen>
   );

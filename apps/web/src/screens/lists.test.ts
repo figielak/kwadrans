@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAMES, MINI_GAME_IDS, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
+import { GAMES, MINI_GAME_IDS, nickKey, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { BLURBS, ICONS, Lobby, wishDots } from "./Lobby.tsx";
+import { BLURBS, ICONS, Lobby, Players, wishDots } from "./Lobby.tsx";
 import { MiniGameGrid, SECTIONS } from "./MiniGames.tsx";
 import { Setup, TournamentSetup } from "./Setup.tsx";
 
@@ -294,14 +294,13 @@ test("15-03: Setup gry z kartą ma „Jak grać” za opisem", () => {
   expect(html.indexOf(BLURBS.sabotaz!)).toBeLessThan(html.indexOf("Jak grać"));
 });
 
-test("ekran gry: nagłówek listy liczy gotowość gości, a podpis „Grają” jest tylko przy oglądających", () => {
+test("ekran gry: nagłówek listy liczy gotowość gości, oglądający mają podpis „ogląda” pod awatarem", () => {
   const html = setupHtml("podrobka", { ready: ["p2"] });
   expect(html).toContain("Gotowość 1/2");
   expect(html).not.toContain("W pokoju");
-  expect(html).not.toContain("Grają");
+  expect(html).not.toContain("ogląda");
   const split = setupHtml("podrobka", { seats: ["p1", "p2"] });
-  expect(split).toContain("Grają");
-  expect(split).toContain("Oglądają");
+  expect(split.match(/>ogląda</g)).toHaveLength(1);
   expect(split).toContain("Gotowość 0/1");
   expect(setupHtml("podrobka", { seats: ["p1"] })).not.toContain("Gotowość");
 });
@@ -311,6 +310,48 @@ test("ekran gry: gotowość to znak ✓ bez słowa, „czeka” zostaje słowem,
   expect(html.match(/aria-label="gotowe"/g)).toHaveLength(1);
   expect(html).not.toContain(">gotowe<");
   expect(html.match(/>czeka</g)).toHaveLength(1);
+});
+
+test("W09: gracze to rząd awatarów (jak w lobby) nad trybami", () => {
+  const html = setupHtml("chinczyk");
+  const row = html.indexOf('aria-label="Gracze przy grze"');
+  expect(row).toBeGreaterThan(-1);
+  expect(html.slice(row - 200, row)).toMatch(/grid-template-columns:repeat\(5/);
+  expect(row).toBeLessThan(html.indexOf('aria-label="Tryb"'));
+  expect(html).not.toContain("min-h-13 items-center gap-3 rounded-chip");
+});
+
+test("W09: gospodarz przenosi gracza dotknięciem awatara, gość nie", () => {
+  const host = setupHtml("podrobka");
+  expect(host.match(/aria-pressed="true"/g)).toHaveLength(2);
+  expect(setupHtml("podrobka", { me: "p2" })).not.toContain("aria-pressed");
+});
+
+test("22-12: na ekranie gry bilans pojedynku stoi pod awatarem rywala, bez osobnej pigułki pod trybami", () => {
+  const view: RoomView = {
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: "kropki-i-kreski", mode: null,
+    players: Array.from({ length: 4 }, (_, i) => ({ id: `p${i + 1}`, nick: `Gracz ${i + 1}`, color: PLAYER_COLORS[i], connected: true, ready: false })),
+    seats: ["p1", "p2", "p3", "p4"], tournament: null, markedBy: {}, scores: {}, game: null, wishes: {}, vote: null,
+    evening: { games: 0, played: [], table: [], titles: [] },
+  };
+  const duels = { [nickKey("Gracz 2")]: { mine: 5, theirs: 1 }, [nickKey("Gracz 3")]: { mine: 4, theirs: 1 } };
+  const html = renderToStaticMarkup(createElement(Players, { view, me: "p1", send: () => {}, duels }));
+  expect(html).toContain('aria-label="Ty : Gracz 2 5:1"');
+  expect(html).toContain('aria-label="Ty : Gracz 3 4:1"');
+  expect(html.match(/>5:1</g)).toHaveLength(1);
+  // Bez wspólnych partii z Graczem 4 nie ma liczby pod jego awatarem.
+  expect(html).not.toContain("Gracz 4 0:0");
+  const setup = read("Setup.tsx");
+  expect(setup).not.toContain("<Duels");
+  expect(setup).toMatch(/<Players[^>]*duels=/);
+});
+
+test("W10: opis gry głównej to jedno zdanie", () => {
+  for (const g of Object.values(GAMES).filter((d) => d.minPlayers > 1)) {
+    const blurb = BLURBS[g.id]!;
+    expect(blurb.match(/[.!?](\s|$)/g), `${g.id}: ${blurb}`).toHaveLength(1);
+    expect(blurb.length, g.id).toBeLessThanOrEqual(100);
+  }
 });
 
 test("ekran gry: opis gry w jednej karcie, lista graczy bez kafla, tytuł jak w Turnieju (DESIGN G, ekran gry)", () => {
@@ -326,14 +367,7 @@ test("ekran gry: po zgłoszeniu gotowości krótki status i osobne „Cofnij”"
   expect(html).not.toContain("czekamy na Gracz");
 });
 
-test("ekran gry: tło wiersza w kolorze gracza tylko po zgłoszeniu gotowości", () => {
-  const html = setupHtml("podrobka", { ready: ["p2"] });
-  expect(html).toContain(`${PLAYER_COLORS[0]} 10%`); // gospodarz jest gotowy z definicji
-  expect(html).toContain(`${PLAYER_COLORS[1]} 10%`);
-  expect(html).not.toContain(`${PLAYER_COLORS[2]} 10%`);
-});
-
-test("ekran gry: korona stoi przy nicku, przed statusem", () => {
+test("ekran gry: korona stoi przy awatarze, przed statusem", () => {
   const html = setupHtml("podrobka");
   expect(html.indexOf('aria-label="Gospodarz"')).toBeGreaterThan(-1);
   expect(html.indexOf('aria-label="Gospodarz"')).toBeLessThan(html.indexOf(">czeka<"));
@@ -409,4 +443,16 @@ test("16-04: Game montuje Kropki i kreski po nonce z graczami, ruchem i polem ca
   for (const prop of ["players={view.players}", "canMove={myTurn}", 'send("move", move)']) expect(mount).toContain(prop);
   expect(game.indexOf("<ResultDetails")).toBeLessThan(game.indexOf("<KropkiIKreski"));
   expect(game.indexOf("<KropkiIKreski")).toBeLessThan(game.indexOf("</ResultDetails>"));
+});
+
+test("W09: tryby to jeden rząd nazw, opis tylko wybranego trybu", () => {
+  const html = setupHtml("chinczyk");
+  const modes = GAMES.chinczyk.modes!;
+  for (const m of modes) expect(html).toContain(`>${m.name}<`);
+  const chosen = modes.find((m) => m.default) ?? modes[0];
+  expect(html).toContain(chosen.hint);
+  for (const m of modes.filter((m) => m !== chosen)) expect(html).not.toContain(m.hint);
+  expect(html).toMatch(/aria-label="Tryb"[^>]*grid-template-columns:repeat\(2/);
+  // Cztery tryby Statków w dwóch rzędach po dwa.
+  expect(setupHtml("statki")).toMatch(/grid-template-columns:repeat\(2, minmax\(0, 1fr\)\)/);
 });

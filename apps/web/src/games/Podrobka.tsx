@@ -137,6 +137,8 @@ export function WriteForm({ view, color, draft, onText, onMove, secondsLeft = nu
   const send = moves(view, draft).done;
   const empty = value.trim() === "";
   const warn = empty && secondsLeft !== null && secondsLeft <= EMPTY_WARN_SECONDS;
+  // Objaśnienia tylko w pierwszej rundzie; później są pod „?” (22-07, P01).
+  const first = view.round === 0;
   const action = (
     <div className="flex w-full flex-col gap-2">
       {warn ? (
@@ -145,7 +147,7 @@ export function WriteForm({ view, color, draft, onText, onMove, secondsLeft = nu
           Bez odpowiedzi runda przepada dla wszystkich.
         </p>
       ) : (
-        <p className="text-xs text-fg-muted">Nie zdążysz? Liczy się to, co już wpisane. Enter też wysyła.</p>
+        first && <p className="text-xs text-fg-muted">Nie zdążysz? Liczy się to, co już wpisane. Enter też wysyła.</p>
       )}
       <button type="submit" className="btn btn-player w-full" style={{ backgroundColor: color }} disabled={!send}>
         Gotowe
@@ -163,7 +165,7 @@ export function WriteForm({ view, color, draft, onText, onMove, secondsLeft = nu
       <div className="tile flex flex-col gap-2 p-4">
         <span className="label">Twoje pytanie</span>
         <p className="text-lg font-semibold wrap-anywhere">{view.myQuestion}</p>
-        <p className={`text-sm text-fg-muted ${keyboard ? "hidden" : ""}`}>Odpowiedz na swoje pytanie. Jedna osoba dostała inne.</p>
+        {first && <p className={`text-sm text-fg-muted ${keyboard ? "hidden" : ""}`}>Odpowiedz na swoje pytanie. Jedna osoba dostała inne.</p>}
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="podrobka-answer" className="sr-only">
@@ -231,7 +233,6 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
         <span className="label">Pytanie większości</span>
         <p className="text-lg font-semibold wrap-anywhere">{view.majorityQuestion}</p>
       </div>
-      <p className="text-sm text-fg-muted">W rozmowie broń odpowiedzi, nie cytuj swojego pytania.</p>
       <ul className="flex flex-col gap-2">
         {view.players.map((id) => {
           const own = id === me;
@@ -247,7 +248,6 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
                 {picked && <Check size={16} weight="bold" className="ml-auto shrink-0" aria-hidden="true" />}
               </span>
               <span className="wrap-anywhere">{view.answers?.[id]}</span>
-              {own && opts.seated && <span className="text-xs text-fg-muted">Nie można głosować na siebie.</span>}
             </>
           );
           return (
@@ -306,21 +306,27 @@ export function votesText(count: number) {
   return count % 10 >= 2 && count % 10 <= 4 && (tens < 12 || tens > 14) ? `${count} głosy` : `${count} głosów`;
 }
 
-/** Uzasadnienie wyniku rundy, wyłącznie z zapisu rundy: wykrycie, remis, niewinny lider, za mało głosów, wstrzymania, anulowanie. */
-export function verdict(record: Round, nick: (id: string) => string) {
-  if (record.cancelled) return `Brak odpowiedzi: ${record.missing.map(nick).join(", ")}. Runda anulowana, bez głosowania i punktów.`;
+/**
+ * Rozstrzygnięcie rundy, wyłącznie z zapisu rundy: duży tytuł (złapana, uciekła, anulowana, wszyscy wstrzymani)
+ * i krótko głosy pod nim (22-07, P03).
+ */
+export function outcome(record: Round, nick: (id: string) => string): { title: string; detail: string } {
+  if (record.cancelled) return { title: "Runda anulowana", detail: `Brak odpowiedzi: ${record.missing.map(nick).join(", ")}. Bez głosowania i punktów.` };
   const ids = Object.keys(record.tally);
   const top = Math.max(0, ...ids.map((id) => record.tally[id]));
   const leaders = ids.filter((id) => record.tally[id] === top);
   const who = nick(record.impostor);
   const abstained = ids.filter((id) => record.votes[id] === null);
-  if (top === 0) return "Wszyscy wstrzymali głos: nikt nie dostaje punktów.";
-  let main: string;
-  if (record.detected) main = `Podróbka wykryta: ${who}, ${votesText(top)}, najwięcej i co najmniej 2.`;
-  else if (top === 1) main = `Za mało głosów: najwięcej było 1, a do wykrycia trzeba co najmniej 2. Podróbka uciekła: ${who}.`;
-  else if (leaders.length > 1) main = `Remis na prowadzeniu (${votesText(top)}): bez dogrywki, Podróbka uciekła: ${who}.`;
-  else main = `Najwięcej głosów (${votesText(top)}): ${nick(leaders[0])}, ale to nie Podróbka. Podróbka uciekła: ${who}.`;
-  return abstained.length > 0 ? `${main} Wstrzymali się: ${abstained.map(nick).join(", ")}.` : main;
+  if (top === 0) return { title: "Wszyscy wstrzymali głos", detail: `Podróbka: ${who}. Nikt nie dostaje punktów.` };
+  const title = record.detected ? `Podróbka złapana: ${who}` : `Podróbka uciekła: ${who}`;
+  const votes = record.detected
+    ? `${votesText(top)}.`
+    : top === 1
+      ? `Najwięcej ${votesText(1)}, do złapania trzeba 2.`
+      : leaders.length > 1
+        ? `Remis na prowadzeniu (${votesText(top)}), bez dogrywki.`
+        : `Najwięcej głosów: ${nick(leaders[0])} (${votesText(top)}).`;
+  return { title, detail: abstained.length > 0 ? `${votes} Wstrzymali się: ${abstained.map(nick).join(", ")}.` : votes };
 }
 
 /**
@@ -328,8 +334,17 @@ export function verdict(record: Round, nick: (id: string) => string) {
  * `totals` dodaje sumy (tylko ostatnia odsłona, bo widok niesie sumy po niej); `fresh` włącza animacje nowego stanu.
  */
 export function RoundReveal({ view, record, me, nick, players, fresh, totals }: { view: PodrobkaView; record: Round; me: string; nick: (id: string) => string; players: LobbyPlayer[]; fresh: boolean; totals: boolean }) {
+  const { title, detail } = outcome(record, nick);
+  const titleColor = record.cancelled ? undefined : players.find((p) => p.id === record.impostor)?.color;
   return (
     <>
+      {/* Najpierw rozstrzygnięcie: kto był Podróbką i czy uciekła, pod nim krótko głosy. */}
+      <div className="flex flex-col gap-0.5">
+        <p className="text-xl font-bold wrap-anywhere" style={{ color: titleColor }}>
+          {title}
+        </p>
+        <p className="text-sm text-fg-muted">{detail}</p>
+      </div>
       <div className={`tile flex flex-col gap-3 p-4 ${fresh ? "animate-[card-in_0.35s_ease-out]" : ""}`}>
         <div className="flex flex-col gap-1">
           <span className="label">Pytanie większości</span>
@@ -340,7 +355,6 @@ export function RoundReveal({ view, record, me, nick, players, fresh, totals }: 
           <p className="text-lg font-semibold wrap-anywhere">{record.otherQuestion}</p>
         </div>
       </div>
-      <p className="text-sm">{verdict(record, nick)}</p>
       <ul className="flex flex-col gap-2">
         {view.players.map((id) => {
           const vote = record.votes[id];

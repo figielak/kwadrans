@@ -648,13 +648,6 @@ html {
   }
 }
 
-/* Statki: zamiana plansz między turami, duża i mała przelatują na swoje miejsca. */
-::view-transition-group(statki-own),
-::view-transition-group(statki-enemy) {
-  animation-duration: 350ms;
-  animation-timing-function: ease-out;
-}
-
 /* Podgląd gry na kaflu stoi na pierwszej klatce z ekranu instrukcji (animacje zatrzymane w chwili 0, każdy krok przy swoim opóźnieniu): 30 ruchomych kafli migałoby i obciążało telefon. */
 .still *,
 .still *::before,

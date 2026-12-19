@@ -41,4 +41,10 @@ describe("RulesButton", () => {
     expect(html).toContain("Sabotaż");
     expect(html).not.toContain("—");
   });
+  test("Kampus Tour: karta w układzie poziomym, obrócona jak plansza (22-03, W11)", () => {
+    const html = renderToStaticMarkup(<RulesButton gameId="kampus-tour" landscape />);
+    expect(html).toContain('aria-label="Jak grać"');
+    expect(html).toMatch(/<dialog[\s\S]*class="landscape/);
+    expect(html).toContain("Kampus Tour");
+  });
 });

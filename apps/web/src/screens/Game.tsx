@@ -21,8 +21,9 @@ import { canReact, createMomentStore, createReactionStore, leadChange, leaderOf,
 import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
-import { heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
-import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionBar, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
+import { eveningLine, heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
+import { myPhaseTitle, waitingTitle } from "./header.ts";
+import { type GameDot, GameDots, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
 import { ICONS } from "./Lobby.tsx";
@@ -36,11 +37,29 @@ interface Props {
   onLeave: () => void;
 }
 
-/** Gry główne, których wynik to jedna liczba: bohater po partii pokazuje ją przy graczu z różnicą do osoby wyżej. */
+/**
+ * Gry główne, których wynik to jedna liczba: bohater po partii pokazuje ją przy graczu z różnicą do osoby wyżej.
+ * Od 22-04 to jedyne miejsce wyniku po partii (pigułki znikają), więc wynik ma każda gra z rankingiem i liczbą.
+ */
+const totals = (view: unknown, id: string) => (view as { totals: Record<string, number> }).totals[id] ?? Number.NaN;
 const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
   wyprawa: (view, id) => (view as { bank: Record<string, number> }).bank[id] ?? Number.NaN,
   licytacja: (view, id) => (view as { score: Record<string, number> }).score[id] ?? Number.NaN,
+  memory: (view, id) => (view as MemoryView).owner.filter((o) => o === id).length / 2,
+  chinczyk: (view, id) => (view as ChinczykView).pawns[id]?.filter((p) => p >= CHINCZYK_TRACK).length ?? Number.NaN,
+  "kropki-i-kreski": (view, id) => {
+    const v = view as KropkiIKreskiView;
+    const seat = v.players.indexOf(id);
+    return seat < 0 ? Number.NaN : v.boxes.filter((b) => b === seat).length;
+  },
+  kalambury: totals,
+  sabotaz: totals,
+  podrobka: totals,
+  "panstwa-miasta": totals,
 };
+
+/** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja"]);
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
@@ -114,7 +133,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const focus =
     def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "sabotaz" || def.id === "wyprawa" || def.id === "licytacja") && simultaneous)
+      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "sabotaz" || def.id === "wyprawa" || def.id === "licytacja" || def.id === "statki") && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -174,13 +193,23 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Decyzja przed gałęzią Kampus Tour (hooki). Poprzednia faza zapisana w efekcie: podwójny render StrictMode widzi to samo.
   // `revealing` trzyma pokaz, gdy kolejne wiadomości (np. prośba o rewanż) przyjdą już po zmianie fazy.
   const prevPhase = useRef<RoomView["phase"] | null>(null);
-  const revealStarts = shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
+  // Kampus Tour pokazuje miejsca od razu w podsumowaniu (bez odsłony), więc wibracja wygranej nie czeka na jej koniec.
+  const revealStarts = def.id !== "kampus-tour" && shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
   const [revealing, setRevealing] = useState(false);
+  // Wygrana gry głównej na moich oczach: wibracja nagrody raz, po odsłonie (22-04). Odświeżenie w `over` jej nie powtarza.
+  const [wonHere, setWonHere] = useState(false);
   useEffect(() => {
+    setWonHere(prevPhase.current === "playing" && view.phase === "over" && def.minPlayers > 1 && !!seated && game.result?.winner === me);
     prevPhase.current = view.phase;
     setRevealing(revealStarts);
   }, [view.phase]);
   const reveal = revealStarts || revealing;
+  const winPop = def.minPlayers > 1 && seated && game.result?.winner === me;
+  useEffect(() => {
+    if (!wonHere || reveal) return;
+    navigator.vibrate?.(VIBRATE.record);
+    setWonHere(false);
+  }, [wonHere, reveal]);
   // Miejsce na linię najlepszej rundy: stoi w bohaterze, a pisze do niego tabela rund spod „Szczegółów”.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
@@ -198,14 +227,19 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       {canExit && (
         <div className="landscape pointer-events-none z-50">
           <div className="pointer-events-auto absolute top-1 left-1/2 -translate-x-1/2">
-            <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape />
+            <div className="flex items-center">
+              {/* Karta „Jak grać” jak w innych grach (W11), obrócona razem z planszą. */}
+              <RulesButton gameId={def.id} landscape onOpen={() => send("howTo", { gameId: def.id })} />
+              <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape />
+            </div>
           </div>
         </div>
       )}
+      {/* Po partii reakcje zwinięte jak w innych grach (T03): wynik pierwszy. Prawa krawędź między kaflami graczy, bo górę zajmuje tytuł podsumowania. */}
       {reactable && view.phase === "over" && (
         <div className="landscape pointer-events-none z-50">
-          <div className="pointer-events-auto absolute top-1 left-1/2 -translate-x-1/2">
-            <ReactionBar onReact={react} className="rounded-full border border-line bg-surface p-1" />
+          <div className="pointer-events-auto absolute top-1/2 right-1 flex -translate-y-1/2 rounded-full border border-line bg-surface px-1 py-4">
+            <ReactionToggle onReact={react} />
           </div>
         </div>
       )}
@@ -214,14 +248,15 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         me={me}
         players={view.players}
         dropped={dropped}
-        scores={view.scores}
         seated={seated}
         canMove={myTurn}
         result={game.result}
         onMove={(move) => send("move", move)}
         timer={view.phase === "playing" && <Countdown game={game} total={def.turnSeconds} color={turnColor} />}
         actions={view.phase === "over" && <div className="flex w-full flex-wrap gap-2"><OverActions view={view} me={me} send={send} /></div>}
-        hero={hero && <ResultHero hero={hero} me={me} nick={nick} color={colorOf} rowsOnly />}
+        hero={hero && <ResultHero hero={hero} me={me} nick={nick} color={colorOf} rowsOnly pop={winPop} />}
+        evening={seated ? eveningLine(view.evening, nickKey(nick(me))) : null}
+        pop={winPop}
       />
       </>
     );
@@ -302,6 +337,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               fraction: def.minPlayers > 1 ? (game.waitingFor.includes(id) ? 1 : 0) : done ? 1 : progress ? progress.done / progress.total : 0,
               reading,
               connected: p?.connected ?? false,
+              score: view.phase === "playing" && SCORE_ON_DOTS.has(def.id) ? MAIN_SCORE[def.id](game.view, id) : undefined,
               status: !p?.connected ? "rozłączony" : reading ? "czyta zasady" : playing ? (def.minPlayers > 1 ? (game.waitingFor.includes(id) ? "ma ruch" : "czeka") : done ? "wynik oddany" : "gra") : undefined,
             };
           })
@@ -336,11 +372,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             ? def.name // jeden grający: kafel gry mówi, co mierzy („Odchyłka”), nagłówek mówi, w co grał
             : "Remis"
       : myTurn
-        ? (game.view as { phase?: string }).phase === "placing"
-          ? "Ustaw statki"
-          : simultaneous
-            ? def.name // wszyscy grają naraz, więc to nie jest niczyj „ruch”
-            : "Twój ruch"
+        ? simultaneous
+          ? myPhaseTitle(def.id, game.view, def.name, def.minPlayers === 1) // wszyscy działają naraz, więc to nie jest niczyj „ruch”
+          : "Twój ruch"
         : turnOf && !simultaneous
           ? <>Ruch: <span style={{ color: turnColor }}>{nick(turnOf)}</span></>
           : `Czekamy na: ${waitingNicks}`;
@@ -349,7 +383,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const timer =
     view.phase === "playing" && !game.intro && !((def.id === "stoper" || def.id === "rytm" || def.id === "przytrzymaj" || def.id === "zaslona") && myTurn);
   // Sam w partii: pigułka z własnym nickiem i postępem nic nie mówi, zostaje tytuł i czas.
-  const pillsHidden = (dots && !open) || (seated && view.seats.length === 1);
+  // Po partii z bohaterem pigułki tylko powtarzałyby jego wiersze, a przy 6 osobach spychały go pod tacę (W01).
+  const pillsHidden = (dots && !open) || (seated && view.seats.length === 1) || !!hero;
 
   const compact = view.phase === "playing" && !!dots;
 
@@ -364,6 +399,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     record: recordHint(def.id, records.before, nick(me), view.seats.map(nick)),
   };
 
+  const eveningText = eveningLine(view.evening, nickKey(nick(me)));
   const eveningTable = <EveningTable evening={view.evening} present={view.players.map((p) => nickKey(p.nick))} meKey={nickKey(nick(me))} />;
 
   // Rekordy i tabela turnieju: z bohaterem nad szczegółami, a w trakcie odsłony bez zdradzania wyniku.
@@ -458,11 +494,12 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               {hero ? (
                 !t && <p className="label">{def.name}</p>
               ) : (
+                // W zwiniętym nagłówku tytuł ma zerową podstawę: długi status zawija się obok ikon, zamiast spychać je do drugiej linii (W04).
                 <h1
-                  className={`min-w-0 origin-left break-words ${compact ? "text-base" : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
+                  className={`min-w-0 origin-left break-words ${compact ? "flex-1 basis-0 text-base" : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
                   style={{ color: headline ? winnerColor : myTurn ? myColor : undefined }}
                 >
-                  {compact && !open && !myTurn && !turnOf && game.waitingFor.length > 1 ? `Czekamy na: ${game.waitingFor.length} graczy` : status}
+                  {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0 ? waitingTitle(game.waitingFor.length) : status}
                 </h1>
               )}
               {(reactable || view.phase === "playing") && (
@@ -589,7 +626,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {hero && <ResultHero hero={hero} winner={game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={setSlot} pop={celebrate} />}
+        {hero && <ResultHero hero={hero} winner={game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={setSlot} pop={celebrate || winPop} />}
+        {/* Jedna linia wieczoru pod bohaterem, tabela niżej (22-04). Turniej ma własną tabelę. */}
+        {hero && seated && !t && eveningText && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{eveningText}</p>}
         {hero && panels}
 
         <HeroSlot.Provider value={slot}>
@@ -766,10 +805,11 @@ const SIMULTANEOUS = new Set([...MINI_GAME_IDS, "panstwa-miasta", "podrobka"]);
  * Wyprawa: decyzje i odsłona idą naraz, więc nawet jedyny gracz na szlaku nie ma „Ruchu”, tylko własną decyzję.
  * Podróbka: odpowiedzi, głosy i odsłona idą naraz we wszystkich fazach, jak w Państwach-miastach.
  * Licytacja: wybór karty i odsłona idą naraz; w over nikt nie rusza.
+ * Statki: obaj rozstawiają flotę naraz, strzelają po kolei.
  */
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
-  return SIMULTANEOUS.has(gameId) || (gameId === "sabotaz" && (phase === "initial" || phase === "summary")) || (gameId === "wyprawa" && (phase === "decision" || phase === "summary")) || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
+  return SIMULTANEOUS.has(gameId) || (gameId === "statki" && phase === "placing") || (gameId === "sabotaz" && (phase === "initial" || phase === "summary")) || (gameId === "wyprawa" && (phase === "decision" || phase === "summary")) || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
 };
 
 const SCHULTE_LAST = SCHULTE_SIZE * SCHULTE_SIZE;

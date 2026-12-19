@@ -101,6 +101,15 @@ describe("ResultHero", () => {
     expect(html).not.toContain("invisible");
   });
 
+  test("22-12: wygrałem: wiersz zwycięzcy bez „(ty)”, bo tytuł mówi „Wygrywasz!”; nick w jednej linii z pełnym w `title`", () => {
+    const html = renderToStaticMarkup(<ResultHero {...common} me="a" hero={{ ...hero, title: "Wygrywasz!" }} winner="a" />);
+    expect(text(html)).not.toContain("(ty)");
+    expect(html.slice(html.indexOf("<ol"))).not.toContain("break-words");
+    expect(html).toMatch(/class="[^"]*truncate[^"]*" title="Ala"/);
+    // Przegrany dalej widzi siebie z „(ty)”.
+    expect(text(renderToStaticMarkup(<ResultHero {...common} hero={hero} winner="a" />))).toContain("Bob (ty)");
+  });
+
   test("`me` puste: bez „(ty)”", () => {
     expect(text(renderToStaticMarkup(<ResultHero {...common} me="" hero={hero} winner="a" />))).not.toContain("(ty)");
   });
@@ -257,8 +266,22 @@ describe("ekran po partii", () => {
     const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
     expect(panel).toContain("animate-[record-pop_0.6s_ease-out]");
     expect(ui).toContain("animate-[record-pop_0.6s_ease-out]");
-    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate\}/);
+    // 22-04: zwycięzca gry głównej dostaje podbicie wyniku w wierszu bohatera i wibrację nagrody po odsłonie.
+    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate \|\| winPop\}/);
     expect(screen).toMatch(/<ResultDetails[^>]*pop=\{celebrate\}/);
+    expect(screen).toMatch(/const winPop = def\.minPlayers > 1 && seated && game\.result\?\.winner === me;/);
+    expect(screen).toMatch(/navigator\.vibrate\?\.\(VIBRATE\.record\);\s*setWonHere\(false\)/);
+  });
+
+  test("22-04: po partii z bohaterem bez pigułek graczy nad nim", () => {
+    expect(screen).toMatch(/const pillsHidden = [^\n]*\|\| !!hero;/);
+  });
+
+  test("22-05: wynik gry w trakcie partii przy kropkach nagłówka zamiast osobnego rzędu (Kropki i kreski, D01)", () => {
+    expect(screen).toMatch(/const SCORE_ON_DOTS = new Set\(\[[^\]]*"kropki-i-kreski"/);
+    expect(screen).toMatch(/score: view\.phase === "playing" && SCORE_ON_DOTS\.has\(def\.id\) \? MAIN_SCORE\[def\.id\]\(game\.view, id\) : undefined/);
+    const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
+    expect(ui).toContain("score: row?.score ?? d.score");
   });
 
   test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
@@ -388,6 +411,11 @@ describe("równoczesność w nagłówku (11-06)", () => {
 
   test("Podróbka: pisanie, głosowanie i odsłona są równoczesne", () => {
     for (const phase of ["write", "vote", "summary"]) expect(isSimultaneous("podrobka", { phase }), phase).toBe(true);
+  });
+
+  test("Statki: rozstawianie jest równoczesne, bitwa po kolei (22-03, W12)", () => {
+    expect(isSimultaneous("statki", { phase: "placing" })).toBe(true);
+    expect(isSimultaneous("statki", { phase: "battle" })).toBe(false);
   });
 
   test("dotychczasowe gry zachowują klasyfikację", () => {

@@ -1,7 +1,7 @@
-import { Check, HandPalm, ThumbsDown, Warning, X } from "@phosphor-icons/react";
+import { ArrowDown, Check, HandPalm, ThumbsDown, Warning, X } from "@phosphor-icons/react";
 import { initials, type LobbyPlayer, type PanstwaMiastaMove, type PanstwaMiastaView, PM_ANSWER_MAX, PM_CATEGORIES, pmFits } from "@kwadrans/games";
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Scores, StickyBar, useKeyboardOpen } from "../screens/ui.tsx";
+import { Scores, StickyBar, useKeyboardOpen, WaitingNote } from "../screens/ui.tsx";
 import { useHarm } from "../vibrate.ts";
 
 interface Props {
@@ -31,13 +31,16 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
   // Przy klawiaturze nagłówek zwija się do litery i czasu, żeby zostało miejsce na pola.
   const compact = view.phase === "write" && keyboard;
   const stopNick = view.phase === "write" && view.stop ? (player(view.stop)?.nick ?? "Ktoś") : null;
+  const nick = (id: string) => player(id)?.nick ?? "Gracz";
+  // Na kogo czekamy po moim kroku: kto jeszcze go nie zrobił (dla gry: waitingFor), bez mnie.
+  const others = waitingFor.filter((id) => id !== me).map(nick);
   const labels = initials(view.players.map((id) => player(id)?.nick ?? "Gracz"));
   const dots = view.players.map((id, i) => ({ id, label: labels[i] })).sort((a, b) => Number(b.id === me) - Number(a.id === me));
   // STOP od innego gracza ucina mi czas pisania: szkoda od rywala, raz na rundę.
   useHarm(view.phase === "write" && playing && view.stop && view.stop !== me && !view.done.includes(me) ? `${view.round}:${view.stop}` : null);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       {timer && (
         <header className="flex items-center gap-3">
           <span
@@ -56,7 +59,7 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
             {/* STOP trafia tutaj, poza przewijaną listę, żeby widział go każdy, także przy ostatnim polu. */}
             {stopNick ? (
               <h1 className="text-sm leading-tight font-semibold">
-                <StopBanner nick={stopNick} />
+                <StopBanner text={view.stop === me ? "STOP! Oddajesz kartkę" : `STOP! ${stopNick} oddaje kartkę`} />
               </h1>
             ) : (
               // Przy pisaniu faza jest oczywista: zostaje tylko dla czytników. Pozostałe w moim kolorze, gdy czekamy na mnie.
@@ -104,9 +107,14 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
         (playing && !view.done.includes(me) ? (
           <Writing key={view.round} view={view} me={me} color={player(me)?.color} onMove={onMove} />
         ) : (
-          <p className="tile p-4 text-fg-muted">
-            {playing ? "Czekamy, aż reszta skończy pisać." : "Gracze piszą."}
-          </p>
+          // Oddana kartka: STOP mówi nagłówek, kropki z fajką pokazują, kto skończył; taca tylko liczy (Q02).
+          playing ? (
+            <StickyBar className="mt-auto">
+              <WaitingNote nicks={others} />
+            </StickyBar>
+          ) : (
+            <p className="tile p-4 text-fg-muted">Gracze piszą.</p>
+          )
         ))}
 
       {view.phase === "vote" &&
@@ -114,13 +122,17 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
           <Voting key={view.round} view={view} me={me} player={player} onMove={onMove} />
         ) : (
           <>
-            <p className="tile p-4 text-fg-muted">Czekamy na głosy reszty.</p>
             <Answers
               view={view}
               player={player}
               me={me}
               rejected={new Set(view.votes[me]?.map((x) => `${x.category}:${x.player}`))}
             />
+            {playing && (
+              <StickyBar>
+                <WaitingNote nicks={others} />
+              </StickyBar>
+            )}
           </>
         ))}
 
@@ -138,9 +150,13 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
           />
           {view.phase === "summary" && playing && (
             <StickyBar>
-              <button type="button" className="btn w-full btn-player" style={{ backgroundColor: player(me)?.color }} disabled={view.ready.includes(me)} onClick={() => onMove({ type: "next" })}>
-                {view.ready.includes(me) ? `Czekamy na: ${view.players.filter((p) => !view.ready.includes(p)).map((p) => player(p)?.nick ?? "Gracz").join(", ")}…` : "Dalej"}
-              </button>
+              {view.ready.includes(me) ? (
+                <WaitingNote nicks={view.players.filter((p) => !view.ready.includes(p)).map(nick)} />
+              ) : (
+                <button type="button" className="btn w-full btn-player" style={{ backgroundColor: player(me)?.color }} onClick={() => onMove({ type: "next" })}>
+                  Dalej
+                </button>
+              )}
             </StickyBar>
           )}
         </>
@@ -149,11 +165,11 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
   );
 }
 
-function StopBanner({ nick }: { nick: string }) {
+function StopBanner({ text }: { text: string }) {
   return (
     <span role="status" className="flex animate-[stone-pop_0.35s_ease-out] items-center gap-1.5 text-warning-text">
       <HandPalm size={18} weight="fill" className="shrink-0" aria-hidden />
-      <span className="min-w-0 break-words">STOP! {nick} oddaje kartkę</span>
+      <span className="min-w-0 break-words">{text}</span>
     </span>
   );
 }
@@ -299,12 +315,13 @@ function Writing({ view, me, color, onMove }: { view: PanstwaMiastaView; me: str
         ) : (
           <>
             {/* Oba przyciski onPointerDown bez utraty fokusu: inaczej klawiatura chowa się i skacze. */}
-            <button type="button" className={`btn ${armed ? "flex-1 btn-player" : "btn-ghost"}`} style={armed ? { backgroundColor: color } : undefined} onPointerDown={(e) => e.preventDefault()} onClick={stopEarly}>
+            <button type="button" className={`btn flex-1 ${armed ? "btn-player" : "btn-ghost"}`} style={armed ? { backgroundColor: color } : undefined} onPointerDown={(e) => e.preventDefault()} onClick={stopEarly}>
               {armed ? `Na pewno? Brakuje ${PM_CATEGORIES.length - filled}` : view.stop ? "Gotowe" : "STOP"}
             </button>
+            {/* Następne puste pole to ikona: „Dalej” w grze znaczy przejście po rundzie (Q01). */}
             {!armed && (
-              <button type="button" className="btn flex-1 btn-ghost" onPointerDown={(e) => e.preventDefault()} onClick={nextEmpty}>
-                Dalej
+              <button type="button" className="btn btn-ghost w-12 shrink-0 px-0" aria-label="Następne pole" onPointerDown={(e) => e.preventDefault()} onClick={nextEmpty}>
+                <ArrowDown size={20} weight="bold" aria-hidden />
               </button>
             )}
           </>
@@ -335,7 +352,8 @@ function Voting({ view, me, player, onMove }: { view: PanstwaMiastaView; me: str
 
   return (
     <>
-      <p className="text-sm text-fg-muted">Dotknij cudzej odpowiedzi, żeby ją odrzucić. Swoich nie oceniasz.</p>
+      {/* Objaśnienie raz na partię; dalej mówi to karta „Jak grać” (Q03). */}
+      {view.round === 0 && <p className="text-sm text-fg-muted">Dotknij cudzej odpowiedzi, żeby ją odrzucić. Swoich nie oceniasz.</p>}
       <Answers view={view} player={player} me={me} rejected={rejected} onToggle={toggle} />
       <StickyBar>
         <button type="button" className="btn w-full btn-player" style={{ backgroundColor: player(me)?.color }} onClick={submit}>

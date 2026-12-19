@@ -21,6 +21,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-19 phase 22: closed 22-uklad-gier-glownych: 13 gier głównych ze zrzutami 360×640 przed i po (2 i 4-6 osób), 138 zrzutów po przyjętych przez użytkownika, trzy drobiazgi poprawione, pnpm typecheck, test i build bez błędów, wersja 1.8.0 na gałęzi
 - 2026-12-17 phase 21: closed 21-uklad-platformy: zrzuty 360×640 Home (nowy, stały gracz), lista mini-gier, wynik solo/pokój/nowy rekord/pierwszy wynik/obserwator przyjęte przez użytkownika; każda liczba wyniku raz w jednostce FORMAT; typecheck, test i build bez błędów
 - 2026-12-17 phase 20: closed 20-styl-g: strażnik stylu bez wyjątków (test pilnuje pustej listy), spis STYL-G-SPIS odhaczony ze zrzutami przed/po, DESIGN.md w stylu G (design/ usunięty), typecheck, test i build zielone
 - 2026-11-19 phase 19: closed 19-atrakcyjnosc-etapy-4-5: 13/13 zadań, typy, 3020+337+722 testów i build PASS; zrzuty 360×640 lobby, Dla was teraz i karty gry; wpis 1.5.0 w Co nowego
@@ -50,4 +51,3 @@
 - 2026-11-05 decision 04: ZG4-v1: jedna zgoda na 62 pakiety, 27 H jako odstępstwa, bez przeliczania starych rekordów (2026-10-26)
 - 2026-11-05 decision 05: Stała zgoda użytkownika: commit testów i implementacji po każdym zadaniu bez pytania, push tylko na prośbę (2026-10-29)
 - 2026-11-05 decision 05: Słownik: Zgłaszam gotowość zamiast Jestem gotowy, Dalej po odsłonie, Wyniki tylko do podsumowania (P4-047, 2026-10-31)
-- 2026-11-05 decision 05: P4-027: MoveContext {source} nadaje serwer; hint Kalamburów tylko z timeoutu (2026-10-29)

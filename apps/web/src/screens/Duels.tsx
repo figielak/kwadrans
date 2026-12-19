@@ -10,21 +10,8 @@ import { duelLines } from "./profile.ts";
  */
 export function Duels({ view, me, gameId }: { view: RoomView; me: string; gameId?: string | null }) {
   const self = view.players.find((p) => p.id === me);
-  const nicks = Object.fromEntries(view.players.map((p) => [nickKey(p.nick), p.nick]));
-  const names = Object.values(nicks);
-  const [duels, setDuels] = useState<Duel[] | null>(null);
-  const deps = `${names.join("\n")}|${gameId ?? ""}|${view.phase}`;
-  useEffect(() => {
-    if (!self || names.length < 2) return setDuels(null);
-    let live = true;
-    fetchDuels(names, gameId).then((d) => live && setDuels(d));
-    return () => {
-      live = false;
-    };
-  }, [deps]);
-  if (!self || !duels) return null;
-  const lines = duelLines(duels, nickKey(self.nick), nicks);
-  if (lines.length === 0) return null;
+  const lines = useDuelLines(view, me, gameId);
+  if (!self || !lines || lines.length === 0) return null;
   const colorOf = (key: string) => view.players.find((p) => nickKey(p.nick) === key)?.color;
   // Jedna pigułka `surface` (DESIGN §3.2): „Ty :” i po wpisie na rywala z kropką w jego kolorze i wynikiem mono; przy wielu rywalach wpisy się zawijają.
   return (
@@ -44,4 +31,28 @@ export function Duels({ view, me, gameId }: { view: RoomView; me: string; gameId
       ))}
     </p>
   );
+}
+
+/** Wiersze pojedynków gracza z obecnymi (`duelLines`), pobierane od nowa przy zmianie składu, gry albo fazy; null bez odpowiedzi serwera. */
+export function useDuelLines(view: RoomView, me: string, gameId?: string | null) {
+  const self = view.players.find((p) => p.id === me);
+  const nicks = Object.fromEntries(view.players.map((p) => [nickKey(p.nick), p.nick]));
+  const names = Object.values(nicks);
+  const [duels, setDuels] = useState<Duel[] | null>(null);
+  const deps = `${names.join("\n")}|${gameId ?? ""}|${view.phase}`;
+  useEffect(() => {
+    if (!self || names.length < 2) return setDuels(null);
+    let live = true;
+    fetchDuels(names, gameId).then((d) => live && setDuels(d));
+    return () => {
+      live = false;
+    };
+  }, [deps]);
+  return self && duels ? duelLines(duels, nickKey(self.nick), nicks) : null;
+}
+
+/** Bilans z każdym rywalem po `nickKey`, do podpisu pod awatarem (ekran gry, 22-12). */
+export function useDuelScores(view: RoomView, me: string, gameId?: string | null) {
+  const lines = useDuelLines(view, me, gameId);
+  return Object.fromEntries((lines ?? []).map((l) => [l.key, { mine: l.mine, theirs: l.theirs }]));
 }

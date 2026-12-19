@@ -30,7 +30,7 @@ test("F4-102: podpisy bloków to .label", () => {
   expect(read("screens/Records.tsx")).toMatch(/<dt className="label[^"]*">\{item\.label\}<\/dt>/);
   expect(read("games/KampusSummary.tsx")).not.toContain('<dt className="text-fg-muted">');
   expect(read("games/KampusTour.tsx")).not.toContain("text-xs font-semibold tracking-wide uppercase");
-  expect(read("games/Statki.tsx")).toMatch(/<h2 className=\{`label mb-2/);
+  expect(read("games/Statki.tsx")).toMatch(/<h2 className="label/);
 });
 
 test("F4-103: ikony w małych akcjach są bold", () => {

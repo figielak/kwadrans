@@ -123,6 +123,9 @@ Taca: „Start” z obrysem i wypełniona „Szybka seria”.
 Lista mini-gier: kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu; wybrany ma wewnętrzny obrys 2 px w moim kolorze i jako jedyny się animuje.
 Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 48 px, nazwa, opis w jednej linii (ucięty, cały jest na instrukcji), linia rekordu mono 11 px i „Losuj” obok.
 Taca rośnie po wyborze, więc dotknięty kafel, który by przykryła, przewija się nad nią.
+Ekran gry głównej (`Setup.tsx`): opis w jednym zdaniu 14 px (reszta w zwiniętym „Jak grać”), pod nim gracze tym samym rzędem awatarów co w lobby, niżej tryby jednym rzędem nazw
+(przy czterech dwa na dwa, bez trybu zapisanego zaznaczony domyślny) i pod nimi opis tylko wybranego. Bilans pojedynku w tej grze stoi pod awatarem rywala (mono 11 px, „5:1”), bez osobnej pigułki.
+Całość z „Start” mieści się nad tacą przy 6 osobach.
 
 Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ ją; reszta zostaje w ciszy brązu.
 
@@ -130,6 +133,10 @@ Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ 
 
 Nagłówek: „Przerwij” (X), nazwa gry, po prawej pigułka czasu mono w `surface`. W ostatnich 10 s pigułka dostaje ikonę ostrzeżenia, tło `warning-soft`,
 obrys `warning` i tekst `warning-text`.
+W partii gry głównej nagłówek mówi jedno: „Twój ruch” w moim kolorze, „Ruch: Ola”, a gdy wszyscy działają naraz, u mnie „Twój wybór” albo nazwę fazy
+(„Ustaw statki”, „Głosowanie”, „Odsłona”), a po moim wyborze krótko „Jeszcze 5 osób”; kto, mówią kropki. Ikony („?”, wyjście, reakcje) zawsze stoją w pierwszej linii, status zawija się obok nich.
+Pod planszą nie ma zdania o tym, kto ma ruch („Ola się zastanawia…”); w tym miejscu najwyżej ostatni ruch rywala.
+Gra z wynikiem liczonym w trakcie (Kropki i kreski, Licytacja) pokazuje go na odznace kropki gracza zamiast osobnego rzędu wyników.
 Statystyki to trzy osobne kafle `surface` 14 px (podpis 11 px `fg-muted`, liczba mono 18 px), błędy z ikoną X w `warning-text`.
 Postęp rywali to jedna wyciszona linia nad polem gry (kropki w kolorach, liczby mono), postęp gracza to pasek 8 px w jego kolorze pod polem gry.
 Pola Schultego są płaskie (`raised`, 56 px); znalezione stają się puste z obrysem `line` i liczbą `fg-subtle`, pomyłka to krótkie drżenie i `warning-soft`.
@@ -141,18 +148,23 @@ Do skopiowania: kolor gracza niesie postęp i czas, interfejs wokół zostaje br
 Jedyne miejsce z fizyczną materią. Karty mają lico `paper` z szumem, grubość 3 px w `paper-edge` i miękki cień, tekst `paper-ink`.
 Karta nagrody (96×124 px) jest lekko przekręcona (−2°), ma ramkę z papieru i wewnętrzną linię `paper-edge`; kara ma tę samą kartę z czerwoną linią, ikoną i słowem „Kara”.
 Ręka to siatka 5×3 kart 52 px. Wybrana karta unosi się o 6 px z pierścieniem w kolorze gracza; zagrana zostawia wgłębienie w stole; po „Gotowe” reszta ręki ciemnieje.
-Nad ręką chipy graczy (`surface`, punkty mono) z ptaszkiem `success` u gotowych; obrys chipa przyjmuje kolor gracza w 45%.
+Punkty i gotowość graczy stoją przy kropkach nagłówka (odznaka z wynikiem, ujemny z typograficznym minusem, ptaszek `success` u gotowych), bez osobnego rzędu chipów nad ręką.
 Odsłona: cztery karty z paskiem 8 px w kolorze właściciela odwracają się kolejno co 90 ms; zniesione pary są przyciemnione i przekrzywione z podpisem „znoszą się”,
-wygrana karta ma pierścień i poświatę w kolorze zwycięzcy, a jego chip pokazuje przyrost punktów.
-„Gotowe” i „Dalej” między rundami są wypełnione kolorem gracza (akcja w partii), po zatwierdzeniu taca pokazuje notkę „Czekasz na: Bartek i Zuza”.
+wygrana karta ma pierścień i poświatę w kolorze zwycięzcy.
+„Gotowe” i „Dalej” między rundami są wypełnione kolorem gracza (akcja w partii). Po zatwierdzeniu karty taca mówi tylko „Zatwierdzone: 11” (na kogo czekamy, mówi nagłówek),
+a po własnym „Dalej” notka `WaitingNote`: „Czekamy na: Zuza” albo przy kilku osobach „Czekamy na 5 osób”, w jednej linii i bez wypełnienia.
 
 Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Sabotaż, Memory); plansze i gry na czas zostają płaskie.
 
 ### 3.5 Wynik po partii
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px
-(miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze.
-Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Solo nie ma bohatera z wierszy: jest ekran końcowy gry pod jej nazwą (zamiast „Koniec”), a każda liczba pada raz, w jednostce rekordu.
+(miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze. Nick jest w jednej linii (ucięty, pełny w `title`), „(ty)” nie znika,
+a w wierszu zwycięzcy, który to ja, „(ty)” nie ma, bo tytuł mówi „Wygrywasz!”.
+Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Po partii z bohaterem pigułek graczy w nagłówku nie ma: wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera.
+Odsłona wierszy idzie co 0,6 s, ale cała trwa najwyżej około 2 s, więc przy 6 osobach zwycięzcę widać szybko.
+Gra główna: pod bohaterem jedna linia wieczoru 14 px, 600 od drugiej partii („Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”, „Remis na prowadzeniu wieczoru”), tabela wieczoru niżej.
+Zwycięzca, który widział koniec partii, dostaje po odsłonie chwilę nagrody: wynik w jego wierszu podbija się (`record-pop`) z wibracją `[30, 50, 30]`, raz; odświeżenie jej nie powtarza. Solo nie ma bohatera z wierszy: jest ekran końcowy gry pod jej nazwą (zamiast „Koniec”), a każda liczba pada raz, w jednostce rekordu.
 Panel rekordu (`surface`, 16 px): podpis „Rekordy · gra”, po prawej plakietka „Nowy rekord!” albo „Pierwszy wynik” obrysowana `success`. Pod nim jedna linia celu 18 px, 600:
 „Awans z 4. miejsca” (na prowadzenie: „Awans na 1. miejsce, przed: Ola”), „Wyżej: Ola, brakuje 1,4 s” ze strzałką, „Prowadzisz, przewaga …” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
 Liczba nie odrywa się od jednostki (twarda spacja, `keepUnits`). Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze; lider widzi siebie i osobę tuż za sobą), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
@@ -184,8 +196,8 @@ Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, j
 | przycisk nieaktywny | krycie 40%, bez reakcji na dotyk, podpis mówi dlaczego | „Gotowe” bez wybranej karty |
 | naciśnięcie | skala 0,98 (przycisk), 0,9 (emotka) | każdy przycisk |
 | czekamy na mnie | poświata i ramka 3 px w moim kolorze dookoła ekranu | wybór karty w Licytacji |
-| czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione) | „Czekasz na: Bartek i Zuza” |
-| gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | chipy Licytacji, lista na ekranie gry |
+| czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione; przy kilku osobach sama liczba) | „Czekasz na: Bartek i Zuza” (rewanż), „Czekamy na 5 osób” |
+| gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | kropki nagłówka w Licytacji, lista na ekranie gry |
 | wybrany element gracza | wypełnienie albo pierścień w kolorze gracza | wybrana karta, własny głos, własny awatar |
 | wybrana opcja głosowania | obrys 2 px w kolorze gracza; wygrana: obrys akcentu i tło akcentu 14%, pozostałe krycie 40% | „Inna gra” |
 | ostatnie sekundy | `warning-soft`, obrys `warning`, ikona i tekst `warning-text`; pasek czasu w `warning` | pigułka czasu, pasek wyboru karty |
@@ -226,8 +238,8 @@ z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy
   przycisk min. 48 px w kolorze gracza nazywa wybór i wysyła ruch, drugie dotknięcie tego samego pola też wysyła.
   Gomoku (15×15, pole ~22 px): „Postaw na H8”. Statki (do 12×12, ~23 px): „Strzel w G3”.
   Chińczyk (11×11, ~29 px): kostka obok „Wyjdź na start” / „Rusz o 4 pola” / „Wejdź do domku”, przy biciu „… i zbij”.
-  Labirynt (do 9×9, ~34 px, plansza równo z kafelkiem nagłówka, żeby dwurzędowy pasek akcji zmieścił się w 640 px):
-  duch pionka i „Idź w górę” / „Przeskocz w lewo”; ścianka: podgląd i „Postaw”.
+  Labirynt (do 9×9, ~34 px, plansza równo z kafelkiem nagłówka): pasek akcji to jeden rząd, przełącznik rodzaju ruchu jako dwie ikony 48 px (pionek, ściana z liczbą zostałych ścian),
+  obok duch pionka i „Idź w górę” / „Przeskocz w lewo”; ścianka: ikona „Obróć”, podgląd i „Postaw”.
   Kropki i kreski (do 7×7 kwadratów, romby między kropkami ~41 px, bez przewijania): wybrana kreska jako podgląd w kolorze gracza i „Postaw kreskę A1-B1”.
   Pomiar 360×640 (P4-036): każdy przycisk potwierdzenia ma 56 px, obserwator nie ma aktywnych pól.
   Memory, pola Kampus Tour i gry na czas tego wyjątku nie dostają.
@@ -258,10 +270,12 @@ Kolory wykresów to `--color-series-1..3`, sprawdzone walidatorem palety na `sur
 
 Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 są w historii gita):
 
-- **Statki**: rozstawianie ma „Obróć”, „Losuj” i „Zgłaszam gotowość” w jednym wierszu. W bitwie aktywna plansza jest duża u góry
-  razem z akcją (obrońca i obserwator: ostrzeliwana plansza). Mała plansza drugiej floty (3/5 szerokości) może leżeć poniżej 640 px
-  i dochodzi się do niej przewinięciem, bo przy obu planszach naraz miałaby pole około 6 px; pasek bitwy nie jest przyklejony, więc nic jej nie zasłania.
-- **Chińczyk**: „Rzuć” albo kostka z „Rusz…” pod planszą. Kafelek pokazuje najwyżej linię rzutu i komunikat;
+- **Statki**: w rozstawianiu podpowiedź z mniejszym rzędem „Obróć” i „Losuj” stoi nad tacą, a w tacy sama „Zgłaszam gotowość” na całą szerokość.
+  W bitwie aktywna plansza jest duża razem z akcją (obrońca i obserwator: ostrzeliwana plansza). Nad nią jeden wiersz: miniatura drugiej floty
+  (76 px, SVG bez opisów osi, ramka w kolorze właściciela), tytuł dużej planszy i komunikat o ostatnim strzale rywala; całość z przyciskiem strzału mieści się na 360×640.
+  Plansze zamieniają się bez przelotu, po pudle dopiero po `SWAP_MS`.
+- **Chińczyk**: „Rzuć” albo kostka z „Rusz…” pod planszą; jeden możliwy pionek (albo same pionki w bazie) jest wybrany od razu, więc przycisk od razu nazywa ruch.
+  Kafelek pokazuje najwyżej linię rzutu bez czasu teraźniejszego („Twój rzut: 4”, „Ola: rzut 4”) i komunikat;
   „X rzuca kostką…” tylko bez komunikatu, bo kto ma ruch, mówi nagłówek.
 - **Gomoku**: po końcu cała plansza zostaje nad „Rewanż”, a wyniki przewijają się jak w ZASADY §4.
 - **Memory**: wszystkie rozmiary mieszczą planszę i instrukcję na 360×640 przy zwiniętym nagłówku, także u obserwatora i z długimi nickami.
@@ -270,6 +284,8 @@ Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 
   Strzały widzą wszyscy, także rysujący (na ekranie niższym niż 720 px jeden, żeby nie zabierać płótna); ich blok ma stałą wysokość. Pole, wysyłka i „Pasuję” (drugie dotknięcie: „Na pewno?”) są w jednym wierszu.
   Przy otwartej klawiaturze zgadujący widzi hasło, czas, rysunek, ostatni strzał, pole i wysyłkę, a „Pasuję” chowa się do zamknięcia klawiatury; minimalny bok płótna to 48 px.
   Odsłona rundy mieści się bez przewijania: duże hasło z podpisem „to było” i liczbą trafień, płótno w miejscu, które zostaje po tabeli, jedna tabela (suma i punkty tej rundy, bez zer), bez kropek w nagłówku. Pusty rysunek to wiersz „Bez rysunku”. Pasek czasu odsłony jest neutralny, bez ostrzegania.
+- **Wyprawa** przy 6 osobach mieści decyzję nad przyciskami: kafel „Niesiesz” w jednym rzędzie (z łupem duża liczba w kolorze gracza obok banku i resztek),
+  karta skarbu jedną linią („Dzielicie: po 4 na osobę, 1 na szlak”), zagrożenia „Pierwsze ostrzeżenie.” (zasada o drugim w „Jak grać”), liczniki zagrożeń jako ikona z liczbą (32 px, nazwa w etykiecie).
 - **Sabotaż**: rywale stoją w jednym rzędzie w kolejności tury od gracza (własnego kafla nie ma), stosy to koszulki kart, a na środku jest stół: wachlarz zakrytych kart w kolorach właścicieli z liczbą na odznace (nie trzeba liczyć), deklaracja i odkryte karty.
   Przejście i Pułapka w ręce mają ten sam neutralny wygląd, żeby sąsiad nie rozpoznał ich kątem oka. Ręki nie ma po zamknięciu dokładania, a bez wyboru miejsce na zatwierdzenie stoi puste, zamiast nieaktywnego przycisku.
   Świeżo rozstrzygnięta runda pokazuje nowe karty po kolei (`stone-pop`, odstęp 350 ms, razem najwyżej 1,5 s), potem werdykt; dotknięcie stawia całość od razu. Kończąca Pułapka jest wypełniona kolorem właściciela.
@@ -286,9 +302,10 @@ Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 
 - **Kampus Tour, środek planszy**: stały wiersz rundy i limitu, status, akcje oraz ostatni wpis logu; dłuższy opis może przewijać się w pozostałym miejscu.
   „Rozbuduj pole” otwiera szczegóły bieżącego pola z poziomami w dwóch kolumnach, żeby decyzje miały 48 px na ekranie po zoom sceny.
   Podsumowanie ma ograniczoną wysokość, przewijaną treść i stałe akcje; po jego otwarciu akcje planszy nie są renderowane drugi raz.
-  Panele pokazują wygrane, obserwator ma „Oglądasz”. Pełne nicki wykresu pozostają w legendzie i tytułach etykiet; krótkie etykiety przy końcach linii nie nachodzą na statystyki.
+  Narożne kafle graczy w partii nie pokazują wygranych (jak kropki w innych grach). Podsumowanie ma tytuł zwycięzcy z `title-pop` u zwycięzcy, wiersze miejsc z podbiciem jego wyniku, linię wieczoru, a pasek reakcji jest zwinięty do przycisku przy prawej krawędzi; obserwator ma „Oglądasz”. Pełne nicki wykresu pozostają w legendzie i tytułach etykiet; krótkie etykiety przy końcach linii nie nachodzą na statystyki.
 - **Kampus Tour, pokaz ruchu**: turlanie rozpoczyna rzeczywisty rzut rozpoznany w istniejącym widoku, łącznie z kolejnym dubletem o identycznych oczkach
-  i rzutem w Kolokwium bez przesunięcia. MPK i karta przestawiają pionek bez turlania. Nakładka „Dotknij, aby przejść do decyzji” kończy pokaz
-  jednym dotknięciem, bez wysyłania ruchu; decyzję wybiera dopiero następne. Nowa wiadomość zastępuje poprzedni pokaz; refresh i reduced motion pokazują od razu stan serwera.
+  i rzutem w Kolokwium bez przesunięcia. MPK i karta przestawiają pionek bez turlania. Dotknięcie w trakcie pokazu kończy go bez wysyłania ruchu (bez napisu o tym);
+  okno decyzji otwiera się od razu po zatrzymaniu pionka, a decyzję wybiera dopiero następne dotknięcie. Budowa ma nazwę pola w jednej linii, uwaga o komplecie stoi przy zablokowanym poziomie.
+  Czekający widzi „Decyzja o zakupie” bez nicku gracza z ruchem (mówi go nagłówek), a przy rzucie nic. Nowa wiadomość zastępuje poprzedni pokaz; refresh i reduced motion pokazują od razu stan serwera.
 
 Do decyzji (nie jest wzorem dla nowych ekranów): mini-gry wymagają osobnego odbioru na 360×640; nie zakładamy, że każda mieści się w 640 px.

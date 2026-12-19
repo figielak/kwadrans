@@ -1,0 +1,51 @@
+import { describe, expect, test } from "vitest";
+import { myPhaseTitle, waitingTitle } from "./header.ts";
+
+// Nagłówek partii (22-03, spis W04 i W05):
+// - w grze, w której wszyscy decydują naraz, mój nagłówek mówi, co teraz robię, a nie samą nazwę gry,
+// - fazy bez wyboru (odsłona, podsumowanie) mają nazwę fazy,
+// - mini-gry zostają przy nazwie gry (kafel gry mówi, co mierzy),
+// - czekanie na kilka osób jest krótkie i odmienione, żeby mieściło się obok ikon.
+
+describe("myPhaseTitle", () => {
+  test("decyzje w grach równoczesnych to mój wybór", () => {
+    expect(myPhaseTitle("wyprawa", { phase: "decision" }, "Wyprawa", false)).toBe("Twój wybór");
+    expect(myPhaseTitle("sabotaz", { phase: "initial" }, "Sabotaż", false)).toBe("Twój wybór");
+    expect(myPhaseTitle("licytacja", { phase: "choose" }, "Licytacja na ślepo", false)).toBe("Twój wybór");
+    expect(myPhaseTitle("podrobka", { phase: "write" }, "Podróbka", false)).toBe("Twoja odpowiedź");
+  });
+
+  test("fazy bez wyboru mają nazwę fazy", () => {
+    expect(myPhaseTitle("podrobka", { phase: "vote" }, "Podróbka", false)).toBe("Głosowanie");
+    expect(myPhaseTitle("podrobka", { phase: "summary" }, "Podróbka", false)).toBe("Odsłona");
+    expect(myPhaseTitle("licytacja", { phase: "reveal" }, "Licytacja na ślepo", false)).toBe("Odsłona");
+    expect(myPhaseTitle("sabotaz", { phase: "summary" }, "Sabotaż", false)).toBe("Koniec rundy");
+    expect(myPhaseTitle("wyprawa", { phase: "summary" }, "Wyprawa", false)).toBe("Koniec wyprawy");
+  });
+
+  test("rozstawianie statków", () => {
+    expect(myPhaseTitle("statki", { phase: "placing" }, "Statki", false)).toBe("Ustaw statki");
+  });
+
+  test("mini-gra zostaje przy nazwie gry", () => {
+    expect(myPhaseTitle("stoper", {}, "Stoper", true)).toBe("Stoper");
+  });
+
+  test("nieznana faza gry głównej to mój wybór, nie nazwa gry", () => {
+    expect(myPhaseTitle("podrobka", { phase: "nowa" }, "Podróbka", false)).toBe("Twój wybór");
+  });
+});
+
+describe("waitingTitle", () => {
+  test("liczba osób odmieniona", () => {
+    expect(waitingTitle(1)).toBe("Jeszcze 1 osoba");
+    expect(waitingTitle(2)).toBe("Jeszcze 2 osoby");
+    expect(waitingTitle(4)).toBe("Jeszcze 4 osoby");
+    expect(waitingTitle(5)).toBe("Jeszcze 5 osób");
+  });
+
+  // Obok trzech ikon zostaje około 160 px, czyli 15 znaków pogrubionego tekstu 16 px: zrzut z „Czekamy na 5 osób” łamał się na dwie linie.
+  test("mieści się w jednej linii obok trzech ikon nagłówka na 360 px", () => {
+    for (let n = 1; n <= 6; n++) expect(waitingTitle(n).length, String(n)).toBeLessThanOrEqual(15);
+  });
+});

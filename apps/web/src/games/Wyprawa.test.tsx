@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import { currentDraft, deadlyCards, DecisionControls, decisionKey, type Draft, moves, NextBar, options, revealedCards, WyprawaBoard } from "./Wyprawa.tsx";
+import { deadlyCards, DecisionControls, moves, NextBar, options, revealedCards, WyprawaBoard } from "./Wyprawa.tsx";
 
 // Testy napisane przed ekranem. Widoki pochodzą z prawdziwego playerView po legalnych ruchach:
 // - gracz na szlaku widzi „Wyprawa n/5”, bank, to co niesie i resztki na szlaku z osobnymi podpisami,
-// - główna karta pokazuje skarb albo zagrożenie, pięć liczników zagrożeń ma nazwę i liczbę odkryć,
+// - główna karta pokazuje skarb albo zagrożenie, pięć liczników zagrożeń ma ikonę i liczbę odkryć (nazwa dla czytnika, 22-12),
 // - lista graczy (2 i 6) ma znak szlak/obóz i gotowość, nigdy treść cudzego wyboru przed rozstrzygnięciem,
-// - „Gotowe” jest nieaktywne bez wyboru, dotknięcie opcji tylko zmienia szkic, a zatwierdzenie buduje choose ze stemplem z widoku,
+// - dotknięcie „Idę dalej” albo „Wracam” od razu wysyła choose ze stemplem z widoku, bez „Gotowe” (22-07, X01),
 // - szkic jest związany z kluczem nonce/wyprawa/odkrycie/faza: nowe odkrycie, nowa wyprawa i rewanż go kasują,
 // - po przeładowaniu zatwierdzony wybór wraca z myChoice, bez aktywnych przycisków,
 // - gracz w obozie widzi tekst o obozie i jawne wydarzenia, obserwator i obce id nie mają akcji ani prywatnych danych,
@@ -64,9 +64,9 @@ const THREE = [A, B, C];
 const TWO = [A, B];
 const SIX = [A, B, C, D, E, F];
 
-function html(s: S, me: string, draft: Draft = {}, v: WyprawaView = view(s, me)) {
+function html(s: S, me: string, v: WyprawaView = view(s, me)) {
   const places = v.phase === "over" ? (game.places?.(s) ?? null) : null;
-  return renderToStaticMarkup(<WyprawaBoard view={v} me={me} players={PLAYERS} waitingFor={game.waitingFor(s)} onMove={() => {}} places={places} draft={draft} onDraft={() => {}} />);
+  return renderToStaticMarkup(<WyprawaBoard view={v} me={me} players={PLAYERS} waitingFor={game.waitingFor(s)} onMove={() => {}} places={places} />);
 }
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const buttons = (markup: string) => markup.match(/<button[^>]*>.*?<\/button>/g) ?? [];
@@ -107,19 +107,23 @@ describe("główna karta i zagrożenia", () => {
     const seen = text(html(s, A));
     expect(seen).toContain(`Skarb ${card.value}`);
     expect(seen).toContain(`po ${Math.floor(card.value / 3)} na osobę`);
+    // 22-12: jedna krótka linia z liczbą na szlak zamiast zdania z zasadą.
+    const rest = card.value % 3;
+    expect(seen).toContain(rest > 0 ? `po ${Math.floor(card.value / 3)} na osobę, ${rest} na szlak` : `po ${Math.floor(card.value / 3)} na osobę`);
+    expect(seen).not.toContain("reszta zostaje na szlaku");
   });
 
-  test("zagrożenie: nazwa i pierwsze ostrzeżenie, drugie takie samo kończy wyprawę", () => {
+  test("zagrożenie: nazwa i krótkie „Pierwsze ostrzeżenie.”; zasada o drugim takim samym jest w „Jak grać”, nie przy każdej karcie (22-12)", () => {
     const s = openedWith(THREE, "hazard");
     const card = view(s).trail[0];
     if (card.kind !== "hazard") throw new Error("oczekiwano zagrożenia");
     const seen = text(html(s, A));
     expect(seen).toContain(NAMES[card.hazard]);
-    expect(seen).toContain("Pierwsze ostrzeżenie");
-    expect(seen).toContain("Drugie takie samo kończy wyprawę");
+    expect(seen).toContain("Pierwsze ostrzeżenie.");
+    expect(seen).not.toContain("Drugie takie samo kończy wyprawę");
   });
 
-  test("pięć liczników zagrożeń: nazwa i liczba odkryć", () => {
+  test("pięć liczników zagrożeń: ikona i liczba odkryć w jednej linii, nazwa tylko dla czytnika (22-12: rząd mieści się nad przyciskami przy 6 osobach)", () => {
     const s = openedWith(THREE, "hazard");
     const card = view(s).trail[0];
     if (card.kind !== "hazard") throw new Error("oczekiwano zagrożenia");
@@ -127,9 +131,12 @@ describe("główna karta i zagrożenia", () => {
     expect(counters).toHaveLength(5);
     for (const hazard of WYPRAWA_HAZARDS) {
       const counter = counters.find((c) => c.includes(`data-hazard="${hazard}"`))!;
-      expect(text(counter)).toContain(NAMES[hazard]);
-      expect(text(counter)).toContain(hazard === card.hazard ? "1" : "0");
+      const n = hazard === card.hazard ? 1 : 0;
+      expect(counter).toContain(`aria-label="${NAMES[hazard]}: ${n} z 2"`);
+      expect(text(counter)).not.toContain(NAMES[hazard]);
+      expect(text(counter)).toContain(`${n}/2`);
       expect(counter).toContain("<svg");
+      expect(counter).not.toContain("flex-col");
     }
   });
 });
@@ -158,54 +165,27 @@ describe("lista graczy", () => {
 
   test("cudzy wybór nie wycieka w żadnym fragmencie ekranu kogoś, kto jeszcze nie zatwierdził", () => {
     const s = choose(setup(THREE), A, "return");
-    // Stała podpowiedź o limicie („…po czasie wracasz.”) to nie cudzy wybór.
-    const seen = text(html(s, C)).replace("Bez Gotowe po czasie wracasz.", "");
+    const seen = text(html(s, C));
     expect(seen).not.toMatch(/Ania[^.]*(wraca|idzie dalej)/);
     expect(row(html(s, C), A)).toBe(row(html(choose(setup(THREE), A, "continue"), C), A));
   });
 });
 
-describe("wybór i „Gotowe”", () => {
-  test("bez wyboru „Gotowe” jest nieaktywne, a wybór ma dwie opcje i podpowiedź o limicie", () => {
+describe("wybór jednym dotknięciem", () => {
+  test("obie opcje są aktywne, bez „Gotowe” i bez zdania o limicie", () => {
     const seen = html(setup(THREE), A);
-    expect(buttonWith(seen, "Gotowe")).toMatch(/\sdisabled=/);
+    expect(buttonWith(seen, "Gotowe")).toBeUndefined();
     expect(buttonWith(seen, "Idę dalej")).not.toMatch(/\sdisabled=/);
     expect(buttonWith(seen, "Wracam")).not.toMatch(/\sdisabled=/);
-    expect(text(seen)).toContain("Bez Gotowe po czasie wracasz");
-  });
-
-  test("wybrana opcja ma aria-pressed, ikonę zaznaczenia i kolor gracza, „Gotowe” się odblokowuje", () => {
-    const seen = html(setup(THREE), A, { choice: "return" });
-    const picked = buttonWith(seen, "Wracam")!;
-    expect(picked).toContain('aria-pressed="true"');
-    expect(picked).toContain("<svg");
-    expect(picked).toContain("#3b9eff");
-    expect(buttonWith(seen, "Idę dalej")).toContain('aria-pressed="false"');
-    expect(buttonWith(seen, "Gotowe")).not.toMatch(/\sdisabled=/);
+    expect(text(seen)).not.toContain("po czasie wracasz");
     expect(seen).not.toMatch(/red|#f00|danger/);
   });
 
-  test("dotknięcie opcji zmienia tylko szkic i nie wysyła ruchu", () => {
-    const s = setup(THREE);
-    const onMove = vi.fn();
-    const onDraft = vi.fn();
-    const controls = DecisionControls({ view: view(s, A), me: A, waitingFor: game.waitingFor(s), color: "#3b9eff", draft: {}, onDraft, onMove });
-    const [stay, back] = findButtons(controls);
-    stay.props.onClick();
-    back.props.onClick();
-    expect(onDraft.mock.calls).toEqual([[{ choice: "continue" }], [{ choice: "return" }]]);
-    expect(onMove).not.toHaveBeenCalled();
-  });
-
-  test("„Gotowe” wysyła choose ze stemplem z widoku, tylko przy wyborze", () => {
+  test("dotknięcie opcji wysyła choose ze stemplem z widoku", () => {
     const s = treasure(THREE);
     const onMove = vi.fn();
-    const props = { view: view(s, A), me: A, waitingFor: game.waitingFor(s), color: "#3b9eff", onDraft: () => {}, onMove };
-    const idle = findButtons(DecisionControls({ ...props, draft: {} })).at(-1)!;
-    expect(idle.props.disabled).toBe(true);
-    const ready = findButtons(DecisionControls({ ...props, draft: { choice: "continue" } })).at(-1)!;
-    expect(ready.props.disabled).toBe(false);
-    ready.props.onClick();
+    const [stay] = findButtons(DecisionControls({ view: view(s, A), me: A, waitingFor: game.waitingFor(s), color: "#3b9eff", onMove }));
+    stay.props.onClick();
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith({ type: "choose", choice: "continue", nonce: view(s).nonce, expedition: 0, reveal: 1 });
     expect(game.validateMove(s, A, onMove.mock.calls[0][0])).toBe(true);
@@ -214,51 +194,9 @@ describe("wybór i „Gotowe”", () => {
   test("moves: choose tylko z wyborem, next ze stemplem wyprawy", () => {
     const s = setup(THREE);
     const v = view(s, A);
-    expect(moves(v, {}).choose).toBeNull();
-    expect(moves(v, { choice: "return" }).choose).toEqual({ type: "choose", choice: "return", nonce: v.nonce, expedition: 0, reveal: 1 });
-    expect(moves(v, {}).next).toEqual({ type: "next", nonce: v.nonce, expedition: 0 });
-  });
-});
-
-describe("szkic lokalnego wyboru", () => {
-  const stored = (s: S) => ({ key: decisionKey(view(s)), draft: { choice: "return" as const } });
-
-  test("cudza gotowość nie kasuje wyboru", () => {
-    const s = setup(THREE);
-    const mine = stored(s);
-    const after = choose(s, B, "continue");
-    expect(currentDraft(mine, view(after, A))).toEqual({ choice: "return" });
-  });
-
-  test("nowe odkrycie kasuje szkic, więc stary wybór nie zostanie wysłany", () => {
-    const s = treasure(THREE);
-    const mine = stored(s);
-    const later = everyone(s, "continue");
-    expect(view(later).reveal).toBe(2);
-    expect(currentDraft(mine, view(later, A))).toEqual({});
-    expect(decisionKey(view(later))).not.toBe(decisionKey(view(s)));
-  });
-
-  test("nowa wyprawa kasuje szkic", () => {
-    const first = treasure(THREE);
-    const mine = stored(first);
-    const second = nextAll(everyone(first, "return"));
-    expect(view(second).expedition).toBe(1);
-    expect(currentDraft(mine, view(second, A))).toEqual({});
-  });
-
-  test("rewanż (nowy nonce przy tej samej wyprawie i odkryciu) kasuje szkic", () => {
-    const first = setup(THREE, 1);
-    const rematch = setup(THREE, 2);
-    expect(view(rematch).nonce).not.toBe(view(first).nonce);
-    expect([view(rematch).expedition, view(rematch).reveal]).toEqual([view(first).expedition, view(first).reveal]);
-    expect(currentDraft(stored(first), view(rematch, A))).toEqual({});
-  });
-
-  test("przejście do odsłony kasuje szkic", () => {
-    const s = treasure(THREE);
-    const ended = everyone(s, "return");
-    expect(currentDraft(stored(s), view(ended, A))).toEqual({});
+    expect(moves(v).choose).toBeNull();
+    expect(moves(v, "return").choose).toEqual({ type: "choose", choice: "return", nonce: v.nonce, expedition: 0, reveal: 1 });
+    expect(moves(v).next).toEqual({ type: "next", nonce: v.nonce, expedition: 0 });
   });
 });
 
@@ -414,8 +352,11 @@ describe("odsłona po wyprawie", () => {
     for (const id of THREE) {
       const line = row(seen, id);
       expect(line).toContain(NICK[id]);
-      expect(line).toContain(`+${record.gain[id]}`);
-      expect(line).toContain(`-${record.lost[id]}`);
+      // Tylko niezerowe zmiany (22-07, X02).
+      if (record.gain[id] > 0) expect(line).toContain(`+${record.gain[id]}`);
+      else expect(line).not.toContain("zdobyte");
+      if (record.lost[id] > 0) expect(line).toContain(`−${record.lost[id]}`);
+      else expect(line).not.toContain("utracone");
       expect(line).toContain(`bank ${v.bank[id]}`);
     }
     expect(record.lost[B] + record.lost[C]).toBeGreaterThan(0);
@@ -431,7 +372,7 @@ describe("odsłona po wyprawie", () => {
     // Pustej talii nie da się osiągnąć legalnymi ruchami (najpóźniej 21. karta kończy wyprawę), więc zmieniamy tylko powód w prawdziwym widoku.
     const v = view(returned, A);
     const empty = { ...v, history: [{ ...v.history[0], end: "empty" as const }] };
-    const byEmpty = text(html(returned, A, {}, empty));
+    const byEmpty = text(html(returned, A, empty));
     expect(byEmpty).toContain("Talia wyczerpana");
     expect(byEmpty).not.toContain("Wszyscy wrócili do obozu");
     expect(byEmpty).not.toContain("wyprawa się kończy");
@@ -542,7 +483,7 @@ describe("układ na 360×640", () => {
 
   test("tabela końcowa nie ucina nicków: zawija je, a kolumny liczb mają stałą szerokość", () => {
     const s = finish(setup(SIX), () => "return");
-    const seen = renderToStaticMarkup(<WyprawaBoard view={view(s, A)} me={A} players={LONG} waitingFor={[]} onMove={() => {}} places={game.places!(s)} draft={{}} onDraft={() => {}} />);
+    const seen = renderToStaticMarkup(<WyprawaBoard view={view(s, A)} me={A} players={LONG} waitingFor={[]} onMove={() => {}} places={game.places!(s)} />);
     expect(seen.match(/<table[^>]*>/)?.[0]).toContain("table-fixed");
     for (const player of LONG) {
       const cell = seen.match(new RegExp(`<tr[^>]*data-player="${player.id}"[^>]*><td([^>]*)>(.*?)</td>`))!;
@@ -565,18 +506,18 @@ describe("układ na 360×640", () => {
     expect(seen.indexOf("Oglądasz wyprawę")).toBeLessThan(seen.indexOf("Na szlaku"));
   });
 
-  test("pasek decyzji ma dwie opcje w rzędzie i „Gotowe” pod nimi z wybraną opcją, a zaznaczenie zastępuje ikonę", () => {
-    const seen = html(setup(THREE), A, { choice: "return" });
+  test("pasek decyzji ma dwie opcje w rzędzie, każda z ikoną", () => {
+    const seen = html(setup(THREE), A);
     const row = seen.match(/<div class="[^"]*grid-cols-2[^"]*">(.*?)<\/div>/)?.[1] ?? "";
     expect(buttons(row).map((b) => text(b).trim())).toEqual(["Idę dalej", "Wracam"]);
-    expect(text(buttonWith(seen, "Gotowe")!).trim()).toBe("Gotowe · wracam");
-    expect(text(buttonWith(html(setup(THREE), A), "Gotowe")!).trim()).toBe("Gotowe");
     for (const label of ["Idę dalej", "Wracam"]) expect(buttonWith(seen, label)!.match(/<svg/g)).toHaveLength(1);
   });
 
-  test("gracz na szlaku ma „Niesiesz” jako największą liczbę w swoim kolorze", () => {
-    const seen = html(setup(THREE), A);
+  test("gracz na szlaku z łupem ma „Niesiesz” jako największą liczbę w swoim kolorze", () => {
+    const seen = html(treasure(THREE), A);
     expect(seen).toMatch(/<dt[^>]*>Niesiesz<\/dt><dd[^>]*text-4xl[^>]*color:#3b9eff/);
+    // 22-12: kafel w jednym rzędzie, bez podpisu powtarzanego co kartę; przy 6 osobach liczniki zagrożeń mieszczą się nad przyciskami.
+    expect(text(seen)).not.toContain("do stracenia na szlaku");
   });
 
   test("ryzyko liczy dwie kopie każdego odkrytego zagrożenia z pozostałych kart", () => {

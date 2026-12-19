@@ -1,6 +1,6 @@
 import { createRng, GAMES, MINI_GAME_IDS } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { bestRound, heroResult, keepUnits, resultModel, revealOrder, shouldReveal } from "./results.ts";
+import { bestRound, eveningLine, heroResult, keepUnits, resultModel, revealOrder, revealStep, shouldReveal } from "./results.ts";
 
 const NICKS: Record<string, string> = { a: "Ala", b: "Bob", c: "Cyd" };
 const base = { places: null, seats: ["a", "b", "c"], me: "x", nick: (id: string) => NICKS[id] ?? "Gracz" };
@@ -322,5 +322,50 @@ describe("resultModel", () => {
     expect(celebrate({ ...common, before: rows, after: rows, score: score(22) })).toBe(false);
     expect(celebrate({ ...common, before: rows, after: rows, score: undefined })).toBe(false);
     expect(celebrate({ ...common, before: null, after: rows, score: score(25) })).toBe(false);
+  });
+});
+
+// Wynik gry głównej (22-04): jedna linia wieczoru pod bohaterem, zanim przyjdzie tabela; odsłona nie dłuższa niż około 2 s.
+describe("eveningLine", () => {
+  const row = (key: string, points: number) => ({ key, nick: key.toUpperCase(), points, wins: 0 });
+  const evening = (games: number, ...rows: ReturnType<typeof row>[]) => ({ games, played: [], table: rows, titles: [] });
+
+  test("przed drugą partią nie ma wieczoru, więc i linii", () => {
+    expect(eveningLine(evening(1, row("ala", 1), row("bob", 0)), "ala")).toBeNull();
+  });
+
+  test("samodzielny lider widzi przewagę nad drugim", () => {
+    expect(eveningLine(evening(3, row("ala", 5), row("bob", 3), row("cyd", 1)), "ala")).toBe("Prowadzisz w wieczorze o 2 pkt");
+  });
+
+  test("remis na szczycie", () => {
+    expect(eveningLine(evening(2, row("ala", 3), row("bob", 3), row("cyd", 1)), "bob")).toBe("Remis na prowadzeniu wieczoru");
+  });
+
+  test("pozostali widzą stratę do lidera", () => {
+    expect(eveningLine(evening(4, row("ala", 6), row("bob", 2)), "bob")).toBe("Do lidera wieczoru: 4 pkt");
+  });
+
+  test("odmiana punktu przy stracie 1", () => {
+    expect(eveningLine(evening(2, row("ala", 2), row("bob", 1)), "bob")).toBe("Do lidera wieczoru: 1 pkt");
+  });
+
+  test("osoba spoza tabeli (obserwator) nie ma linii", () => {
+    expect(eveningLine(evening(3, row("ala", 5), row("bob", 3)), "zed")).toBeNull();
+  });
+
+  test("wszyscy po zero: nie ma czego mówić", () => {
+    expect(eveningLine(evening(2, row("ala", 0), row("bob", 0)), "ala")).toBeNull();
+  });
+});
+
+describe("revealStep", () => {
+  test("do trzech wierszy dawne 0,6 s", () => {
+    expect(revealStep(3)).toBe(600);
+  });
+
+  test("przy 6 osobach cała odsłona mieści się w około 2 s", () => {
+    expect(revealStep(6) * 6).toBeLessThanOrEqual(2000);
+    expect(revealStep(6)).toBeGreaterThanOrEqual(250);
   });
 });

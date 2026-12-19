@@ -12,7 +12,6 @@ import {
   type StatkiView,
 } from "@kwadrans/games";
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { StickyBar, useFresh } from "../screens/ui.tsx";
 import { useHarm, VIBRATE } from "../vibrate.ts";
 
@@ -46,7 +45,6 @@ const hull = (color: string, solid = false): CSSProperties => ({
 });
 /** Tyle po pudle zostaje stary układ plansz: obaj mają zobaczyć, gdzie padł strzał, zanim plansze się zamienią. */
 const SWAP_MS = 1200;
-const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Ostatni prawdziwy strzał: pola „around” są dopisywane po zatopieniu, a „hit” zmienia się w „sunk” w miejscu. */
 const lastShot = (shots: Shot[]) => shots.findLast((s) => s.result !== "around");
 
@@ -58,21 +56,17 @@ export function Statki({ view, me, players, canMove, onMove }: Props) {
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
   const rules = STATKI_MODES.find((m) => m.id === view.mode) ?? STATKI_MODES[0];
 
-  // W turze przeciwnika liczy się własna flota: idzie na górę, duża, z komunikatem tuż nad nią.
+  // W turze przeciwnika liczy się własna flota: jest duża, a cel to miniatura nad nią.
   // Obserwator widzi tak samo planszę, w którą właśnie się strzela (`ownId` to wtedy pierwszy gracz).
   const turn = view.phase === "battle" && view.shooter === enemyId;
-  // Układ goni stan: zamiana plansz to view transition, w którym duża i mała plansza przelatują na swoje miejsca.
+  // Układ goni stan. Zamiana jest natychmiastowa: przelot plansz (view transition) nakładał je na siebie (S03).
   const [defending, setDefending] = useState(turn);
   // Tura przechodzi w bitwie tylko po pudle; start bitwy i koniec partii zamieniają układ od razu.
   const afterMiss = view.phase === "battle" && view.players.some((p) => view.boards[p].shots.length > 0);
   useEffect(() => {
     if (turn === defending) return;
-    const swap = () => {
-      if (reducedMotion || !document.startViewTransition) return setDefending(turn);
-      document.startViewTransition(() => flushSync(() => setDefending(turn)));
-    };
-    if (!afterMiss) return swap();
-    const id = setTimeout(swap, SWAP_MS);
+    if (!afterMiss) return setDefending(turn);
+    const id = setTimeout(() => setDefending(turn), SWAP_MS);
     return () => clearTimeout(id);
   }, [turn]);
 
@@ -93,55 +87,95 @@ export function Statki({ view, me, players, canMove, onMove }: Props) {
         ? { icon: <Fire size={18} weight="fill" aria-hidden />, text: `Trafienie! ${nick(enemyId)} → ${spot}` }
         : { icon: <Skull size={20} weight="fill" aria-hidden />, text: `Zatopiony! ${nick(enemyId)} → ${spot}`, loud: true });
 
-  const enemy = (
-    <Battle
-      key="enemy"
-      rules={rules}
-      title={seated ? `Cel: ${nick(enemyId)}` : nick(enemyId)}
-      vt="statki-enemy"
-      board={view.boards[enemyId]}
-      color={color(enemyId)}
-      shooterColor={color(me)}
-      // Strzelać można dopiero po zamianie plansz: wcześniej cel jest jeszcze miniaturą.
-      canShoot={canMove && view.phase === "battle" && !defending}
-      compact={defending}
-      onShoot={(x, y) => onMove({ type: "shoot", x, y })}
-    />
-  );
-  const own = (
-    <div key="own">
+  const enemyTitle = seated ? `Cel: ${nick(enemyId)}` : nick(enemyId);
+  const ownTitle = seated ? "Twoja flota" : nick(ownId);
+  const big = defending
+    ? { title: ownTitle, board: view.boards[ownId], color: color(ownId), last: incoming }
+    : { title: enemyTitle, board: view.boards[enemyId], color: color(enemyId) };
+  const thumb = defending
+    ? { title: enemyTitle, board: view.boards[enemyId], color: color(enemyId) }
+    : { title: ownTitle, board: view.boards[ownId], color: color(ownId), last: incoming };
+
+  // Nad dużą planszą jeden wiersz: miniatura drugiej floty, tytuł dużej planszy i komunikat o ostatnim strzale rywala.
+  // Miniatura mieści się więc na 360×640 także nad przyciskiem strzału (S01).
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <Thumb rules={rules} {...thumb} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="label" style={{ color: big.color }}>
+            {big.title}
+          </h2>
+          {news && (
+            <p
+              className={`flex items-center gap-1.5 ${news.loud ? "text-base font-semibold" : "text-sm font-medium"}`}
+              style={{ color: color(enemyId) }}
+              role="status"
+            >
+              {news.icon}
+              {news.text}
+            </p>
+          )}
+        </div>
+      </div>
       <Battle
+        key={defending ? "own" : "enemy"}
         rules={rules}
-        title={seated ? "Twoja flota" : nick(ownId)}
-        vt="statki-own"
-        board={view.boards[ownId]}
-        color={color(ownId)}
-        last={incoming}
-        compact={!defending}
+        {...big}
+        shooterColor={color(me)}
+        // Strzelać można dopiero po zamianie plansz: wcześniej cel jest jeszcze miniaturą.
+        canShoot={!defending && canMove && view.phase === "battle"}
+        onShoot={(x, y) => onMove({ type: "shoot", x, y })}
       />
     </div>
   );
-  const small = (node: ReactNode, key: string) => (
-    <div key={key} className="mx-auto w-3/5">
-      {node}
-    </div>
-  );
+}
 
-  // Komunikat o ostatnim strzale przeciwnika zawsze nad dużą planszą, niezależnie od układu.
+/**
+ * Miniatura drugiej planszy (SVG, bez opisów osi): statki, trafienia i pudła. Ramka w kolorze właściciela mówi, czyja to plansza;
+ * nazwa jest dla czytnika ekranu, a widoczny tytuł ma duża plansza obok.
+ */
+function Thumb({ rules, title, board, color, last }: { rules: Rules; title: string; board: Board; color: string; last?: Shot }) {
+  const SIZE = rules.size;
   return (
-    <div className="flex flex-col gap-4">
-      {news && (
-        <p
-          className={`flex items-center justify-center gap-2 ${news.loud ? "text-base font-semibold" : "text-sm font-medium"}`}
-          style={{ color: color(enemyId) }}
-          role="status"
-        >
-          {news.icon}
-          {news.text}
-        </p>
+    <svg
+      viewBox={`-0.25 -0.25 ${SIZE + 0.5} ${SIZE + 0.5}`}
+      className="size-19 shrink-0 rounded-chip bg-surface"
+      style={{ outline: `2px solid ${color}`, outlineOffset: -2 }}
+      role="img"
+      aria-label={title}
+    >
+      {Array.from({ length: SIZE + 1 }, (_, k) => (
+        <g key={k} className="stroke-line-2" strokeWidth={0.06}>
+          <line x1={k} y1={0} x2={k} y2={SIZE} />
+          <line x1={0} y1={k} x2={SIZE} y2={k} />
+        </g>
+      ))}
+      {board.ships.map((ship, k) => {
+        const sunk = isSunk(ship, board.shots);
+        return (
+          <rect
+            key={k}
+            x={ship.x + 0.12}
+            y={ship.y + 0.12}
+            width={(ship.vertical ? 1 : ship.length) - 0.24}
+            height={(ship.vertical ? ship.length : 1) - 0.24}
+            rx={0.2}
+            fill={`color-mix(in srgb, ${sunk ? WARN : color} 45%, transparent)`}
+            stroke={sunk ? WARN : color}
+            strokeWidth={0.12}
+          />
+        );
+      })}
+      {board.shots.map((shot) =>
+        shot.result === "around" ? null : shot.result === "miss" ? (
+          <circle key={`${shot.x},${shot.y}`} cx={shot.x + 0.5} cy={shot.y + 0.5} r={0.14} className="fill-fg-muted" />
+        ) : (
+          <rect key={`${shot.x},${shot.y}`} x={shot.x + 0.25} y={shot.y + 0.25} width={0.5} height={0.5} className="fill-warning-text" />
+        ),
       )}
-      {defending ? [own, small(enemy, "s-enemy")] : [enemy, small(own, "s-own")]}
-    </div>
+      {last && <rect x={last.x} y={last.y} width={1} height={1} fill="none" className="stroke-fg" strokeWidth={0.14} />}
+    </svg>
   );
 }
 
@@ -280,9 +314,9 @@ function Placement({
   if (board.ready) {
     return (
       <div className="flex flex-col gap-3">
-        <Grid size={SIZE} label={label} color={color} shapes={ships.map((ship) => ({ ship, style: hull(color) }))} cell={() => ({})} />
-        <p role="status" className="flex items-center justify-center gap-2 text-center text-sm text-fg-muted">
-          <span className="size-2.5 rounded-full" style={{ backgroundColor: color }} aria-hidden />
+        <Grid size={SIZE} label={label} color={color} shapes={ships.map((ship) => ({ ship, style: hull(color) }))} cell={() => ({})} bare />
+        {/* Na kogo czekamy, mówi nagłówek („Czekamy na: Ola”); zdanie zostaje dla czytnika ekranu (W06). */}
+        <p role="status" className="sr-only">
           Czekamy, aż {enemyNick} ustawi flotę…
         </p>
         <button type="button" className="btn btn-ghost" onClick={() => onMove({ type: "unready" })}>
@@ -303,47 +337,48 @@ function Placement({
         cell={(i) => ({ background: blocked.has(i) ? "color-mix(in srgb, var(--color-warning) 12%, transparent)" : undefined })}
         onTap={tap}
         pointer={pointer}
+        // Nagłówek mówi „Ustaw statki”, a tryb wybrano na ekranie gry: tytuł planszy zostaje dla czytnika, miejsce dostaje rząd przycisków.
+        bare
       />
-      <p className="text-center text-sm text-fg-muted">
-        {selected === null ? "Przeciągnij statek albo dotknij go, żeby przenieść." : `Dotknij nowego miejsca.${rules.touching ? "" : " Czerwone są za blisko."}`}
-      </p>
-      {/* Wszystkie akcje w jednym wierszu paska: dwa rzędy nie mieściły się pod flotą na 360×640. */}
+      {/* Podpowiedź i mniejszy rząd „Obróć” / „Losuj” nad tacą; w tacy sama gotowość na całą szerokość (S02). */}
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1 text-sm leading-snug text-fg-muted">
+          {selected === null ? "Przeciągnij albo dotknij statku." : `Dotknij nowego miejsca.${rules.touching ? "" : " Czerwone są za blisko."}`}
+        </p>
+        <button
+          type="button"
+          className="btn btn-ghost h-12 min-h-12 shrink-0 gap-1 px-3 text-sm"
+          disabled={selected === null}
+          onClick={() => selected !== null && commit(replaced(selected, { ...ships[selected], vertical: !ships[selected].vertical }), selected)}
+        >
+          <ArrowsClockwise size={18} aria-hidden />
+          Obróć
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost h-12 min-h-12 shrink-0 gap-1 px-3 text-sm"
+          onClick={() => {
+            setSelected(null);
+            commit(randomFleet(Math.random, rules));
+          }}
+        >
+          <Shuffle size={18} aria-hidden />
+          Losuj
+        </button>
+      </div>
       <StickyBar>
-        <div className="flex w-full gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost h-14 gap-1 px-3 text-sm"
-            disabled={selected === null}
-            onClick={() => selected !== null && commit(replaced(selected, { ...ships[selected], vertical: !ships[selected].vertical }), selected)}
-          >
-            <ArrowsClockwise size={18} aria-hidden />
-            Obróć
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost h-14 gap-1 px-3 text-sm"
-            onClick={() => {
-              setSelected(null);
-              commit(randomFleet(Math.random, rules));
-            }}
-          >
-            <Shuffle size={18} aria-hidden />
-            Losuj
-          </button>
-          <button
-            type="button"
-            className="btn h-14 min-w-0 flex-1 px-4 text-lg font-semibold btn-player"
-            style={{ backgroundColor: color }}
-            onClick={() => {
-              setSelected(null);
-              onMove({ type: "ready" });
-            }}
-          >
-            <Check size={20} weight="bold" aria-hidden />
-            {/* Na 360 px obok „Obróć” i „Losuj” napis łamie się na dwie linie w przycisku 56 px zamiast się ucinać. */}
-            <span className="min-w-0 text-center leading-tight">Zgłaszam gotowość</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn h-14 w-full text-lg font-semibold btn-player"
+          style={{ backgroundColor: color }}
+          onClick={() => {
+            setSelected(null);
+            onMove({ type: "ready" });
+          }}
+        >
+          <Check size={20} weight="bold" aria-hidden />
+          Zgłaszam gotowość
+        </button>
       </StickyBar>
     </div>
   );
@@ -357,9 +392,7 @@ function Battle({
   color,
   shooterColor,
   last,
-  vt,
   canShoot = false,
-  compact = false,
   onShoot,
 }: {
   rules: Rules;
@@ -368,9 +401,7 @@ function Battle({
   color: string;
   shooterColor?: string;
   last?: Shot;
-  vt?: string;
   canShoot?: boolean;
-  compact?: boolean;
   onShoot?: (x: number, y: number) => void;
 }) {
   const SIZE = rules.size;
@@ -396,9 +427,9 @@ function Battle({
         size={SIZE}
         label={title}
         color={color}
-        vt={vt}
+        // Tytuł dużej planszy stoi w wierszu z miniaturą.
+        bare
         cross={pickedFree}
-        compact={compact}
         // Zatopiony: kształt w warning. Pozostałe (tylko własne): w kolorze gracza.
         shapes={board.ships.map((ship) => ({ ship, style: hull(isSunk(ship, board.shots) ? WARN : color) }))}
         cell={(i) => {
@@ -406,10 +437,10 @@ function Battle({
           const shot = shotAt(board.shots, x, y);
           const ring = pickedFree === i || lastIndex === i;
           // Trafienie to płomień, pudło to kropka: różnią się kształtem, a płomień nie krzyczy tak jak pełne czerwone pole.
-          if (shot?.result === "hit") return { content: <Fire size={compact ? 10 : 18} weight="fill" className={`text-warning-text ${pop(i)}`} aria-hidden />, ring, state: "trafiony" };
+          if (shot?.result === "hit") return { content: <Fire size={18} weight="fill" className={`text-warning-text ${pop(i)}`} aria-hidden />, ring, state: "trafiony" };
           if (shot?.result === "miss") return { content: <span className={`size-1.5 rounded-full bg-fg-muted ${pop(i)}`} aria-hidden />, ring, state: "pudło" };
           // Pole wykluczone wokół zatopionego: przygaszony ×.
-          if (shot?.result === "around") return { content: <X size={compact ? 8 : 12} className="text-fg-subtle" aria-hidden />, state: "obok zatopionego" };
+          if (shot?.result === "around") return { content: <X size={12} className="text-fg-subtle" aria-hidden />, state: "obok zatopionego" };
           if (shot?.result === "sunk") return { ring, state: "zatopiony" };
           return { ring };
         }}
@@ -457,16 +488,15 @@ function Grid({
   pointer,
   disabled,
   color,
-  vt,
+  bare = false,
   cross = null,
-  compact = false,
 }: {
   size: number;
   label: string;
   /** Kolor właściciela planszy: nagłówek od razu mówi, czyja to plansza. */
   color: string;
-  /** Nazwa view transition: plansza przelatuje między dużym i małym miejscem. */
-  vt?: string;
+  /** Bez widocznego tytułu (nazwa zostaje dla czytnika): tytuł stoi obok, w wierszu nad planszą. */
+  bare?: boolean;
   /** Wybrane pole: celownik z wiersza i kolumny (jak w Gomoku) i pogrubione opisy osi. */
   cross?: number | null;
   /** `state`: stan pola dla czytnika („pudło”, „trafiony”…), dopisywany do nazwy pola. */
@@ -476,21 +506,22 @@ function Grid({
   /** Przeciąganie (rozstawianie): pole pod wskaźnikiem; `move` zwraca true, gdy plansza ma przejąć wskaźnik. */
   pointer?: { down: (i: number | null) => void; move: (i: number | null) => boolean; up: (cancel?: boolean) => void };
   disabled?: (i: number) => boolean;
-  compact?: boolean;
 }) {
   const at = cellAt(SIZE);
-  const text = `font-mono tabular-nums ${compact ? "text-[9px]" : "text-[11px]"}`;
+  const text = "font-mono text-[11px] tabular-nums";
   const axis = (on: boolean) => `${text} ${on ? "font-semibold text-fg" : "text-fg-muted"}`;
   const px = cross === null ? null : at(cross).x;
   const py = cross === null ? null : at(cross).y;
   return (
-    <section aria-label={label} style={{ viewTransitionName: vt }}>
-      <h2 className={`label mb-2`} style={{ color }}>
-        {label}
-      </h2>
+    <section aria-label={label}>
+      {!bare && (
+        <h2 className="label mb-2" style={{ color }}>
+          {label}
+        </h2>
+      )}
       <div
-        className={`grid rounded-chip bg-surface ${compact ? "p-1" : "p-1.5"} ${pointer ? "touch-none select-none" : ""}`}
-        style={{ gridTemplateColumns: `${compact ? "0.9rem" : "1.25rem"} repeat(${SIZE}, minmax(0, 1fr))` }}
+        className={`grid rounded-chip bg-surface p-1.5 ${pointer ? "touch-none select-none" : ""}`}
+        style={{ gridTemplateColumns: `1.25rem repeat(${SIZE}, minmax(0, 1fr))` }}
         onPointerDown={pointer && ((e) => pointer.down(cellUnder(e)))}
         onPointerMove={pointer && ((e) => pointer.move(cellUnder(e)) && e.currentTarget.setPointerCapture(e.pointerId))}
         onPointerUp={pointer && (() => pointer.up())}

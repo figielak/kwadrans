@@ -49,8 +49,6 @@ export function KropkiIKreskiScreen({ view, players, canMove, picked, onTap, onS
   const over = view.edges.every(Boolean);
   const myColor = colorOf(view.turn);
   const pickedFree = freePick(view, canMove, picked);
-  const compact = view.players.length > 2;
-  const counts = view.players.map((_, seat) => view.boxes.filter((b) => b === seat).length);
   // Kreski i kwadraty zastane po odświeżeniu stoją od razu; animuje się tylko to, co pojawiło się po wejściu.
   const { isNew } = useFresh([...view.edges.flatMap((e, i) => (e ? [`e${i}`] : [])), ...view.boxes.flatMap((b, i) => (b === null ? [] : [`b${i}`]))]);
   const lastEdge = view.last?.edge ?? null;
@@ -59,26 +57,7 @@ export function KropkiIKreskiScreen({ view, players, canMove, picked, onTap, onS
 
   return (
     <div className="flex flex-1 flex-col gap-2">
-      {/* Jeden rząd: przy 3-4 osobach zamiast nicku inicjał (ten sam co na kwadratach i awatarach), bo nicki nie zmieszczą się w 360 px,
-          a drugi rząd wypchnąłby planszę 7×7 poza 640 px. Pełny nick zostaje w etykiecie. */}
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${view.players.length}, minmax(0, 1fr))` }}>
-        {view.players.map((id, seat) => (
-          <div
-            key={id}
-            aria-current={!over && view.turn === seat ? "true" : undefined}
-            aria-label={`${nicks[seat]}: ${counts[seat]}`}
-            className="flex min-w-0 items-center justify-between gap-1 rounded-chip border border-transparent bg-surface px-2 py-1 text-[13px]"
-            style={!over && view.turn === seat ? { borderColor: colorOf(seat) } : undefined}
-          >
-            <span className="flex min-w-0 items-center gap-1.5" aria-hidden>
-              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(seat) }} />
-              <span className="truncate">{compact ? labels[seat] : nicks[seat]}</span>
-            </span>
-            <b data-count={seat} className="tabular-nums" aria-hidden>{counts[seat]}</b>
-          </div>
-        ))}
-      </div>
-
+      {/* Wynik kwadratów stoi przy kropkach graczy w nagłówku (22-05, D01): osobny rząd powtarzał graczy. */}
       <div className="rounded-chip bg-surface p-1">
         <div className="relative aspect-square w-full">
           <svg viewBox={`-0.5 -0.5 ${n + 1} ${n + 1}`} className="absolute inset-0 size-full" role="img" aria-label={`Plansza ${n} na ${n} kwadratów`}>
@@ -176,9 +155,9 @@ export function KropkiIKreskiScreen({ view, players, canMove, picked, onTap, onS
         </StickyBar>
       ) : (
         !over && (
-          <p role="status" className="flex h-14 items-center justify-center gap-2 text-fg-muted">
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: myColor }} aria-hidden />
-            {nicks[view.turn]} się zastanawia…
+          // Kto ma ruch, mówi nagłówek; tu tylko dla czytnika ekranu, wysokość zostaje, żeby plansza nie skakała (W06).
+          <p role="status" className="h-14">
+            <span className="sr-only">{nicks[view.turn]} się zastanawia…</span>
           </p>
         )
       )}
