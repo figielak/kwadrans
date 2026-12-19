@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAMES, MINI_GAME_IDS, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
+import { GAMES, MINI_GAME_IDS, nickKey, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { BLURBS, ICONS, Lobby, wishDots } from "./Lobby.tsx";
+import { BLURBS, ICONS, Lobby, Players, wishDots } from "./Lobby.tsx";
 import { MiniGameGrid, SECTIONS } from "./MiniGames.tsx";
 import { Setup, TournamentSetup } from "./Setup.tsx";
 
@@ -325,6 +325,25 @@ test("W09: gospodarz przenosi gracza dotknięciem awatara, gość nie", () => {
   const host = setupHtml("podrobka");
   expect(host.match(/aria-pressed="true"/g)).toHaveLength(2);
   expect(setupHtml("podrobka", { me: "p2" })).not.toContain("aria-pressed");
+});
+
+test("22-12: na ekranie gry bilans pojedynku stoi pod awatarem rywala, bez osobnej pigułki pod trybami", () => {
+  const view: RoomView = {
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: "kropki-i-kreski", mode: null,
+    players: Array.from({ length: 4 }, (_, i) => ({ id: `p${i + 1}`, nick: `Gracz ${i + 1}`, color: PLAYER_COLORS[i], connected: true, ready: false })),
+    seats: ["p1", "p2", "p3", "p4"], tournament: null, markedBy: {}, scores: {}, game: null, wishes: {}, vote: null,
+    evening: { games: 0, played: [], table: [], titles: [] },
+  };
+  const duels = { [nickKey("Gracz 2")]: { mine: 5, theirs: 1 }, [nickKey("Gracz 3")]: { mine: 4, theirs: 1 } };
+  const html = renderToStaticMarkup(createElement(Players, { view, me: "p1", send: () => {}, duels }));
+  expect(html).toContain('aria-label="Ty : Gracz 2 5:1"');
+  expect(html).toContain('aria-label="Ty : Gracz 3 4:1"');
+  expect(html.match(/>5:1</g)).toHaveLength(1);
+  // Bez wspólnych partii z Graczem 4 nie ma liczby pod jego awatarem.
+  expect(html).not.toContain("Gracz 4 0:0");
+  const setup = read("Setup.tsx");
+  expect(setup).not.toContain("<Duels");
+  expect(setup).toMatch(/<Players[^>]*duels=/);
 });
 
 test("W10: opis gry głównej to jedno zdanie", () => {

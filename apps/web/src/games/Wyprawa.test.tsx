@@ -7,7 +7,7 @@ import { deadlyCards, DecisionControls, moves, NextBar, options, revealedCards, 
 
 // Testy napisane przed ekranem. Widoki pochodzą z prawdziwego playerView po legalnych ruchach:
 // - gracz na szlaku widzi „Wyprawa n/5”, bank, to co niesie i resztki na szlaku z osobnymi podpisami,
-// - główna karta pokazuje skarb albo zagrożenie, pięć liczników zagrożeń ma nazwę i liczbę odkryć,
+// - główna karta pokazuje skarb albo zagrożenie, pięć liczników zagrożeń ma ikonę i liczbę odkryć (nazwa dla czytnika, 22-12),
 // - lista graczy (2 i 6) ma znak szlak/obóz i gotowość, nigdy treść cudzego wyboru przed rozstrzygnięciem,
 // - dotknięcie „Idę dalej” albo „Wracam” od razu wysyła choose ze stemplem z widoku, bez „Gotowe” (22-07, X01),
 // - szkic jest związany z kluczem nonce/wyprawa/odkrycie/faza: nowe odkrycie, nowa wyprawa i rewanż go kasują,
@@ -119,7 +119,7 @@ describe("główna karta i zagrożenia", () => {
     expect(seen).toContain("Drugie takie samo kończy wyprawę");
   });
 
-  test("pięć liczników zagrożeń: nazwa i liczba odkryć", () => {
+  test("pięć liczników zagrożeń: ikona i liczba odkryć w jednej linii, nazwa tylko dla czytnika (22-12: rząd mieści się nad przyciskami przy 6 osobach)", () => {
     const s = openedWith(THREE, "hazard");
     const card = view(s).trail[0];
     if (card.kind !== "hazard") throw new Error("oczekiwano zagrożenia");
@@ -127,9 +127,12 @@ describe("główna karta i zagrożenia", () => {
     expect(counters).toHaveLength(5);
     for (const hazard of WYPRAWA_HAZARDS) {
       const counter = counters.find((c) => c.includes(`data-hazard="${hazard}"`))!;
-      expect(text(counter)).toContain(NAMES[hazard]);
-      expect(text(counter)).toContain(hazard === card.hazard ? "1" : "0");
+      const n = hazard === card.hazard ? 1 : 0;
+      expect(counter).toContain(`aria-label="${NAMES[hazard]}: ${n} z 2"`);
+      expect(text(counter)).not.toContain(NAMES[hazard]);
+      expect(text(counter)).toContain(`${n}/2`);
       expect(counter).toContain("<svg");
+      expect(counter).not.toContain("flex-col");
     }
   });
 });
