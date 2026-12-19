@@ -11,8 +11,8 @@ Changelog, How to play, and shared UI pieces.
 - `apps/web/src/screens/Lobby.tsx:532` `ICONS`, `:583` `BLURBS` (main games: one sentence, 22-10); guarded by `apps/web/src/screens/lists.test.ts`
 - `apps/web/src/screens/howToPlay.ts:25` — `HOW_TO_PLAY` cards
 - `apps/web/src/screens/ui.tsx` — `Screen`, `StickyBar`, `Sheet`, `ResultHero`, `ScoreTable`, `RoundTable`, `Intro`, `WaitingNote` (`:903`)
-- `apps/web/src/screens/MiniGames.tsx:53` `MiniGameGrid`, `:98` `ForYou`; `forYou.ts:24` `forYouNow`
-- `apps/web/src/screens/results.ts:122` `resultModel`, `:166` `eveningLine`, `:179` `revealStep`, `:105` `keepUnits` (used by `RecordPanel`, `Records.tsx:91`); `home.ts:20` `homeGoals`; `format.ts:16` `FORMAT`
+- `apps/web/src/screens/MiniGames.tsx:53` `MiniGameGrid`, `:98` `ForYou`; `apps/web/src/screens/forYou.ts:24` `forYouNow`
+- `apps/web/src/screens/results.ts:122` `resultModel`, `:166` `eveningLine`, `:179` `revealStep`, `:105` `keepUnits` (`RecordPanel`, `apps/web/src/screens/Records.tsx:91`); `apps/web/src/screens/home.ts:20` `homeGoals`; `apps/web/src/screens/format.ts:16` `FORMAT`
 - `profile.ts`: `duelLines`, `dailyStreakText`
 - `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`, opened from the own Profile (21-06); `VERSION` (`:100`)
 
@@ -23,9 +23,8 @@ Changelog, How to play, and shared UI pieces.
 
 ## Decisions
 - "Dla was teraz": client-side, empty under 2 people (19-11).
-- Style G (20): one filled platform action, actions in the tray, confirmation as a bottom sheet; `/statystyki` panels without outline.
+- Style G (20): one filled platform action in the tray, confirmation as a bottom sheet. Home (21): "Wróć do", code fields, then "Sam".
 - Result (21): one goal line, short ranking me / above / leader (a leader sees who is behind); full list only on Records. Reward once per match, no sound.
-- Home (21): "Wróć do", code fields, then "Sam" with the daily tile largest; hints once per device (`hintOnce`).
 - Main games (22): header says one thing, icons in line 1; after a match no pills, score in hero rows, one `eveningLine`, reveal ≤ ~2 s, winner `record-pop` + `VIBRATE.record` once. Setup: one-sentence blurb, players above modes.
 
 ## Rejected

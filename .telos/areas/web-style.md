@@ -17,16 +17,17 @@ Design tokens, classes and keyframes in `index.css`, plus the consistency tests 
 ## Decisions
 - Style G (20): browns `bg`/`surface`/`raised`, peach `accent` with `accent-ink`, `warning` for bars, `warning-text` for text. Old token names were removed, not aliased.
 - Local OFL fonts: Bricolage Grotesque for words, Martian Mono for numbers (1-2 px smaller, `tabular-nums`).
+- Statki swaps boards with a plain timer (`SWAP_MS`); the `::view-transition-group(statki-*)` rules were removed because the fly-over overlapped the boards (22-06).
 - Radii named by role (`--radius-sheet … --radius-oval`); exceptions in `DESIGN.md` §6.
 - Tone, not outline; shadows only on paper cards and the Kampus 2.5D table (`.kampus-table`, `.kampus-pawn`, `.kampus-halo`).
-- `record-pop` (`apps/web/src/index.css:527`, 0.6 s, glow in the player colour) is the only reward keyframe; it sits in `ZASADY.md` §5 with `VIBRATE.record` (21-05).
+- `record-pop` (`apps/web/src/index.css:527`, 0.6 s, glow in the player colour) is the only reward keyframe; it sits in `ZASADY.md` §5 with `VIBRATE.record` (21-05). Since 22 it also rewards the winner of a main game, once, after the reveal.
 - Chart colours `--color-series-*` validated on `surface` and `bg` (worst CVD ΔE 9.4).
 
 ## Rejected
 - Light theme.
 
 ## Pitfalls
-- `.still` (`apps/web/src/index.css:659`) freezes frame 0; `.still-at` (`:667`) uses a negative delay for games whose frame 0 is empty.
+- `.still` (`apps/web/src/index.css:652`) freezes frame 0; `.still-at` (`:660`) uses a negative delay for games whose frame 0 is empty.
 - A new keyframe or duration must be added to the table in `ZASADY.md` §5, or `animations.test.ts` fails (05-35).
 - A semi-transparent background disappears on a grid; use `color-mix` with the field background.
 - Martian Mono is wide: numbers need `whitespace-nowrap` and column padding (20-13).

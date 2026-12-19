@@ -35,6 +35,7 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 - `turn()` in a mini game (old `kolo.turn`) — renewed the limit after each attempt.
 
 ## Pitfalls
+- A mini-game `record.score` returns NaN for a player without a result (match in progress or aborted); callers skip NaN (1.7.1).
 - A mini-game timeout must give the worst possible result; "all zeros" or 0 mistakes can beat an honest game (05-03).
 - Check timeout-only moves with `context.source === "timeout"`, never a field in client JSON (05-02).
 - Rejection-sampling generators (W pamięci, Obrót): run 10 000 seeds for hangs (05-52).
