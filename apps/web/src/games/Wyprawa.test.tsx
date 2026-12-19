@@ -109,14 +109,14 @@ describe("główna karta i zagrożenia", () => {
     expect(seen).toContain(`po ${Math.floor(card.value / 3)} na osobę`);
   });
 
-  test("zagrożenie: nazwa i pierwsze ostrzeżenie, drugie takie samo kończy wyprawę", () => {
+  test("zagrożenie: nazwa i krótkie „Pierwsze ostrzeżenie.”; zasada o drugim takim samym jest w „Jak grać”, nie przy każdej karcie (22-12)", () => {
     const s = openedWith(THREE, "hazard");
     const card = view(s).trail[0];
     if (card.kind !== "hazard") throw new Error("oczekiwano zagrożenia");
     const seen = text(html(s, A));
     expect(seen).toContain(NAMES[card.hazard]);
-    expect(seen).toContain("Pierwsze ostrzeżenie");
-    expect(seen).toContain("Drugie takie samo kończy wyprawę");
+    expect(seen).toContain("Pierwsze ostrzeżenie.");
+    expect(seen).not.toContain("Drugie takie samo kończy wyprawę");
   });
 
   test("pięć liczników zagrożeń: ikona i liczba odkryć w jednej linii, nazwa tylko dla czytnika (22-12: rząd mieści się nad przyciskami przy 6 osobach)", () => {
