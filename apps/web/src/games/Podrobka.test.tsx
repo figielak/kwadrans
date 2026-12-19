@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { COUNTER_FROM, currentDraft, DRAFT_MS, EMPTY_WARN_SECONDS, type Draft, DraftSender, draftKey, draftMove, moves, NextBar, options, PodrobkaBoard, RoundReveal, verdict, VoteSection, WriteForm } from "./Podrobka.tsx";
+import { COUNTER_FROM, currentDraft, DRAFT_MS, EMPTY_WARN_SECONDS, type Draft, DraftSender, draftKey, draftMove, moves, NextBar, options, PodrobkaBoard, outcome, RoundReveal, VoteSection, WriteForm } from "./Podrobka.tsx";
 
 // Testy napisane przed ekranem. Widoki pochodzą z prawdziwego playerView po legalnych ruchach:
 // - pisanie: „Runda n/6”, własne pytanie, wskazówka formatu, licznik długości i wspólny komunikat, ten sam dla Podróbki i zwykłego gracza,
@@ -117,7 +117,7 @@ describe("pisanie", () => {
     expect(text(html(s, ""))).toContain(`Odpowiedzi: 1 / ${view(s).players.length}`);
   });
 
-  test("pokazuje rundę, własne pytanie, wskazówkę formatu, licznik i wspólny komunikat", () => {
+  test("pokazuje rundę, własne pytanie, wskazówkę formatu i licznik; objaśnienia tylko w 1. rundzie (P01)", () => {
     const s = secondRound();
     const v = view(s, B);
     expect(v.round).toBe(1);
@@ -125,13 +125,13 @@ describe("pisanie", () => {
     expect(seen).toContain("Runda 2/6");
     expect(seen).toContain(v.myQuestion!);
     expect(seen).toContain(`Format odpowiedzi: ${v.hint}`);
-    expect(seen).toContain("Odpowiedz na swoje pytanie. Jedna osoba dostała inne.");
+    expect(seen).not.toContain("Odpowiedz na swoje pytanie. Jedna osoba dostała inne.");
     // Licznik dopiero od COUNTER_FROM znaków; krótka odpowiedź go nie potrzebuje.
     expect(seen).not.toContain(`0/${PODROBKA_ANSWER_MAX}`);
     expect(text(html(s, B, { text: "Mleko" }))).not.toContain(`5/${PODROBKA_ANSWER_MAX}`);
     const long = "a".repeat(COUNTER_FROM);
     expect(text(html(s, B, { text: long }))).toContain(`${COUNTER_FROM}/${PODROBKA_ANSWER_MAX}`);
-    expect(seen).toContain("Nie zdążysz? Liczy się to, co już wpisane.");
+    expect(seen).not.toContain("Nie zdążysz? Liczy się to, co już wpisane.");
   });
 
   test("pole ma etykietę i maxLength równe ANSWER_MAX", () => {
@@ -376,13 +376,13 @@ describe("głosowanie", () => {
     expect(html(s, A, {})).not.toContain('aria-pressed="true"');
   });
 
-  test("własny wiersz jest nieaktywny i ma wyjaśnienie", () => {
+  test("własny wiersz jest nieaktywny, bez podpisu (P02)", () => {
     const s = voting();
     const own = findAll(VoteSection(props(s, A)), "button").find((b) => b.props["data-vote"] === A)!;
     expect(own.props.disabled).toBe(true);
     const markup = html(s, A, { pick: A });
     expect(row(markup, A)).toMatch(/\sdisabled=/);
-    expect(text(row(markup, A))).toContain("Nie można głosować na siebie");
+    expect(text(row(markup, A))).not.toContain("Nie można głosować na siebie");
     expect(row(markup, A)).not.toContain('aria-pressed="true"');
     expect(moves(view(s, A), { pick: A }, A).vote).toBeNull();
   });
@@ -533,7 +533,7 @@ describe("odsłona", () => {
       name: "wykrycie",
       ids: THREE,
       votes: (imp, [o0, o1]) => ({ [imp]: o0, [o0]: imp, [o1]: imp }),
-      marker: /Podróbka wykryta: \S+, 2 głosy/,
+      marker: /Podróbka złapana: \S+ 2 głosy\./,
       gain: (imp, [o0, o1]) => ({ [imp]: 0, [o0]: 2, [o1]: 2 }),
     },
     {
@@ -547,21 +547,21 @@ describe("odsłona", () => {
       name: "niewinny lider",
       ids: FOUR,
       votes: (imp, [o0, o1, o2]) => ({ [imp]: o0, [o0]: imp, [o1]: o0, [o2]: o0 }),
-      marker: /Najwięcej głosów \(3 głosy\): \S+, ale to nie Podróbka/,
+      marker: /Najwięcej głosów: \S+ \(3 głosy\)/,
       gain: (imp, [o0, o1, o2]) => ({ [imp]: 3, [o0]: 2, [o1]: 0, [o2]: 0 }),
     },
     {
       name: "pojedynczy głos",
       ids: THREE,
       votes: (imp, [o0, o1]) => ({ [imp]: null, [o0]: imp, [o1]: null }),
-      marker: /Za mało głosów: najwięcej było 1, a do wykrycia trzeba co najmniej 2/,
+      marker: /Najwięcej 1 głos, do złapania trzeba 2/,
       gain: (imp, [o0, o1]) => ({ [imp]: 0, [o0]: 2, [o1]: 0 }),
     },
     {
       name: "wszyscy wstrzymani",
       ids: THREE,
       votes: (imp, [o0, o1]) => ({ [imp]: null, [o0]: null, [o1]: null }),
-      marker: /Wszyscy wstrzymali głos: nikt nie dostaje punktów/,
+      marker: /Wszyscy wstrzymali głos Podróbka: \S+\. Nikt nie dostaje punktów/,
       gain: (imp, [o0, o1]) => ({ [imp]: 0, [o0]: 0, [o1]: 0 }),
     },
   ];
@@ -612,12 +612,12 @@ describe("odsłona", () => {
     expect(text(html(cancelRound(writing(THREE, 4)), A))).toContain("Brak odpowiedzi: Ania, Bartek, Celina");
   });
 
-  test("verdict: czyste uzasadnienie ze stanu rundy", () => {
+  test("outcome: czyste rozstrzygnięcie ze stanu rundy", () => {
     const { s, imp, rest } = scene(SCENES[0]);
     const record = view(s).history[0];
-    expect(verdict(record, nickOf)).toMatch(/^Podróbka wykryta: /);
+    expect(outcome(record, nickOf).title).toMatch(/^Podróbka złapana: /);
     const lone = { ...record, detected: false, tally: { ...record.tally, [imp]: 1, [rest[0]]: 0, [rest[1]]: 0 } };
-    expect(verdict(lone, nickOf)).toContain("Za mało głosów");
+    expect(outcome(lone, nickOf).detail).toContain("do złapania trzeba 2");
   });
 
   test("„Dalej” wysyła next ze stemplem, a po nim przycisk znika i widać, na kogo czekamy", () => {

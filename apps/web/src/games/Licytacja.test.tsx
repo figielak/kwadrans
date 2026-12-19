@@ -126,7 +126,7 @@ describe("wybór karty", () => {
     const a = play(setup(), A, 12);
     const html = board(a, A);
     expect(html).toContain("Zatwierdzone:");
-    expect(html).toContain("Czekasz na pozostałych.");
+    expect(html).not.toContain("Czekasz na pozostałych.");
     expect(html).not.toMatch(/>Gotowe/);
   });
 
