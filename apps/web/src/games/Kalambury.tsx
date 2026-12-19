@@ -1,7 +1,7 @@
 import { ArrowCounterClockwise, Check, Eraser, PaperPlaneRight, PencilSimple, Trash } from "@phosphor-icons/react";
 import { initials, KALAMBURY_ANSWER_MAX, KALAMBURY_BATCH_POINTS, KALAMBURY_ERASER, KALAMBURY_MAX_POINTS, KALAMBURY_SIDE, type KalamburyMove, type KalamburyStroke, type KalamburyView, type LobbyPlayer } from "@kwadrans/games";
 import { type FormEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Scores, StickyBar, useKeyboardOpen } from "../screens/ui.tsx";
+import { Scores, StickyBar, useKeyboardOpen, WaitingNote } from "../screens/ui.tsx";
 import { KALAMBURY_INKS } from "./colors.ts";
 
 interface Props {
@@ -123,10 +123,9 @@ export function Kalambury({ view, me, players, ranking, timer, help, onMove }: P
         </header>
       )}
 
-      {/* Hasła przy dolnej krawędzi, w zasięgu kciuka; w pustym miejscu wyjaśnienie, co zrobi limit. */}
+      {/* Hasła zaraz pod nagłówkiem; co zrobi limit, mówi karta „Jak grać” (22-08, K01). */}
       {view.phase === "choose" && drawing && (
-        <div className="flex flex-1 flex-col gap-2">
-          <p className="grid flex-1 place-items-center text-center text-sm text-fg-muted">Gdy czas minie, dostaniesz pierwsze hasło z listy.</p>
+        <div className="flex flex-col gap-2">
           {view.choices.map((word, i) => (
             <button key={word} type="button" className="btn btn-ghost w-full text-lg" onClick={() => onMove({ type: "choose", index: i })}>
               {word}
@@ -173,20 +172,24 @@ function Outcome({ view, me, ranking, color, nick, onMove }: { view: KalamburyVi
             color: color(id),
             me: id === me,
             score: String(view.totals[id]),
-            // Punkty tej rundy przy sumie; zero nic nie mówi, więc go nie ma.
+            // Punkty tej rundy przy sumie; zero nic nie mówi, a w pierwszej rundzie przyrost to suma (K02).
             detail: (
               <span className="flex items-center gap-1.5 font-mono text-sm text-fg-muted tabular-nums">
                 {id === view.drawer && <PencilSimple size={14} weight="bold" aria-label="rysunek" />}
-                {view.roundScores[id] > 0 && `+${view.roundScores[id]}`}
+                {view.round > 0 && view.roundScores[id] > 0 && `+${view.roundScores[id]}`}
               </span>
             ),
           }))}
         />
         {reveal && view.players.includes(me) && (
           <StickyBar>
-            <button type="button" className="btn w-full btn-player" style={{ backgroundColor: color(me) }} disabled={view.ready.includes(me)} onClick={() => onMove({ type: "next" })}>
-              {view.ready.includes(me) ? `Czekamy na: ${view.players.filter((p) => !view.ready.includes(p)).map(nick).join(", ")}…` : "Dalej"}
-            </button>
+            {view.ready.includes(me) ? (
+              <WaitingNote nicks={view.players.filter((p) => !view.ready.includes(p)).map(nick)} />
+            ) : (
+              <button type="button" className="btn w-full btn-player" style={{ backgroundColor: color(me) }} onClick={() => onMove({ type: "next" })}>
+                Dalej
+              </button>
+            )}
           </StickyBar>
         )}
       </div>
@@ -394,9 +397,13 @@ function useCanvasSize(top: RefObject<HTMLDivElement | null>, controls: RefObjec
   return size;
 }
 
-/** Ostatnie pudła; stała wysokość, żeby nowy strzał nie zmieniał rozmiaru płótna. Linia „Trafione” idzie tylko zgadującym, rysujący ma odznaki przy kropkach. */
-function Shots({ chat, guessed, lines, nick }: { chat: KalamburyView["chat"]; guessed?: string[]; lines: number; nick: (id: string) => string }) {
-  const hits = lines > 1 && guessed?.length ? guessed : null;
+/**
+ * Ostatnie pudła; stała wysokość, żeby nowy strzał nie zmieniał rozmiaru płótna. Linia „Trafione” idzie tylko zgadującym, rysujący ma odznaki przy kropkach.
+ * Własne trafienie mówi taca, więc w linii są tylko inni (K03).
+ */
+function Shots({ chat, guessed, me, lines, nick }: { chat: KalamburyView["chat"]; guessed?: string[]; me?: string; lines: number; nick: (id: string) => string }) {
+  const others = guessed?.filter((id) => id !== me);
+  const hits = lines > 1 && others?.length ? others : null;
   const shown = chat.slice(-(hits ? lines - 1 : lines));
   const first = chat.length - shown.length;
   return (
@@ -452,7 +459,7 @@ function Guess({ view, me, color, canGuess, compact, nick, onMove }: { view: Kal
         )}
       </div>
       <div ref={controls} className="mt-auto flex flex-col gap-3">
-        <Shots chat={view.chat} guessed={view.guessed} lines={compact ? 1 : CHAT_LINES} nick={nick} />
+        <Shots chat={view.chat} guessed={view.guessed} me={me} lines={compact ? 1 : CHAT_LINES} nick={nick} />
         {canGuess && !hit && !passed && (
           <form className="flex gap-2" onSubmit={submit}>
             <input

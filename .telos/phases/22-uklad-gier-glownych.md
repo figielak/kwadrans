@@ -67,7 +67,7 @@ the 13 main games and the shared match shell; game rules and the style G tokens 
     Licytacja choose screen must stay within 640 px with 2 and 6 players (area decision).
     Accept: tests green; screenshots at 6 players for each phase.
 
-- [ ] **22-08 Kalambury and Państwa-miasta**
+- [x] **22-08 Kalambury and Państwa-miasta**
     Accepted findings in `apps/web/src/games/{Kalambury,PanstwaMiasta}.tsx`: drawing / guessing roles, writing, STOP, voting.
     Accept: tests green; screenshots of each phase at 4 players.
 

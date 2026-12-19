@@ -7,6 +7,7 @@ import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, ReactionStore } from "../moments.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
 import { bestRound, type Hero, revealOrder, revealStep } from "./results.ts";
+import { plural } from "./format.ts";
 
 /**
  * Tabela wieczoru: punkty za wszystkie partie w pokoju. Tylko przy 2+ grach, zwięzła (jeden wiersz na osobę, bez tytułów),
@@ -896,6 +897,11 @@ export function TrayNote({ children }: { children: ReactNode }) {
       <span className="min-w-0">{children}</span>
     </p>
   );
+}
+
+/** Po własnym „Dalej” między rundami: jeden nick, a przy kilku osobach sama liczba, żeby notka miała jedną linię (W08). */
+export function WaitingNote({ nicks }: { nicks: string[] }) {
+  return <TrayNote>{nicks.length === 1 ? <>Czekamy na: <b>{nicks[0]}</b></> : `Czekamy na ${plural(nicks.length, "osobę", "osoby", "osób")}`}</TrayNote>;
 }
 
 /** To, czego ekran instrukcji potrzebuje z pokoju; podaje `Game.tsx`, żeby nie przeciągać tego przez propsy każdej gry. */
