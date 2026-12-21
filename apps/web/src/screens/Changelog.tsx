@@ -4,9 +4,11 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
-    version: "1.9.1",
+    version: "1.10.0",
     date: "2026-12-21",
     changes: [
+      "Kapsle: co rundę zmieniają się pola z punktami, Tarcza, Pierścień albo Wyspy, a kapsle zostają tam, gdzie stanęły. Miniatura „Potem” pokazuje pola następnej rundy, więc możesz ustawić się zawczasu",
+      "Kapsle: po 5 pkt nie wracasz już na start, wraca tylko ten, kto wypadł",
       "Kapsle: w odsłonie najpierw widać, kto gdzie celował, potem kapsle ruszają w prawdziwym tempie, a zderzenia i wypadnięcia naprawdę czuć: stół lekko drga, a kapsel wylatuje przez lukę",
       "Kapsle: zdobyte punkty pojawiają się nad kapslem, a gdy wybije cię rywal, telefon zawibruje",
     ],

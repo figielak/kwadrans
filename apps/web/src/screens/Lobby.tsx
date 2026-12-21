@@ -599,7 +599,7 @@ export const BLURBS: Record<string, string> = {
   "panstwa-miasta": "Wszyscy naraz piszą słowa na jedną literę, potem głosujecie nad odpowiedziami.",
   kalambury: "Po kolei rysujecie hasło palcem, a reszta zgaduje: im szybciej, tym więcej punktów.",
   licytacja: "Wszyscy naraz licytują nagrodę zakrytą kartą, a równe karty się znoszą.",
-  kapsle: "Strzelacie kapslami jednocześnie, celując w środek tarczy i wybijając rywali.",
+  kapsle: "Strzelacie kapslami jednocześnie w pola z punktami, które co rundę się zmieniają.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średni czas reakcji, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą sekwencję 4 kolorów. Liczy się najdłuższa seria.",

@@ -1358,10 +1358,10 @@ Każdy ruch niesie `nonce` i numer rundy; ruch z innym `nonce` lub numerem odpad
 
 ### Balans
 
-Zmierzony symulacją pełnych partii botów z błędem celowania do ±5 stopni i ±15% siły (liczby w planie fazy 23), bez prób z ludźmi:
+Zmierzony symulacją 600 pełnych partii botów na każdą liczbę graczy, z błędem celowania do ±5 stopni i ±15% siły, bez prób z ludźmi:
 
-- miejsca przy stole są równe (różnice średnich do około 0,5 pkt na partię),
-- w duecie nie ma strzału najlepszego na wszystko: środek wygrywa ze strzałem z boku, bok z polowaniem na rywala, a polowanie nieznacznie ze środkiem,
-- przy 4-5 osobach spokojne celowanie w środek jest najpewniejszym wyborem; polowanie przydaje się głównie na tych, którzy bronią miejsca,
-- wypada 1% kapsli na rundę w duecie i 5-8% przy 3-6 osobach, rund bez punktów jest około 1% albo mniej.
-
+- miejsca przy stole są równe (różnice średnich do około 1,2 pkt na partię przy średniej 21-24),
+- żaden stały cel nie wystarcza: kto co rundę strzela w środek stołu, wygrywa 0,2-0,5 raza tak często jak przeciętny gracz (na samej Tarczy 1,5-2,1 raza),
+- najlepiej wypada bot, który co rundę celuje w najbliższe pole 5 pkt; boty polujące na rywala albo ustawiające się pod następną rundę wygrywają rzadziej od niego,
+- układy dają podobnie dużo: średnio 2,4-3,4 pkt na gracza w rundzie,
+- remis na szczycie kończy 10-21% partii, rund bez punktów jest 5% w duecie i 0-2% przy większej liczbie osób, wypada 0,2-1,7% kapsli na rundę.

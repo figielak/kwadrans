@@ -1,4 +1,4 @@
-import { createRng, GAMES, type KapsleMove, type KapsleShot, type KapsleView, PLAYER_COLORS } from "@kwadrans/games";
+import { createRng, GAMES, KAPSLE_RING, KAPSLE_TARGET, kapsleIslands, type KapsleLayout, type KapsleMove, type KapsleShot, type KapsleView, PLAYER_COLORS } from "@kwadrans/games";
 import { type PointerEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
@@ -83,7 +83,8 @@ describe("Kapsle: układ zostaje na stole", () => {
   const next = (s: unknown) => move(move(s, "p0", { type: "next" }), "p1", { type: "next" });
 
   test("następne celowanie pokazuje kapsel tam, gdzie stanął, i punkty za to miejsce", () => {
-    const s = next(round(setup(), 22));
+    const target = { ...(setup() as object), layouts: Array.from({ length: 8 }, () => KAPSLE_TARGET) };
+    const s = next(round(target, 22));
     const { positions } = view(s);
     expect(Math.hypot(...positions[0])).toBeLessThan(31);
     expect(html(s)).toContain(`translate(${positions[0]})`);
@@ -97,11 +98,35 @@ describe("Kapsle: układ zostaje na stole", () => {
     expect(board).not.toMatch(/data-arrow|<button/);
   });
 
-  test("po pięciu punktach napis o powrocie na start widzi tylko ten gracz", () => {
-    const s = round(setup(), 32);
-    expect(view(s).score.p0).toBe(5);
-    expect(html(s)).toContain("Wracasz na start");
-    for (const viewer of ["p1", ""]) expect(html(s, viewer)).not.toContain("Wracasz na start");
+  test("napis o powrocie na start widzi tylko ten, kto wypadł, a po pięciu punktach nikt", () => {
+    const five = round(setup(), 32);
+    expect(view(five).score.p0).toBe(5);
+    expect(html(five)).not.toContain("Wracasz na start");
+    const out = move(move(setup(), "p0", { type: "shoot", angle: 320, power: 100 }), "p1", { type: "stay" });
+    expect(html(out)).toContain("Wracasz na start");
+    for (const viewer of ["p1", ""]) expect(html(out, viewer)).not.toContain("Wracasz na start");
+  });
+});
+
+describe("Kapsle: pola rundy", () => {
+  /** Ten sam stan z podstawionymi układami. */
+  const shown = (layout: KapsleLayout, next: KapsleLayout | null) => renderToStaticMarkup(
+    <Kapsle view={{ ...view(setup(4)), layout, next }} players={players} me="p0" waitingFor={["p0"]} onMove={vi.fn()} />);
+
+  test("stół pokazuje pola tej rundy, a miniatura pola następnej, bez podpisów", () => {
+    const board = shown(kapsleIslands(4, 0), KAPSLE_RING);
+    expect(board.match(/data-field="wyspy"/g)).toHaveLength(2);
+    expect(board).toContain('aria-label="Następna runda: Pierścień"');
+    const mini = board.slice(board.indexOf("data-next"));
+    expect(mini.match(/data-field="pierscien"/g)).toHaveLength(1);
+    expect(mini.slice(0, mini.indexOf("</svg>")).match(/<text/g)).toHaveLength(1);
+    expect(board).toContain("Wyspy: przeciągnij i celuj.");
+  });
+
+  test("w ostatniej rundzie nie ma miniatury, zastane pola stoją bez animacji", () => {
+    const board = shown(KAPSLE_TARGET, null);
+    expect(board).not.toContain("data-next");
+    expect(board).not.toContain("stone-pop");
   });
 });
 
