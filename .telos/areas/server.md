@@ -25,16 +25,15 @@ match history, and the HTTP API.
 - A room closed by the server records no match; a history write error never changes the end of a match.
 
 ## Decisions
-- Places after a match come from the server (`RoomView.game.places`), also for main games with ties (07, D-10); only present `seats` vote in "Inna gra" (07, D-11).
-
-- Daily challenge (19-05, 19-06): only the first started solo attempt from the tile (`source = 'daily'`, today's game) gets the shared layout and enters the daily ranking (`matches.daily = 1`); abandoned after the start it still uses the day; a database error means a training game, never a second ranked attempt.
+- Places after a match come from the server (`RoomView.game.places`), also main games (07, D-10); only present `seats` vote in "Inna gra" (07, D-11).
+- Daily challenge (19-05, 19-06): only the first started solo attempt from the tile (`source = 'daily'`, today's game) gets the shared layout and enters the daily ranking (`matches.daily = 1`); abandoned after the start it still uses the day; a database error means a training game.
 - `matches.daily` and `match_players.tie` are added by `PRAGMA table_info` (`apps/server/src/history.ts:51`), not `user_version`: a fresh database still passes the version-3 import.
 
 ## Rejected
 - Direct `zod` dependency in `apps/server` — second `@colyseus/core` copy, "seat reservation expired".
 
 ## Pitfalls
-- The 3-room IP limit is checked on the WebSocket, so abandoned browser tests block new rooms for 10 minutes. Run acceptance on a build with its own `PORT` and `DB_PATH`.
+- Browser tests: own `PORT` and `DB_PATH` (IP room limit).
 - `zod` in this package breaks every join; schemas live in `packages/games`.
 - `maxPayload` 32 KB has no test; changing Koło or Kalambury drawing encoding needs a size check.
 - WebSocket test scripts: at most 10 messages/s per client, or the rate limit gives false failures.
