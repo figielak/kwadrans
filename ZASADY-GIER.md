@@ -18,6 +18,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
+| Minigolf | `minigolf` | 2-6 | 60 s dołek, 15 s odsłona | równoczesna, ukryty stan |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
 | Sekwencja | `simon` | 1-6 | 300 s | mini-gra |
 | Stoper | `stoper` | 1-6 | 60 s | mini-gra |
@@ -1398,3 +1399,107 @@ Zmierzony symulacją 600 pełnych partii botów na każdą liczbę graczy, z bł
 - najlepiej wypada bot, który co rundę celuje w najbliższe pole 5 pkt; boty polujące na rywala albo ustawiające się pod następną rundę wygrywają rzadziej od niego,
 - układy dają podobnie dużo: średnio 2,4-3,4 pkt na gracza w rundzie,
 - remis na szczycie kończy 10-21% partii, rund bez punktów jest 5% w duecie i 0-2% przy większej liczbie osób, wypada 0,2-1,7% kapsli na rundę.
+
+## 15. Minigolf (`minigolf`)
+
+Wszyscy grają naraz ten sam dołek, każdy własną piłką i we własnym tempie. Gdy skończą wszyscy, pokój ogląda odsłonę i przechodzi do następnego dołka.
+Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`modes`) nie ma.
+
+- 2-6 graczy. Stałe w `minigolf.ts` (w `index.ts` z przedrostkiem `MINIGOLF_`): `PLAY_SECONDS = 60`, `REVEAL_SECONDS = 15`,
+  `MAX_STROKES = 6`, `FAILED = 7` i stałe toru oraz ruchu podane niżej. Dołki są w `minigolfHoles.ts`.
+- **Etap 1** (dziś): partia ma trzy dołki, zawsze w tej samej kolejności: Prosta, Zakręt, Skrót nad wodą. Docelowo 9 dołków losowanych z puli.
+- Losowy jest tylko `nonce` z `rng` w `setup` (odróżnia partię od rewanżu). Po uderzeniu nic nie jest losowe: pudło jest zawsze skutkiem celowania.
+
+### Tor
+
+- Odległości w **jednostkach toru** (j.), czas w sekundach. Tor mieści się w pionowym prostokącie `COURSE_WIDTH = 100` na `COURSE_HEIGHT = 125`,
+  lewy górny róg to (0, 0). Kąty jak w Kapslach: 0 w prawo, rosną zgodnie z ruchem wskazówek zegara, więc 270 to góra.
+- `BALL_RADIUS = 2,5`, `CUP_RADIUS = 4`.
+- Dołek to zwykłe dane: `id`, `name`, start piłki `tee`, środek dołka `cup`, zamknięty wielokąt `outline` (każdy jego bok to ściana) oraz opcjonalnie
+  `walls` (dodatkowe ściany, odcinki), `sand` i `water` (wielokąty), `boosters` (prostokąt `x, y, w, h` i kierunek `angle` w stopniach).
+- Na piasku, w wodzie i na przyspieszaczu liczy się **środek** piłki.
+
+| Dołek | `id` | Czego uczy | Dane |
+|---|---|---|---|
+| Prosta | `prosta` | siły | obrys (30, 5), (70, 5), (70, 120), (30, 120); start (50, 110), dołek (50, 25) |
+| Zakręt | `zakret` | odbicia od bandy | obrys (35, 10), (95, 10), (95, 40), (40, 40), (40, 120), (10, 120), (10, 35); ukośna ściana w rogu; start (25, 108), dołek (82, 22) |
+| Skrót nad wodą | `skrot-nad-woda` | ryzyka | obrys (8, 5), (92, 5), (92, 120), (8, 120); start (40, 110), dołek (40, 22); woda (8, 45)-(36, 80) i (44, 45)-(70, 80) |
+
+W Skrócie nad wodą prosto do dołka prowadzi mostek szeroki na 8 j., a z prawej strony jest suche przejście szerokie na 22 j.
+
+### Uderzenie
+
+- Uderzenie to kierunek (`angle`, liczba całkowita 0-3599, w **dziesiątych stopnia**) i siła (`power`, liczba całkowita 1-100).
+- **Gest** jak w Kapslach: przeciągnięcie w dowolnym miejscu toru, w stronę, w którą ma polecieć piłka. Siła to długość przeciągnięcia podzielona przez
+  `FULL_DRAG = 0,5` szerokości toru, razy 100, zaokrąglona i przycięta do 1-100. Przeciągnięcie krótsze niż `MIN_DRAG = 0,04` szerokości nic nie zmienia.
+- Celowanie można poprawiać dowolnie długo. Dopiero „Uderz” wysyła uderzenie, nieodwołalnie.
+- Linia celowania sięga najwyżej do pierwszej ściany i nigdy nie pokazuje miejsca zatrzymania.
+
+### Ruch piłki
+
+- **Zasięg** swobodnej piłki to dokładnie `power × RANGE_PER_POWER`, `RANGE_PER_POWER = 2` j. (siła 100 to 200 j.).
+- **Tarcie**: stałe opóźnienie `DECELERATION = 80` j./s² do pełnego zatrzymania, na piasku `SAND_DECELERATION = 320`, więc piasek skraca drogę czterokrotnie.
+  Prędkość początkowa to `√(2 × 80 × zasięg)`, najwyżej około 179 j./s, a swobodne uderzenie trwa najwyżej około 2,24 s.
+- **Przyspieszacz** dodaje jadącej piłce `BOOST = 240` j./s² w swoim kierunku, dopóki jej prędkość nie przekracza `MAX_SPEED = 180` j./s. Tarcie działa dalej.
+- **Ściana** odbija z `BOUNCE = 0,8`: prędkość zbliżania prostopadła do ściany zamienia się w oddalanie × 0,8, składowa wzdłuż ściany się nie zmienia.
+  Styk to odległość środka piłki od odcinka mniejsza niż 2,5 j. Liczy się najbliższy punkt odcinka, więc od **końca ściany** piłka odbija się jak od słupka.
+  W rogu ściany działają kolejno, od najgłębszego styku, najwyżej `CONTACTS = 4` w jednym kroku.
+- **Dołek** łapie piłkę, której środek jest najwyżej 4 j. od środka dołka, a prędkość nie przekracza `CAPTURE_SPEED = 70` j./s. Szybsza **przelatuje**
+  bez zmiany toru. Za mocne uderzenie wpada więc jeszcze, gdy piłce zostało najwyżej około 30 j. drogi.
+- **Woda** kończy ruch natychmiast.
+
+**Obliczanie** (na serwerze): krok ma `STEP = 1/480` s. W kroku piłka przesuwa się z tarciem i przyspieszaczem miejsca, w którym była, a potem sprawdzane są
+po kolei: ściany, dołek, woda. Najszybsza piłka przejeżdża w kroku mniej niż 0,4 j., więc nie przeskoczy ściany ani dołka.
+Ruch kończy się postojem, dołkiem albo wodą; `MAX_SECONDS = 8` to bezpiecznik, po którym piłka staje tam, gdzie jest.
+Położenie po postoju jest zaokrąglone do 0,01 j. i z niego zaczyna się następne uderzenie.
+Z powodu kroku położenie po odbiciu może różnić się od rachunku ciągłego najwyżej o 1 j. na każde odbicie.
+
+### Liczenie uderzeń
+
+- Każde uderzenie to 1. **Woda** to dodatkowe 1, a piłka wraca tam, skąd uderzono.
+- Na dołek jest najwyżej 6 uderzeń, **kary się w to wliczają**. Kto po uderzeniu ma ich 6 i nie trafił, kończy dołek z wynikiem 7.
+  Trafienie szóstym uderzeniem to 6.
+- Po 60 s każdy, kto nie skończył, dostaje 7. Celowanie bez „Uderz” przepada.
+- Wygrywa najmniejsza suma. Równe sumy dają wspólne miejsca (`rankPlaces`: 1, 1, 3, ...), remis na szczycie to brak zwycięzcy (`rankResults`).
+
+Przykłady (Prosta, uderzenie 2700, czyli prosto w górę; do środka dołka jest 85 j.):
+
+- **Trafienie**: siła 43 (86 j.) wpada. Siła 40 (80 j.) staje 5 j. przed środkiem, a 41 (82 j.) już wpada, bo zatrzymałaby się 3 j. od środka.
+- **Za szybko**: siła 59 jeszcze wpada. Siła 60 (120 j.) mija dołek z prędkością ponad 70 j./s, po 102,5 j. odbija się od górnej ściany
+  i z pozostałych 17,5 j. przejeżdża 17,5 × 0,8² = 11,2 j.: staje w (50, 18,7), 6,3 j. od środka. Siła 70 wpada dopiero w drodze powrotnej.
+- **Woda na piątym**: w Skrócie nad wodą gracz ma 4 uderzenia, piąte wpada do wody. Piąte i kara dają 6, więc dołek kończy się wynikiem 7.
+  Gdyby wpadł do wody czwartym, miałby 5 i jeszcze jedno uderzenie.
+- **Limit czasu**: A trafił drugim (2), B po trzech uderzeniach czeka do końca czasu (7).
+- **Remis**: sumy A 9, B 9, C 12: miejsca 1, 1, 3, bez zwycięzcy.
+
+### Fazy i ruchy
+
+Fazy: `play` (gra), `reveal` (odsłona), `over`. Odsłonę ma każdy dołek, także ostatni; `over` przychodzi dopiero po niej.
+Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
+
+| Ruch | Faza | Znaczenie |
+|---|---|---|
+| `{ type: "stroke", angle, power, tick, stroke }` | `play` | uderzenie; `stroke` to dotychczasowe uderzenia z karami + 1, więc podwójne dotknięcie liczy się raz |
+| `{ type: "pass" }` | `play` | koniec dołka z wynikiem 7; tylko z zegara (`context.source === "timeout"`) |
+| `{ type: "next" }` | `reveal` | gotowość do następnego dołka, po ostatnim do wyników |
+
+- `tick` to położenie ruchomych przeszkód, które widział gracz. Bez ruchomych części (dziś wszystkie dołki) zawsze 0, inna wartość odpada.
+- `validateMove` jest jedynym strażnikiem: miejsce przy stole, `nonce`, dołek, faza, zakres, numer uderzenia i to, czy gracz jeszcze gra. Obserwator nigdy nie rusza.
+- Ostatni kończący dołek od razu zaczyna odsłonę, więc jej czas obejmuje też jego ostatnie uderzenie.
+- Klucz `turn()`: `nonce:dołek:faza`. Uderzenia nie odnawiają terminu.
+- `waitingFor`: w `play` ci, którzy nie skończyli dołka, w `reveal` bez „Dalej”, w `over` pusto.
+- Górna granica czekania: liczba dołków × (60 + 15) s.
+
+### Widoki (`playerView`)
+
+- **Jawne**: gracze, faza, bieżący dołek i ich liczba, wyniki poprzednich dołków, suma, liczba uderzeń każdego i to, kto skończył (z wynikiem).
+- **Tajne do ukończenia dołka**: położenia i tory cudzych piłek. Inaczej opłacałoby się czekać i kopiować. Kto skończył, widzi wszystkie.
+- **Obserwator** (`""`, także nieznane id) widzi piłki i tory dopiero w odsłonie.
+- Tory zostają w stanie tylko do następnego dołka. Tor ma próbki co `SAMPLE_SECONDS = 0,1` s, w chwilach odbić i na końcu, zaokrąglone do 0,01 j.,
+  oraz listę odbić z prędkością zbliżania co najmniej `HIT_SPEED = 5` j./s.
+
+### Ekran i odbiór
+
+- Pion, mieści się na 360×640: „Dołek 1/3” z nazwą, tor, własna piłka w kolorze gracza, pasek siły i „Uderz”.
+- Piłka toczy się w prawdziwym czasie według próbek serwera; dopiero potem można celować dalej. Odświeżenie pokazuje stojącą piłkę bez powtórki.
+- Po ukończeniu widać piłki pozostałych i na kogo czekamy. Odsłona (na razie prosta) pokazuje końcowe położenia, uderzenia na dołku i sumę. Przycisk „Dalej”, po ostatnim „Wyniki”.

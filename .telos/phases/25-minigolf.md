@@ -33,7 +33,7 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
 - Lowest sum wins. Equal sums share a place, and a shared first place has no winner (`rankPlaces`, `rankResults`).
 
 ## Tasks
-- [ ] **25-01 Specify the rules**
+- [x] **25-01 Specify the rules**
   Add the table row and section “15. Minigolf (`minigolf`)” to `ZASADY-GIER.md`, modelled on “14. Kapsle”. Name every constant.
   Define: course format (walls as segments, sand and water as polygons, booster as a rectangle with a direction), ball against wall and wall end,
   order of checks in one step (cup, water, surface, wall), cup capture and flying over, limit, penalty, timeout, reveal, visibility per phase,
