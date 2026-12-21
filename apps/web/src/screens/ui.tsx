@@ -4,7 +4,8 @@ import { REACTIONS, type RoomView } from "@kwadrans/games";
 import { createContext, type CSSProperties, Fragment, type MouseEvent, type ReactNode, type Ref, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { liveDots, type LiveStore } from "../live.ts";
-import type { MomentStore, ReactionStore } from "../moments.ts";
+import type { MomentStore, QuickStore, ReactionStore } from "../moments.ts";
+import { VIBRATE } from "../vibrate.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
 import { bestRound, type Hero, revealOrder, revealStep } from "./results.ts";
 import { plural } from "./format.ts";
@@ -294,8 +295,8 @@ export interface GameDot {
   status?: string;
   /** Na żywo w grach na punkty: dekoracja, wynik liczy serwer. */
   score?: number;
-  /** Reakcje nadawcy, które właśnie się unoszą. */
-  reactions?: { key: number; index: number }[];
+  /** Klucz ostatniej widocznej reakcji: kropka nadawcy podskakuje przy każdej nowej. */
+  hop?: number;
 }
 
 /**
@@ -314,7 +315,7 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
           className={`relative grid size-9 place-items-center rounded-full ${d.connected ? "" : "border border-dashed border-fg-muted"}`}
           style={d.connected ? { background: `conic-gradient(${d.color} ${d.fraction * 100}%, var(--color-line) 0)` } : undefined}
         >
-          <span className="grid size-8 place-items-center rounded-full bg-bg" aria-hidden>
+          <span key={d.hop} className={`grid size-8 place-items-center rounded-full bg-bg ${d.hop ? "animate-[dot-hop_0.35s_ease-out]" : ""}`} aria-hidden>
             <span
               className={`grid size-7 place-items-center rounded-full leading-none font-semibold text-bg transition-opacity duration-180 ${d.label.length > 1 ? "text-[11px]" : "text-sm"} ${d.reading || !d.connected ? "opacity-40" : ""}`}
               style={{ backgroundColor: d.color }}
@@ -339,11 +340,6 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
               {d.score < 0 ? `−${-d.score}` : d.score}
             </span>
           )}
-          {d.reactions?.map((r) => (
-            <span key={r.key} className="pointer-events-none absolute bottom-full left-1/2 z-20 -translate-x-1/2 animate-[reaction-float_1.2s_ease-out_forwards] text-xl leading-none" aria-hidden>
-              {REACTIONS[r.index]}
-            </span>
-          ))}
           {d.plus && (
             <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 animate-[float-up_1.6s_ease-out_forwards] font-mono tabular-nums text-sm" style={{ color: d.color }} aria-hidden>
               +1
@@ -370,62 +366,113 @@ export function LiveGameDots({ store, reactions, def, room, progressOf, dots, ..
   const rows = room ? liveDots(def, room, live, progressOf) : [];
   const merged = dots.map((d) => {
     const row = rows.find((r) => r.id === d.id);
-    const own = floating.filter((r) => r.id === d.id);
-    return { ...d, fraction: row?.fraction ?? d.fraction, score: row?.score ?? d.score, reactions: own.length ? own : undefined };
+    return { ...d, fraction: row?.fraction ?? d.fraction, score: row?.score ?? d.score, hop: floating.findLast((r) => r.id === d.id)?.key };
   });
   return <GameDots dots={merged} {...rest} />;
 }
 
-/** Sześć emotek, pola 48 px: mieszczą się w 360 px. Nazwy tylko dla czytników ekranu. */
-const REACTION_NAMES = ["Super", "Śmieszne", "Wow", "Smutne", "Ogień", "Brawo"];
-export function ReactionBar({ onReact, className = "" }: { onReact: (index: number) => void; className?: string }) {
+/** Emotki w polach 48 px: komplet sześciu mieści się w 360 px. Nazwy tylko dla czytników ekranu. */
+const REACTION_NAMES = ["Śmiech", "Czaszka", "Płacz", "Złość", "Brawa", "Kupa"];
+const ALL_REACTIONS = REACTIONS.map((_, i) => i);
+export function ReactionBar({ onReact, picks = ALL_REACTIONS, className = "" }: { onReact: (index: number) => void; picks?: number[]; className?: string }) {
   return (
     <div className={`flex justify-center gap-1 ${className}`} role="group" aria-label="Reakcje">
-      {REACTIONS.map((emoji, i) => (
-        <button key={emoji} type="button" className="grid size-12 place-items-center rounded-icon bg-surface text-2xl leading-none transition-transform duration-100 active:scale-90" aria-label={REACTION_NAMES[i]} onClick={() => onReact(i)}>
-          {emoji}
+      {picks.map((i) => (
+        <button key={i} type="button" className="grid size-12 place-items-center rounded-icon bg-surface text-2xl leading-none transition-transform duration-100 active:scale-90" aria-label={REACTION_NAMES[i]} onClick={() => onReact(i)}>
+          {REACTIONS[i]}
         </button>
       ))}
     </div>
   );
 }
 
-/** Ekran partii nie ma miejsca na pasek: jeden przycisk, a pasek otwiera się nad planszą i niczego nie przesuwa. */
-export function ReactionToggle({ onReact }: { onReact: (index: number) => void }) {
+/** Pasek zamyka się sam po tylu ms od ostatniej emotki. */
+const BAR_IDLE_MS = 4000;
+
+/**
+ * Ekran partii nie ma miejsca na pasek: jeden przycisk, a pasek otwiera się nad planszą i niczego nie przesuwa.
+ * Zostaje otwarty na serię emotek; zamyka go przycisk, dotknięcie obok albo bezczynność.
+ * `quick`: po ważnej chwili w tym samym miejscu same pojawiają się trzy pasujące emotki.
+ */
+export function ReactionToggle({ onReact, quick }: { onReact: (index: number) => void; quick: QuickStore }) {
   const [open, setOpen] = useState(false);
+  const [taps, setTaps] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const picks = useSyncExternalStore(quick.subscribe, quick.get, quick.get);
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), BAR_IDLE_MS);
+    return () => clearTimeout(timer);
+  }, [open, taps]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  const tap = (i: number) => {
+    onReact(i);
+    setTaps((n) => n + 1);
+    quick.keep();
+  };
   return (
-    <div className="relative -my-3 ml-auto">
-      <button type="button" className="btn-icon" aria-expanded={open} aria-label={open ? "Zwiń reakcje" : "Pokaż reakcje"} onClick={() => setOpen(!open)}>
+    <div ref={box} className="relative -my-3 ml-auto">
+      <button
+        type="button"
+        className="btn-icon"
+        aria-expanded={open}
+        aria-label={open ? "Zwiń reakcje" : "Pokaż reakcje"}
+        onClick={() => {
+          quick.hide();
+          setOpen(!open);
+        }}
+      >
         <Smiley size={24} aria-hidden />
       </button>
-      {open && (
-        <ReactionBar
-          className="absolute top-full right-0 z-40 rounded-btn bg-raised p-1"
-          onReact={(i) => {
-            onReact(i);
-            setOpen(false);
-          }}
-        />
-      )}
+      {(open || picks) && <ReactionBar picks={open ? undefined : picks!} className="absolute top-full right-0 z-40 rounded-btn bg-raised p-1" onReact={tap} />}
     </div>
   );
 }
 
-/** Reakcje bez kropki, nad którą mogłyby się unieść: obserwator, Kampus Tour, własne nagłówki gier, ekran po partii. Kropka koloru mówi, od kogo. */
-export function ReactionOverlay({ store, anchored, color, landscape = false }: { store: ReactionStore; anchored: string[]; color: (id: string) => string | undefined; landscape?: boolean }) {
-  const floating = useSyncExternalStore(store.subscribe, store.get).filter((r) => !anchored.includes(r.id));
-  const row = (
-    <div className="pointer-events-none fixed inset-x-0 top-14 z-50 flex justify-center gap-3" aria-hidden>
+/** Tory emotek w % szerokości: trzy kolejne nie wchodzą na siebie. */
+const LANES = [50, 20, 80, 35, 65];
+/** Wspólny śmiech: miejsce (% ekranu), rozmiar w px i opóźnienie w ms; pierwsza, największa, stoi na środku. */
+const BURST = [
+  [50, 46, 128, 0], [20, 26, 56, 60], [80, 24, 64, 120], [14, 56, 64, 180], [86, 54, 56, 80], [32, 74, 64, 140], [70, 76, 56, 200], [50, 14, 48, 160], [50, 86, 48, 240],
+];
+
+/** Reakcje wszystkich nad planszą: duża emotka z nickiem w kolorze nadawcy, bez dotyku i poza układem. Pomiar w mini-grze wstrzymuje je magazyn. */
+export function ReactionLayer({ store, nick, color, landscape = false }: { store: ReactionStore; nick: (id: string) => string; color: (id: string) => string | undefined; landscape?: boolean }) {
+  const floating = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const burst = useSyncExternalStore(store.subscribe, store.getBurst, store.getBurst);
+  useEffect(() => {
+    if (burst) navigator.vibrate?.(VIBRATE.laugh);
+  }, [burst]);
+  const layer = (
+    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden" aria-hidden>
       {floating.map((r) => (
-        <span key={r.key} className="flex animate-[reaction-float_1.2s_ease-out_forwards] items-center gap-1 text-2xl leading-none">
-          <span className="size-2 rounded-full" style={{ backgroundColor: color(r.id) }} />
-          {REACTIONS[r.index]}
+        <span key={r.key} className="absolute bottom-[22%] flex -translate-x-1/2 animate-[reaction-float_2.5s_ease-out_forwards] flex-col items-center gap-1" style={{ left: `${LANES[r.key % LANES.length]}%` }}>
+          <span className="text-[64px] leading-none">{REACTIONS[r.index]}</span>
+          <span className="max-w-24 truncate rounded-full bg-raised px-2 py-0.5 text-xs font-semibold" style={{ color: color(r.id) }}>
+            {nick(r.id)}
+          </span>
+        </span>
+      ))}
+      {burst && BURST.map(([x, y, size, delay], i) => (
+        <span
+          key={`${burst.key}:${i}`}
+          className="absolute -translate-1/2 animate-[reaction-burst_1.3s_ease-out_both] leading-none"
+          style={{ left: `${x}%`, top: `${y}%`, fontSize: size, animationDelay: `${delay}ms` }}
+        >
+          {REACTIONS[burst.index]}
         </span>
       ))}
     </div>
   );
-  // Kampus Tour w pionie jest obrócony: nakładka obraca się razem z nim.
-  return landscape ? <div className="landscape pointer-events-none z-50">{row}</div> : row;
+  // Kampus Tour w pionie jest obrócony: warstwa obraca się razem z nim.
+  return landscape ? <div className="landscape pointer-events-none z-50">{layer}</div> : layer;
 }
 
 /** Gracze na żywo u tego, kto skończył, i u obserwatora: zamiast samego czekania. */

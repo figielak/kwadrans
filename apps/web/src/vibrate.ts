@@ -12,6 +12,8 @@ export const VIBRATE = {
   beat: 30,
   /** Nowy rekord albo awans po mini-grze, raz na partię (robi to Game.tsx). */
   record: [30, 50, 30],
+  /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */
+  laugh: [20, 40, 20],
 };
 
 /**

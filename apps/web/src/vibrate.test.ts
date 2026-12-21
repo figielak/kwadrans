@@ -27,6 +27,10 @@ describe("tabela wibracji", () => {
     for (const example of ["zbity pionek", "trafienie mojej floty", "wykupienie mojego pola", "STOP"]) expect(row).toContain(example);
   });
 
+  test("wspólny śmiech ma wiersz w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| wspólny śmiech[^|]*\\| \\[${VIBRATE.laugh.join(", ")}\\] \\|`));
+  });
+
   test("gry wibrują tylko wzorami z VIBRATE", () => {
     for (const file of files(src)) expect(readFileSync(file, "utf8"), file).not.toMatch(/navigator\.vibrate\?\.\((?!VIBRATE\.)/);
   });

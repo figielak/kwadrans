@@ -4,6 +4,16 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.11.0",
+    date: "2026-12-21",
+    changes: [
+      "Emotki naprawdę widać: duża emotka z nickiem wskakuje nad planszę, zamiast migać przy małej kropce",
+      "Wspólny śmiech: gdy dwie osoby wyślą tę samą emotkę w ciągu 3 sekund, wybucha ona na całym ekranie",
+      "Pasek emotek zostaje otwarty, więc możesz wysłać kilka pod rząd, a po zbiciu pionka, zatopieniu statku czy wypadnięciu kapsla trzy pasujące emotki pojawiają się same",
+      "Nowy zestaw: 😂 💀 😭 😡 👏 💩. W Kampus Tour emotki działają też w trakcie partii",
+    ],
+  },
+  {
     version: "1.10.0",
     date: "2026-12-21",
     changes: [

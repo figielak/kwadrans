@@ -769,13 +769,13 @@ describe("07-15: reakcje", () => {
     expect(clients[0].send).toHaveBeenCalledExactlyOnceWith("react", { id: clients[observer!].sessionId, index: 0 });
   });
 
-  test("limit 1/s od osoby nie blokuje ruchów ani innych osób", async () => {
+  test("limit 3/s od osoby nie blokuje ruchów ani innych osób", async () => {
     const { send, snapshot, clients } = await drawing(2, "stroop");
     clearMessages(clients);
     for (let i = 0; i < 20; i++) send(0, "react", { index: 1 });
-    expect(clients[1].send).toHaveBeenCalledTimes(1);
+    expect(clients[1].send).toHaveBeenCalledTimes(3);
     send(1, "react", { index: 2 });
-    expect(clients[0].send).toHaveBeenCalledTimes(2);
+    expect(clients[0].send).toHaveBeenCalledTimes(4);
     send(0, "move", { type: "result", times: [500], errors: 0 });
     expect(snapshot().game).toMatchObject({ view: { results: { p1: { times: [500], errors: 0 } } } });
     vi.advanceTimersByTime(1000);

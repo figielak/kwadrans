@@ -19,6 +19,8 @@ interface Props {
   onMove: (move: KapsleMove) => void;
   /** Powtórka trwa: nagłówek trzyma jeszcze punkty sprzed rundy. */
   onReplay?: (playing: boolean) => void;
+  /** Po powtórce, w której ktoś wypadł. */
+  onKnockout?: () => void;
 }
 
 type Pointer = PointerEvent<SVGSVGElement>;
@@ -257,7 +259,7 @@ export function track(replay: KapsleReplay, i: number, axis: 0 | 1) {
 /** Zmienne CSS i opóźnienie: cały pokaz gra ze wspólnego zegara animacji. */
 const timed = (ms: number, vars: Record<string, string | number> = {}) => ({ animationDelay: `${ms}ms`, ...vars }) as CSSProperties;
 
-function Reveal({ view, me, seats, waitingFor, onMove, onReplay, dropped, fresh, replay }: Props & { seats: Seats; fresh: boolean; replay: KapsleReplay }) {
+function Reveal({ view, me, seats, waitingFor, onMove, onReplay, onKnockout, dropped, fresh, replay }: Props & { seats: Seats; fresh: boolean; replay: KapsleReplay }) {
   const mine = seats.find((s) => s.id === me);
   const seat = seats.findIndex((s) => s.id === me);
   // Nowa wiadomość z gotowością ma nowy obiekt replay, a `fresh` gaśnie. Pokaz ustalamy raz na odsłonę.
@@ -276,6 +278,9 @@ function Reveal({ view, me, seats, waitingFor, onMove, onReplay, dropped, fresh,
   useLayoutEffect(() => {
     onReplay?.(playing);
     return () => onReplay?.(false);
+  }, [playing]);
+  useEffect(() => {
+    if (!playing && show.fresh && show.replay.exits.some(Boolean)) onKnockout?.();
   }, [playing]);
   const finish = () => {
     setPlaying(false);

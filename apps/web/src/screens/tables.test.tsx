@@ -254,7 +254,7 @@ describe("ekran po partii", () => {
 
   test("21-04: reakcje po partii z przycisku w nagłówku, bez paska nad tacą (wynik w pokoju bez przewijania)", () => {
     expect(screen).not.toContain('<ReactionBar onReact={react} className="mt-auto" />');
-    expect(screen).toContain("{reactable && <ReactionToggle onReact={react} />}");
+    expect(screen).toContain("{reactable && <ReactionToggle onReact={react} quick={quickStore} />}");
   });
 
   test("21-04: rekord stołu i pojedynek w jednym wierszu", () => {
