@@ -55,6 +55,29 @@ Każda gra to moduł niezależny od sieci i interfejsu: `setup`, `validateMove`,
 
 **Stack:** TypeScript, pnpm workspaces, Colyseus + Express, zod, Vite + React, Tailwind, SQLite (`node:sqlite`), Vitest, Docker.
 
+### Kierunki rozwoju stacku
+
+Rekomendacja dla kolejnych gier to zachowanie [obecnego stacku](KONCEPT.md#4-stack) i rozszerzanie go pod potrzeby konkretnej gry.
+Migracja całej platformy do Unity lub Godota nie jest potrzebna. Poniższe opcje wymagają osobnej decyzji przed wdrożeniem.
+
+O wyborze sposobu synchronizacji decyduje to, **czy gracze mogą wpływać na ruch obiektów w trakcie jego trwania**.
+
+| Przebieg gry | Przykład | Jak obsłużyć rozgrywkę |
+|---|---|---|
+| Stan zmienia się po decyzji gracza lub upływie tury | Chińczyk, karcianki | Zachować obecny model `GameDefinition`. Serwer rozlicza ruch i wysyła każdemu jego widok. |
+| Po strzale gracze czekają na wynik | Kapsle, minigolf turowy | Serwer oblicza cały ruch, w tym zderzenia i punkty. Telefon odtwarza tor ruchu z przesłanych próbek. |
+| Świat zmienia się sam, a gracze mogą w każdej chwili zareagować | Obrona zamku | Dodać pętlę symulacji w Colyseus. Wysyłać zmiany stanu, a na telefonie płynnie odtwarzać ruch między aktualizacjami. |
+
+**Grafika i fizyka.** React pozostaje przy lobby, sterowaniu i wynikach. Do prostych plansz wystarczą SVG i CSS.
+Dla animowanej sceny 2D warto najpierw sprawdzić Canvas 2D, a przy wielu ruchomych obiektach rozważyć PixiJS.
+Do grafiki 3D można rozważyć Three.js. Dla kilku krążków wystarczy własna symulacja w TypeScript.
+Przy wielu stykających się obiektach, np. owocach w słoiku, warto porównać Matter.js i Rapier 2D.
+Nowe zależności wymagają zgody. Większe biblioteki graficzne warto ładować dopiero po wybraniu danej gry.
+
+**Postęp i wydajność.** Ekwipunek zachowywany między partiami wymaga osobnego zapisu w SQLite i sposobu rozpoznawania
+właściciela niezależnie od nicku. Obecny zapis pokoju znika po jego zamknięciu. Przed zmianą limitu pamięci kontenera
+(`256m`) warto zmierzyć zużycie RAM, czas symulacji i rozmiar wiadomości przy kilku równoległych pokojach na Raspberry Pi.
+
 ## Uruchomienie
 
 Wymaga Node 24 i pnpm 12.
