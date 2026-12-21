@@ -16,7 +16,6 @@ import { literowka } from "./literowka.ts";
 import { nozyczki } from "./nozyczki.ts";
 import { obrot } from "./obrot.ts";
 import { panstwaMiasta } from "./panstwa-miasta.ts";
-import { sabotaz } from "./sabotaz.ts";
 import { kropkiIKreski } from "./kropki-i-kreski.ts";
 import { licytacja } from "./licytacja.ts";
 import { labirynt } from "./labirynt.ts";
@@ -39,7 +38,6 @@ import { stroop } from "./stroop.ts";
 import { tort } from "./tort.ts";
 import { wieza } from "./wieza.ts";
 import { wPamieci } from "./w-pamieci.ts";
-import { wyprawa } from "./wyprawa.ts";
 import { zakupy } from "./zakupy.ts";
 import { zaslona } from "./zaslona.ts";
 
@@ -121,20 +119,6 @@ export { LIST as ZAKUPY_LIST, MAX_MS as ZAKUPY_MAX_MS, score as zakupyScore, SHE
 export { deviation as zaslonaDeviation, ROUNDS as ZASLONA_ROUNDS, type View as ZaslonaView } from "./zaslona.ts";
 export { type Cake as TortCake, CAKES as TORT_CAKES, error as tortError, type View as TortView } from "./tort.ts";
 export { ballAt as kubkiBallAt, ROUNDS as KUBKI_ROUNDS, SHOW_MS as KUBKI_SHOW_MS, swapMs as kubkiSwapMs, type Round as KubkiRound, type View as KubkiView } from "./kubki.ts";
-export {
-  INITIAL_SECONDS as SABOTAZ_INITIAL_SECONDS,
-  type Kind as SabotazKind,
-  type Move as SabotazMove,
-  ROUNDS as SABOTAZ_ROUNDS,
-  type RoundRecord as SabotazRound,
-  SAFE_CARDS as SABOTAZ_SAFE_CARDS,
-  SUCCESS_POINTS as SABOTAZ_SUCCESS_POINTS,
-  SUMMARY_SECONDS as SABOTAZ_SUMMARY_SECONDS,
-  TRAP_CARDS as SABOTAZ_TRAP_CARDS,
-  TRAP_POINTS as SABOTAZ_TRAP_POINTS,
-  TURN_SECONDS as SABOTAZ_TURN_SECONDS,
-  type View as SabotazView,
-} from "./sabotaz.ts";
 export { BLANKS as SUDOKU_BLANKS, PENALTY_MS as SUDOKU_PENALTY_MS, total as sudokuTotal, type View as SudokuView } from "./sudoku.ts";
 export {
   CHOOSE_SECONDS as LICYTACJA_CHOOSE_SECONDS,
@@ -146,14 +130,6 @@ export {
   type RoundRecord as LicytacjaRound,
   type View as LicytacjaView,
 } from "./licytacja.ts";
-export {
-  EXPEDITIONS as WYPRAWA_EXPEDITIONS,
-  DECISION_SECONDS as WYPRAWA_DECISION_SECONDS,
-  SUMMARY_SECONDS as WYPRAWA_SUMMARY_SECONDS,
-  HAZARDS as WYPRAWA_HAZARDS,
-  type Move as WyprawaMove,
-  type View as WyprawaView,
-} from "./wyprawa.ts";
 export {
   ANSWER_MAX as PODROBKA_ANSWER_MAX,
   ROUNDS as PODROBKA_ROUNDS,
@@ -209,8 +185,6 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [sudoku.id]: sudoku,
   [panstwaMiasta.id]: panstwaMiasta,
   [kalambury.id]: kalambury,
-  [sabotaz.id]: sabotaz,
-  [wyprawa.id]: wyprawa,
   [podrobka.id]: podrobka,
   [licytacja.id]: licytacja,
 });

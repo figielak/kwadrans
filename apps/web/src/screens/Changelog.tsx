@@ -4,6 +4,11 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.8.1",
+    date: "2026-12-21",
+    changes: ["Sabotaż i Wyprawa znikają z listy gier, bo się nie sprawdziły. Rozegrane w nich partie zostają w historii"],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-19",
     changes: [

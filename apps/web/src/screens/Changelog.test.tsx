@@ -30,12 +30,19 @@ describe("changelog", () => {
     for (const s of ["lobby", "wyrzucić", "przerwać", "Rekordy", "gospodarz", "aktualizację", "Odświeżenie"]) expect(t).toContain(s);
   });
 
-  test("najnowsza wersja 1.8.0 opisuje ekrany gier głównych: nagłówek, wynik, Statki, Chińczyk, Wyprawa i ekran wyboru gry", () => {
-    expect(VERSION).toBe("1.8.0");
-    expect(CHANGELOG[0].date).toBe("2026-12-19");
-    const t = CHANGELOG[0].changes.join(" ").toLowerCase();
+  test("najnowsza wersja 1.8.1 mówi o usunięciu Sabotażu i Wyprawy", () => {
+    expect(VERSION).toBe("1.8.1");
+    expect(CHANGELOG[0].date).toBe("2026-12-21");
+    const t = CHANGELOG[0].changes.join(" ");
+    for (const s of ["Sabotaż", "Wyprawa", "historii"]) expect(t).toContain(s);
+    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
+  });
+
+  test("wersja 1.8.0 opisuje ekrany gier głównych: nagłówek, wynik, Statki, Chińczyk, Wyprawa i ekran wyboru gry", () => {
+    const entry = CHANGELOG.find((e) => e.version === "1.8.0")!;
+    expect(entry.date).toBe("2026-12-19");
+    const t = entry.changes.join(" ").toLowerCase();
     for (const s of ["twój ruch", "twój wybór", "zwycięzcę", "wieczorze", "rewanż", "statki", "chińczyk", "wyprawa", "kampus tour", "jak grać", "trybu"]) expect(t).toContain(s);
-    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
   });
 
   test("wersja 1.7.1 to poprawka czarnego ekranu w mini-grach", () => {

@@ -9,8 +9,6 @@ import { myPhaseTitle, waitingTitle } from "./header.ts";
 
 describe("myPhaseTitle", () => {
   test("decyzje w grach równoczesnych to mój wybór", () => {
-    expect(myPhaseTitle("wyprawa", { phase: "decision" }, "Wyprawa", false)).toBe("Twój wybór");
-    expect(myPhaseTitle("sabotaz", { phase: "initial" }, "Sabotaż", false)).toBe("Twój wybór");
     expect(myPhaseTitle("licytacja", { phase: "choose" }, "Licytacja na ślepo", false)).toBe("Twój wybór");
     expect(myPhaseTitle("podrobka", { phase: "write" }, "Podróbka", false)).toBe("Twoja odpowiedź");
   });
@@ -19,8 +17,6 @@ describe("myPhaseTitle", () => {
     expect(myPhaseTitle("podrobka", { phase: "vote" }, "Podróbka", false)).toBe("Głosowanie");
     expect(myPhaseTitle("podrobka", { phase: "summary" }, "Podróbka", false)).toBe("Odsłona");
     expect(myPhaseTitle("licytacja", { phase: "reveal" }, "Licytacja na ślepo", false)).toBe("Odsłona");
-    expect(myPhaseTitle("sabotaz", { phase: "summary" }, "Sabotaż", false)).toBe("Koniec rundy");
-    expect(myPhaseTitle("wyprawa", { phase: "summary" }, "Wyprawa", false)).toBe("Koniec wyprawy");
   });
 
   test("rozstawianie statków", () => {

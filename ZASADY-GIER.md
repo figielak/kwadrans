@@ -15,8 +15,6 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Państwa-miasta | `panstwa-miasta` | 2-6 | zależny od fazy | równoczesna |
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
-| Sabotaż | `sabotaz` | 3-6 | 30 s pierwsze karty, 60 s ruch, 15 s odsłona | po kolei, ukryty stan (pierwsze karty i odsłona równocześnie) |
-| Wyprawa | `wyprawa` | 2-6 | 20 s decyzja, 15 s odsłona | równoczesna, ukryty stan |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
@@ -974,215 +972,7 @@ Seria mini-gier puszczana po kolei w jednym pokoju. To nie jest gra z rejestru `
 - Ekran: dotknięcie pola z kropką tylko wybiera krok (duch pionka); ruch wysyła „Idź w górę” / „Przeskocz w lewo” / „Idź w prawo i w dół”
   (kierunek tak, jak widzi go gracz) albo drugie dotknięcie tego samego pola. Ścianka jak dotąd: podgląd, „Obróć”, „Postaw”.
 
-## 11. Sabotaż (`sabotaz`)
-
-Własny wariant gry zakrytych kart i licytacji, inspirowany mechaniką znaną ze Skull. Punktacja, nazwy i oprawa są własne;
-nie deklarujemy zgodności z zasadami oryginału. Wersja 1 bez specjalnych kart, niszczenia ręki, drużyn, czatu i trybów (`modes` brak).
-
-- 3-6 graczy, 6 rund bez eliminacji: każdy gra do końca. Gracze sami wybierają zawartość stosów, a porażka licytacji nie wyrzuca z partii.
-- Stałe w `sabotaz.ts` (w `index.ts` z przedrostkiem `SABOTAZ_`): `ROUNDS = 6`, `SAFE_CARDS = 3`, `TRAP_CARDS = 1`,
-  `INITIAL_SECONDS = 30`, `TURN_SECONDS = 60`, `SUMMARY_SECONDS = 15`, `SUCCESS_POINTS = 2`, `TRAP_POINTS = 1`.
-- **Karty**: „Przejście” (`safe`) i „Pułapka” (`trap`). W każdej rundzie każdy dostaje świeży komplet 3 Przejść i 1 Pułapki; nic nie przechodzi między rundami.
-  Ręka to liczności rodzajów, a nie identyfikatory kopii (karty bezpieczne są wymienne). Stos to lista rodzajów od dołu do góry;
-  nowa karta ląduje na wierzchu. `T` to liczba wszystkich kart na stole (suma stosów), w rundzie od `N` do `4N`.
-- **Runda w stanie to `round` 0..5**, w UI „Runda 1..6”. Stan ma też `nonce` z `rng` w `setup` (odróżnia partię od rewanżu, czyści lokalne zaznaczenia na ekranie).
-  Rozpoczyna `players[round % N]`: jawna rotacja inicjatywy, niezależna od punktów.
-
-### Ruchy
-
-Każdy ruch jest obiektem z `type` i niesie `nonce` oraz `round`; ruch z innym `nonce` lub `round` niż stan odpada.
-Ruchy turowe (`place`, `bid`, `pass`, `reveal`) niosą też `decision`, czyli numer decyzji w rundzie, który musi równać się numerowi w stanie
-(każdy przyjęty ruch turowy, także timeoutu, podnosi go o 1; zaległy ruch z poprzedniej decyzji odpada). Ruchy równoczesne (`place` w `initial`, `next`) numeru nie mają.
-
-| Ruch | Faza | Znaczenie |
-|---|---|---|
-| `{ type: "place", kind: "safe" \| "trap" }` | `initial`, `place` | karta z ręki na własny stos |
-| `{ type: "bid", amount }` | `place`, `bid` | otwarcie licytacji albo podbicie, `amount` całkowite |
-| `{ type: "pass" }` | `bid` | pas do końca tej licytacji |
-| `{ type: "reveal", owner }` | `reveal` | odsłonięcie wierzchniej karty niepustego cudzego stosu |
-| `{ type: "next" }` | `summary` | gotowość do następnej rundy |
-
-`validateMove` jest jedynym strażnikiem: sprawdza `nonce`, `round`, `decision`, fazę, tego, kto ma ruch, dostępność rodzaju w ręce,
-zakres `amount` i niepusty stos. **Duplikat `place` w `initial` albo `next` w `summary` od gracza, który już jest gotowy, odpada.**
-
-### Pierwsza karta (`initial`, 30 s wspólnie)
-
-- Wszyscy naraz i potajemnie wybierają jedną kartę z ręki na własny pusty stos (`place`). Zatwierdzenie jest nieodwołalne.
-  Jawna jest tylko gotowość („wyłożył pierwszą kartę”), nigdy rodzaj; po wyłożeniu ręka ma 3 karty.
-- Gdy wszyscy zatwierdzili, rusza układanie (`place`) od rozpoczynającego.
-- Termin jest jeden dla fazy: gotowość jednej osoby ani numer decyzji go nie odnawiają. Po limicie każdy, kto nie zatwierdził, dostaje automatycznie „Przejście”.
-
-### Dokładanie albo otwarcie licytacji (`place`, 60 s na decyzję)
-
-W swojej turze gracz robi jedno z dwojga:
-- `place`: karta z ręki na wierzch własnego stosu, ruch przechodzi do następnej osoby w kolejności miejsc;
-- `bid` z `amount` od 1 do `T`: otwiera licytację, gracz zostaje liderem.
-
-Nie można pasować, zaglądać do cudzych stosów, zmieniać kolejności stosu ani zabierać karty. Z pustą ręką trzeba otworzyć licytację.
-Po pierwszej deklaracji dokładanie jest zamknięte do końca rundy. Limit: serwer otwiera licytację na 1 zamiast dokładać kartę.
-
-### Licytacja (`bid`, 60 s na decyzję)
-
-- Wolno podać liczbę większą od aktualnej i nie większą od `T`, albo spasować. Pas wyklucza tylko z tej licytacji; karty pasującego zostają na stole.
-- Po podbiciu poprzedni lider może później podbić ponownie albo spasować (jego pas jest wtedy ostateczny).
-- Ruch dostaje następna po osobie, która właśnie działała, w kolejności miejsc, pomijając spasowanych i aktualnego lidera.
-- Deklaracja `T` nie kończy licytacji sama: pozostali mogą już tylko spasować.
-- Gdy wszyscy poza liderem spasowali, lider zaczyna odkrywanie z celem `K` równym jego deklaracji. Liczba pasów w rundzie to najwyżej `N - 1`,
-  podbić wraz z otwarciem najwyżej `T`, więc licytacja zawsze się kończy. Limit: pas.
-
-### Odkrywanie (`reveal`)
-
-- Lider musi odsłonić `K` kart bezpiecznych; liczba oznacza łącznie z własnymi. Odkrywa się zawsze wierzchnią kartę wybranego stosu, nie spod wierzchu, i nie wolno przerwać próby dobrowolnie.
-- **Najpierw własny stos od góry.** Serwer odkrywa tę wymuszoną część automatycznie, bez ruchu gracza, aż do: pułapki, osiągnięcia celu albo wyczerpania stosu.
-  Gdy `K` jest mniejsze od własnego stosu, reszty nie odkrywa się, więc Pułapka pod bezpieczną kartą może zostać zakryta (np. przy deklaracji 1).
-- Potem lider wybiera, z którego niepustego cudzego stosu odsłonić wierzchnią kartę (`reveal`, osobna decyzja, numer decyzji rośnie). Może za każdym razem wybrać innego właściciela.
-- **Pułapka kończy próbę natychmiast**; osiągnięcie celu kończy ją sukcesem i dalszych kart się nie odkrywa.
-- Gdy pozostaje dokładnie jeden niepusty cudzy stos, serwer automatycznie odkrywa z niego kolejne karty, aż do celu albo pierwszej pułapki
-  (wymuszona sekwencja jednym zapisem; wynik nie zależy od obejrzenia animacji). Zapisywana jest cała kolejność odkryć w `reveals` (właściciel i rodzaj), także automatyczna.
-- Limit: serwer odsłania wierzch losowego legalnego cudzego stosu (`rng`). Wymuszona własna część nie czeka na limit.
-
-### Punkty i odsłona (`summary`, 15 s wspólnie)
-
-| Wynik próby | Lider | Właściciel pułapki | Pozostali |
-|---|---|---|---|
-| sukces (cel osiągnięty bez pułapki) | +2 | n/d | 0 |
-| cudza pułapka | 0 | +1 | 0 |
-| własna pułapka (jej właścicielem jest lider) | 0 | brak punktu | 0 |
-
-Ujemnych punktów nie ma, karty nie przechodzą do następnej rundy. Liczy się tylko pierwsza napotkana pułapka (dalsze karty nigdy nie są odkrywane).
-Wynik gracza po partii to 0-12 (6 rund po maksymalnie 2 punkty).
-
-- Odsłona pokazuje wszystkie stosy i pozostałe ręce tej rundy, zwycięską deklarację, kolejność odkryć, pułapkę kończącą próbę, przyrosty i sumy.
-  Treść kart jest jawna dopiero w odsłonie (i w historii zakończonych rund).
-- Następna runda rusza po `next` od wszystkich grających albo po 15 s (`next` za każdego, kto jeszcze nie kliknął), ze świeżymi czterema kartami i kolejnym rozpoczynającym.
-- **Po szóstej rundzie** (`round` 5) stan przechodzi od razu w `over`, bez fazy `summary` i bez dodatkowego `next`; odsłona ostatniej rundy zostaje w widoku.
-- Wygrywa największa suma punktów. Remis na szczycie to brak zwycięzcy (`rankResults`); równe dalsze sumy mają wspólne miejsca (`places` przez `rankPlaces`, 1, 1, 3, ...).
-
-### Limity i skończoność
-
-- Klucz `turn()` to `nonce:runda:faza` w `initial` i `summary` (wspólny termin) oraz `nonce:runda:faza:decyzja` w `place`, `bid` i `reveal` (każda nowa decyzja liczy 60 s od nowa).
-  Szkice lokalne i ruchy innych osób w `initial` terminu nie przedłużają.
-- Limity zawsze wykonuje `timeoutMove` tym samym `validateMove`: `initial` Przejście, `place` otwarcie na 1, `bid` pas, `reveal` losowy legalny cudzy stos, `summary` `next`.
-  Nie ma automatycznej przegranej za nieobecność.
-- `waitingFor`: `initial` i `summary` gracze bez gotowości, `place` i `bid` jedna osoba, `reveal` lider, `over` pusto.
-- Runda ma najwyżej `3N` dołożeń po pierwszych kartach, `T <= 4N` podbić z otwarciem, `N - 1` pasów i `T` odkryć, a partia 6 rund, więc zawsze się kończy.
-  Nie ma jednak twardego limitu czasu partii: pełne wykorzystanie 60 s na decyzję wydłuża grę. **Nie obiecujemy kwadransa.**
-- Wyjście gracza w trakcie partii: walkower według reguł platformy (`KONCEPT.md` sekcja 3). Reconnect zachowuje karty, pas i termin; nic nie jest losowane od nowa.
-
-### Widoki (`playerView`)
-
-- **Gracz**: własna ręka (liczności), kolejność własnego stosu od dołu, publiczne wielkości wszystkich stosów i rąk, gotowość, tura, lider, deklaracja, pasy,
-  odsłonięte karty (`reveals`), punkty i historia zakończonych rund. W `initial` wielkość stosu może zdradzać gotowość, nigdy rodzaj.
-  W `reveal` nieodkryte cudze karty pozostają tajne, własne nieodkryte zna ich właściciel.
-- **Obserwator** (`""`, także nieznane id) widzi tylko stan publiczny: wielkości, deklarację, pasy, turę, odkryte karty i punkty. Nie widzi niczyjej ręki ani zakrytych kart.
-- W `summary` i `over` widok niesie pełne karty tylko zakończonych rund (ostatnia jest jawna po `over`); przed odsłoną żadna zakryta karta nie występuje w widoku, także w historii.
-- Pole z treścią zakrytej karty nigdy nie trafia do etykiety DOM ani wiadomości WebSocket cudzej osoby.
-
-### Ekran i odbiór
-
-- Stosy w siatce 2×3 (nick, liczba kart, pas, lider, odkryty wierzch), własne karty na dole jako dwa typy z licznością, osobne zatwierdzenie 48 px.
-  Licytacja: duża liczba z „-” i „+”, „Licytuj” i „Pas”. Odkrywanie: „3 z 5” i „Odkryj u ...”. Instrukcja wyjaśnia, że cel mniejszy od własnego stosu nie odkrywa reszty.
-- Odbiór w `/dev`: przy limicie 6 osób w pokoju komplet 6 grających sprawdza się bez obserwatora, a widok obserwatora przy 6 graczach testami `playerView(state, "")`
-  i `viewFor`, bez siódmego połączenia. Odbiór 3 grających obejmuje obserwatora na żywo.
-
-### Balans
-
-Nie jest potwierdzony. Do sprawdzenia w próbie z ludźmi: długość licytacji, premia 2/1 (czy właściciel cudzej pułapki nie ma zbyt łatwo),
-łatwość zapamiętania własnego stosu i skłonność do zawsze bezpiecznej deklaracji 1.
-
-## 12. Wyprawa (`wyprawa`)
-
-Własny wariant wspólnej wyprawy po skarby z tajną, równoczesną decyzją powrotu. Nazwy, karty i oprawa są własne.
-Wersja 1 bez ról, walki, ekwipunku, reliktów, indywidualnych talii i trybów (`modes` brak).
-
-- 2-6 graczy, `EXPEDITIONS = 5` wypraw w partii. Wszyscy idą tym samym szlakiem, ale każdy sam wybiera, kiedy zabezpieczyć zdobycz.
-  Ryzyko drugiego takiego samego zagrożenia rośnie z każdym odkryciem.
-- Stałe w `wyprawa.ts` (w `index.ts` z przedrostkiem `WYPRAWA_`): `EXPEDITIONS = 5`, `DECISION_SECONDS = 20`, `SUMMARY_SECONDS = 15`.
-  Stan ma też `nonce` z `rng` w `setup` (odróżnia partię od rewanżu, czyści lokalny wybór na ekranie).
-
-### Talia i zasoby
-
-- Każda wyprawa ma świeżą talię 30 kart, przetasowaną przez `rng`: 15 skarbów o wartościach od 1 do 15 (każda wartość raz, razem 120 monet)
-  oraz 5 rodzajów zagrożeń po 3 karty: osuwisko, zalanie, rój, przepaść, zawalony most. Wszystkie działają jednakowo;
-  różne nazwy i ikony służą do śledzenia powtórzeń. Skład talii jest stały, kolejność nie.
-- Każdy gracz ma `bank` (bezpieczne monety z zakończonych powrotów, jawny, zakres 0-600) i `carried` (zagrożona zdobycz bieżącej wyprawy).
-  Szlak ma wspólne `loose` (resztki podziałów), na początku wyprawy zero. Suma banków nie przekracza 600 (5 × 120).
-- Jawne dla wszystkich: banki, `carried`, `loose`, odkryte karty, liczba odkrytych zagrożeń każdego rodzaju, kto jest na szlaku, a kto w obozie.
-  Tajna jest przyszła kolejność talii. Liczba pozostałych kart może być publiczna.
-
-### Przebieg wyprawy
-
-1. Wszyscy wracają na szlak, `carried` i `loose` są zerowane, `bank` zostaje. Serwer od razu odkrywa pierwszą kartę, rozstrzyga ją i otwiera pierwszą decyzję.
-2. **Skarb** o wartości `v` przy `a` osobach na szlaku: każda dostaje `floor(v / a)` do `carried`, a `v % a` trafia do `loose`.
-   Wcześniejsze `loose` nie jest rozdzielane ponownie ze skarbem.
-3. **Zagrożenie**: pierwsza karta danego rodzaju tylko ostrzega. Druga tego samego rodzaju kończy wyprawę:
-   osoby pozostające na szlaku tracą `carried`, a `bank` (także tych w obozie) jest nietknięty. Pozostałe `loose` przepada.
-4. Po każdym odkryciu, które nie kończy wyprawy, każda osoba na szlaku potajemnie wybiera „Idę dalej” albo „Wracam”.
-   Dotknięcie wybiera, „Gotowe” zatwierdza. Do zatwierdzenia wybór jest lokalny i zmienny, potem nieodwołalny.
-   Jawna jest gotowość, nigdy treść wyboru. Lokalny wybór bez „Gotowe” nie jest ruchem (ruch `choose` powstaje przy zatwierdzeniu),
-   więc po limicie liczy się „Wracam”.
-5. Gdy wszyscy na szlaku zatwierdzili (albo dostali ruch timeoutu), serwer rozstrzyga cały komplet naraz. Jeśli wraca `k > 0` osób,
-   każda przenosi do banku swoje `carried` i `floor(loose / k)`; jej `carried` staje się zero, a `loose` maleje o `k * floor(loose / k)`.
-   Wszyscy wracający dostają tę samą część, wynik nie zależy od kolejności wiadomości.
-6. Wracający trafiają do obozu i nie podejmują już decyzji w tej wyprawie, tylko obserwują ryzyko pozostałych.
-7. Jeśli ktoś został na szlaku, serwer od razu odkrywa następną kartę i otwiera nową decyzję (albo odsłonę, gdy karta kończy wyprawę).
-   Animacja nie opóźnia serwera i nie dodaje obowiązkowego kliknięcia.
-8. Jeśli wrócili wszyscy, wyprawa kończy się bez następnej karty. Reszta `loose`, której nie da się podzielić między wracających, przepada.
-
-Przykład: `loose = 5`, wracają dwie osoby z `carried` 7 i 4. Do banku trafia odpowiednio 7 + 2 = 9 i 4 + 2 = 6, a na szlaku zostaje 1.
-Następny skarb dzieli się już tylko między osoby nadal na wyprawie.
-
-### Koniec wyprawy i partii
-
-- **Odsłona** (`summary`, 15 s wspólnie) po każdej wyprawie poza ostatnią: zyski, utracona zdobycz, zagrożenie kończące wyprawę i stan banków.
-  Następna wyprawa rusza po `next` od wszystkich uczestników (także tych w obozie) albo po limicie (`next` za każdego, kto jeszcze nie kliknął).
-- Po piątej wyprawie stan przechodzi od razu w `over`, bez `summary` i bez dodatkowego `next`; ostatnia odsłona zostaje w widoku bez limitu.
-- Wygrywa największy bank. Równe banki dają wspólne miejsca (`places` przez `rankPlaces`, 1, 1, 3, ...), remis na szczycie to brak zwycięzcy (`rankResults`).
-  Bez dodatkowego tie-breaka.
-- **Pusta talia** (zabezpieczenie, przy prawidłowej talii nie występuje): pozostali wracają razem, bankują `carried` i dzielą `loose` jak przy powrocie, wyprawa się kończy.
-- Wyprawa ma najwyżej 20 decyzji: najpóźniej 21. karta kończy ją powtórzeniem (15 skarbów i co najwyżej 5 różnych zagrożeń to 20 kart bez końca).
-
-### Ruchy
-
-Każdy ruch niesie `nonce` i numer wyprawy; ruch z innym `nonce` lub numerem odpada. `choose` niesie też numer odkrycia.
-
-| Ruch | Faza | Znaczenie |
-|---|---|---|
-| `{ type: "choose", choice: "continue" \| "return" }` | `decision` | zatwierdzenie wyboru „Idę dalej” albo „Wracam” |
-| `{ type: "next" }` | `summary` | gotowość do następnej wyprawy |
-
-Fazy: `decision`, `summary`, `over`. `validateMove` jest jedynym strażnikiem: sprawdza fazę, `nonce`, numer wyprawy i odkrycia, obecność na szlaku
-i brak wcześniejszego zatwierdzenia; duplikat odpada. Obserwator nigdy nie rusza. Nic nie jest dopisywane do banku drugi raz po odświeżeniu, `next` ani powtórzonej wiadomości.
-
-### Limity i skończoność
-
-- Timeout decyzji to **Wracam** (neutralnie zabezpiecza dotychczasowy wynik), timeout odsłony to `next`. Oba ruchy są legalne także w normalnej grze.
-- Klucz `turn()`: `nonce:wyprawa:odkrycie:faza`. Ruch innego gracza terminu nie odnawia; nowe odkrycie liczy 20 s od nowa.
-- `waitingFor`: w `decision` osoby na szlaku bez zatwierdzonego wyboru (obóz nie czeka), w `summary` osoby bez `next`, w `over` pusto.
-- Górna granica czekania: `5 × 20 × 20 + 4 × 15 = 2060 s` (34 min 20 s), bez opóźnień sieci i serwera. To tylko granica, **nie obiecujemy typowej długości partii**;
-  zwykła gra jest krótsza, a jej czas ustali próba z ludźmi.
-- Wyjście gracza w trakcie partii: walkower według reguł platformy (`KONCEPT.md` sekcja 3). Chwilowe rozłączenie uruchamia zwykłe timeouty.
-  Skład talii i progi nie zmieniają się po wyjściu.
-
-### Widoki (`playerView`)
-
-- **Gracz na szlaku**: stan publiczny, własny zatwierdzony wybór i lista osób gotowych. Cudze wybory dopiero po rozstrzygnięciu.
-- **Gracz w obozie** (czekający): ten sam stan publiczny, bez możliwości ruchu; widzi na żywo gotowość i rozstrzygnięcia pozostałych oraz kolejne odkrycia.
-  Cudzych wyborów przed rozstrzygnięciem nie zna, tak samo jak reszta.
-- **Obserwator** (`""`, także nieznane id) widzi tylko stan publiczny, bez niczyjego wyboru przed rozstrzygnięciem.
-- Żaden widok nie niesie nieodkrytych kart, ogona talii, ziarna ani danych, z których wynika następna karta. Po końcu wyprawy pokazujemy faktycznie odkryty szlak.
-
-### Ekran i odbiór
-
-- Pion: „Wyprawa 2/5”, bank, `carried` i `loose` z podpisami, główna karta, liczniki zagrożeń, gracze z ikoną szlak/obóz. Na dole „Idę dalej”, „Wracam” i „Gotowe” (48 px, kolor gracza z drugim sygnałem zaznaczenia).
-  W obozie tekst „Jesteś w obozie. Czekasz na koniec wyprawy”. W odsłonie „Dalej”, tabela banków i zysków z pięciu wypraw.
-- Odbiór w `/dev`: pełna partia 2 i 6 graczy; obserwator na żywo przy 2 graczach, a przy 6 testami `playerView(state, "")` i `viewFor` (limit pokoju to 6 osób).
-
-### Balans
-
-Nie jest potwierdzony. Do sprawdzenia w próbie z ludźmi: 20 s na decyzję, atrakcyjność samotnego powrotu, czas czekania w obozie i faktyczna długość partii.
-
-## 13. Podróbka (`podrobka`)
+## 11. Podróbka (`podrobka`)
 
 Gra w wykrywanie osoby z innym pytaniem. Każdy odpowiada na prywatne pytanie, jedna losowa osoba (Podróbka) dostaje inne, ale podobne.
 Po ujawnieniu pytania większości i wszystkich odpowiedzi gracze tajnie głosują na podejrzanego. Wersja 1 bez czatu, głosu, własnych pytań, AI, drużyn,
@@ -1294,7 +1084,7 @@ remisu, punkty i „Dalej”. Pola i akcje min. 48 px, ekran mieści się na 360
 Nie jest potwierdzony. Do sprawdzenia w próbie z ludźmi dla 3, 4 i 6 osób: długość rund, czytelność instrukcji, odsetek wykryć,
 pary zbyt oczywiste lub nierozróżnialne oraz punktacja 2/3.
 
-## 14. Kropki i kreski (`kropki-i-kreski`)
+## 12. Kropki i kreski (`kropki-i-kreski`)
 
 Gra w zamykanie kwadratów. Gracze po kolei dorysowują kreski między sąsiednimi kropkami; kto zamknie kwadrat, dostaje punkt i rusza jeszcze raz.
 
@@ -1330,7 +1120,7 @@ Gra w zamykanie kwadratów. Gracze po kolei dorysowują kreski między sąsiedni
 - Limit tury 60 s. Po czasie serwer wykonuje `timeoutMove`: losową wolną kreskę z przekazanego `rng` (może zamknąć kwadrat, wtedy tura trwa dalej i dostaje nowy limit).
 - Ekran: pion, mieści się na 360×640. Dotknięcie kreski tylko ją wybiera (podgląd), ruch wysyła przycisk potwierdzenia; pola dotykowe min. 48 px.
 
-## 15. Licytacja na ślepo (`licytacja`)
+## 13. Licytacja na ślepo (`licytacja`)
 
 Licytacja o nagrody zakrytymi kartami. W każdej rundzie odkrywa się nagroda, a wszyscy naraz kładą jedną kartę z ręki.
 Równe karty się znoszą, nagrodę bierze najlepsza karta bez pary. Nazwy i oprawa są własne, gra nie ma trybów (`modes` brak).

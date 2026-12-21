@@ -46,7 +46,7 @@ test("lobby: gry stoją w dwóch grupach, a w każdej te, do których brakuje os
   expect(html.indexOf("Planszowe")).toBeLessThan(html.indexOf("Memory"));
   expect(html.indexOf("Memory")).toBeLessThan(html.indexOf("Towarzyskie"));
   expect(html.indexOf("Towarzyskie")).toBeLessThan(html.indexOf("Kalambury"));
-  expect(html.indexOf("Kalambury")).toBeLessThan(html.indexOf("Sabotaż"));
+  expect(html.indexOf("Kalambury")).toBeLessThan(html.indexOf("Podróbka"));
 });
 
 test("lobby: główna akcja gospodarza to Szybka seria w dolnym pasku, gość ma tam podpowiedź", () => {
@@ -90,47 +90,10 @@ test("lobby: sam w pokoju jedno zdanie zamiast „brakuje” na każdym kaflu; o
   expect(lobby(2)).toContain("brakuje 1 gracza");
 });
 
-test("11-06: Sabotaż w lobby ma nazwę, ikonę, opis i limit 3-6, a nie jest mini-grą ani grą z rekordem", () => {
-  const html = lobby(3);
-  expect(html).toContain("Sabotaż");
-  expect(html).toContain("3-6 os.");
-  expect(ICONS.sabotaz).toBeDefined();
-  expect(BLURBS.sabotaz).toMatch(/Pułapk/);
-  expect(BLURBS.sabotaz).not.toMatch(/kwadrans|Skull|—/i);
-  expect(MINI_GAME_IDS).not.toContain("sabotaz");
-  expect(GAMES.sabotaz.record).toBeUndefined();
-});
-
-test("11-06: przy dwóch osobach Sabotaż stoi wśród gier zablokowanych, za dostępnymi", () => {
-  const html = lobby(2);
-  expect(html).toContain("Sabotaż");
-  expect(html.indexOf("Memory")).toBeLessThan(html.indexOf("Sabotaż"));
-});
-
-test("11-06: Game montuje Sabotaż po nonce z ruchem, miejscami i oczekującymi", () => {
-  const game = read("Game.tsx");
-  expect(game).toMatch(/<Sabotaz\s+key=\{\(game\.view as SabotazView\)\.nonce\}/);
-  const mount = game.slice(game.indexOf("<Sabotaz"), game.indexOf("/>", game.indexOf("<Sabotaz")));
-  for (const prop of ["me={me}", "players={view.players}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
-  expect(game.indexOf("<ResultDetails")).toBeLessThan(game.indexOf("<Sabotaz"));
-  expect(game.indexOf("<Sabotaz")).toBeLessThan(game.indexOf("</ResultDetails>"));
-});
-
 test("11-06: status, kolor i etykieta limitu korzystają z jednej informacji o równoczesności", () => {
   const game = read("Game.tsx");
   expect(game).not.toContain("SIMULTANEOUS.has(def.id)");
   expect(game.match(/\bsimultaneous\b/g)!.length).toBeGreaterThanOrEqual(4);
-});
-
-test("10-07: Wyprawa w lobby ma nazwę, ikonę, opis i limit 2-6, a nie jest mini-grą ani grą z rekordem", () => {
-  const html = lobby(2);
-  expect(html).toContain("Wyprawa");
-  expect(html).toContain("2-6 os.");
-  expect(ICONS.wyprawa).toBeDefined();
-  expect(BLURBS.wyprawa).toMatch(/szlak/);
-  expect(BLURBS.wyprawa).not.toMatch(/kwadrans|Skull|Uno|Quoridor|—/i);
-  expect(MINI_GAME_IDS).not.toContain("wyprawa");
-  expect(GAMES.wyprawa.record).toBeUndefined();
 });
 
 test("18-05: Licytacja w lobby ma nazwę, ikonę, opis i limit 2-6, a nie jest mini-grą ani grą z rekordem", () => {
@@ -148,22 +111,6 @@ test("18-05: Game montuje Licytację po nonce z ruchem, miejscami i oczekującym
   expect(game).toMatch(/<Licytacja\s+key=\{\(game\.view as LicytacjaView\)\.nonce\}/);
   const mount = game.slice(game.indexOf("<Licytacja"), game.indexOf("/>", game.indexOf("<Licytacja")));
   for (const prop of ["me={me}", "players={view.players}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
-});
-
-test("10-07: Game montuje Wyprawę po nonce z ruchem, miejscami i oczekującymi, w ResultDetails", () => {
-  const game = read("Game.tsx");
-  expect(game).toMatch(/<Wyprawa\s+key=\{\(game\.view as WyprawaView\)\.nonce\}/);
-  const mount = game.slice(game.indexOf("<Wyprawa"), game.indexOf("/>", game.indexOf("<Wyprawa")));
-  for (const prop of ["me={me}", "players={view.players}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
-  expect(game.indexOf("<ResultDetails")).toBeLessThan(game.indexOf("<Wyprawa"));
-  expect(game.indexOf("<Wyprawa")).toBeLessThan(game.indexOf("</ResultDetails>"));
-  expect(game).not.toContain("OWN_RANKING");
-});
-
-test("10-07: kolor poświaty w Wyprawie to własny kolor czekającego, a nie jedynego gracza na szlaku", () => {
-  const game = read("Game.tsx");
-  const focus = game.slice(game.indexOf("const focus ="), game.indexOf("const turnColor"));
-  expect(focus).toMatch(/"wyprawa"[\s\S]*simultaneous[\s\S]*game\.waitingFor\.includes\(me\)\s*\?\s*me/);
 });
 
 test("F4-017: Game.tsx i Lobby.tsx biorą mini-gry z MINI_GAME_IDS, bez ręcznej listy id", () => {
@@ -249,7 +196,7 @@ test("08-08: Podróbka w lobby ma nazwę, ikonę, opis i limit 3-6, a nie jest m
   expect(html).toContain("3-6 os.");
   expect(ICONS.podrobka).toBeDefined();
   expect(BLURBS.podrobka).toMatch(/pytani/);
-  expect(BLURBS.podrobka).not.toMatch(/kwadrans|Skull|Uno|Quoridor|Wyprawa|Sabotaż|—/i);
+  expect(BLURBS.podrobka).not.toMatch(/kwadrans|Skull|Uno|Quoridor|—/i);
   expect(MINI_GAME_IDS).not.toContain("podrobka");
   expect(GAMES.podrobka.record).toBeUndefined();
 });
@@ -288,10 +235,10 @@ const setupHtml = (gameId: string, { me = "p1", ready = [] as string[], seats = 
 };
 
 test("15-03: Setup gry z kartą ma „Jak grać” za opisem", () => {
-  const html = setupHtml("sabotaz");
+  const html = setupHtml("podrobka");
   expect(html).toContain("Jak grać");
-  expect(html.indexOf(BLURBS.sabotaz!)).toBeGreaterThan(-1);
-  expect(html.indexOf(BLURBS.sabotaz!)).toBeLessThan(html.indexOf("Jak grać"));
+  expect(html.indexOf(BLURBS.podrobka!)).toBeGreaterThan(-1);
+  expect(html.indexOf(BLURBS.podrobka!)).toBeLessThan(html.indexOf("Jak grać"));
 });
 
 test("ekran gry: nagłówek listy liczy gotowość gości, oglądający mają podpis „ogląda” pod awatarem", () => {
@@ -380,7 +327,7 @@ test("ekran gry: podpowiedź o przenoszeniu graczy tylko, gdy ktoś ogląda", ()
 });
 
 test("ekran gry: „Jak grać” leży przy opisie gry", () => {
-  const html = setupHtml("sabotaz");
+  const html = setupHtml("podrobka");
   expect(html.indexOf("Jak grać")).toBeLessThan(html.indexOf("</section>"));
 });
 
@@ -398,7 +345,7 @@ test("ekran gry: przycisk gościa to „Zgłaszam gotowość” bez nazwy gry", 
 });
 
 test("opisy gier z kartą nie powtarzają punktacji z „Jak grać”", () => {
-  for (const id of ["podrobka", "wyprawa", "sabotaz"]) expect(BLURBS[id]).not.toMatch(/punkt|rund|\d+ wypraw/i);
+  for (const id of ["podrobka", "licytacja"]) expect(BLURBS[id]).not.toMatch(/punkt|rund/i);
 });
 
 test("15-03: TournamentSetup nie pokazuje „Jak grać”", () => {

@@ -1,4 +1,4 @@
-<!-- telos-area: commit 5b059678a8b388293de0bf7d69a76544b8033949 · 2026-12-19 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -10,7 +10,7 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - `apps/web/src/games/Szacowanie.tsx` — Policz kropki and Kąt
 - `apps/web/src/games/KampusTour.tsx`, `apps/web/src/games/KampusSummary.tsx` — largest game screen and its summary
 - `apps/web/src/games/previews.tsx` — `PREVIEWS` registry (every mini game exports its `Preview`), `GamePreview` (`:53`), `STILL_AT` (`:40`); used by tiles, "Dla was teraz" and the selected-game card
-- Main-game screens to copy: `Wyprawa.tsx`, `Sabotaz.tsx`, `KropkiIKreski.tsx`, `Licytacja.tsx` in `apps/web/src/games/` (each with a test)
+- Main-game screens to copy: `KropkiIKreski.tsx`, `Licytacja.tsx` in `apps/web/src/games/` (each with a test)
 
 ## Invariants
 - A mini game runs on the client and sends `result` (some also `progress`); a refresh restarts it.
@@ -20,9 +20,9 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 ## Decisions
 - Licytacja: the card draft is keyed `nonce:round:phase`; controls are hook-free functions tested without a DOM; the choose screen fits 640 px with 2 and 6 players (no roster row since 22-07).
 - Refleks/Stój! measure from the stimulus frame (rAF) to `e.timeStamp`; Stoper/Wieża via `performance.now()` (P4-061).
-- Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja, Sabotaż and Memory.
+- Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja and Memory.
 - Kampus Tour colours live in `games/colors.ts` (≥ 3:1, tested); 2.5D table and pawn shadow are classes in `index.css`.
-- Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition; one-tap Wyprawa. Tests: `boards`, `turns`, `simultaneous`, `drawing-writing`, `kampus-layout` `.test.tsx`.
+- Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition. Tests: `boards`, `turns`, `simultaneous`, `drawing-writing`, `kampus-layout` `.test.tsx`.
 - Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
 - End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line (21-03).
 

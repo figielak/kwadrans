@@ -49,8 +49,6 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   chinczyk: { value: (n) => `${n} w domu`, gap: (n) => plural(n, "pionek", "pionki", "pionków") },
   "kropki-i-kreski": { value: (n) => plural(n, "kwadrat", "kwadraty", "kwadratów") },
   kalambury: { value: points },
-  sabotaz: { value: points },
-  wyprawa: { value: points },
   podrobka: { value: points },
   licytacja: { value: points },
   "panstwa-miasta": { value: points },

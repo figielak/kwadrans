@@ -5,25 +5,14 @@ import {
   type LicytacjaView,
   type LobbyPlayer,
   type PodrobkaView,
-  type SabotazMove,
-  type SabotazView,
-  type WyprawaMove,
-  type WyprawaView,
 } from "@kwadrans/games";
 import { readFileSync } from "node:fs";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { LicytacjaBoard } from "./Licytacja.tsx";
 import { outcome, PodrobkaBoard } from "./Podrobka.tsx";
-import { SabotazBoard } from "./Sabotaz.tsx";
-import { DecisionControls, WyprawaBoard } from "./Wyprawa.tsx";
 
 // Gry naraz (22-07), wiersze spisu:
-// - B01/B02 Sabotaż: czekający nie czyta, kto dokłada albo decyduje, ani „Teraz” na stosie (mówi to nagłówek); zdanie zostaje dla czytnika,
-// - X01 Wyprawa: „Idę dalej” / „Wracam” od razu wysyła wybór, bez „Gotowe” i bez zdania o limicie,
-// - X02 Wyprawa: podsumowanie wyprawy pokazuje tylko niezerowe zyski i straty,
-// - X03 Wyprawa: kafel „Niesiesz” w jednej linii, duża liczba dopiero przy niesionym łupie,
 // - P01 Podróbka: objaśnienia pisania tylko w pierwszej rundzie,
 // - P02 Podróbka: w głosowaniu jedno zdanie, własna odpowiedź bez „Nie można głosować na siebie”,
 // - P03 Podróbka: odsłona zaczyna się dużym tytułem („Podróbka złapana: X” / „Podróbka uciekła: X”), pod nim krótko głosy,
@@ -36,97 +25,7 @@ const PLAYERS = [lobby(A, "Ania", "#3b9eff"), lobby(B, "Bartek", "#ffc53d"), lob
 const NICK: Record<string, string> = { [A]: "Ania", [B]: "Bartek", [C]: "Celina", [D]: "Darek" };
 const nick = (id: string) => NICK[id] ?? "?";
 const text = (markup: string) => markup.replace(/<span class="sr-only">.*?<\/span>|<p[^>]*class="sr-only"[^>]*>.*?<\/p>/g, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-const buttons = (markup: string) => markup.match(/<button[^>]*>.*?<\/button>/g) ?? [];
-const buttonWith = (markup: string, label: string) => buttons(markup).find((b) => b.replace(/<[^>]*>/g, "").includes(label));
 const noop = () => {};
-
-/** Przyciski z drzewa elementów komponentu bez hooków, w kolejności występowania. */
-function findButtons(node: ReactNode): ReactElement<{ onClick: () => void; children?: ReactNode }>[] {
-  if (Array.isArray(node)) return node.flatMap(findButtons);
-  if (!isValidElement<{ children?: ReactNode }>(node)) return [];
-  const own = node.type === "button" ? [node as ReactElement<{ onClick: () => void; children?: ReactNode }>] : [];
-  return [...own, ...findButtons(node.props.children)];
-}
-
-describe("Sabotaż (B01, B02)", () => {
-  const game = GAMES.sabotaz;
-  type S = unknown;
-  const view = (s: S, me = "") => game.playerView(s, me) as SabotazView;
-  const apply = (s: S, p: string, m: SabotazMove) => game.applyMove(s, p, m, createRng(1)) as S;
-  const stamp = (s: S) => ({ nonce: view(s).nonce, round: view(s).round });
-  const start = game.setup([A, B, C], createRng(1)) as S;
-  const placing = view(start).players.reduce((acc, p) => apply(acc, p, { type: "place", kind: "safe", ...stamp(acc) }), start);
-  const turn = (s: S) => view(s).turn!;
-  const bidding = apply(placing, turn(placing), { type: "bid", amount: 1, ...stamp(placing), decision: view(placing).decision });
-  const html = (s: S, me: string) =>
-    renderToStaticMarkup(<SabotazBoard view={view(s, me)} me={me} players={PLAYERS} waitingFor={game.waitingFor(s)} onMove={noop} places={null} draft={{}} onDraft={noop} />);
-
-  test("czekający przy dokładaniu nie widzi zdania o graczu z ruchem ani „Teraz”, czytnik dostaje zdanie", () => {
-    const other = [A, B, C].find((p) => p !== turn(placing))!;
-    const markup = html(placing, other);
-    expect(text(markup)).not.toContain("dokłada albo otwiera licytację");
-    expect(text(markup)).not.toMatch(/\bTeraz\b/);
-    expect(markup).toMatch(/class="sr-only"[^>]*>[^<]*dokłada albo otwiera licytację/);
-  });
-
-  test("w licytacji czekający widzi deklarację, bez „Teraz decyduje”", () => {
-    const other = [A, B, C].find((p) => p !== turn(bidding))!;
-    const seen = text(html(bidding, other));
-    expect(seen).toMatch(/Deklaracja\s*1/);
-    expect(seen).not.toContain("Teraz decyduje");
-  });
-});
-
-describe("Wyprawa (X01-X03)", () => {
-  const game = GAMES.wyprawa;
-  type S = unknown;
-  const view = (s: S, me = "") => game.playerView(s, me) as WyprawaView;
-  const apply = (s: S, p: string, m: WyprawaMove) => game.applyMove(s, p, m, createRng(1)) as S;
-  const stamp = (s: S) => ({ nonce: view(s).nonce, expedition: view(s).expedition });
-  const choose = (s: S, p: string, choice: "continue" | "return") => apply(s, p, { type: "choose", choice, ...stamp(s), reveal: view(s).reveal });
-  const opened = (kind: "treasure" | "hazard") => {
-    for (let seed = 1; seed < 500; seed++) {
-      const s = game.setup([A, B, C], createRng(seed)) as S;
-      if (view(s).trail[0].kind === kind) return s;
-    }
-    throw new Error("brak seeda");
-  };
-  const html = (s: S, me: string) =>
-    renderToStaticMarkup(<WyprawaBoard view={view(s, me)} me={me} players={PLAYERS} waitingFor={game.waitingFor(s)} onMove={noop} places={null} />);
-
-  test("X01: dotknięcie opcji od razu wysyła choose ze stemplem, bez „Gotowe” i zdania o limicie", () => {
-    const s = opened("treasure");
-    const onMove = vi.fn();
-    const [go, back] = findButtons(DecisionControls({ view: view(s, A), me: A, waitingFor: game.waitingFor(s), color: "#3b9eff", onMove }));
-    back.props.onClick();
-    go.props.onClick();
-    expect(onMove.mock.calls).toEqual([
-      [{ type: "choose", choice: "return", ...stamp(s), reveal: 1 }],
-      [{ type: "choose", choice: "continue", ...stamp(s), reveal: 1 }],
-    ]);
-    expect(game.validateMove(s, A, onMove.mock.calls[0][0])).toBe(true);
-    const markup = html(s, A);
-    expect(buttonWith(markup, "Gotowe")).toBeUndefined();
-    expect(text(markup)).not.toContain("po czasie wracasz");
-  });
-
-  test("X02: podsumowanie wyprawy pokazuje tylko niezerowe zyski i straty", () => {
-    const s = [A, B, C].reduce((acc, p) => choose(acc, p, "return"), opened("hazard"));
-    expect(view(s).phase).toBe("summary");
-    const seen = text(html(s, A));
-    expect(seen).not.toMatch(/zdobyte \+0|utracone -0|utracone −0/);
-  });
-
-  test("X03: bez łupu kafel w jednej linii bez dużej liczby, z łupem „Niesiesz” duże w kolorze gracza", () => {
-    const empty = opened("hazard");
-    expect(view(empty, A).carried[A]).toBe(0);
-    expect(html(empty, A)).not.toContain("text-4xl");
-    expect(text(html(empty, A))).toMatch(/Niesiesz 0/);
-    const full = opened("treasure");
-    expect(view(full, A).carried[A]).toBeGreaterThan(0);
-    expect(html(full, A)).toMatch(/<dt[^>]*>Niesiesz<\/dt><dd[^>]*text-4xl[^>]*color:#3b9eff/);
-  });
-});
 
 describe("Podróbka (P01-P03)", () => {
   const game = GAMES.podrobka;
