@@ -4,6 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-21",
+    changes: [
+      "Nowa gra Kapsle dla 2-6 osób: przeciągasz palcem, ustawiasz kierunek i siłę, a potem wszystkie kapsle ruszają naraz i zderzają się na oczach stołu",
+      "Kapsle zostają tam, gdzie stanęły, i stamtąd zaczynasz następną rundę. Możesz strzelić, wybić rywala przez lukę w bandzie albo wybrać „Zostań” i bronić miejsca",
+      "Im bliżej środka tarczy, tym więcej punktów. Za 5 pkt wracasz na start, więc nikt nie przesiedzi całej partii na środku",
+    ],
+  },
+  {
     version: "1.8.1",
     date: "2026-12-21",
     changes: ["Sabotaż i Wyprawa znikają z listy gier, bo się nie sprawdziły. Rozegrane w nich partie zostają w historii"],

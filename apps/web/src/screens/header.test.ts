@@ -9,11 +9,13 @@ import { myPhaseTitle, waitingTitle } from "./header.ts";
 
 describe("myPhaseTitle", () => {
   test("decyzje w grach równoczesnych to mój wybór", () => {
+    expect(myPhaseTitle("kapsle", { phase: "aim" }, "Kapsle", false)).toBe("Twój strzał");
     expect(myPhaseTitle("licytacja", { phase: "choose" }, "Licytacja na ślepo", false)).toBe("Twój wybór");
     expect(myPhaseTitle("podrobka", { phase: "write" }, "Podróbka", false)).toBe("Twoja odpowiedź");
   });
 
   test("fazy bez wyboru mają nazwę fazy", () => {
+    expect(myPhaseTitle("kapsle", { phase: "reveal" }, "Kapsle", false)).toBe("Odsłona");
     expect(myPhaseTitle("podrobka", { phase: "vote" }, "Podróbka", false)).toBe("Głosowanie");
     expect(myPhaseTitle("podrobka", { phase: "summary" }, "Podróbka", false)).toBe("Odsłona");
     expect(myPhaseTitle("licytacja", { phase: "reveal" }, "Licytacja na ślepo", false)).toBe("Odsłona");

@@ -1,6 +1,10 @@
 import {
   KALAMBURY_HALF_SECONDS,
   KAMPUS_ROUNDS,
+  KAPSLE_AIM_SECONDS,
+  KAPSLE_REVEAL_SECONDS,
+  KAPSLE_RINGS,
+  KAPSLE_ROUNDS,
   KRESKI_TURN_SECONDS,
   LICYTACJA_CHOOSE_SECONDS,
   LICYTACJA_HAND,
@@ -16,6 +20,22 @@ import {
 export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch: string[] };
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
+  kapsle: {
+    goal: `Zdobądź najwięcej punktów w ${KAPSLE_ROUNDS} rundach. Celuj jak najbliżej środka tarczy.`,
+    flow: [
+      "Przeciągnij palcem w dowolnym miejscu planszy w kierunku strzału. Im dalej przeciągniesz, tym mocniej strzelisz.",
+      `Masz ${KAPSLE_AIM_SECONDS} s. Tylko ty widzisz swoją strzałkę i możesz ją poprawiać, aż wybierzesz „Strzel”. „Zostań” nie rusza kapsla.`,
+      `Kapsle ruszają naraz. Po odsłonie (${KAPSLE_REVEAL_SECONDS} s) następną rundę zaczynasz tam, gdzie stoisz.`,
+    ],
+    scoring: [
+      `Od środka tarczy kręgi dają ${KAPSLE_RINGS.map((ring) => ring.points).join(", ")} pkt. Na środkowym polu musi leżeć 3/4 kapsla, pozostałych wystarczy dotknąć.`,
+      "Poza tarczą masz 0 pkt. Przy remisie na pierwszym miejscu nikt nie wygrywa.",
+    ],
+    watch: [
+      `Kto wypadł przez lukę albo zdobył ${KAPSLE_RINGS[0].points} pkt, wraca na start.`,
+      "Na tarczy możesz zostać i punktować dalej, ale rywal może cię wybić.",
+    ],
+  },
   podrobka: {
     goal: `Wykryj osobę z innym pytaniem, a jeśli to ty, uniknij wykrycia. Gra trwa ${PODROBKA_ROUNDS} rund.`,
     flow: [

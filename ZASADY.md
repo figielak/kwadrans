@@ -152,7 +152,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   czekając na kilka osób w zwiniętym nagłówku krótko „Jeszcze 5 osób” z `waitingTitle`, a kto, mówią kropki; ikony zostają w pierwszej linii), pasek czasu w kolorze gracza z ruchem, lista graczy z liczbą wygranych partii (puchar i podpis „wygrane” przed liczbą; po partii z bohaterem pigułek nie ma, bo powtarzałyby jego wiersze),
   w aktywnej partii zamiast pigułek rząd kropek przy liczniku (`GameDots` w ui.tsx): inicjał z `initials`,
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
-  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach oraz Licytacji w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
+  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach oraz Licytacji w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
   „Oglądasz”, komunikat o rozłączeniu, przyciski „Rewanż” i „Inna gra” obok siebie oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
@@ -242,6 +242,8 @@ animacja tylko go dogania na ekranie.
   |---|---|---|
   | `stone-pop` | coś pojawia się na planszy (kamień, strzał, ścianka, karta Memory, znacznik, nowa wygrana) oraz wiersz odsłony wyników, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `ring-pulse` | to można wybrać (pionek, karta, „Jeszcze raz” po prośbie innych), w pętli | `1.2s` |
+  | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | 2-3 s, jak `kapsle-y` |
+  | `kapsle-y` | ruch kapsla w pionie według próbek serwera | 2-3 s, jak `kapsle-x` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie) | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
@@ -295,6 +297,8 @@ animacja tylko go dogania na ekranie.
   Chińczyk tak samo: pierwsze dotknięcie planszy albo dolnego paska w trakcie turlania lub marszu kończy pokaz
   (bez ruchu i bez wyboru pionka spod palca), kolejne wybiera pionek. Nowy rzut albo ruch zaczyna pokaz od poprzedniego
   widoku serwera, bez zaległej kolejki; wibracja zbicia przychodzi raz, gdy pokaz dojdzie do końca albo zostanie zastąpiony.
+  Kapsle: obie osie interpoluje CSS `linear()` w chwilach z powtórki serwera. Zegar pokazuje wypadnięcia i kończy powtórkę.
+  „Pomiń powtórkę” pokazuje ostatnią klatkę bez wysyłania „Dalej”. Po powrocie lub przy ograniczonym ruchu od razu widać wynik rundy.
   Odsłona wyników tak samo: dotknięcie gdziekolwiek stawia od razu wszystkie wiersze i tytuł, przyciski działają od początku, a odświeżenie w `over` pokazuje całość bez pokazu.
   Wyjątek: Statki po pudle trzymają stary układ plansz przez 1,2 s (`SWAP_MS`), zanim plansze się zamienią i pojawi się
   przycisk strzału; bez tego broniący nie widział, gdzie padł strzał.

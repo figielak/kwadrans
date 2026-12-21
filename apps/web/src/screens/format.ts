@@ -51,6 +51,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   kalambury: { value: points },
   podrobka: { value: points },
   licytacja: { value: points },
+  kapsle: { value: points },
   "panstwa-miasta": { value: points },
 };
 

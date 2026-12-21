@@ -46,6 +46,7 @@ import {
   ShoppingCart,
   SquaresFour,
   Stack,
+  Target,
   TextAa,
   Timer,
   Trophy,
@@ -57,7 +58,7 @@ import { Duels } from "./Duels.tsx";
 import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
 
 /** Gry główne z planszą; reszta, także nowe, trafia do „Towarzyskich”. */
-const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki"]);
+const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "kapsle"]);
 
 type MainGame = { name: string; minPlayers: number; maxPlayers: number };
 
@@ -549,6 +550,7 @@ export const ICONS: Record<string, Icon> = {
   kalambury: PencilSimple,
   podrobka: Detective,
   licytacja: Gavel,
+  kapsle: Target,
   refleks: Lightning,
   simon: SquaresFour,
   stoper: Timer,
@@ -597,6 +599,7 @@ export const BLURBS: Record<string, string> = {
   "panstwa-miasta": "Wszyscy naraz piszą słowa na jedną literę, potem głosujecie nad odpowiedziami.",
   kalambury: "Po kolei rysujecie hasło palcem, a reszta zgaduje: im szybciej, tym więcej punktów.",
   licytacja: "Wszyscy naraz licytują nagrodę zakrytą kartą, a równe karty się znoszą.",
+  kapsle: "Strzelacie kapslami jednocześnie, celując w środek tarczy i wybijając rywali.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średni czas reakcji, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą sekwencję 4 kolorów. Liczy się najdłuższa seria.",
