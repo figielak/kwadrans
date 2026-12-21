@@ -51,6 +51,8 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `warning-soft` | `warning` 14% | tło pigułki czasu w ostatnich sekundach i błędnie dotkniętego pola |
 | `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
+| `grass` | `#2c4433` | murawa toru w Minigolfie, tylko tło planszy |
+| `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
 
 Papier (tylko gry karciane, patrz 3.4):
 

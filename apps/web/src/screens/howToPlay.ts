@@ -9,6 +9,9 @@ import {
   LICYTACJA_CHOOSE_SECONDS,
   LICYTACJA_HAND,
   LICYTACJA_ROUNDS,
+  MINIGOLF_FAILED,
+  MINIGOLF_MAX_STROKES,
+  MINIGOLF_PLAY_SECONDS,
   PM_ANSWER_MAX,
   PM_CATEGORIES,
   PODROBKA_ROUNDS,
@@ -34,6 +37,23 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Miniatura „Potem” pokazuje pola następnej rundy, więc możesz ustawić się zawczasu.",
       "Kto wypadł przez lukę, ma 0 pkt i wraca na start.",
+    ],
+  },
+  minigolf: {
+    goal: "Umieść piłkę w dołku jak najmniejszą liczbą uderzeń.",
+    flow: [
+      "Przeciągnij palcem po torze w kierunku uderzenia. Im dalej przeciągniesz, tym mocniej uderzysz. Poprawiaj, aż wybierzesz „Uderz”.",
+      `Wszyscy grają naraz ten sam dołek, każdy we własnym tempie. Macie na niego ${MINIGOLF_PLAY_SECONDS} s.`,
+      "Cudze piłki zobaczysz, gdy sam skończysz dołek.",
+    ],
+    scoring: [
+      `Na dołek masz ${MINIGOLF_MAX_STROKES} uderzeń. Bez trafienia, także po czasie, dostajesz ${MINIGOLF_FAILED}.`,
+      "Wygrywa najmniejsza suma ze wszystkich dołków. Przy remisie na pierwszym miejscu nikt nie wygrywa.",
+    ],
+    watch: [
+      "Za szybka piłka przelatuje nad dołkiem.",
+      "Woda kosztuje dodatkowe uderzenie, a piłka wraca tam, skąd uderzasz.",
+      "Od band można się odbijać, ale każde odbicie zabiera część siły.",
     ],
   },
   podrobka: {

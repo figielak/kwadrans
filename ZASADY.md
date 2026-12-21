@@ -236,6 +236,8 @@ animacja tylko go dogania na ekranie.
 - **Mechanizm**: keyframes w `index.css` z komentarzem, do czego służą, użyte przez `animate-[nazwa_czas_easing]`.
   Wyjątek: Owocowy słoik rysuje na Canvas 2D (`sloikDraw.ts`), więc jego efekty (ściśnięcie, krople soku, „+N”, drgnięcie słoika) liczy pętla klatek
   z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
+  Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
+  przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
 - **Najpierw istniejące**: ta sama sytuacja w nowej grze używa tej samej animacji z katalogu. Katalog to wszystkie keyframes z `index.css`;
   test `apps/web/src/animations.test.ts` pilnuje, żeby każda nazwa miała definicję, komentarz i wiersz tutaj, a każdy użyty czas był w kolumnie „Czasy”.

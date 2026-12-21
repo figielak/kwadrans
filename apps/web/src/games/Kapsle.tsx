@@ -26,12 +26,12 @@ interface Props {
 type Pointer = PointerEvent<SVGSVGElement>;
 export type Drag = { id: number; x: number; y: number; side: number };
 
-/** Przechwycony palec może wyjść poza stół. Koniec gestu zapisuje tylko lokalny wybór. */
-export function aimHandlers(drag: { current: Drag | null }, change: (shot: KapsleShot | null, commit: boolean) => void) {
+/** Wspólne z Minigolfem (`shotFrom`). Przechwycony palec może wyjść poza stół. Koniec gestu zapisuje tylko lokalny wybór. */
+export function aimHandlers(drag: { current: Drag | null }, change: (shot: KapsleShot | null, commit: boolean) => void, shotFrom = kapsleShotFromDrag) {
   function update(e: Pointer, end: boolean) {
     const start = drag.current;
     if (!start || start.id !== e.pointerId) return;
-    const shot = kapsleShotFromDrag(e.clientX - start.x, e.clientY - start.y, start.side);
+    const shot = shotFrom(e.clientX - start.x, e.clientY - start.y, start.side);
     if (end) drag.current = null;
     change(shot, end && shot !== null);
   }

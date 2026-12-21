@@ -56,6 +56,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   podrobka: { value: points },
   licytacja: { value: points },
   kapsle: { value: points },
+  minigolf: { value: (n) => plural(n, "uderzenie", "uderzenia", "uderzeń") },
   "panstwa-miasta": { value: points },
 };
 

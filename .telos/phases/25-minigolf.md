@@ -60,7 +60,7 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   `scores` per hole, `ready`. The number of holes is `holes.length`, so three holes work now and nine later. Test helper `arrange(state, holes)`.
   Paths stay in the state only until the next hole. Register in `packages/games/src/index.ts` with `MINIGOLF_` constants and `MinigolfView`.
   Accept: `pnpm --filter @kwadrans/games test` passes, including `zapis.test.ts`.
-- [ ] **25-06 Build the play screen**
+- [x] **25-06 Build the play screen**
   `apps/web/src/games/Minigolf.tsx`, SVG course in a `tile` limited by width and `dvh` like `Kapsle.tsx`. Drag anywhere to aim, adjust freely, “Uderz” sends.
   Player-coloured ball with an initial or marker, power bar, guide line only to the first wall and never the stopping place.
   After the server answers, play the own roll from samples, then allow the next aim. A refresh shows the resting ball without replaying.
@@ -118,3 +118,7 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
 - Risk: paths for 36 strokes can make every message large. Samples are 0.1 s, not 0.05 s as in Kapsle. If still too big, send only paths added since the last stroke.
 - Risk: corners and wall ends are the usual source of stuck or escaping balls, hence the angle sweep in 25-02 and the solver in 25-09.
 - Phase 24 was still active when this was planned (7 of 13 tasks open). Its next step is kept as a carry-over in STATUS. Finish it before starting 25-01.
+- 25-06 done: 2 players finished three holes at 360×640 (no scrolling), including a timeout, water, a refresh, a double tap and a hidden last roll.
+  Lobby tile, icon, blurb, how-to-play card, `format.ts` and the end table came forward from 25-12, because the game cannot be started without them.
+- 25-07 is ready to try in `/dev?n=2`; waiting for the user's answer. Tuning values are at the top of `packages/games/src/minigolf.ts`.
+- Seen once, not investigated: after the dev server restarted under an open tab, a later page refresh got 524 from `matchmake/reconnect`. Refresh without a restart works.
