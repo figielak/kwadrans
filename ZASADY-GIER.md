@@ -1416,8 +1416,9 @@ Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`mo
   lewy górny róg to (0, 0). Kąty jak w Kapslach: 0 w prawo, rosną zgodnie z ruchem wskazówek zegara, więc 270 to góra.
 - `BALL_RADIUS = 2,5`, `CUP_RADIUS = 4`.
 - Dołek to zwykłe dane: `id`, `name`, start piłki `tee`, środek dołka `cup`, zamknięty wielokąt `outline` (każdy jego bok to ściana) oraz opcjonalnie
-  `walls` (dodatkowe ściany, odcinki), `sand` i `water` (wielokąty), `boosters` (prostokąt `x, y, w, h` i kierunek `angle` w stopniach).
-- Na piasku, w wodzie i na przyspieszaczu liczy się **środek** piłki.
+  `walls` (dodatkowe ściany, odcinki), `sand` i `water` (wielokąty), `boosters` (prostokąt `x, y, w, h` i kierunek `angle` w stopniach),
+  `gates` (przejścia wiatraka: odcinek `wall` i przedział zamknięcia `closed`) i `portals` (wejście `from`, wyjście `to`, kierunek `angle` w stopniach).
+- Na piasku, w wodzie, na przyspieszaczu i w portalu liczy się **środek** piłki.
 
 | Dołek | `id` | Czego uczy | Dane |
 |---|---|---|---|
@@ -1449,9 +1450,15 @@ W Skrócie nad wodą prosto do dołka prowadzi mostek szeroki na 8 j., a z prawe
 - **Dołek** łapie piłkę, której środek jest najwyżej 4 j. od środka dołka, a prędkość nie przekracza `CAPTURE_SPEED = 70` j./s. Szybsza **przelatuje**
   bez zmiany toru. Za mocne uderzenie wpada więc jeszcze, gdy piłce zostało najwyżej około 30 j. drogi.
 - **Woda** kończy ruch natychmiast.
+- **Wiatrak** zamyka przejście w ścianie w stałym cyklu `CYCLE_TICKS = 60` tyknięć, po `TICKS_PER_SECOND = 20` na sekundę, czyli co 3 s.
+  Chwila ruchu to `tick + 20 × czas od uderzenia`, liczona modulo 60. Przejście jest zamknięte dla chwil od `closed[0]` (włącznie) do `closed[1]` (bez niej)
+  i działa wtedy jak zwykła ściana, a otwartego nie ma. **Nie zamyka się na piłce**: jeśli w chwili zamknięcia środek piłki jest bliżej niż 2,45 j. od odcinka,
+  przejście zostaje otwarte, aż piłka z niego wyjedzie. Tak samo dla piłki, która w nim stanęła i jest uderzana dalej.
+- **Portal** przenosi piłkę, której środek jest najwyżej `PORTAL_RADIUS = 4` j. od wejścia, na środek wyjścia. Prędkość zostaje, a kierunek nadaje wyjście.
+  Działa w jedną stronę, więc nie ma pętli. W portalu piłka nie staje.
 
 **Obliczanie** (na serwerze): krok ma `STEP = 1/480` s. W kroku piłka przesuwa się z tarciem i przyspieszaczem miejsca, w którym była, a potem sprawdzane są
-po kolei: ściany, dołek, woda. Najszybsza piłka przejeżdża w kroku mniej niż 0,4 j., więc nie przeskoczy ściany ani dołka.
+po kolei: ściany (z zamkniętymi przejściami), portal, dołek, woda. Najszybsza piłka przejeżdża w kroku mniej niż 0,4 j., więc nie przeskoczy ściany ani dołka.
 Ruch kończy się postojem, dołkiem albo wodą; `MAX_SECONDS = 8` to bezpiecznik, po którym piłka staje tam, gdzie jest.
 Położenie po postoju jest zaokrąglone do 0,01 j. i z niego zaczyna się następne uderzenie.
 Z powodu kroku położenie po odbiciu może różnić się od rachunku ciągłego najwyżej o 1 j. na każde odbicie.
@@ -1485,7 +1492,8 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 | `{ type: "pass" }` | `play` | koniec dołka z wynikiem 7; tylko z zegara (`context.source === "timeout"`) |
 | `{ type: "next" }` | `reveal` | gotowość do następnego dołka, po ostatnim do wyników |
 
-- `tick` to położenie ruchomych przeszkód, które widział gracz. Bez ruchomych części (dziś wszystkie dołki) zawsze 0, inna wartość odpada.
+- `tick` (0-59) to położenie wiatraka, które widział gracz w chwili puszczenia. Serwer liczy ruch od niego, więc opóźnienie sieci nic nie zmienia.
+  Każda wartość jest dozwolona, bo na każdą można poczekać. Na dołku bez wiatraka zawsze 0, inna wartość odpada.
 - `validateMove` jest jedynym strażnikiem: miejsce przy stole, `nonce`, dołek, faza, zakres, numer uderzenia i to, czy gracz jeszcze gra. Obserwator nigdy nie rusza.
 - Ostatni kończący dołek od razu zaczyna odsłonę, więc jej czas obejmuje też jego ostatnie uderzenie.
 - Klucz `turn()`: `nonce:dołek:faza`. Uderzenia nie odnawiają terminu.

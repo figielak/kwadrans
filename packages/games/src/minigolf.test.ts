@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import {
-  arrange, BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, DECELERATION, FAILED, FULL_DRAG, MAX_SECONDS, MAX_SPEED, MAX_STROKES,
-  MIN_DRAG, minigolf as game, type Move, PLAY_SECONDS, RANGE_PER_POWER, REVEAL_SECONDS, roll, SAMPLE_SECONDS, SAND_DECELERATION, shotFromDrag,
+  arrange, BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, CYCLE_TICKS, DECELERATION, FAILED, FULL_DRAG, MAX_SECONDS, MAX_SPEED, MAX_STROKES,
+  MIN_DRAG, minigolf as game, type Move, PLAY_SECONDS, PORTAL_RADIUS, RANGE_PER_POWER, REVEAL_SECONDS, roll, SAMPLE_SECONDS, SAND_DECELERATION, shotFromDrag,
+  TICKS_PER_SECOND,
   type State, type View,
 } from "./minigolf.ts";
 import { HOLES } from "./minigolfHoles.ts";
@@ -15,6 +16,8 @@ import { HOLES } from "./minigolfHoles.ts";
 // - piłka nie zakleszcza się w rogu i nie przechodzi przez ścianę przy żadnym kącie,
 // - piasek hamuje cztery razy mocniej, przyspieszacz rozpędza, woda kończy ruch,
 // - wolna piłka wpada do dołka, za szybka przelatuje bez zmiany toru,
+// - wiatrak zamyka przejście w stałym cyklu od `tick`, ale nigdy na piłce, która w nim jest,
+// - portal zachowuje prędkość, kierunek daje wyjście, działa w jedną stronę,
 // - ruch zawsze się kończy, zależy tylko od danych i nie zmienia toru wejściowego.
 // Partia:
 // - 2-6 graczy, każdy we własnym tempie, uderzenia nie odnawiają terminu,
@@ -209,6 +212,78 @@ describe("Minigolf: ruch piłki", () => {
   });
 });
 
+describe("Minigolf: wiatrak i portal", () => {
+  /** Ściana w poprzek z przejściem 490-510 na wysokości 400, zamkniętym w tyknięciach 20-60. */
+  const mill = course({ walls: [[0, 400, 490, 400], [510, 400, 1000, 400]], gates: [{ wall: [490, 400, 510, 400], closed: [20, 60] }] });
+  const through = (y: number, tick: number, power = 100) => roll(mill, [500, y], { angle: UP, power, tick }).end[1] < 400;
+
+  test("cykl ma 60 tyknięć po 1/20 s", () => expect([CYCLE_TICKS, TICKS_PER_SECOND]).toEqual([60, 20]));
+
+  test("otwarte przejście przepuszcza, zamknięte odbija jak ściana", () => {
+    // 10 j. do ściany z pełną siłą to mniej niż 2 tyknięcia.
+    expect([0, 10, 17].map((tick) => through(410, tick))).toEqual([true, true, true]);
+    expect([20, 40, 57].map((tick) => through(410, tick))).toEqual([false, false, false]);
+    const closed = roll(mill, [500, 410], { angle: UP, power: 100, tick: 30 });
+    const wall = roll({ ...mill, gates: [], walls: [[0, 400, 1000, 400]] }, [500, 410], { angle: UP, power: 100 });
+    expect(closed.end).toEqual(wall.end);
+  });
+
+  test("liczy się chwila dojazdu, nie uderzenia, i cykl się powtarza", () => {
+    // Siła 50, 60 j. drogi: v0 = 126,5, dojazd po 0,54 s, czyli około 11 tyknięć.
+    expect(through(460, 5, 50)).toBe(true);
+    expect(through(460, 12, 50)).toBe(false);
+    expect(through(460, 40, 50)).toBe(false);
+    expect(through(460, 52, 50)).toBe(true);
+  });
+
+  test("nie zamyka się na piłce, która jest w przejściu, a potem działa dalej", () => {
+    // Stoi w zamkniętym przejściu: wyjeżdża bez zderzenia w obie strony.
+    for (const angle of [UP, DOWN]) {
+      const r = roll(mill, [500, 400], { angle, power: 10, tick: 30 });
+      expect(r.hits).toHaveLength(0);
+      near(r.end, [500, angle === UP ? 380 : 420]);
+    }
+    // Wyjechała, odbiła się od ściany i wraca: przejście jest już ścianą.
+    const back = roll({ ...mill, walls: [...mill.walls!, [450, 380, 550, 380]] }, [500, 400], { angle: UP, power: 60, tick: 20 });
+    expect(back.end[1]).toBeLessThan(400);
+    expect(back.hits.length).toBeGreaterThan(1);
+  });
+
+  test("piłka oparta o zamknięte przejście nie przechodzi przez nie", () => {
+    for (const y of [402.5, 402.49]) expect(roll(mill, [500, y], { angle: UP, power: 50, tick: 25 }).end[1]).toBeGreaterThan(400);
+  });
+
+  test("żadne tyknięcie cyklu nie zakleszcza piłki", () => {
+    for (let tick = 0; tick < CYCLE_TICKS; tick++) {
+      for (const power of [8, 20, 47, 100]) {
+        for (const angle of [UP, 2650, 2790]) {
+          const r = roll(mill, [500, 415], { angle, power, tick });
+          expect(r.seconds, `${tick} ${power} ${angle}`).toBeLessThan(3);
+          // Z miejsca postoju zawsze da się ruszyć w którąś stronę.
+          expect([UP, DOWN].some((a) => distance(roll(mill, r.end, { angle: a, power: 10, tick }).end, r.end) > 10), `${tick} ${power} ${angle}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  test("portal: ta sama prędkość, kierunek z wyjścia, droga liczy się dalej", () => {
+    const portals: Course["portals"] = [{ from: [500, 400], to: [200, 200], angle: 0 }];
+    const r = roll(course({ portals }), [500, 500], { angle: UP, power: 80 });
+    // Wejście 4 j. przed środkiem: 96 j. drogi, zostają 64 j. w prawo od wyjścia.
+    near(r.end, [200 + 160 - (100 - PORTAL_RADIUS), 200], 0.5);
+    // Skok to dwie próbki w tej samej chwili, więc na ekranie piłka nie przejeżdża przez tor.
+    const jump = r.frames.findIndex(([, x], i) => i > 0 && x < 300);
+    expect(r.frames[jump][0]).toBe(r.frames[jump - 1][0]);
+    expect(r.frames[jump].slice(1)).toEqual([200, 200]);
+  });
+
+  test("portal działa w jedną stronę i omija go piłka dalej niż 4 j.", () => {
+    const portals: Course["portals"] = [{ from: [500, 400], to: [200, 200], angle: 0 }];
+    near(roll(course({ portals }), [150, 200], { angle: RIGHT, power: 50 }).end, [250, 200]);
+    near(roll(course({ portals }), [504.1, 500], { angle: UP, power: 80 }).end, [504.1, 340]);
+  });
+});
+
 describe("Minigolf: dołki", () => {
   test.each(Object.values(HOLES).map((h) => [h.name, h] as const))("%s: tor mieści się w 100 × 125, start i dołek są w torze z zapasem", (_, hole) => {
     for (const [x, y] of hole.outline) {
@@ -251,8 +326,8 @@ const ACE = { angle: UP, power: 43 };
 const MISS = { angle: LEFT, power: 1 };
 const start = (players = TWO, holes = ["prosta", "skrot-nad-woda"]) => arrange(game.setup(players, createRng(1)), holes);
 
-const stroke = (state: State, player: string, shot = ACE) => ({
-  type: "stroke" as const, ...shot, tick: 0 as const, nonce: state.nonce, hole: state.hole, stroke: state.balls[player].strokes + 1,
+const stroke = (state: State, player: string, shot = ACE, tick = 0) => ({
+  type: "stroke" as const, ...shot, tick, nonce: state.nonce, hole: state.hole, stroke: state.balls[player].strokes + 1,
 });
 const next = (state: State): Move => ({ type: "next", nonce: state.nonce, hole: state.hole });
 const pass = (state: State): Move => ({ type: "pass", nonce: state.nonce, hole: state.hole });
@@ -329,7 +404,7 @@ describe("Minigolf: partia", () => {
     const s = start();
     const move = stroke(s, A);
     for (const ok of [{ angle: 0 }, { angle: 3599 }, { power: 1 }, { power: 100 }]) expect(game.validateMove(s, A, { ...move, ...ok } as Move), JSON.stringify(ok)).toBe(true);
-    for (const bad of [{ angle: -1 }, { angle: 3600 }, { angle: 1.5 }, { angle: "90" }, { power: 0 }, { power: 101 }, { power: 2.5 }, { power: null }, { tick: undefined }]) {
+    for (const bad of [{ angle: -1 }, { angle: 3600 }, { angle: 1.5 }, { angle: "90" }, { power: 0 }, { power: 101 }, { power: 2.5 }, { power: null }, { tick: undefined }, { tick: -1 }, { tick: 60 }, { tick: 0.5 }]) {
       expect(game.moveSchema.safeParse({ ...move, ...bad }).success, JSON.stringify(bad)).toBe(false);
       expect(game.validateMove(s, A, { ...move, ...bad } as Move), JSON.stringify(bad)).toBe(false);
     }
