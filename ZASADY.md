@@ -43,7 +43,7 @@ nie piszemy testów.
 ## 2. Testy przed kodem
 
 Plik `packages/games/src/<id>.test.ts` powstaje i jest commitowany **przed** `<id>.ts`
-(commit „<Gra>: testy zasad”, potem „<Gra>: zasady (...)”, potem ekran). W chwili commitu testy nie przechodzą
+(commit `test(<id>): add rules tests`, potem `feat(<id>): implement rules`, potem ekran; format w `AGENTS.md`). W chwili commitu testy nie przechodzą
 i tak ma być. Kod zasad jest gotowy, gdy przechodzą wszystkie, bez zmieniania testów pod implementację.
 Jeśli w trakcie okaże się, że zasada była źle pomyślana, najpierw zmienia się test i `ZASADY-GIER.md`, potem kod.
 

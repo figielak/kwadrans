@@ -23,7 +23,7 @@ z dokumentacją, a wyniki i rekordy są uczciwe i porównywalne między partiami
 ## Conventions
 - Plan, akceptacja użytkownika, dopiero implementacja. Po akceptacji zakresu nie pytać o każdą małą paczkę.
 - Nowa gra: ustalenia → testy zasad (osobny commit, czerwone) → kod zasad → ekran → podpięcie (`ZASADY.md`).
-- Commity po polsku „<Gra>: co się zmieniło”. Stała zgoda użytkownika (2026-10-29): commit testów i commit
+- Commity po angielsku, Conventional Commits (format: `AGENTS.md`). Stała zgoda użytkownika (2026-10-29): commit testów i commit
   implementacji po każdym zadaniu bez pytania; push zawsze wymaga osobnej prośby.
 - Gra to płaski `packages/games/src/<id>.ts` + `<id>.test.ts`, wpis w `GAMES`, ekran `apps/web/src/games/<Gra>.tsx`.
 - Mini-gra to gra z `minPlayers: 1`; `MINI_GAME_IDS` jest jedyną ich listą. Wspólny moduł dla tej samej mechaniki (`quiz.ts`).
