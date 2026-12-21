@@ -12,6 +12,7 @@ import { KropkiIKreski } from "../games/KropkiIKreski.tsx";
 import { Labirynt } from "../games/Labirynt.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
 import { Kapsle } from "../games/Kapsle.tsx";
+import { beforeRound } from "../games/kapsleShow.ts";
 import { Licytacja } from "../games/Licytacja.tsx";
 import { PiecWRzedzie } from "../games/PiecWRzedzie.tsx";
 import { FleetLeft, Statki } from "../games/Statki.tsx";
@@ -75,6 +76,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   );
   // Chwile: poprzedni widok w refie, po zmianie gry w turnieju nie ma z czym porównać. Kampus Tour porównuje sam, po dojściu pionka.
   const [momentStore] = useState(createMomentStore);
+  const [kapsleReplay, setKapsleReplay] = useState(false);
+  // Kapsle: do końca powtórki kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
+  const scoreView = def.id === "kapsle" && kapsleReplay ? beforeRound(game.view as KapsleView) : game.view;
   const seenView = useRef<{ id: string; view: unknown } | null>(null);
   useEffect(() => {
     const prev = seenView.current?.id === def.id ? seenView.current.view : null;
@@ -335,7 +339,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               fraction: def.minPlayers > 1 ? (game.waitingFor.includes(id) ? 1 : 0) : done ? 1 : progress ? progress.done / progress.total : 0,
               reading,
               connected: p?.connected ?? false,
-              score: view.phase === "playing" && SCORE_ON_DOTS.has(def.id) ? MAIN_SCORE[def.id](game.view, id) : undefined,
+              score: view.phase === "playing" && SCORE_ON_DOTS.has(def.id) ? MAIN_SCORE[def.id](scoreView, id) : undefined,
               status: !p?.connected ? "rozłączony" : reading ? "czyta zasady" : playing ? (def.minPlayers > 1 ? (game.waitingFor.includes(id) ? "ma ruch" : "czeka") : done ? "wynik oddany" : "gra") : undefined,
             };
           })
@@ -721,6 +725,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           {def.id === "kapsle" && (view.phase === "playing" || (game.view as KapsleView).phase === "over") && (
             <Kapsle
               key={(game.view as KapsleView).nonce}
+              onReplay={setKapsleReplay}
               view={game.view as KapsleView}
               me={me}
               players={view.players}

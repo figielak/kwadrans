@@ -10,14 +10,20 @@ import {
   FULL_DRAG,
   GAP_DEGREES,
   gapAngles,
+  GOALS,
   HIT_SPEED,
+  islands,
   kapsle as game,
+  type Layout,
+  LAYOUT_ORDERS,
   MAX_FRAMES,
   MAX_SECONDS,
   MIN_DRAG,
   type Move,
   type Point,
   pointsAt,
+  pointsIn,
+  RING,
   RANGE_PER_POWER,
   REVEAL_SECONDS,
   RIM,
@@ -33,6 +39,7 @@ import {
   START_CLEARANCE,
   STEP,
   TABLE_RADIUS,
+  TARGET,
   type View,
 } from "./kapsle.ts";
 
@@ -49,7 +56,8 @@ import {
 // Partia:
 // - 2-6 graczy, 8 rund, odległości startu 72 i 82 po cztery razy, kolejność z rng, następne są tajne,
 // - celowanie: jeden nieodwołalny strzał (kąt 0-359, siła 1-100), tajny do rozstrzygnięcia; pass tylko z zegara,
-// - kapsle zostają tam, gdzie stanęły; na start wracają tylko te, które wypadły albo zdobyły 5 pkt, a zostań nie rusza kapsla,
+// - kapsle zostają tam, gdzie stanęły; na start wracają tylko te, które wypadły, a zostań nie rusza kapsla,
+// - co rundę inny układ pól (tarcza, pierścień, wyspy), pierwszy i ostatni to tarcza; widać bieżący i następny, dalsze są tajne,
 // - każda runda, także ósma, ma odsłonę; koniec dopiero po komplecie next,
 // - stary nonce lub runda, zła faza, drugi ruch, obcy i obserwator odpadają,
 // - wygrywa suma punktów, równe punkty to wspólne miejsca, remis na górze bez zwycięzcy,
@@ -155,6 +163,68 @@ describe("punkty za położenie", () => {
     // Pole 5: za linią najwyżej ćwierć średnicy kapsla. Pozostałe kręgi: wystarczy dotknąć.
     expect(pointsAt(RINGS[0].radius - CAP_RADIUS / 2 + 1e-9)).toBe(5);
     for (const { radius, points } of RINGS.slice(1)) expect(pointsAt(radius + CAP_RADIUS + 1e-9)).toBe(points);
+  });
+});
+
+describe("układy pól", () => {
+  const FIVE: Layout = islands(5, 0);
+  test.each([
+    [0, 1], [11.999, 1], [12, 3], [26.999, 3], [27, 5], [29, 5], [31, 5], [31.001, 3],
+    [46, 3], [46.001, 2], [58, 2], [58.001, 1], [66, 1], [66.001, 0], [72, 0],
+  ])("pierścień: %f j. od środka daje %i, w każdym kierunku", (d, points) => {
+    for (const angle of [0, 90, 211]) expect(pointsIn(RING, polar(angle, d)), String(angle)).toBe(points);
+  });
+
+  test("tarcza punktuje tak samo jak odległość od środka", () => {
+    for (let d = 0; d <= 94; d += 0.5) expect(pointsIn(TARGET, polar(123, d))).toBe(pointsAt(d));
+  });
+
+  test.each([[0, 5], [10, 5], [10.001, 3], [28, 3], [28.01, 0]])("wyspy: %f j. od środka wyspy daje %i", (d, points) => {
+    for (const [x, y] of FIVE.centers) {
+      const out = Math.hypot(x, y);
+      expect(pointsIn(FIVE, [x * (1 + d / out), y * (1 + d / out)])).toBe(points);
+    }
+  });
+
+  test("wysp jest mniej niż graczy (w duecie jedna), leżą 38 j. od środka na wprost luk i nie nachodzą na siebie", () => {
+    for (const [n, count] of [[2, 1], [3, 2], [4, 2], [5, 3], [6, 3]]) {
+      for (let first = 0; first < n; first++) {
+        const { id, centers } = islands(n, first);
+        expect([id, centers.length]).toEqual(["wyspy", count]);
+        for (const [i, c] of centers.entries()) {
+          expect(length(c)).toBeCloseTo(38, 1);
+          expect(gapAngles(n).some((g) => Math.abs(((angleOf(c) - g + 540) % 360) - 180) < 0.1)).toBe(true);
+          for (const other of centers.slice(i + 1)) expect(distance(c, other)).toBeGreaterThan(44);
+        }
+      }
+    }
+  });
+
+  test("przy parzystej liczbie graczy każdy start ma tak samo daleko do najbliższej wyspy", () => {
+    for (const n of [2, 4, 6]) {
+      const away = startPositions(n, 72).map((p) => Math.min(...islands(n, 1).centers.map((c) => distance(p, c))));
+      for (const d of away) expect(d).toBeCloseTo(away[0], 1);
+    }
+  });
+
+  test("na starcie nie ma punktów w żadnym układzie", () => {
+    for (let n = 2; n <= 6; n++) for (const radius of START_RADII) for (const p of startPositions(n, radius)) {
+      for (const layout of [TARGET, RING, ...Array.from({ length: n }, (_, i) => islands(n, i))]) expect(pointsIn(layout, p)).toBe(0);
+    }
+  });
+
+  test("kolejności: tarcza na początku i końcu, bez powtórki pod rząd, każdy układ co najmniej dwa razy", () => {
+    expect(LAYOUT_ORDERS.length).toBeGreaterThan(20);
+    for (const order of LAYOUT_ORDERS) {
+      expect(order).toHaveLength(ROUNDS);
+      expect([order[0], order.at(-1)]).toEqual(["tarcza", "tarcza"]);
+      order.forEach((id, i) => expect(id).not.toBe(order[i - 1]));
+      for (const id of ["tarcza", "pierscien", "wyspy"]) expect(order.filter((o) => o === id).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test("pole 5 w każdym układzie jest jedno na środek i to najlepsze pole", () => {
+    for (const bands of Object.values(GOALS)) expect(bands.map((b) => b.points)).toEqual([...bands.map((b) => b.points)].sort((a, b) => b - a));
   });
 });
 
@@ -543,7 +613,8 @@ function deepFreeze<T>(value: T): T {
 const start = (players: string[] = THREE, seed = 1): State => deepFreeze(game.setup(players, createRng(seed)));
 const SCHEDULE = [72, 82, 72, 82, 72, 82, 72, 82];
 /** Partia z ustalonymi odległościami startu, zaczyna od 72. */
-const fixed = (players: string[]): State => deepFreeze(arrange(start(players), SCHEDULE));
+/** Ustalone odległości i sama tarcza, chyba że test podaje układy. */
+const fixed = (players: string[], layouts?: Layout[]): State => deepFreeze(arrange(start(players), SCHEDULE, layouts));
 
 const CLIENT = { source: "client" } as const;
 const TIMEOUT = { source: "timeout" } as const;
@@ -575,8 +646,18 @@ const bull = (s: State, player: string): Shot => shot(Math.round(angleOf(at(s, p
 
 /** Pełna partia, w której w kolejnych rundach punktuje jedna wskazana osoba (null: nikt). */
 function match(players: string[], scorers: (string | null)[]): State {
-  return scorers.reduce<State>((acc, scorer) => allNext(round(acc, scorer ? { [scorer]: bull(acc, scorer) } : {})), fixed(players));
+  // Kapsle zostają na polu 5, więc przed każdą rundą test odstawia wszystkich na starty.
+  const reset = (s: State) => deepFreeze({ ...s, positions: startPositions(players.length, 72) });
+  return scorers.reduce<State>((acc, scorer) => {
+    const s = reset(acc);
+    return allNext(round(s, scorer ? { [scorer]: bull(s, scorer) } : {}));
+  }, fixed(players));
 }
+/** W duecie: strzał ze startu prosto w lukę po prawej. */
+const fall = (s: State, player: string): Shot => {
+  const [x, y] = at(s, player);
+  return shot(Math.round(angleOf([94 - x, -y])), 100);
+};
 const eight = (player: string | null) => Array.from({ length: 8 }, () => player);
 
 function timeoutAll(s: State, onEach: (s: State) => void = () => {}): State {
@@ -614,9 +695,9 @@ describe("definicja i setup", () => {
     const seen: number[] = [];
     let s = start(TWO, seed);
     while (s.phase !== "over") {
-      // A co rundę trafia w środek, więc co rundę wraca na start.
+      // A co rundę wypada przez lukę, więc co rundę wraca na start.
       if (s.phase === "aim") seen.push(Math.round(length(at(s, A))));
-      s = s.phase === "aim" ? round(s, { [A]: bull(s, A) }) : allNext(s);
+      s = s.phase === "aim" ? round(s, { [A]: fall(s, A) }) : allNext(s);
     }
     return seen;
   };
@@ -626,6 +707,18 @@ describe("definicja i setup", () => {
     for (const order of orders) expect([...order].sort()).toEqual([72, 72, 72, 72, 82, 82, 82, 82]);
     expect(new Set(orders.map(String)).size).toBeGreaterThan(1);
     expect(schedule(5)).toEqual(schedule(5));
+  });
+
+  test("układy pól z rng: tylko dozwolone kolejności, różne w różnych partiach, wyspy pasują do liczby graczy", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const { layouts } = start(FOUR, seed);
+      const order = layouts.map((l) => l.id);
+      expect(LAYOUT_ORDERS).toContainEqual(order);
+      seen.add(String(order));
+      for (const l of layouts) expect(l.centers).toHaveLength(l.id === "wyspy" ? 2 : 1);
+    }
+    expect(seen.size).toBeGreaterThan(5);
   });
 
   test("nonce z rng: to samo ziarno to samo, rewanż ma inny", () => {
@@ -786,17 +879,17 @@ describe("runda", () => {
     expect(pushed).toBeGreaterThan(0);
   });
 
-  test("odsłona czeka na wszystkich, potem zdobywca 5 pkt wraca na nowy start, a reszta zostaje", () => {
+  test("odsłona czeka na wszystkich, potem wszyscy zostają tam, gdzie stanęli, także na polu 5", () => {
     let s = round(fixed(THREE), { [A]: shot(270, 30) });
     s = send(s, B, next(s));
     expect([s.phase, game.waitingFor(s), view(s, A).ready]).toEqual(["reveal", [A, C], [B]]);
     s = send(send(s, C, next(s)), A, next(s));
     expect([s.phase, s.round, game.waitingFor(s)]).toEqual(["aim", 2, THREE]);
     expect(view(s, A)).toMatchObject({ ready: [], replay: null, myShot: null, score: { [A]: 5, [B]: 0, [C]: 0 } });
-    near(at(s, A), [0, 82], 1e-9);
+    near(at(s, A), [0, 0], 1e-5);
     for (const [i, p] of [[1, B], [2, C]] as const) near(at(s, p), startPositions(3, 72)[i], 1e-9);
     s = round(s, { [A]: shot(270, 30) });
-    near(view(s, A).replay!.frames[0].at[0] as Point, [0, 82], 0.01);
+    near(view(s, A).replay!.frames[0].at[0] as Point, [0, 0], 0.01);
     expect(view(s, A).rounds).toHaveLength(2);
   });
 });
@@ -839,6 +932,17 @@ describe("kapsle zostają na stole", () => {
     near(at(after, A), polar(99, 82), 1e-6);
   });
 
+  test("runda punktuje według swojego układu: to samo miejsce daje co rundę co innego", () => {
+    // 72 − 18 × 2,4 = 28,8 j. od środka: tarcza 3, pierścień 5. Wyspa w duecie leży z boku, 47,7 j. dalej.
+    const side = islands(2, 0);
+    let s = allNext(round(fixed(TWO, [TARGET, RING, side, RING, TARGET, RING, side, TARGET]), { [A]: shot(UP, 18) }));
+    for (let i = 0; i < 2; i++) {
+      s = send(send(s, A, stay(s)), B, stay(s));
+      if (!i) s = allNext(s);
+    }
+    expect(view(s, A).rounds.map((r) => r[A])).toEqual([3, 5, 0]);
+  });
+
   test("w całych losowych partiach położenia są na stole, nie nakładają się i wynikają z poprzedniej rundy", () => {
     const rng = createRng(40);
     let returned = 0;
@@ -858,7 +962,8 @@ describe("kapsle zostają na stole", () => {
         if (s.phase === "over") break;
         const { replay, rounds } = view(shown, A);
         players.forEach((p, i) => {
-          if (replay!.exits[i] || rounds.at(-1)![p] === 5) {
+          expect(rounds.at(-1)![p]).toBe(replay!.exits[i] ? 0 : pointsIn(view(shown, A).layout, replay!.frames.at(-1)!.at[i] as Point));
+          if (replay!.exits[i]) {
             returned++;
             expect(START_RADII.some((r) => Math.abs(length(at(s, p)) - r) < 1e-6)).toBe(true);
           } else {
@@ -868,7 +973,7 @@ describe("kapsle zostają na stole", () => {
         });
       }
     }
-    expect(returned).toBeGreaterThan(20);
+    expect(returned).toBeGreaterThan(5);
     expect(kept).toBeGreaterThan(100);
   });
 });
@@ -957,7 +1062,7 @@ describe("limity", () => {
 });
 
 describe("widok", () => {
-  const FIELDS = ["myShot", "nonce", "phase", "players", "positions", "ready", "replay", "round", "rounds", "score"];
+  const FIELDS = ["layout", "myShot", "next", "nonce", "phase", "players", "positions", "ready", "replay", "round", "rounds", "score"];
 
   test("ma tylko znane pola, w każdej fazie i dla każdego", () => {
     const s = fixed(TWO);
@@ -991,11 +1096,26 @@ describe("widok", () => {
     const two = arrange(s, [72, 82, 82, 82, 82, 72, 72, 72]);
     for (const viewer of [A, OBSERVER]) {
       expect(view(one, viewer)).toEqual(view(two, viewer));
-      expect(view(round(one, { [A]: bull(one, A) }), viewer)).toEqual(view(round(two, { [A]: bull(two, A) }), viewer));
+      expect(view(round(one, { [A]: fall(one, A) }), viewer)).toEqual(view(round(two, { [A]: fall(two, A) }), viewer));
     }
-    const after = (state: State) => length(at(allNext(round(state, { [A]: bull(state, A) })), A));
+    const after = (state: State) => length(at(allNext(round(state, { [A]: fall(state, A) })), A));
     expect(after(one)).toBeCloseTo(72, 6);
     expect(after(two)).toBeCloseTo(82, 6);
+  });
+
+  test("widać układ bieżącej rundy i następnej, dalsze są tajne, w ostatniej następnego nie ma", () => {
+    const side = islands(2, 1);
+    const layouts = [TARGET, side, RING, side, RING, TARGET, RING, TARGET];
+    let s = fixed(TWO, layouts);
+    for (let i = 0; i < ROUNDS; i++) {
+      for (const state of [s, round(s, {})]) {
+        for (const viewer of [A, OBSERVER]) expect([view(state, viewer).layout, view(state, viewer).next]).toEqual([layouts[i], layouts[i + 1] ?? null]);
+      }
+      s = allNext(round(s, {}));
+    }
+    expect([s.phase, view(s, A).layout, view(s, A).next]).toEqual(["over", TARGET, null]);
+    const other = fixed(TWO, [TARGET, side, TARGET, RING, side, RING, side, TARGET]);
+    expect(view(other, A)).toEqual(view(fixed(TWO, layouts), A));
   });
 
   test("po rozstrzygnięciu wszyscy widzą to samo, w tym strzały", () => {

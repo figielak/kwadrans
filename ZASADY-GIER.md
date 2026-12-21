@@ -1203,14 +1203,14 @@ Nie jest potwierdzony. Do obserwacji: częstość przenoszenia puli przy 2 osoba
 ## 14. Kapsle (`kapsle`)
 
 Zręcznościowa gra na okrągłym stole. W każdej rundzie wszyscy potajemnie ustawiają strzał swoim kapslem, potem wszystkie ruszają naraz,
-zderzają się i zatrzymują. Punkty daje miejsce, w którym kapsel stanął: im bliżej środka tarczy, tym więcej. Następna runda zaczyna się
-z tego samego układu, więc każdy strzał ustawia też następny. Gra nie ma trybów (`modes` brak).
+zderzają się i zatrzymują. Punkty daje pole, na którym kapsel stanął. Następna runda zaczyna się z tych samych miejsc, ale z innym układem pól,
+więc każdy strzał ustawia też następny. Gra nie ma trybów (`modes` brak).
 
 - 2-6 graczy, wszyscy ruszają naraz. Stałe w `kapsle.ts` (w `index.ts` z przedrostkiem `KAPSLE_`): `ROUNDS = 8`, `AIM_SECONDS = 25`,
   `REVEAL_SECONDS = 10` i stałe stołu oraz ruchu podane niżej.
 - Stan ma `nonce` z `rng` w `setup` (odróżnia partię od rewanżu, czyści lokalne celowanie na ekranie).
-- Losowa jest tylko kolejność odległości startowych. Przebieg strzałów jest w pełni wyznaczony przez stan i strzały.
-- `stateVersion = 1`: stan trzyma położenia kapsli między rundami.
+- Losowe są tylko kolejność odległości startowych i układy pól. Przebieg strzałów jest w pełni wyznaczony przez stan i strzały.
+- `stateVersion = 2`: stan trzyma położenia kapsli między rundami i układy pól wszystkich rund.
 
 ### Stół i układ
 
@@ -1224,8 +1224,8 @@ z tego samego układu, więc każdy strzał ustawia też następny. Gra nie ma t
 - **Luki**: `n` przerw w krawędzi, każda szeroka na `GAP_DEGREES = 36` i dokładnie w połowie między sąsiednimi startami (`90 + (i + 0,5) × 360 / n`).
   Luka obejmuje swoje końce (odchylenie dokładnie 18 stopni to jeszcze luka). Reszta krawędzi odbija.
 - **Kapsle zostają na stole**: następna runda zaczyna się dokładnie tam, gdzie kapsle stanęły.
-- **Powrót na start** przed następną rundą mają tylko kapsle, które wypadły albo zdobyły w rundzie 5 pkt (najlepszy krąg). Dzięki temu nikt nie broni
-  środka bez końca. Powrót następuje po odsłonie, razem z nową rundą.
+- **Powrót na start** przed następną rundą mają tylko kapsle, które wypadły. Powrót następuje po odsłonie, razem z nową rundą.
+  Środka nikt nie broni bez końca, bo pola co rundę się zmieniają.
 - **Zajęty start**: wracający kapsel musi mieć środek co najmniej `START_CLEARANCE = 12,5` j. od środków innych kapsli. Gdy start jest za blisko, sprawdzane są kolejne
   miejsca na tym samym okręgu, przesunięte o +3, −3, +6, −6, ... stopni (`START_SHIFT = 3`), i brane jest pierwsze wolne.
   Wracające kapsle ustawiają się po kolei według miejsc, po kapslach, które zostały na stole.
@@ -1271,15 +1271,28 @@ z jednym lub dwoma kapslami. Swobodny strzał jest dokładny.
 
 ### Punkty i koniec
 
-- `RINGS`: kręgi o promieniu 13, 25, 45 i 60 dają 5, 3, 2 i 1 pkt, dalej 0. **5 pkt wymaga co najmniej 3/4 kapsla na polu 5**:
+- **Co rundę inny układ pól** (`GOALS`). Zmieniają się tylko punkty: stół, krawędź, luki i kapsle zostają bez zmian.
+
+  | Układ | Pola |
+  |---|---|
+  | Tarcza (`tarcza`) | kręgi o promieniu 13, 25, 45 i 60 (`RINGS`): 5, 3, 2 i 1 pkt |
+  | Pierścień (`pierscien`) | pas 24-34 to 5 pkt, 18-40 to 3, do 52 to 2, do 60 oraz środek (do 18) to 1 |
+  | Wyspy (`wyspy`) | kilka wysp: środek o promieniu 13 to 5 pkt, reszta wyspy do 22 to 3, poza wyspami 0 |
+
+- **Kolejność układów** losuje `setup` z `LAYOUT_ORDERS`: pierwsza i ósma runda to Tarcza, ten sam układ nigdy nie wypada dwa razy pod rząd,
+  każdy jest co najmniej dwa razy. Widać układ bieżącej rundy i następnej, dalsze są tajne.
+- **Wyspy**: `ceil(n / 2)`, czyli 1, 2, 2, 3 i 3 przy 2-6 graczach. Środki leżą `ISLAND_DISTANCE = 38` j. od środka stołu, na wprost równo wybranych luk,
+  a od której luki zacząć, losuje `rng` osobno na każdą rundę. Przy parzystej liczbie graczy każdy start ma tak samo daleko do najbliższej wyspy.
+- W Tarczy **5 pkt wymaga co najmniej 3/4 kapsla na polu 5**:
   za linię może wystawać najwyżej ćwierć jego średnicy (3 j.), więc środek kapsla leży do 10 j. od środka stołu. **Pozostałych kręgów wystarczy dotknąć** brzegiem:
-  środek do 31, 51 i 66 j. Obowiązuje tolerancja `EPSILON`, liczy się najlepszy krąg.
+  środek do 31, 51 i 66 j. Te same reguły działają w innych układach, po obu stronach pasa: w Pierścieniu 5 pkt to środek kapsla 27-31 j. od środka stołu,
+  3 pkt 12-46, 2 do 58, a 1 do 66 i poniżej 12 j. W Wyspach 5 pkt to do 10 j. od środka wyspy, 3 do 28. Obowiązuje tolerancja `EPSILON`, liczy się najlepszy krąg.
   Liczy się położenie nieruchomego kapsla przed zaokrągleniem do pokazania.
-- Kapsel, który wypadł, ma 0. Za potrącenia nie ma punktów. Kapsel, który się nie ruszył, punktuje za miejsce, w którym stoi: na starcie 0, na tarczy tyle co jego krąg.
+- Kapsel, który wypadł, ma 0. Za potrącenia nie ma punktów. Kapsel, który się nie ruszył, punktuje za miejsce, w którym stoi: na starcie 0 w każdym układzie, na polu tyle co ono.
 - Po 8 rundach wygrywa najwięcej punktów (zakres 0-40). Równe punkty dają wspólne miejsca (`rankPlaces`: 1, 1, 3, ...),
   remis na szczycie to brak zwycięzcy (`rankResults`). Bez dodatkowego tie-breaka.
 
-Przykłady (gracz A ma miejsce 0, czyli start na dole):
+Przykłady (Tarcza, gdy nie podano inaczej; gracz A ma miejsce 0, czyli start na dole):
 
 - **Prosto**: start 72, A strzela 270 z siłą 30 (72 j.): staje na środku, 5 pkt. Siła 34 (81,6 j.) to 9,6 j. za środkiem, 5 pkt; siła 35 (84 j.) to 12 j., 3 pkt.
 - **Dotknięcie**: start 72, A strzela 270 z siłą 23 (55,2 j.): staje 16,8 j. od środka. Kapsel tylko zachodzi brzegiem na pole 5, więc dostaje 3 pkt.
@@ -1290,7 +1303,8 @@ Przykłady (gracz A ma miejsce 0, czyli start na dole):
 - **Wybicie**: 4 graczy, start 72. B (lewa strona) strzela w środek: 0 z siłą 30. A strzela 246 z siłą 97, trafia B po około 0,4 s,
   B wylatuje przez lukę między sobą a C (lewo, góra) i ma 0, a A zatrzymuje się w pobliżu środka i ma 5. C i D nie strzelały i mają 0.
 - **Następna runda**: A stanął 20 j. od środka (3 pkt) i zaczyna stamtąd; gdy wybierze „Zostań” i nikt go nie ruszy, dostaje kolejne 3 pkt.
-  B stanął 5 j. od środka (5 pkt), a C wypadł, więc obaj wracają na starty.
+  B stanął 5 j. od środka (5 pkt) i też zostaje, a C wypadł, więc wraca na start.
+- **Inny układ**: A stoi 28,8 j. od środka. W Tarczy dostaje 3 pkt, a gdy następna runda to Pierścień, „Zostań” daje mu 5 pkt.
 - **Remis**: po 8 rundach A 21, B 21, C 14: miejsca 1, 1, 3, bez zwycięzcy.
 
 ### Fazy i ruchy
@@ -1322,9 +1336,9 @@ Każdy ruch niesie `nonce` i numer rundy; ruch z innym `nonce` lub numerem odpad
 
 ### Widoki (`playerView`)
 
-- **Jawne**: gracze, runda, faza, położenia kapsli na początku bieżącej rundy, kto już zatwierdził, punkty razem i w każdej rozegranej rundzie,
+- **Jawne**: gracze, runda, faza, układ pól bieżącej rundy (`layout`) i następnej (`next`, w ósmej `null`), położenia kapsli na początku bieżącej rundy, kto już zatwierdził, punkty razem i w każdej rozegranej rundzie,
   a po rozstrzygnięciu powtórka ostatniej rundy.
-- **Tajne**: cudzy strzał do rozstrzygnięcia (także to, czy był to `stay` albo `pass`) i odległości startu następnych rund. Gracz widzi własny zatwierdzony strzał.
+- **Tajne**: cudzy strzał do rozstrzygnięcia (także to, czy był to `stay` albo `pass`) odległości startu następnych rund i układy pól dalszych niż następna. Gracz widzi własny zatwierdzony strzał.
 - **Obserwator** (`""`, także nieznane id) widzi tylko to, co jawne.
 - **Powtórka** (tylko ostatnia runda, starsze zostawiają same punkty): strzały wszystkich, położenia kapsli co `SAMPLE_SECONDS = 0,05` s
   oraz w chwilach potrąceń, odbić i wypadnięć, lista potrąceń (chwila i para; tylko przy prędkości zbliżania co najmniej `HIT_SPEED = 5` j./s),
@@ -1334,18 +1348,20 @@ Każdy ruch niesie `nonce` i numer rundy; ruch z innym `nonce` lub numerem odpad
 
 ### Ekran i odbiór
 
-- Pion, mieści się na 360×640: „Runda 3/8”, okrągły stół z podpisanymi kręgami i wyraźnymi lukami, kapsle w kolorach graczy z inicjałami,
+- Pion, mieści się na 360×640: „Runda 3/8”, okrągły stół z podpisanymi polami i wyraźnymi lukami, w rogu miniatura pól następnej rundy, kapsle w kolorach graczy z inicjałami,
   własny z dodatkowym znakiem. Układ stołu jest taki sam na każdym telefonie. Na dole „Zostań” i „Strzel”, nad planszą siła, po zatwierdzeniu „Czekasz na pozostałych”.
-- Odsłona odtwarza ruch na podstawie danych serwera, bez liczenia fizyki na telefonie. Gdy ruch trwał dłużej niż 3 s, odtwarzanie przyspiesza do 3 s.
+- Odsłona odtwarza ruch na podstawie danych serwera, bez liczenia fizyki na telefonie. Najpierw przez 0,4 s widać strzałki wszystkich, potem ruch
+  w prawdziwym tempie, a gdy trwał dłużej niż 3 s, przyspieszony do 3 s. Zderzenia, wypadnięcia i zdobyte punkty są zaznaczone na stole.
+  Punkty przy kropkach w nagłówku rosną dopiero po powtórce.
   Potem widać punkty rundy każdego gracza, a kapsle, które wypadły, są oznaczone. Kto wraca na start, widzi o tym napis. Przycisk „Dalej”, w ósmej rundzie „Wyniki”.
 - Odbiór w `/dev`: pełna partia 2 graczy z obserwatorem i partia 6 graczy, limit czasu i odświeżenie w obu fazach, ostatni strzał, rewanż z nowym `nonce`.
 
 ### Balans
 
-Zmierzony symulacją pełnych partii botów z błędem celowania do ±5 stopni i ±15% siły (liczby w planie fazy 23), bez prób z ludźmi:
+Zmierzony symulacją 600 pełnych partii botów na każdą liczbę graczy, z błędem celowania do ±5 stopni i ±15% siły, bez prób z ludźmi:
 
-- miejsca przy stole są równe (różnice średnich do około 0,5 pkt na partię),
-- w duecie nie ma strzału najlepszego na wszystko: środek wygrywa ze strzałem z boku, bok z polowaniem na rywala, a polowanie nieznacznie ze środkiem,
-- przy 4-5 osobach spokojne celowanie w środek jest najpewniejszym wyborem; polowanie przydaje się głównie na tych, którzy bronią miejsca,
-- wypada 1% kapsli na rundę w duecie i 5-8% przy 3-6 osobach, rund bez punktów jest około 1% albo mniej.
-
+- miejsca przy stole są równe (różnice średnich do około 1,2 pkt na partię przy średniej 21-24),
+- żaden stały cel nie wystarcza: kto co rundę strzela w środek stołu, wygrywa 0,2-0,5 raza tak często jak przeciętny gracz (na samej Tarczy 1,5-2,1 raza),
+- najlepiej wypada bot, który co rundę celuje w najbliższe pole 5 pkt; boty polujące na rywala albo ustawiające się pod następną rundę wygrywają rzadziej od niego,
+- układy dają podobnie dużo: średnio 2,4-3,4 pkt na gracza w rundzie,
+- remis na szczycie kończy 10-21% partii, rund bez punktów jest 5% w duecie i 0-2% przy większej liczbie osób, wypada 0,2-1,7% kapsli na rundę.

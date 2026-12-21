@@ -1,11 +1,14 @@
 import { ArrowUpRight, HandSwipeRight } from "@phosphor-icons/react";
 import {
-  initials, KAPSLE_CAP_RADIUS, KAPSLE_GAP_DEGREES, KAPSLE_MAX_POWER, KAPSLE_RINGS, KAPSLE_ROUNDS, KAPSLE_TABLE_RADIUS,
-  kapsleGapAngles, kapslePointsAt, kapsleShotFromDrag,
-  type KapsleMove, type KapslePoint, type KapsleReplay, type KapsleShot, type KapsleView, type LobbyPlayer,
+  initials, KAPSLE_CAP_RADIUS, KAPSLE_GAP_DEGREES, KAPSLE_GOALS, KAPSLE_MAX_POWER, KAPSLE_RINGS, KAPSLE_ROUNDS, KAPSLE_TABLE_RADIUS,
+  kapsleGapAngles, kapslePointsIn, kapsleShotFromDrag,
+  type KapsleLayout, type KapsleMove, type KapslePoint, type KapsleReplay, type KapsleShot, type KapsleView, type LobbyPlayer,
 } from "@kwadrans/games";
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createMomentStore } from "../moments.ts";
+import { Moment, RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
+import { useHarm } from "../vibrate.ts";
+import { impacts, jolts, knockedOut, LEAD_MS, showMs, strongestFor, travelMs } from "./kapsleShow.ts";
 
 interface Props {
   view: KapsleView;
@@ -14,6 +17,8 @@ interface Props {
   waitingFor: string[];
   dropped?: boolean;
   onMove: (move: KapsleMove) => void;
+  /** Powtórka trwa: nagłówek trzyma jeszcze punkty sprzed rundy. */
+  onReplay?: (playing: boolean) => void;
 }
 
 type Pointer = PointerEvent<SVGSVGElement>;
@@ -49,10 +54,55 @@ export function aimHandlers(drag: { current: Drag | null }, change: (shot: Kapsl
 const R = KAPSLE_TABLE_RADIUS;
 const CAP = KAPSLE_CAP_RADIUS;
 const EDGE = R + 6;
+/** Drgnięcie stołu, około 2,5 px na telefonie, i droga kapsla za lukę, w jednostkach stołu. */
+const JOLT = 1.6;
+const FLY = 16;
 const rad = (angle: number) => angle * Math.PI / 180;
 const polar = (a: number, r: number) => [Math.cos(rad(a)) * r, Math.sin(rad(a)) * r];
 
-function Target({ n }: { n: number }) {
+export const LAYOUT_NAMES: Record<KapsleLayout["id"], string> = { tarcza: "Tarcza", pierscien: "Pierścień", wyspy: "Wyspy" };
+const OPACITY: Record<number, number> = { 5: 1, 3: 0.19, 2: 0.1, 1: 0.06 };
+/** Podpisy pól: odległość od środka układu w poziomie, po obu stronach. */
+const LABELS: Record<KapsleLayout["id"], [points: number, at: number][]> = {
+  tarcza: [[5, 0], [3, 19], [2, 35], [1, 52.5]],
+  pierscien: [[1, 0], [5, 29], [3, 37], [2, 46], [1, 56]],
+  wyspy: [[5, 0], [3, 17.5]],
+};
+
+/** Pola punktowane. Te same w dużym stole i w miniaturze następnej rundy, tam bez podpisów. */
+function Fields({ layout, labels = true }: { layout: KapsleLayout; labels?: boolean }) {
+  return layout.centers.map((at) => (
+    <g key={String(at)} data-field={layout.id} transform={`translate(${at})`}>
+      {KAPSLE_GOALS[layout.id].toReversed().map(({ inner = 0, radius, points }) => (
+        <g key={points} className="stroke-accent" fill="none">
+          <circle r={(inner + radius) / 2} strokeWidth={radius - inner} strokeOpacity={OPACITY[points]} />
+          <circle r={radius} strokeOpacity="0.55" strokeWidth="0.65" />
+          {inner > 0 && <circle r={inner} strokeOpacity="0.55" strokeWidth="0.65" />}
+        </g>
+      ))}
+      {labels && (
+        <g textAnchor="middle" dominantBaseline="central" className="font-mono font-semibold tabular-nums">
+          {LABELS[layout.id].map(([points, x]) => (x ? [-x, x] : [0]).map((side) => (
+            <text key={side} x={side} fontSize={points === 5 ? 10 : 8} className={points === 5 ? "fill-accent-ink" : "fill-fg"}>{points}</text>
+          )))}
+        </g>
+      )}
+    </g>
+  ));
+}
+
+/** Miniatura w rogu, poza stołem: róg kwadratu jest zawsze wolny. */
+function NextFields({ layout }: { layout: KapsleLayout }) {
+  return (
+    <g data-next={layout.id} role="img" aria-label={`Następna runda: ${LAYOUT_NAMES[layout.id]}`} transform="translate(90 -84)">
+      <text y="-17.5" fontSize="7.5" textAnchor="middle" className="fill-fg-muted">Potem</text>
+      <circle r="14" className="fill-surface stroke-line-2" strokeWidth="0.8" />
+      <g transform="scale(0.14)"><Fields layout={layout} labels={false} /></g>
+    </g>
+  );
+}
+
+function Target({ n, layout, fresh }: { n: number; layout: KapsleLayout; fresh: boolean }) {
   const half = KAPSLE_GAP_DEGREES / 2;
   const span = 360 / n - 2 * half;
   const rail = R + 1.5;
@@ -69,17 +119,7 @@ function Target({ n }: { n: number }) {
         </g>
       ))}
       <circle r="89" className="stroke-line-2" fill="none" strokeWidth="2" strokeDasharray="0.8 4.2" pathLength="560" />
-      {KAPSLE_RINGS.toReversed().map(({ radius }, i) => (
-        <circle key={radius} r={radius} className="fill-accent stroke-accent" fillOpacity={[0.06, 0.1, 0.19, 1][i]} strokeOpacity="0.55" strokeWidth="0.65" />
-      ))}
-      <g textAnchor="middle" dominantBaseline="central" className="font-mono font-semibold tabular-nums">
-        {KAPSLE_RINGS.map(({ radius, points }, i) => {
-          const mid = i ? (KAPSLE_RINGS[i - 1].radius + radius) / 2 : 0;
-          return (i ? [-mid, mid] : [0]).map((x) => (
-            <text key={x} x={x} fontSize={i ? 8 : 10} className={i ? "fill-fg" : "fill-accent-ink"}>{points}</text>
-          ));
-        })}
-      </g>
+      <g className={fresh ? "animate-[stone-pop_0.35s_ease-out]" : undefined}><Fields layout={layout} /></g>
     </g>
   );
 }
@@ -109,12 +149,18 @@ function Cap({ label, mine, color, nick }: { label: string; mine: boolean; color
   );
 }
 
-function Board({ n, handlers, children }: { n: number; handlers?: ReturnType<typeof aimHandlers>; children: ReactNode }) {
+/** `jolts`: drgnięcia całego stołu. Osobna warstwa na każde, więc bliskie w czasie się składają zamiast przerywać. */
+function Board({ n, layout, next, fresh = false, handlers, jolts = [], children }: { n: number; layout: KapsleLayout; next: KapsleLayout | null; fresh?: boolean; handlers?: ReturnType<typeof aimHandlers>; jolts?: CSSProperties[]; children: ReactNode }) {
   return (
     <svg viewBox={`-${EDGE} -${EDGE} ${EDGE * 2} ${EDGE * 2}`} aria-label="Stół do gry w kapsle"
       className={`mx-auto block aspect-square w-full max-w-[var(--board-limit)] select-none ${handlers ? "touch-none cursor-crosshair" : ""}`} {...handlers}>
-      <Target n={n} />
-      {children}
+      <g className={jolts[0] && "kapsle-jolt"} style={jolts[0]}>
+        <g className={jolts[1] && "kapsle-jolt"} style={jolts[1]}>
+          <Target n={n} layout={layout} fresh={fresh} />
+          {children}
+        </g>
+      </g>
+      {next && <NextFields layout={next} />}
     </svg>
   );
 }
@@ -123,7 +169,9 @@ function Round({ round }: { round: number }) {
   return <span className="label">Runda <span className="font-mono tabular-nums">{round}/{KAPSLE_ROUNDS}</span></span>;
 }
 
-function Aim({ view, me, waitingFor, dropped, onMove, seats }: Props & { seats: Seats }) {
+function Aim({ view, me, waitingFor, dropped, onMove, seats, fresh }: Props & { seats: Seats; fresh: boolean }) {
+  // Cudze zatwierdzenie gasi `fresh`, a nowe pola mają pojawić się raz.
+  const [appear] = useState(fresh);
   const [draft, setDraft] = useState<KapsleShot | null>(null);
   const [preview, setPreview] = useState<KapsleShot | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -132,7 +180,7 @@ function Aim({ view, me, waitingFor, dropped, onMove, seats }: Props & { seats: 
   const active = mine >= 0 && waitingFor.includes(me) && !dropped && !view.myShot;
   const shot = view.myShot ?? (active ? preview ?? draft : null);
   const { positions } = view;
-  const here = mine >= 0 ? kapslePointsAt(Math.hypot(...positions[mine])) : 0;
+  const here = mine >= 0 ? kapslePointsIn(view.layout, positions[mine]) : 0;
   const stamp = { nonce: view.nonce, round: view.round };
   const handlers = aimHandlers(drag, (value, commit) => {
     setPreview(commit ? null : value);
@@ -158,14 +206,14 @@ function Aim({ view, me, waitingFor, dropped, onMove, seats }: Props & { seats: 
           </div>
         )}
       </div>
-      <Board n={seats.length} handlers={active ? handlers : undefined}>
+      <Board n={seats.length} layout={view.layout} next={view.next} fresh={appear} handlers={active ? handlers : undefined}>
         {shot && mine >= 0 && <Arrow at={positions[mine]} shot={shot} color={color} />}
         {seats.map((s, i) => <g key={s.id} transform={`translate(${positions[i]})`}><Cap {...s} mine={i === mine} /></g>)}
       </Board>
       {active && (
         <p className="flex items-center justify-center gap-2 text-center text-sm text-fg-muted">
           <HandSwipeRight size={20} aria-hidden />
-          {shot ? "Możesz jeszcze poprawić strzał." : here ? `Przeciągnij, żeby wycelować. Stoisz na ${here} pkt.` : "Przeciągnij po planszy, żeby wycelować."}
+          {shot ? "Możesz jeszcze poprawić strzał." : `${LAYOUT_NAMES[view.layout.id]}: przeciągnij i celuj.${here ? ` Stoisz na ${here} pkt.` : ""}`}
         </p>
       )}
       <StickyBar className="mt-auto">
@@ -206,24 +254,44 @@ export function track(replay: KapsleReplay, i: number, axis: 0 | 1) {
   return `linear(${stops.join(",")})`;
 }
 
-function Reveal({ view, me, seats, waitingFor, onMove, dropped, fresh, replay }: Props & { seats: Seats; fresh: boolean; replay: KapsleReplay }) {
+/** Zmienne CSS i opóźnienie: cały pokaz gra ze wspólnego zegara animacji. */
+const timed = (ms: number, vars: Record<string, string | number> = {}) => ({ animationDelay: `${ms}ms`, ...vars }) as CSSProperties;
+
+function Reveal({ view, me, seats, waitingFor, onMove, onReplay, dropped, fresh, replay }: Props & { seats: Seats; fresh: boolean; replay: KapsleReplay }) {
   const mine = seats.find((s) => s.id === me);
+  const seat = seats.findIndex((s) => s.id === me);
+  // Nowa wiadomość z gotowością ma nowy obiekt replay, a `fresh` gaśnie. Pokaz ustalamy raz na odsłonę.
+  const [show] = useState(() => {
+    const hits = impacts(replay);
+    return { replay, fresh, hits, jolts: jolts(replay, hits), harmed: seat >= 0 && knockedOut(replay, hits, seat) };
+  });
   const [playing, setPlaying] = useState(() => fresh && replay.seconds > 0 && !dropped &&
     typeof CSS !== "undefined" && CSS.supports("animation-timing-function", "linear(0, 1)") &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden);
+  // Ruch zostaje na ekranie także po dojechaniu, żeby ostatnie uderzenie i wylot wybrzmiały. „Pomiń” od razu stawia koniec.
+  const [animated, setAnimated] = useState(playing);
   const [elapsed, setElapsed] = useState(0);
-  const duration = Math.min(3000, Math.max(2000, replay.seconds * 1000));
-  const finish = () => setPlaying(false);
+  const [moments] = useState(createMomentStore);
+  // Przed malowaniem, żeby nowy wynik nie mignął w nagłówku na pierwszej klatce.
+  useLayoutEffect(() => {
+    onReplay?.(playing);
+    return () => onReplay?.(false);
+  }, [playing]);
+  const finish = () => {
+    setPlaying(false);
+    setAnimated(false);
+  };
 
-  // Nowa wiadomość z gotowością ma nowy obiekt replay. Zegar uruchamiamy raz na odsłonę.
-  const [initial] = useState(replay);
   useEffect(() => {
     if (!playing) return;
     if (dropped) return finish();
-    const timers = [setTimeout(finish, duration)];
-    for (const exit of initial.exits) {
-      if (exit) timers.push(setTimeout(() => setElapsed((t) => Math.max(t, exit.t)), duration * exit.t / initial.seconds));
-    }
+    const timers = [setTimeout(() => setPlaying(false), showMs(show.replay, show.replay.seconds))];
+    show.replay.exits.forEach((exit, i) => {
+      if (exit) timers.push(setTimeout(() => {
+        setElapsed((t) => Math.max(t, exit.t));
+        moments.show({ text: i === seat ? "Wypadasz" : `${seats[i].nick} wypada`, playerId: seats[i].id });
+      }, showMs(show.replay, exit.t)));
+    });
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     motion.addEventListener("change", finish);
     document.addEventListener("visibilitychange", finish);
@@ -232,33 +300,77 @@ function Reveal({ view, me, seats, waitingFor, onMove, dropped, fresh, replay }:
       motion.removeEventListener("change", finish);
       document.removeEventListener("visibilitychange", finish);
     };
-  }, [playing, dropped, duration, initial]);
+  }, [playing, dropped, show]);
+
+  // Wibracja raz, gdy na ekranie widać moje wypadnięcie. Klucz przychodzi po zamontowaniu, bo zastany by nie wibrował.
+  const [harm, setHarm] = useState<string | null>(null);
+  const out = show.fresh && show.harmed && (!playing || elapsed >= replay.exits[seat]!.t);
+  useEffect(() => {
+    if (out) setHarm("out");
+  }, [out]);
+  useHarm(harm);
 
   const last = replay.frames.at(-1)!;
   const gains = view.rounds.at(-1)!;
-  const seat = seats.findIndex((s) => s.id === me);
-  const returns = seat >= 0 && view.round < KAPSLE_ROUNDS && (!!replay.exits[seat] || gains[me] === KAPSLE_RINGS[0].points);
+  const returns = seat >= 0 && view.round < KAPSLE_ROUNDS && !!replay.exits[seat];
   return (
     <>
+      {animated && <Moment store={moments} color={(id) => seats.find((s) => s.id === id)?.color} />}
       <div className="flex items-center justify-between gap-3">
         <Round round={view.round} />
         <span className="text-sm text-fg-muted">{playing ? "Powtórka" : returns ? "Wracasz na start" : "Punkty za rundę"}</span>
       </div>
-      <Board n={seats.length}>
+      <Board n={seats.length} layout={view.layout} next={view.next} jolts={animated ? show.jolts.map((j) => timed(showMs(replay, j.t), { "--jolt-x": `${j.dx * JOLT}px`, "--jolt-y": `${j.dy * JOLT}px` })) : []}>
+        {animated && seats.map((s, i) => {
+          const shot = replay.shots[s.id];
+          return shot && <g key={s.id} className="kapsle-aim"><Arrow at={replay.frames[0].at[i]!} shot={shot} color={s.color} /></g>;
+        })}
         {seats.map((s, i) => {
           const exit = replay.exits[i];
-          if (exit && (!playing || elapsed >= exit.t)) return (
-            <g key={i} transform={`translate(${exit.at})`} role="img" aria-label={`Poza stołem, ${s.nick}`}>
-              <circle r={CAP} className="fill-bg" stroke={s.color} />
-              <path d="M-2.5 -2.5 L2.5 2.5 M-2.5 2.5 L2.5 -2.5" stroke={s.color} strokeWidth="1.6" strokeLinecap="round" />
+          const cap = <Cap {...s} mine={s.id === me} />;
+          if (exit && (!playing || elapsed >= exit.t)) {
+            const [x, y] = exit.at.map((v) => `${v / R * FLY}px`);
+            return (
+              <g key={i} transform={`translate(${exit.at})`}>
+                <g role="img" aria-label={`Poza stołem, ${s.nick}`}>
+                  <circle r={CAP} className="fill-bg" stroke={s.color} />
+                  <path d="M-2.5 -2.5 L2.5 2.5 M-2.5 2.5 L2.5 -2.5" stroke={s.color} strokeWidth="1.6" strokeLinecap="round" />
+                </g>
+                {animated && <g className="kapsle-out" style={{ "--out-x": x, "--out-y": y } as CSSProperties} aria-hidden="true">{cap}</g>}
+              </g>
+            );
+          }
+          if (!animated) return <g key={i} transform={`translate(${last.at[i]})`}>{cap}</g>;
+          const style = {
+            "--lead": `${LEAD_MS}ms`, "--travel": `${travelMs(replay)}ms`, "--track-x": track(replay, i, 0), "--track-y": track(replay, i, 1),
+          } as CSSProperties;
+          const hit = strongestFor(show.hits, i);
+          return (
+            <g key={i} className="kapsle-x" style={style}>
+              <g className="kapsle-y">
+                {hit ? (
+                  <g transform={`rotate(${hit.angle})`}>
+                    <g className="kapsle-squash" style={timed(showMs(replay, hit.t))}><g transform={`rotate(${-hit.angle})`}>{cap}</g></g>
+                  </g>
+                ) : cap}
+              </g>
             </g>
           );
-          const cap = <Cap {...s} mine={s.id === me} />;
-          if (!playing) return <g key={i} transform={`translate(${last.at[i]})`}>{cap}</g>;
-          const style = {
-            "--travel": `${duration}ms`, "--track-x": track(replay, i, 0), "--track-y": track(replay, i, 1),
-          } as CSSProperties;
-          return <g key={i} className="kapsle-x" style={style}><g className="kapsle-y">{cap}</g></g>;
+        })}
+        {animated && show.hits.map((hit, i) => (
+          <g key={i} transform={`translate(${hit.at})`} aria-hidden="true">
+            <circle r={6 + 8 * Math.min(1, hit.speed / 150)} fill="none" strokeWidth="2" className="kapsle-hit stroke-fg" style={timed(showMs(replay, hit.t))} />
+          </g>
+        ))}
+        {!playing && show.fresh && seats.map((s, i) => {
+          const best = gains[s.id] === KAPSLE_RINGS[0].points;
+          return gains[s.id] > 0 && last.at[i] && (
+            <g key={s.id} transform={`translate(${last.at[i]})`} aria-hidden="true">
+              {best && animated && <circle r="18" fill="none" strokeWidth="2.5" stroke={s.color} className="kapsle-hit" />}
+              <text y={-CAP - 5} fontSize={best ? 15 : 10} textAnchor="middle" strokeWidth="3" paintOrder="stroke" strokeLinejoin="round"
+                className="animate-[float-up_1.6s_ease-out_forwards] fill-fg stroke-bg font-mono font-extrabold tabular-nums">+{gains[s.id]}</text>
+            </g>
+          );
         })}
       </Board>
       <div className="flex min-h-6 items-center justify-center gap-1" aria-live="polite">
@@ -292,7 +404,7 @@ export function Kapsle(props: Props) {
   const key = `${view.nonce}:${view.round}:${view.phase}`;
   const seats = seatLabels(view, players);
   const previous = useRef<string | null>(null);
-  const fresh = previous.current === `${view.nonce}:${view.round}:aim`;
+  const fresh = previous.current === (view.phase === "aim" ? `${view.nonce}:${view.round - 1}:reveal` : `${view.nonce}:${view.round}:aim`);
   useEffect(() => {
     previous.current = dropped ? null : key;
   }, [key, dropped]);
@@ -311,7 +423,7 @@ export function Kapsle(props: Props) {
   const boardLimit = view.players.includes(me) ? "51dvh" : "46dvh";
   return (
     <div className="flex flex-1 flex-col gap-2.5" style={{ "--board-limit": boardLimit } as CSSProperties}>
-      {view.phase === "aim" && <Aim key={key} {...props} seats={seats} />}
+      {view.phase === "aim" && <Aim key={key} {...props} seats={seats} fresh={fresh} />}
       {view.phase === "reveal" && view.replay && <Reveal key={key} {...props} seats={seats} fresh={fresh} replay={view.replay} />}
     </div>
   );

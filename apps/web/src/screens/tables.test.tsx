@@ -279,7 +279,9 @@ describe("ekran po partii", () => {
 
   test("22-05: wynik gry w trakcie partii przy kropkach nagłówka zamiast osobnego rzędu (Kropki i kreski, D01)", () => {
     expect(screen).toMatch(/const SCORE_ON_DOTS = new Set\(\[[^\]]*"kropki-i-kreski"/);
-    expect(screen).toMatch(/score: view\.phase === "playing" && SCORE_ON_DOTS\.has\(def\.id\) \? MAIN_SCORE\[def\.id\]\(game\.view, id\) : undefined/);
+    expect(screen).toMatch(/score: view\.phase === "playing" && SCORE_ON_DOTS\.has\(def\.id\) \? MAIN_SCORE\[def\.id\]\(scoreView, id\) : undefined/);
+    // Tylko powtórka Kapsli pokazuje starsze punkty, każda inna gra bieżący widok.
+    expect(screen).toMatch(/const scoreView = def\.id === "kapsle" && kapsleReplay \? beforeRound\(game\.view as KapsleView\) : game\.view;/);
     const ui = readFileSync(join(src, "screens", "ui.tsx"), "utf8");
     expect(ui).toContain("score: row?.score ?? d.score");
   });

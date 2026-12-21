@@ -1726,11 +1726,15 @@ describe("Kapsle w pokoju", () => {
     const record = vi.spyOn(stats, "record");
     const history = vi.spyOn(stats, "recordMatch");
     const r = await open(2);
+    // p1 staje na środku stołu i zostaje: tyle daje środek w każdym układzie pól.
+    const centre = { tarcza: 5, pierscien: 1, wyspy: 0 };
+    let p1 = 0;
     for (let round = 1; round <= 8; round++) {
       vi.advanceTimersByTime(1000);
-      r.send(0, "move", shoot(r, 270, 30));
+      p1 += centre[view(r).layout.id];
+      r.send(0, "move", round === 1 ? shoot(r, 270, 30) : { type: "stay", ...stamp(r) });
       r.send(1, "move", shoot(r, 270, 1));
-      expect(view(r)).toMatchObject({ round, phase: "reveal", score: { p1: round * 5, p2: 0 } });
+      expect(view(r)).toMatchObject({ round, phase: "reveal", score: { p1, p2: 0 } });
       r.send(0, "move", next(r));
       if (round < 8) r.send(1, "move", next(r));
     }

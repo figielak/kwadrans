@@ -693,10 +693,10 @@ html {
 
 /* Kapsle: osobny przebieg liniowy dla każdej osi, ze wspólnym czasem odsłony. */
 .kapsle-x {
-  animation: kapsle-x var(--travel) var(--track-x) both;
+  animation: kapsle-x var(--travel) var(--track-x) var(--lead) both;
 }
 .kapsle-y {
-  animation: kapsle-y var(--travel) var(--track-y) both;
+  animation: kapsle-y var(--travel) var(--track-y) var(--lead) both;
 }
 /* Kapsle: pozycja pozioma w jednostkach promienia stołu. */
 @keyframes kapsle-x {
@@ -707,4 +707,46 @@ html {
 @keyframes kapsle-y {
   from { transform: translateY(0); }
   to { transform: translateY(100px); }
+}
+
+/* Kapsle: chwile odsłony. Opóźnienie z powtórki serwera daje styl elementu. */
+.kapsle-aim {
+  animation: kapsle-aim 0.4s ease-in both;
+}
+.kapsle-hit {
+  opacity: 0;
+  animation: kapsle-hit 0.35s ease-out;
+}
+.kapsle-squash {
+  animation: kapsle-squash 0.2s ease-out;
+}
+.kapsle-jolt {
+  animation: kapsle-jolt 0.18s ease-out;
+}
+.kapsle-out {
+  animation: kapsle-out 0.35s ease-out both;
+}
+/* Kapsle: strzałki wszystkich stoją chwilę przed ruchem i gasną. */
+@keyframes kapsle-aim {
+  0%,
+  70% { opacity: 1; }
+  to { opacity: 0; }
+}
+/* Kapsle: pierścień w miejscu styku dwóch kapsli i przy 5 punktach. */
+@keyframes kapsle-hit {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1); opacity: 0; }
+}
+/* Kapsle: ściśnięcie wzdłuż linii uderzenia. */
+@keyframes kapsle-squash {
+  from { transform: scale(0.72, 1.18); }
+}
+/* Kapsle: stół drga w kierunku uderzenia i od razu się uspokaja. */
+@keyframes kapsle-jolt {
+  25% { transform: translate(var(--jolt-x), var(--jolt-y)); }
+  60% { transform: translate(calc(var(--jolt-x) * -0.4), calc(var(--jolt-y) * -0.4)); }
+}
+/* Kapsle: kapsel wylatuje przez lukę i gaśnie. */
+@keyframes kapsle-out {
+  to { transform: translate(var(--out-x), var(--out-y)) scale(0.8); opacity: 0; }
 }

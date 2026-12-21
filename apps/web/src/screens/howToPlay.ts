@@ -21,19 +21,19 @@ export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
   kapsle: {
-    goal: `Zdobądź najwięcej punktów w ${KAPSLE_ROUNDS} rundach. Celuj jak najbliżej środka tarczy.`,
+    goal: `Zdobądź najwięcej punktów w ${KAPSLE_ROUNDS} rundach. Zatrzymaj kapsel na najlepszym polu.`,
     flow: [
       "Przeciągnij palcem w dowolnym miejscu planszy w kierunku strzału. Im dalej przeciągniesz, tym mocniej strzelisz.",
       `Masz ${KAPSLE_AIM_SECONDS} s. Tylko ty widzisz swoją strzałkę i możesz ją poprawiać, aż wybierzesz „Strzel”. „Zostań” nie rusza kapsla.`,
-      `Kapsle ruszają naraz. Po odsłonie (${KAPSLE_REVEAL_SECONDS} s) następną rundę zaczynasz tam, gdzie stoisz.`,
+      `Kapsle ruszają naraz. Po odsłonie (${KAPSLE_REVEAL_SECONDS} s) następną rundę zaczynasz tam, gdzie stoisz, ale pola są już inne.`,
     ],
     scoring: [
-      `Od środka tarczy kręgi dają ${KAPSLE_RINGS.map((ring) => ring.points).join(", ")} pkt. Na środkowym polu musi leżeć 3/4 kapsla, pozostałych wystarczy dotknąć.`,
-      "Poza tarczą masz 0 pkt. Przy remisie na pierwszym miejscu nikt nie wygrywa.",
+      `Pola dają od 1 do ${KAPSLE_RINGS[0].points} pkt. Na najlepszym musi leżeć 3/4 kapsla, pozostałych wystarczy dotknąć.`,
+      "Poza polami masz 0 pkt. Przy remisie na pierwszym miejscu nikt nie wygrywa.",
     ],
     watch: [
-      `Kto wypadł przez lukę albo zdobył ${KAPSLE_RINGS[0].points} pkt, wraca na start.`,
-      "Na tarczy możesz zostać i punktować dalej, ale rywal może cię wybić.",
+      "Miniatura „Potem” pokazuje pola następnej rundy, więc możesz ustawić się zawczasu.",
+      "Kto wypadł przez lukę, ma 0 pkt i wraca na start.",
     ],
   },
   podrobka: {

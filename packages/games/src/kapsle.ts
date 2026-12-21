@@ -20,6 +20,29 @@ export const RINGS = [
   { radius: 60, points: 1 },
 ] as const;
 
+export type Point = [number, number];
+export type LayoutId = "tarcza" | "pierscien" | "wyspy";
+/** Pole punktowane: koło albo pas od `inner` do `radius`, liczone od środka układu. Od najlepszego. */
+export type Band = { inner?: number; radius: number; points: number };
+export const GOALS: Record<LayoutId, readonly Band[]> = {
+  tarcza: RINGS,
+  pierscien: [
+    { inner: 24, radius: 34, points: 5 },
+    { inner: 18, radius: 40, points: 3 },
+    { inner: 18, radius: 52, points: 2 },
+    { radius: 60, points: 1 },
+  ],
+  wyspy: [
+    { radius: 13, points: 5 },
+    { radius: 22, points: 3 },
+  ],
+};
+/** Układ pól jednej rundy. Tarcza i pierścień mają jeden środek, wyspy po jednym na wyspę. */
+export type Layout = { id: LayoutId; centers: Point[] };
+export const TARGET: Layout = { id: "tarcza", centers: [[0, 0]] };
+export const RING: Layout = { id: "pierscien", centers: [[0, 0]] };
+export const ISLAND_DISTANCE = 38;
+
 export const FULL_DRAG = 0.5;
 export const MIN_DRAG = 0.04;
 export const MAX_POWER = 100;
@@ -43,7 +66,6 @@ export const HIT_SPEED = 5;
 const MAX_STEPS = Math.round(MAX_SECONDS / STEP);
 const SAMPLE_STEPS = Math.round(SAMPLE_SECONDS / STEP);
 
-export type Point = [number, number];
 export type Shot = { angle: number; power: number };
 type Cap = { x: number; y: number; vx: number; vy: number; contacts: number };
 type Caps = (Cap | null)[];
@@ -77,6 +99,26 @@ export function gapAngles(n: number): number[] {
   return Array.from({ length: n }, (_, i) => (90 + ((i + 0.5) * 360) / n) % 360);
 }
 
+/** Wyspy na wprost równo wybranych luk, zaczynając od luki `first`. Jest ich mniej niż graczy, w duecie jedna. */
+export function islands(n: number, first: number): Layout {
+  const gaps = gapAngles(n);
+  const count = Math.ceil(n / 2);
+  return {
+    id: "wyspy",
+    centers: Array.from({ length: count }, (_, i) => rounded(...polar(gaps[(first + Math.floor((i * n) / count)) % n], ISLAND_DISTANCE))),
+  };
+}
+
+/** Wszystkie dozwolone kolejności: tarcza na początku i końcu, bez powtórki pod rząd, każdy układ co najmniej dwa razy. */
+export const LAYOUT_ORDERS: LayoutId[][] = (() => {
+  const ids = Object.keys(GOALS) as LayoutId[];
+  let orders: LayoutId[][] = [["tarcza"]];
+  for (let round = 2; round <= ROUNDS; round++) {
+    orders = orders.flatMap((order) => ids.filter((id) => id !== order.at(-1)).map((id) => [...order, id]));
+  }
+  return orders.filter((order) => order.at(-1) === "tarcza" && ids.every((id) => order.filter((o) => o === id).length >= 2));
+})();
+
 export function shotFromDrag(dx: number, dy: number, side: number): Shot | null {
   const drag = Math.hypot(dx, dy) / side;
   if (side <= 0 || !Number.isFinite(drag) || drag < MIN_DRAG) return null;
@@ -87,11 +129,21 @@ export function shotFromDrag(dx: number, dy: number, side: number): Shot | null 
 /** Odbicie kapsla od kapsla przy `n` graczach. Krawędź zawsze odbija z BOUNCE. */
 export const capBounce = (n: number) => (n === 2 ? DUEL_BOUNCE : BOUNCE);
 
-/** Punkty za środek kapsla w tej odległości od środka stołu.
- * Na polu 5 musi leżeć 3/4 szerokości kapsla, pozostałych kręgów wystarczy dotknąć brzegiem. */
-export function pointsAt(distance: number): number {
-  return RINGS.find((ring, i) => distance <= ring.radius + (i ? CAP_RADIUS : -CAP_RADIUS / 2) + EPSILON)?.points ?? 0;
+/** Na najlepszym polu musi leżeć 3/4 szerokości kapsla, pozostałych wystarczy dotknąć brzegiem, z obu stron pasa. */
+function bandPoints(bands: readonly Band[], distance: number): number {
+  return bands.find(({ inner, radius }, i) => {
+    const reach = (i ? CAP_RADIUS : -CAP_RADIUS / 2) + EPSILON;
+    return distance <= radius + reach && (inner === undefined || distance >= inner - reach);
+  })?.points ?? 0;
 }
+
+/** Punkty za środek kapsla w tym miejscu stołu. */
+export function pointsIn({ id, centers }: Layout, [x, y]: Point): number {
+  return Math.max(...centers.map(([cx, cy]) => bandPoints(GOALS[id], Math.hypot(x - cx, y - cy))));
+}
+
+/** Tarcza: punkty za odległość od środka stołu. */
+export const pointsAt = (distance: number) => bandPoints(RINGS, distance);
 
 function launch([x, y]: Point, shot: Shot | null): Cap {
   const speed = Math.sqrt(2 * DECELERATION * (shot?.power ?? 0) * RANGE_PER_POWER);
@@ -250,7 +302,7 @@ const rounded = (x: number, y: number): Point => [Math.round(x * 100) / 100 || 0
 const frame = (caps: Caps, t: number): Frame => ({ t, at: caps.map((cap) => cap && rounded(cap.x, cap.y)) });
 
 /** Indeksy odpowiadają miejscom przy stole. Wypadnięcie usuwa kapsel, ale zachowuje jego indeks. */
-export function simulate(from: readonly Point[], shots: readonly (Shot | null)[], gaps: readonly number[], between: number = BOUNCE) {
+export function simulate(from: readonly Point[], shots: readonly (Shot | null)[], gaps: readonly number[], between: number = BOUNCE, layout: Layout = TARGET) {
   const caps: Caps = from.map((at, i) => launch(at, shots[i]));
   const exits: (Exit | null)[] = caps.map(() => null);
   const hits: Hit[] = [];
@@ -290,7 +342,7 @@ export function simulate(from: readonly Point[], shots: readonly (Shot | null)[]
 
   const seconds = step * STEP;
   const rest = caps.map((cap): Point | null => cap && [cap.x, cap.y]);
-  const points = rest.map((at) => (at ? pointsAt(Math.hypot(...at)) : 0));
+  const points = rest.map((at) => (at ? pointsIn(layout, at) : 0));
   return { seconds, rest, points, exits, hits, frames };
 }
 
@@ -313,11 +365,13 @@ export type State = {
   nonce: number;
   phase: "aim" | "reveal" | "over";
   round: number;
-  /** Odległość startu w kolejnych rundach: w pierwszej dla wszystkich, potem dla wracających na start. */
+  /** Odległość startu w kolejnych rundach: w pierwszej dla wszystkich, potem dla tych, którzy wypadli. */
   schedule: number[];
+  /** Układ pól w kolejnych rundach. */
+  layouts: Layout[];
   /** Układ przed strzałami bieżącej rundy, według miejsc przy stole. */
   positions: Point[];
-  /** Układ następnej rundy bez kapsli wracających na start (null). Tylko w odsłonie. */
+  /** Położenia po rundzie, null dla kapsla, który wypadł i wraca na start. Tylko w odsłonie. */
   rest: (Point | null)[];
   /** W celowaniu brak klucza oznacza oczekiwanie, a null brak strzału („Zostań” albo upływ czasu). */
   shots: Shots;
@@ -328,15 +382,19 @@ export type State = {
   replay: Replay | null;
 };
 
-export type View = Omit<State, "schedule" | "rest" | "shots"> & { myShot: Shot | null };
+export type View = Omit<State, "schedule" | "layouts" | "rest" | "shots"> & {
+  myShot: Shot | null;
+  layout: Layout;
+  /** Układ następnej rundy, w ostatniej null. */
+  next: Layout | null;
+};
 
-/** Testy: ustal kolejność odległości przed pierwszym strzałem. */
-export function arrange(state: State, order: readonly number[]): State {
-  return { ...state, schedule: [...order], positions: startPositions(state.players.length, order[0]) };
+/** Testy: ustal kolejność odległości i układy pól przed pierwszym strzałem. Bez układów wszędzie tarcza. */
+export function arrange(state: State, order: readonly number[], layouts: readonly Layout[] = order.map(() => TARGET)): State {
+  return { ...state, schedule: [...order], layouts: [...layouts], positions: startPositions(state.players.length, order[0]) };
 }
 
 const compare = (a: number, b: number) => b - a;
-const BULL = RINGS[0].points;
 
 /** Kapsle, które zostały, trzymają miejsca; wracający ustawiają się po nich, po kolei według miejsc. */
 function nextPositions({ rest, round, schedule }: State): Point[] {
@@ -353,14 +411,14 @@ function reveal(state: State, choices: Shots): State {
   const { players } = state;
   // Indeksy symulacji i klatek zawsze idą po miejscach, niezależnie od kolejności wiadomości.
   const shots = Object.fromEntries(players.map((p) => [p, choices[p]]));
-  const motion = simulate(state.positions, players.map((p) => shots[p]), gapAngles(players.length), capBounce(players.length));
+  const motion = simulate(state.positions, players.map((p) => shots[p]), gapAngles(players.length), capBounce(players.length), state.layouts[state.round - 1]);
   const points = Object.fromEntries(players.map((p, i) => [p, motion.points[i]]));
   const { seconds, frames, hits, exits } = motion;
   return {
     ...state,
     phase: "reveal",
     shots: {},
-    rest: motion.rest.map((at, i) => (motion.points[i] === BULL ? null : at)),
+    rest: motion.rest,
     replay: { shots, seconds, frames, hits, exits },
     rounds: [...state.rounds, points],
     score: Object.fromEntries(players.map((p) => [p, state.score[p] + points[p]])),
@@ -372,14 +430,17 @@ export const kapsle: GameDefinition<State, Move> = {
   name: "Kapsle",
   minPlayers: 2,
   maxPlayers: 6,
-  stateVersion: 1,
+  stateVersion: 2,
   moveSchema,
 
   setup: (players, rng) => {
     const schedule = shuffle(Array.from({ length: ROUNDS }, (_, i) => START_RADII[i % START_RADII.length]), rng);
+    const order = LAYOUT_ORDERS[Math.floor(rng() * LAYOUT_ORDERS.length)];
+    const layouts = order.map((id) => (id === "tarcza" ? TARGET : id === "pierscien" ? RING : islands(players.length, Math.floor(rng() * players.length))));
     return {
       players,
       schedule,
+      layouts,
       positions: startPositions(players.length, schedule[0]),
       rest: [],
       nonce: Math.floor(rng() * 2 ** 32),
@@ -418,6 +479,8 @@ export const kapsle: GameDefinition<State, Move> = {
     nonce: state.nonce,
     phase: state.phase,
     round: state.round,
+    layout: state.layouts[state.round - 1],
+    next: state.layouts[state.round] ?? null,
     positions: state.positions,
     ready: state.phase === "aim" ? state.players.filter((p) => Object.hasOwn(state.shots, p)) : state.ready,
     myShot: state.phase === "aim" && Object.hasOwn(state.shots, player) ? state.shots[player] : null,
