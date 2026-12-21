@@ -1407,8 +1407,9 @@ Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`mo
 
 - 2-6 graczy. Stałe w `minigolf.ts` (w `index.ts` z przedrostkiem `MINIGOLF_`): `PLAY_SECONDS = 60`, `REVEAL_SECONDS = 15`,
   `MAX_STROKES = 6`, `FAILED = 7` i stałe toru oraz ruchu podane niżej. Dołki są w `minigolfHoles.ts`.
-- **Etap 1** (dziś): partia ma trzy dołki, zawsze w tej samej kolejności: Prosta, Zakręt, Skrót nad wodą. Docelowo 9 dołków losowanych z puli.
-- Losowy jest tylko `nonce` z `rng` w `setup` (odróżnia partię od rewanżu). Po uderzeniu nic nie jest losowe: pudło jest zawsze skutkiem celowania.
+- Partia ma `HOLES_PER_LEVEL = 3` dołki z każdej z trzech trudności, razem **9**: najpierw łatwe, potem średnie, na końcu trudne.
+  `setup` losuje je przez `rng` z puli 12 (po cztery na trudność), bez powtórek.
+- Poza dołkami losowy jest tylko `nonce` z `rng` w `setup` (odróżnia partię od rewanżu). Po uderzeniu nic nie jest losowe: pudło jest zawsze skutkiem celowania.
 
 ### Tor
 
@@ -1420,13 +1421,23 @@ Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`mo
   `gates` (przejścia wiatraka: odcinek `wall` i przedział zamknięcia `closed`) i `portals` (wejście `from`, wyjście `to`, kierunek `angle` w stopniach).
 - Na piasku, w wodzie, na przyspieszaczu i w portalu liczy się **środek** piłki.
 
-| Dołek | `id` | Czego uczy | Dane |
+| Dołek | `id` | Trudność | Pomysł |
 |---|---|---|---|
-| Prosta | `prosta` | siły | obrys (30, 5), (70, 5), (70, 120), (30, 120); start (50, 110), dołek (50, 25) |
-| Zakręt | `zakret` | odbicia od bandy | obrys (35, 10), (95, 10), (95, 40), (40, 40), (40, 120), (10, 120), (10, 35); ukośna ściana w rogu; start (25, 108), dołek (82, 22) |
-| Skrót nad wodą | `skrot-nad-woda` | ryzyka | obrys (8, 5), (92, 5), (92, 120), (8, 120); start (40, 110), dołek (40, 22); woda (8, 45)-(36, 80) i (44, 45)-(70, 80) |
+| Prosta | `prosta` | łatwy | siła: 85 j. prosto do dołka |
+| Zakręt | `zakret` | łatwy | odbicie od ukośnej bandy w rogu |
+| Plaża | `plaza` | łatwy | pas piasku w poprzek, trzeba uderzyć mocniej |
+| Brama | `brama` | łatwy | kierunek: przejście szerokie na 18 j. |
+| Wiatrak | `wiatrak` | średni | chwila: jedyne przejście jest otwarte przez 24 z 60 tyknięć |
+| Skrót nad wodą | `skrot-nad-woda` | średni | mostek szeroki na 8 j. między wodą, z prawej suche przejście na 22 j. |
+| Tunel | `tunel` | średni | portal na drugą połowę toru, siła przechodzi razem z piłką |
+| Rozpęd | `rozped` | średni | przyspieszacz niesie przez łuk; jedyny dołek, na który solver potrzebuje dwóch uderzeń |
+| Młyn na skróty | `mlyn-na-skroty` | trudny | prosto przez wiatrak otwarty przez 14 z 60 tyknięć albo naokoło z prawej |
+| Wyspa | `wyspa` | trudny | mostek szeroki na 8 j. prosto do dołka albo brzegiem i od góry |
+| Serpentyna | `serpentyna` | trudny | dwie ściany z wąską przerwą (10 j.) na skróty i szeroką dalej |
+| Pod prąd | `pod-prad` | trudny | prawie pełna siła pod prąd albo naokoło przez piasek |
 
-W Skrócie nad wodą prosto do dołka prowadzi mostek szeroki na 8 j., a z prawej strony jest suche przejście szerokie na 22 j.
+Współrzędne są tylko w `minigolfHoles.ts`. Test przeszukuje uderzenia i sprawdza, że każdy dołek da się przejść w najwyżej trzech (11 z 12 w jednym, Rozpęd w dwóch).
+Każdy trudny dołek ma linię ryzykowną i bezpieczną, więc ostatni może jeszcze zmienić wynik.
 
 ### Uderzenie
 

@@ -297,11 +297,58 @@ describe("Minigolf: dołki", () => {
     expect(distance(hole.tee, hole.cup)).toBeGreaterThan(20);
   });
 
-  test("każdy dołek da się trafić pierwszym uderzeniem", () => {
-    const angles = Array.from({ length: 720 }, (_, i) => i * 5);
-    for (const hole of Object.values(HOLES)) {
-      expect([45, 60, 75, 90].some((power) => angles.some((angle) => roll(hole, hole.tee, { angle, power }).outcome === "holed")), hole.id).toBe(true);
+  /** Najmniej uderzeń znalezione przez przeszukanie: kolejne uderzenia z miejsc postoju poprzednich. */
+  function fewest(hole: Course) {
+    let spots = [hole.tee];
+    for (let n = 1; n <= 3; n++) {
+      const next = new Map<string, [number, number]>();
+      for (const spot of spots) {
+        for (const power of [45, 60, 80, 100, 25]) {
+          for (let angle = 0; angle < 3600; angle += 20) {
+            for (const tick of hole.gates ? [0, 20, 40] : [0]) {
+              const r = roll(hole, spot, { angle, power, tick });
+              if (r.outcome === "holed") return n;
+              if (r.outcome === "rest") next.set(r.end.map((v) => Math.round(v / 8)).join(), r.end);
+            }
+          }
+        }
+      }
+      spots = [...next.values()];
     }
+    return null;
+  }
+
+  test.each(Object.values(HOLES).map((h) => [h.name, h] as const))("%s: da się przejść w najwyżej 3 uderzeniach", (_, hole) => {
+    expect(fewest(hole)).toBe(hole.id === "rozped" ? 2 : 1);
+  });
+
+  test("pula to 12 dołków, po cztery z każdej trudności, a klucz to id", () => {
+    const all = Object.entries(HOLES);
+    expect(all).toHaveLength(12);
+    for (const level of [1, 2, 3]) expect(all.filter(([, h]) => h.level === level)).toHaveLength(4);
+    for (const [id, h] of all) expect(h.id).toBe(id);
+    expect(new Set(all.map(([, h]) => h.name)).size).toBe(12);
+  });
+
+  test("trudne dołki mają linię ryzykowną i bezpieczną", () => {
+    const { wyspa } = HOLES;
+    const mill = HOLES["mlyn-na-skroty"];
+    const boost = HOLES["pod-prad"];
+    const maze = HOLES.serpentyna;
+    // Młyn: otwarty wpuszcza prosto do dołka, zamknięty odbija; z prawej strony przejście jest zawsze.
+    expect(roll(mill, mill.tee, { angle: UP, power: 50, tick: 52 }).outcome).toBe("holed");
+    expect(roll(mill, mill.tee, { angle: UP, power: 50, tick: 20 }).end[1]).toBeGreaterThan(62);
+    for (const tick of [0, 20, 40]) expect(roll(mill, [80, 110], { angle: UP, power: 40, tick }).end[1]).toBeLessThan(62);
+    // Wyspa: mostek prosto do dołka, obok woda, a brzegiem sucho.
+    expect(roll(wyspa, wyspa.tee, { angle: UP, power: 45 }).outcome).toBe("holed");
+    expect(roll(wyspa, wyspa.tee, { angle: 2620, power: 45 }).outcome).toBe("water");
+    expect(roll(wyspa, [18, 110], { angle: UP, power: 45 }).outcome).toBe("rest");
+    // Pod prąd: za słabe uderzenie wraca, a z prawej prądu nie ma.
+    expect(roll(boost, boost.tee, { angle: UP, power: 60 }).end[1]).toBeGreaterThan(80);
+    expect(roll(boost, [70, 110], { angle: UP, power: 30 }).end[1]).toBeCloseTo(50, 0);
+    // Serpentyna: wąska przerwa na skróty w dolnej ścianie i szeroka przy bandzie.
+    expect(roll(maze, [39, 110], { angle: UP, power: 28 }).end[1]).toBeLessThan(82);
+    expect(roll(maze, [79, 110], { angle: UP, power: 28 }).end[1]).toBeLessThan(82);
   });
 
   test("Skrót nad wodą: mostkiem prosto do dołka, krzywo do wody, a z prawej jest sucha droga", () => {
@@ -352,15 +399,25 @@ describe("Minigolf: partia", () => {
     expect([PLAY_SECONDS, REVEAL_SECONDS, MAX_STROKES, FAILED]).toEqual([60, 15, 6, 7]);
   });
 
-  test("setup: trzy dołki po kolei, wszyscy na starcie; nonce zależy od ziarna", () => {
+  test("setup: dziewięć różnych dołków, 3 łatwe, 3 średnie i 3 trudne, wszyscy na starcie", () => {
     const s = game.setup(SIX, createRng(1));
-    expect(s.holes).toEqual(["prosta", "zakret", "skrot-nad-woda"]);
     expect([s.phase, s.hole]).toEqual(["play", 1]);
-    for (const p of SIX) expect(s.balls[p]).toEqual({ at: HOLES.prosta.tee, strokes: 0, score: null, rolls: [] });
+    for (const p of SIX) expect(s.balls[p]).toEqual({ at: HOLES[s.holes[0]].tee, strokes: 0, score: null, rolls: [] });
     expect(game.waitingFor(s)).toEqual(SIX);
     expect(game.isOver(s)).toBeNull();
     expect(game.setup(SIX, createRng(1))).toEqual(s);
     expect(game.setup(SIX, createRng(2)).nonce).not.toBe(s.nonce);
+  });
+
+  test("losowanie: rosnąca trudność bez powtórek, a w wielu partiach każdy dołek", () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const { holes } = game.setup(TWO, createRng(seed));
+      expect(holes.map((id) => HOLES[id].level)).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3]);
+      expect(new Set(holes).size).toBe(9);
+      for (const id of holes) seen.add(id);
+    }
+    expect(seen.size).toBe(12);
   });
 
   test("każdy gra we własnym tempie: jeden może uderzać kilka razy z rzędu", () => {
@@ -407,6 +464,16 @@ describe("Minigolf: partia", () => {
     for (const bad of [{ angle: -1 }, { angle: 3600 }, { angle: 1.5 }, { angle: "90" }, { power: 0 }, { power: 101 }, { power: 2.5 }, { power: null }, { tick: undefined }, { tick: -1 }, { tick: 60 }, { tick: 0.5 }]) {
       expect(game.moveSchema.safeParse({ ...move, ...bad }).success, JSON.stringify(bad)).toBe(false);
       expect(game.validateMove(s, A, { ...move, ...bad } as Move), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  test("wiatrak: każde tyknięcie jest dozwolone, trafia do toru, a serwer liczy ruch od niego", () => {
+    const s = start(TWO, ["wiatrak"]);
+    for (const tick of [0, 1, 59]) {
+      expect(game.validateMove(s, A, stroke(s, A, ACE, tick))).toBe(true);
+      const after = send(s, A, stroke(s, A, ACE, tick));
+      expect(after.balls[A].rolls[0]).toEqual(roll(HOLES.wiatrak, HOLES.wiatrak.tee, { ...ACE, tick }));
+      expect(after.balls[A].rolls[0].tick).toBe(tick);
     }
   });
 
