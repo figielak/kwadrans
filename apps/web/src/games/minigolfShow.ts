@@ -6,7 +6,7 @@ import { type MinigolfCourse, type MinigolfPoint, type MinigolfRoll, type Minigo
 export const rollFrames = ({ frames, seconds }: MinigolfRoll) =>
   frames.map(([t, x, y]) => ({ offset: seconds > 0 ? Math.min(1, t / seconds) : 1, transform: `translate(${x}px, ${y}px)` }));
 
-/** Punkt pierwszej ściany na linii strzału. Linia celowania nie sięga dalej i nie przewiduje odbić. */
+/** Punkt pierwszej ściany na linii strzału. Strzałka celowania nie sięga dalej. */
 export function firstWall(course: MinigolfCourse, [x, y]: MinigolfPoint, angle: number): MinigolfPoint {
   const [dx, dy] = [Math.cos((angle / 1800) * Math.PI), Math.sin((angle / 1800) * Math.PI)];
   let nearest = Number.POSITIVE_INFINITY;

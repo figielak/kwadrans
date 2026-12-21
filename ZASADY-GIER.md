@@ -1434,8 +1434,8 @@ W Skrócie nad wodą prosto do dołka prowadzi mostek szeroki na 8 j., a z prawe
   Siła to `(odciągnięcie / FULL_DRAG)^DRAG_CURVE × 100`, zaokrąglona i przycięta do 1-100, gdzie odciągnięcie jest częścią szerokości toru,
   `FULL_DRAG = 0,8`, a `DRAG_CURVE = 1,5`: przy słabych uderzeniach palec ma dłuższą drogę, więc łatwiej o precyzję (połowa gestu to siła 35).
 - Odciągnięcie krótsze niż `MIN_DRAG = 0,08` szerokości nic nie robi, więc **powrót palcem do początku anuluje** strzał. Przerwany gest też.
-- Linia celowania sięga najwyżej do pierwszej ściany. Znacznik na niej pokazuje, dokąd doleci swobodna piłka przy tej sile; gdy to dalej niż ściana, znacznika nie ma.
-  Odbić, wody, piasku i dołka linia nie przewiduje.
+- Strzałka przy piłce pokazuje kierunek, a jej długość rośnie z siłą od 8,5 do 32,5 j., najwyżej do pierwszej ściany. **Nie pokazuje zasięgu**, odbić ani miejsca zatrzymania:
+  ile to jest „siła 43”, gracz ma wyczuć. Liczbę siły widać nad torem w trakcie gestu.
 
 ### Ruch piłki
 
@@ -1502,6 +1502,6 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 ### Ekran i odbiór
 
-- Pion, mieści się na 360×640: „Dołek 1/3” z nazwą, tor, własna piłka w kolorze gracza, w tacy pasek siły.
+- Pion, mieści się na 360×640: „Dołek 1/3” z nazwą, tor, własna piłka w kolorze gracza. W trakcie gry nie ma tacy, więc tor jest większy; taca z „Dalej” pojawia się w odsłonie.
 - Piłka toczy się w prawdziwym czasie według próbek serwera; dopiero potem można celować dalej. Odświeżenie pokazuje stojącą piłkę bez powtórki.
 - Po ukończeniu widać piłki pozostałych i na kogo czekamy. Odsłona (na razie prosta) pokazuje końcowe położenia, uderzenia na dołku i sumę. Przycisk „Dalej”, po ostatnim „Wyniki”.

@@ -122,4 +122,6 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   Lobby tile, icon, blurb, how-to-play card, `format.ts` and the end table came forward from 25-12, because the game cannot be started without them.
 - 25-07 round 1 (2026-12-21): the user disliked drag-then-“Uderz”; aiming was hard and power unclear. Changed to a slingshot that shoots on release,
   a longer curved gesture and a marker of the free range on the aim line (this overrides “never the stopping place” in 25-06). Waiting for the user's answer. Tuning values are at the top of `packages/games/src/minigolf.ts`.
+- 25-07 round 2 (2026-12-21): the free-range marker made it too easy and the power bar in the tray took too much room. Now a short arrow that hints power
+  but not range, power as a number above the course, and no tray during play. This was the last tuning round; the next answer decides the phase.
 - Seen once, not investigated: after the dev server restarted under an open tab, a later page refresh got 524 from `matchmake/reconnect`. Refresh without a restart works.

@@ -42,7 +42,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
   minigolf: {
     goal: "Umieść piłkę w dołku jak najmniejszą liczbą uderzeń.",
     flow: [
-      "Odciągnij palec do tyłu jak w procy i puść: piłka poleci w przeciwną stronę. Kółko pokazuje, dokąd doleci bez odbić. Wróć palcem, żeby anulować.",
+      "Odciągnij palec do tyłu jak w procy i puść: piłka poleci w przeciwną stronę. Im dalej odciągniesz, tym mocniej. Wróć palcem, żeby anulować.",
       `Wszyscy grają naraz ten sam dołek, każdy we własnym tempie. Macie na niego ${MINIGOLF_PLAY_SECONDS} s.`,
       "Cudze piłki zobaczysz, gdy sam skończysz dołek.",
     ],

@@ -1,9 +1,10 @@
 import { Check, HandSwipeRight } from "@phosphor-icons/react";
 import {
   initials, type LobbyPlayer, MINIGOLF_BALL_RADIUS, MINIGOLF_COURSE_HEIGHT, MINIGOLF_COURSE_WIDTH, MINIGOLF_CUP_RADIUS, MINIGOLF_FAILED, MINIGOLF_HOLES,
-  MINIGOLF_MAX_POWER, MINIGOLF_MAX_STROKES, MINIGOLF_RANGE_PER_POWER, type MinigolfCourse, type MinigolfMove, type MinigolfPoint, type MinigolfRoll, type MinigolfShot, minigolfShotFromDrag, type MinigolfView,
+  MINIGOLF_MAX_POWER, MINIGOLF_MAX_STROKES, type MinigolfCourse, type MinigolfMove, type MinigolfPoint, type MinigolfRoll, type MinigolfShot, minigolfShotFromDrag, type MinigolfView,
 } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { plural } from "../screens/format.ts";
 import { RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
 import { aimHandlers, type Drag } from "./Kapsle.tsx";
 import { firstWall, rollFrames } from "./minigolfShow.ts";
@@ -93,19 +94,16 @@ function Ball({ seat, mine, at, rolls, onRolling }: { seat: Seat; mine: boolean;
   );
 }
 
-/** Proca: guma za piłką, linia kierunku do pierwszej ściany i znacznik, dokąd doleci swobodna piłka. Za ścianą znacznika nie ma. */
+/** Proca: guma za piłką i krótka strzałka kierunku. Długość rośnie z siłą, ale celowo nie jest zasięgiem: siłę trzeba wyczuć. */
 function Aim({ course, at, shot, color }: { course: MinigolfCourse; at: MinigolfPoint; shot: MinigolfShot; color: string }) {
   const wall = firstWall(course, at, shot.angle);
-  const length = Math.hypot(wall[0] - at[0], wall[1] - at[1]);
-  const reach = shot.power * MINIGOLF_RANGE_PER_POWER;
-  const stops = reach <= length - BALL;
-  const end = stops ? reach : length;
+  const share = shot.power / MINIGOLF_MAX_POWER;
+  const end = Math.min(Math.hypot(wall[0] - at[0], wall[1] - at[1]), BALL + 6 + 24 * share);
   return (
     <g data-aim="" transform={`translate(${at}) rotate(${shot.angle / 10})`} aria-hidden="true">
-      <path d={`M${-BALL} 0 H${-BALL - 3 - (12 * shot.power) / MINIGOLF_MAX_POWER}`} stroke={color} strokeOpacity="0.6" strokeWidth="2.4" strokeLinecap="round" />
-      <path d={`M${BALL} 0 H${end}`} stroke={color} strokeWidth="1.1" strokeLinecap="round" />
-      {stops && <path d={`M${end} 0 H${length}`} className="stroke-fg/40" strokeWidth="0.6" strokeDasharray="1.2 2" />}
-      {stops && <circle cx={end} r={BALL} data-reach="" className="fill-bg/40" stroke={color} strokeWidth="0.9" />}
+      <path d={`M${-BALL} 0 H${-BALL - 3 - 12 * share}`} stroke={color} strokeOpacity="0.6" strokeWidth="2.4" strokeLinecap="round" />
+      <path d={`M${BALL + 1.5} 0 H${end - 3}`} stroke={color} strokeWidth="1.4" strokeLinecap="round" />
+      <path d={`M${end} 0 l-3.6 -2.2 v4.4 Z`} fill={color} />
     </g>
   );
 }
@@ -113,7 +111,7 @@ function Aim({ course, at, shot, color }: { course: MinigolfCourse; at: Minigolf
 function Board({ course, handlers, children }: { course: MinigolfCourse; handlers?: ReturnType<typeof aimHandlers>; children: ReactNode }) {
   return (
     <svg viewBox={`${-PAD} ${-PAD} ${MINIGOLF_COURSE_WIDTH + 2 * PAD} ${MINIGOLF_COURSE_HEIGHT + 2 * PAD}`} aria-label={`Dołek ${course.name}`}
-      className={`mx-auto block w-full max-w-[var(--board-limit)] select-none ${handlers ? "touch-none cursor-crosshair" : ""}`} {...handlers}>
+      className={`mx-auto block w-full max-w-[var(--board-limit)] select-none transition-[max-width] duration-180 ${handlers ? "touch-none cursor-crosshair" : ""}`} {...handlers}>
       <Ground course={course} />
       {children}
     </svg>
@@ -166,19 +164,28 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling }: Pro
   const last = rolls.at(-1)?.outcome;
   // Karę za wodę widać dopiero, gdy piłka do niej wpadnie.
   const count = rolling && ball ? Math.max(1, ball.strokes - (last === "water" ? 1 : 0)) : null;
-  const status = rolling ? "Piłka się toczy"
+  const waiting = seats.filter((s) => s.id !== me && waitingFor.includes(s.id));
+  const wait = waiting.length === 1 ? `Czekamy na: ${waiting[0].nick}` : `Czekamy na ${plural(waiting.length, "osobę", "osoby", "osób")}`;
+  const status = dropped ? "Czekamy na połączenie"
+    : rolling ? "Piłka się toczy"
     : reveal ? "Uderzenia na dołku"
     : !ball ? "Piłki zobaczysz po dołku"
-    : ball.score === MINIGOLF_FAILED ? `Bez trafienia: ${MINIGOLF_FAILED}`
-    : ball.score !== null ? (ball.score === 1 ? "Dołek za pierwszym razem!" : "W dołku!")
+    : ball.score === MINIGOLF_FAILED ? `Bez trafienia: ${MINIGOLF_FAILED}. ${wait}`
+    : ball.score !== null ? `${ball.score === 1 ? "Za pierwszym razem!" : "W dołku!"} ${wait}`
     : last === "water" && !shot ? "Woda: +1, wracasz na miejsce"
     : shot ? "Puść, żeby uderzyć. Wróć palcem, żeby anulować." : "Odciągnij palec do tyłu i puść.";
+  // Tor jest wyższy niż szerszy. Szerokość liczymy z wysokości wolnej po nagłówku, wierszach i tacy, żeby całość mieściła się bez przewijania;
+  // obserwator ma w nagłówku dodatkowy wiersz.
+  const taken = (reveal ? 330 : 270) + (mine ? 0 : 42);
+  const limit = `calc((100dvh - ${taken}px) * ${(MINIGOLF_COURSE_WIDTH + 2 * PAD) / (MINIGOLF_COURSE_HEIGHT + 2 * PAD)})`;
   return (
-    <>
+    <div className="flex flex-1 flex-col gap-2" style={{ "--board-limit": limit } as CSSProperties}>
       <div className="flex min-h-6 items-center justify-between gap-3">
         <span className="label">Dołek <span className="font-mono tabular-nums">{view.hole}/{view.count}</span> · {course.name}</span>
         {ball && (active || rolling) && (
-          <span className="text-sm text-fg-muted">Uderzenie <span className="font-mono tabular-nums text-fg">{Math.min(MINIGOLF_MAX_STROKES, count ?? ball.strokes + 1)}/{MINIGOLF_MAX_STROKES}</span></span>
+          <span className="text-sm text-fg-muted">
+            {shot ? "Siła" : "Uderzenie"} <span className="font-mono tabular-nums text-fg">{shot ? shot.power : `${Math.min(MINIGOLF_MAX_STROKES, count ?? ball.strokes + 1)}/${MINIGOLF_MAX_STROKES}`}</span>
+          </span>
         )}
       </div>
       <Board course={course} handlers={active ? handlers : undefined}>
@@ -196,26 +203,18 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling }: Pro
         {active && !shot && last !== "water" && <HandSwipeRight size={20} aria-hidden />}
         {status}
       </p>
-      <StickyBar className="mt-auto">
-        {dropped ? <TrayNote>Czekamy na połączenie</TrayNote> : reveal ? (
-          !mine ? <TrayNote>Oglądasz odsłonę</TrayNote> : waitingFor.includes(me) ? (
-            <button key="next" type="button" className="btn btn-player w-full" style={{ backgroundColor: mine.color }}
+      {/* W trakcie gry nie ma przycisku, więc nie ma też tacy: jej miejsce dostaje tor. */}
+      {reveal && (
+        <StickyBar className="mt-auto">
+          {dropped ? <TrayNote>Czekamy na połączenie</TrayNote> : !mine ? <TrayNote>Oglądasz odsłonę</TrayNote> : waitingFor.includes(me) ? (
+            <button type="button" className="btn btn-player w-full" style={{ backgroundColor: mine.color }}
               onClick={() => onMove({ type: "next", nonce: view.nonce, hole: view.hole })}>
               {view.hole === view.count ? "Wyniki" : "Dalej"}
             </button>
-          ) : <WaitingNote nicks={seats.filter((s) => waitingFor.includes(s.id)).map((s) => s.nick)} />
-        ) : !mine ? <TrayNote>Gracze uderzają</TrayNote> : active || rolling ? (
-          // Bez przycisku: taca pokazuje siłę, a palec może na nią zjechać w trakcie gestu.
-          <div className="flex min-h-13.5 w-full items-center gap-3 rounded-btn bg-raised px-4 text-sm text-fg-muted">
-            Siła
-            <div className="h-3 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
-              <div className="h-full rounded-full" style={{ width: `${shot?.power ?? 0}%`, backgroundColor: mine.color }} />
-            </div>
-            <b className="w-9 text-right font-mono text-base tabular-nums text-fg">{shot?.power ?? 0}</b>
-          </div>
-        ) : <WaitingNote nicks={seats.filter((s) => waitingFor.includes(s.id)).map((s) => s.nick)} />}
-      </StickyBar>
-    </>
+          ) : <WaitingNote nicks={waiting.map((s) => s.nick)} />}
+        </StickyBar>
+      )}
+    </div>
   );
 }
 
@@ -229,12 +228,6 @@ export function Minigolf(props: Props) {
         caption={`Uderzenia na każdym dołku, ${MINIGOLF_FAILED} to dołek bez trafienia`} />
     );
   }
-  return (
-    // Tor jest wyższy niż szerszy. Szerokość liczymy z wysokości wolnej po nagłówku, wierszach i tacy, żeby całość mieściła się bez przewijania;
-    // obserwator ma w nagłówku dodatkowy wiersz.
-    <div className="flex flex-1 flex-col gap-2" style={{ "--board-limit": `calc((100dvh - ${view.players.includes(me) ? 330 : 372}px) * ${(MINIGOLF_COURSE_WIDTH + 2 * PAD) / (MINIGOLF_COURSE_HEIGHT + 2 * PAD)})` } as CSSProperties}>
-      {/* Ten sam klucz w grze i w odsłonie: ostatnia piłka dotacza się, zanim pokażą się wyniki. */}
-      <Hole key={`${view.nonce}:${view.hole}`} {...props} />
-    </div>
-  );
+  // Ten sam klucz w grze i w odsłonie: ostatnia piłka dotacza się, zanim pokażą się wyniki.
+  return <Hole key={`${view.nonce}:${view.hole}`} {...props} />;
 }
