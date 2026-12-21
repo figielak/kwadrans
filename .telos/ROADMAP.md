@@ -22,10 +22,10 @@
 - 06-odbiory-urzadzen [planned] domknąć odbiory U03, U04, U09, U14 i P11 na telefonie i w partiach · done when: każdy odbiór ma wynik albo jawną decyzję o pozostawieniu
 - 07-atrakcyjnosc [done] ATR-00..05: pomiar, wyniki z momentem, rywalizacja w partii, wieczór w pokoju, wygląd, powroty · done when: zaakceptowane etapy wdrożone i zmierzone
 - 08-podrobka [done] nowa gra główna `podrobka` (POD-01..07) · done when: TDD, ekran, podpięcie i odbiór 3/6 graczy z obserwatorem
-- 09-blef-na-kosciach [planned] nowa gra główna (BLEF-01..05) · done when: TDD, ekran, podpięcie i odbiór 2/6 graczy z obserwatorem
+- 09-blef-na-kosciach [dropped] nowa gra główna (BLEF-01..05) · done when: TDD, ekran, podpięcie i odbiór 2/6 graczy z obserwatorem
 - 10-wyprawa [done] nowa gra główna (WYP-01..05) · done when: TDD, ekran, podpięcie i odbiór 2/6 graczy z obserwatorem
 - 11-sabotaz [done] nowa gra główna (SAB-01..05) · done when: TDD, ekran, podpięcie i odbiór 3/6 graczy z obserwatorem
-- 12-wspolny-szyfr [planned] gra kooperacyjna z rozszerzeniem kontraktu o wynik drużyny (SZYFR-01..06) · done when: TDD, odbiór 2/6 i brak regresji starych gier
+- 12-wspolny-szyfr [dropped] gra kooperacyjna z rozszerzeniem kontraktu o wynik drużyny (SZYFR-01..06) · done when: TDD, odbiór 2/6 i brak regresji starych gier
 - 13-zapis-pokoi [done] stan pokoi w SQLite, przeżywa restart i deploy · done when: partia trwa po restarcie serwera
 - 14-poprawka [planned] gra karciana typu Uno, 2-6 graczy, ukryte ręce (KONCEPT §2.2) · done when: zestaw kart ustalony, TDD, ekran i odbiór
 - 15-jak-grac [done] karta Jak grać dla każdej gry głównej, dostępna przed partią i w jej trakcie · done when: 11 gier głównych ma kartę, test pilnuje kompletu, odbiór techniczny 360×640 przy 2 i 6 graczach
