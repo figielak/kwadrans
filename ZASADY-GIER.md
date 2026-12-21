@@ -1440,7 +1440,7 @@ W Skrócie nad wodą prosto do dołka prowadzi mostek szeroki na 8 j., a z prawe
 - **Zasięg** swobodnej piłki to dokładnie `power × RANGE_PER_POWER`, `RANGE_PER_POWER = 2` j. (siła 100 to 200 j.).
 - **Tarcie**: stałe opóźnienie `DECELERATION = 80` j./s² do pełnego zatrzymania, na piasku `SAND_DECELERATION = 320`, więc piasek skraca drogę czterokrotnie.
   Prędkość początkowa to `√(2 × 80 × zasięg)`, najwyżej około 179 j./s, a swobodne uderzenie trwa najwyżej około 2,24 s.
-- **Przyspieszacz** dodaje jadącej piłce `BOOST = 240` j./s² w swoim kierunku, dopóki jej prędkość nie przekracza `MAX_SPEED = 180` j./s. Tarcie działa dalej.
+- **Przyspieszacz** dodaje jadącej piłce `BOOST = 240` j./s² w swoim kierunku, dopóki jej prędkość nie przekracza `MAX_SPEED = 180` j./s. Tarcie działa dalej, a piłka na przyspieszaczu nie staje, najwyżej zawraca.
 - **Ściana** odbija z `BOUNCE = 0,8`: prędkość zbliżania prostopadła do ściany zamienia się w oddalanie × 0,8, składowa wzdłuż ściany się nie zmienia.
   Styk to odległość środka piłki od odcinka mniejsza niż 2,5 j. Liczy się najbliższy punkt odcinka, więc od **końca ściany** piłka odbija się jak od słupka.
   W rogu ściany działają kolejno, od najgłębszego styku, najwyżej `CONTACTS = 4` w jednym kroku.

@@ -51,11 +51,11 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   Visibility: compare the JSON of `playerView` for a player still playing, one who finished, and `""`, before and after the reveal.
   `turn().key` does not change with strokes. Add `minigolf` to `packages/games/src/index.test.ts` and a stroke strategy to `packages/games/src/zapis.test.ts`.
   Accept: red only because the game is missing. Commit `test(25-03)` before any rules code.
-- [ ] **25-04 Implement the physics and the three holes**
+- [x] **25-04 Implement the physics and the three holes**
   `packages/games/src/minigolf.ts`: `roll(course, from, stroke)` returning samples, bounces, end place and outcome (`rest`, `holed`, `water`).
   Samples every 0.1 s plus every bounce, rounded to 0.01. Holes as data in `packages/games/src/minigolfHoles.ts`.
   Accept: 25-02 passes, and one full-power roll takes under 5 ms on this machine.
-- [ ] **25-05 Implement and register the game**
+- [x] **25-05 Implement and register the game**
   `GameDefinition` in `minigolf.ts`. State: `players`, `nonce`, `holes` (chosen ids), `hole`, `phase`, per-player ball, strokes, paths and finished flag,
   `scores` per hole, `ready`. The number of holes is `holes.length`, so three holes work now and nine later. Test helper `arrange(state, holes)`.
   Paths stay in the state only until the next hole. Register in `packages/games/src/index.ts` with `MINIGOLF_` constants and `MinigolfView`.

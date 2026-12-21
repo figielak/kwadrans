@@ -13,6 +13,7 @@ import { kropki } from "./kropki.ts";
 import { liczenie } from "./liczenie.ts";
 import { mapa } from "./mapa.ts";
 import { memory } from "./memory.ts";
+import { minigolf } from "./minigolf.ts";
 import { literowka } from "./literowka.ts";
 import { nozyczki } from "./nozyczki.ts";
 import { obrot } from "./obrot.ts";
@@ -112,6 +113,26 @@ export {
   type Shot as KapsleShot,
   type View as KapsleView,
 } from "./kapsle.ts";
+export {
+  BALL_RADIUS as MINIGOLF_BALL_RADIUS,
+  COURSE_HEIGHT as MINIGOLF_COURSE_HEIGHT,
+  COURSE_WIDTH as MINIGOLF_COURSE_WIDTH,
+  CUP_RADIUS as MINIGOLF_CUP_RADIUS,
+  FAILED as MINIGOLF_FAILED,
+  MAX_POWER as MINIGOLF_MAX_POWER,
+  MAX_STROKES as MINIGOLF_MAX_STROKES,
+  PLAY_SECONDS as MINIGOLF_PLAY_SECONDS,
+  REVEAL_SECONDS as MINIGOLF_REVEAL_SECONDS,
+  shotFromDrag as minigolfShotFromDrag,
+  wallsOf as minigolfWallsOf,
+  type Course as MinigolfCourse,
+  type Move as MinigolfMove,
+  type Point as MinigolfPoint,
+  type Roll as MinigolfRoll,
+  type Shot as MinigolfShot,
+  type View as MinigolfView,
+} from "./minigolf.ts";
+export { HOLES as MINIGOLF_HOLES } from "./minigolfHoles.ts";
 export {
   ANSWER_MAX as PM_ANSWER_MAX,
   CATEGORIES as PM_CATEGORIES,
@@ -255,6 +276,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [podrobka.id]: podrobka,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
+  [minigolf.id]: minigolf,
 });
 
 /** Id mini-gier (gry solo, minPlayers 1): pula turnieju i lista na ekranie mini-gier. */

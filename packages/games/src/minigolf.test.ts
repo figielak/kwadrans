@@ -220,10 +220,9 @@ describe("Minigolf: dołki", () => {
   });
 
   test("każdy dołek da się trafić pierwszym uderzeniem", () => {
+    const angles = Array.from({ length: 720 }, (_, i) => i * 5);
     for (const hole of Object.values(HOLES)) {
-      let aces = 0;
-      for (let angle = 0; angle < 3600; angle += 5) for (let power = 20; power <= 100; power += 5) if (roll(hole, hole.tee, { angle, power }).outcome === "holed") aces++;
-      expect(aces, hole.id).toBeGreaterThan(0);
+      expect([45, 60, 75, 90].some((power) => angles.some((angle) => roll(hole, hole.tee, { angle, power }).outcome === "holed")), hole.id).toBe(true);
     }
   });
 
@@ -249,8 +248,8 @@ const ACE = { angle: UP, power: 43 };
 const MISS = { angle: LEFT, power: 1 };
 const start = (players = TWO, holes = ["prosta", "skrot-nad-woda"]) => arrange(game.setup(players, createRng(1)), holes);
 
-const stroke = (state: State, player: string, shot = ACE): Move => ({
-  type: "stroke", ...shot, tick: 0, nonce: state.nonce, hole: state.hole, stroke: state.balls[player].strokes + 1,
+const stroke = (state: State, player: string, shot = ACE) => ({
+  type: "stroke" as const, ...shot, tick: 0 as const, nonce: state.nonce, hole: state.hole, stroke: state.balls[player].strokes + 1,
 });
 const next = (state: State): Move => ({ type: "next", nonce: state.nonce, hole: state.hole });
 const pass = (state: State): Move => ({ type: "pass", nonce: state.nonce, hole: state.hole });
