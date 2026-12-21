@@ -20,9 +20,8 @@ Te pliki są źródłem prawdy. Nie powielaj ich treści tutaj; po zmianie zasad
 `.telos/` to pamięć projektu i bieżący stan prac: `STATUS.md` mówi, gdzie jesteśmy, `ROADMAP.md` podaje fazy,
 `MAP.md` wskazuje obszary kodu, a `areas/<obszar>.md` trzymają ich punkty wejścia, decyzje i pułapki.
 To nie jest źródło prawdy; przy sprzeczności wygrywają pliki z tabeli wyżej. Stan i fazy zmienia się poleceniami `telos`
-(`status set`, `roadmap set`, `history add`). `.planning/` zawiera już tylko plany propozycji (`*-PLAN.md`);
-zakończony audyt spójności (fazy 01-05) jest w historii gita pod `fb0f5d2`, a dawne skróty `.telos/` (AUDIT, PROPOSALS, GAMES, LESSONS)
-i rozpiski faz 07-16 pod `53da0f3`.
+(`status set`, `roadmap set`, `history add`). Archiwum jest w historii gita: zakończony audyt spójności (fazy 01-05) pod `fb0f5d2`, dawne skróty `.telos/` (AUDIT, PROPOSALS, GAMES, LESSONS)
+i rozpiski faz 07-16 pod `53da0f3`, a rozpiski faz 18-22 i dawny katalog `.planning/` (spisy zrzutów, plany porzuconych gier) pod `9107dc5`.
 
 ## Komendy
 

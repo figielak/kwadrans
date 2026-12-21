@@ -7,6 +7,8 @@
      "- approach: … — reason (ref, YYYY-MM-DD)" ← injected into plan/quick bundles
      `history add remove … --path <relative-path>` or `--approach <text>` records one target.
      `history add revert …` clears only its exact selector; no selector means Log only. -->
+- approach: gra kooperacyjna Wspólny szyfr — Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md (12, 2026-12-21)
+- approach: gra główna Blef na kościach — Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md (09, 2026-12-21)
 - approach: ręczne skróty kontekstu w .telos/ (GAMES.md, AUDIT.md, PROPOSALS.md, LESSONS.md) zamiast obszarów — Ręczne skróty w .telos/ (GAMES, AUDIT, PROPOSALS, LESSONS) dezaktualizowały się bez kotwicy; wiedza w .telos/areas/, archiwum 53da0f3 (quick, 2026-11-18)
 - approach: dodanie zod jako zależności apps/server — Bezpośrednia zależność zod w apps/server psuje dołączanie do pokoju (quick, 2026-11-05)
 - approach: osobne losowanie rodzaju planszy lub wytrzymałości balonu zamiast kompletu — Osobne losowanie trudności na planszę zastąpione potasowanymi kompletami (quick, 2026-11-05)
@@ -21,6 +23,8 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md
+- 2026-12-21 remove 09: Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md
 - 2026-12-19 phase 22: closed 22-uklad-gier-glownych: 13 gier głównych ze zrzutami 360×640 przed i po (2 i 4-6 osób), 138 zrzutów po przyjętych przez użytkownika, trzy drobiazgi poprawione, pnpm typecheck, test i build bez błędów, wersja 1.8.0 na gałęzi
 - 2026-12-17 phase 21: closed 21-uklad-platformy: zrzuty 360×640 Home (nowy, stały gracz), lista mini-gier, wynik solo/pokój/nowy rekord/pierwszy wynik/obserwator przyjęte przez użytkownika; każda liczba wyniku raz w jednostce FORMAT; typecheck, test i build bez błędów
 - 2026-12-17 phase 20: closed 20-styl-g: strażnik stylu bez wyjątków (test pilnuje pustej listy), spis STYL-G-SPIS odhaczony ze zrzutami przed/po, DESIGN.md w stylu G (design/ usunięty), typecheck, test i build zielone
@@ -49,5 +53,3 @@
 - 2026-11-05 decision quick: Balans Kampus Tour: start 200 zł +20 zł za miejsce, kieszonkowe 40 zł, bez kompletu poziom 1, MPK bez kieszonkowego (2026-10-07)
 - 2026-11-05 decision 04: Norma limitu mini-gier L >= max(1,2T, T+10 s); wyjątki Środek 60 s, Tort 120 s, Który rok? 270 s (2026-10-26)
 - 2026-11-05 decision 04: ZG4-v1: jedna zgoda na 62 pakiety, 27 H jako odstępstwa, bez przeliczania starych rekordów (2026-10-26)
-- 2026-11-05 decision 05: Stała zgoda użytkownika: commit testów i implementacji po każdym zadaniu bez pytania, push tylko na prośbę (2026-10-29)
-- 2026-11-05 decision 05: Słownik: Zgłaszam gotowość zamiast Jestem gotowy, Dalej po odsłonie, Wyniki tylko do podsumowania (P4-047, 2026-10-31)

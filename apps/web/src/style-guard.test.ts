@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 
 // 20-02: strażnik stylu G. Kod ekranów bierze kolory, promienie i fonty tylko z tokenów `index.css`.
 // Lista wyjątków to zapadka: liczby muszą równać się stanowi, więc poprawa pliku wymusza obniżenie wpisu,
-// a nowe naruszenie łamie test. Faza 20 kończy się pustą listą (spis: `.planning/STYL-G-SPIS.md` §E).
+// a nowe naruszenie łamie test. Faza 20 kończy się pustą listą (spis: `git show 9107dc5:.planning/STYL-G-SPIS.md` §E).
 const src = new URL(".", import.meta.url).pathname;
 
 /** Pliki, w których stałe kolory są treścią gry, nie wyglądem (kolory grup, kolory w Kolorze liter). */

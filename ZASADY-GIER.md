@@ -979,7 +979,7 @@ Seria mini-gier puszczana po kolei w jednym pokoju. To nie jest gra z rejestru `
 Własny wariant gry zakrytych kart i licytacji, inspirowany mechaniką znaną ze Skull. Punktacja, nazwy i oprawa są własne;
 nie deklarujemy zgodności z zasadami oryginału. Wersja 1 bez specjalnych kart, niszczenia ręki, drużyn, czatu i trybów (`modes` brak).
 
-- 3-6 graczy, 6 rund bez eliminacji: każdy gra do końca. Różnica wobec Blefu: gracze sami wybierają zawartość stosów, a porażka licytacji nie wyrzuca z partii.
+- 3-6 graczy, 6 rund bez eliminacji: każdy gra do końca. Gracze sami wybierają zawartość stosów, a porażka licytacji nie wyrzuca z partii.
 - Stałe w `sabotaz.ts` (w `index.ts` z przedrostkiem `SABOTAZ_`): `ROUNDS = 6`, `SAFE_CARDS = 3`, `TRAP_CARDS = 1`,
   `INITIAL_SECONDS = 30`, `TURN_SECONDS = 60`, `SUMMARY_SECONDS = 15`, `SUCCESS_POINTS = 2`, `TRAP_POINTS = 1`.
 - **Karty**: „Przejście” (`safe`) i „Pułapka” (`trap`). W każdej rundzie każdy dostaje świeży komplet 3 Przejść i 1 Pułapki; nic nie przechodzi między rundami.

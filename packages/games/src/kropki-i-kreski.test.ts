@@ -22,7 +22,6 @@ function send(state: State, player: string, move: Move): State {
 }
 
 const turnOf = (state: State) => game.waitingFor(state)[0];
-const mode = (id: string) => MODES.find((m) => m.id === id)!;
 
 /** Kolejne kreski rysują ci, którzy akurat mają ruch. */
 function draw(state: State, edges: number[]): State {
