@@ -34,6 +34,7 @@ match history, and the HTTP API.
 - Direct `zod` dependency in `apps/server` — second `@colyseus/core` copy, "seat reservation expired".
 
 ## Pitfalls
+- The 3-room IP limit is checked on the WebSocket, so abandoned browser tests block new rooms for 10 minutes. Run acceptance on a build with its own `PORT` and `DB_PATH`.
 - `zod` in this package breaks every join; schemas live in `packages/games`.
 - `maxPayload` 32 KB has no test; changing Koło or Kalambury drawing encoding needs a size check.
 - WebSocket test scripts: at most 10 messages/s per client, or the rate limit gives false failures.

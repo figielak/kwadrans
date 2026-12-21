@@ -13,7 +13,7 @@ channel, moments and reactions, vibration and timing probes.
 - `apps/web/src/resume.ts:18` — `resume` after a reload (`RESUME_TRIES`, `RESUME_WAIT_MS`)
 - `apps/web/src/Dev.tsx:7` — `/dev?n=4`: frames `/?dev=N`, each with its own token and nick
 - `apps/web/src/live.ts`, `apps/web/src/moments.ts` — `live` throttle and store; moments and reactions
-- `apps/web/src/net.ts:97` `hintOnce`; `apps/web/src/vibrate.ts:14` `VIBRATE.record`, `:20` `decisionKey` (one vibration per new decision, key per game), `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
+- `apps/web/src/net.ts:97` `hintOnce`; `apps/web/src/vibrate.ts:14` `VIBRATE.record`, `:22` `decisionKey` (one vibration per new decision, key per game), `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
 
 ## Invariants
 - A reloaded page waits for the server up to 2 minutes and never drops the session token.
