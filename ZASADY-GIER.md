@@ -384,7 +384,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   i rośnie 60 na sekundę; gdy jest ściśnięty o ponad 5% mniejszego promienia, czeka. Dopóki rośnie, nie łączy się. Jeden owoc łączy się najwyżej raz na tick:
   przy trzech stykających się jednakowych pierwszeństwo ma para ze starszym owocem, trzeci zostaje.
 - **Łańcuch**: połączenie owocu, który sam powstał z połączenia najwyżej 60 ticków wcześniej, ma numer o 1 większy. Służy tylko do pokazania.
-- **Zrzut**: środek owocu startuje na wysokości 139, a gdy coś tam jest, tuż nad tym. Między zrzutami co najmniej 30 ticków (0,5 s).
+- **Zrzut**: środek owocu startuje na wysokości 139, a gdy coś tam jest, tuż nad tym. Owoc spada o 0,2 obok celu,
+  na przemian w lewo (pierwszy) i w prawo, bez wychodzenia za ścianę: inaczej owoce puszczane w tym samym miejscu stałyby w idealnie wyważonej wieży. Między zrzutami co najmniej 30 ticków (0,5 s).
 - **Koniec próby**, co nastąpi pierwsze: przepełnienie (owoc starszy niż 60 ticków wystaje ponad brzeg przez 90 kolejnych ticków, czyli 1,5 s),
   uspokojenie słoika po ostatnim owocu albo 18 000 ticków (300 s). Punkty zdobyte do tej chwili zostają. Zrzuty po końcu są ignorowane.
 - **Fizyka** (`step`): stały krok 1/60 s, 4 podkroki, tylko `+ - * /`, `Math.sqrt`, `min` i `max`, więc telefon i serwer liczą to samo.

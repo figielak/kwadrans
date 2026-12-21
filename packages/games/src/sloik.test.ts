@@ -97,7 +97,7 @@ describe("definicja i kolejka", () => {
 describe("fizyka", () => {
   test("jeden owoc spada na dno i staje", () => {
     const [f] = fruits(pile([2, 50]));
-    expect(f.x).toBeCloseTo(50, 1);
+    expect(Math.abs(f.x - 50)).toBeLessThan(0.25);
     expect(Math.abs(f.y - RADII[2])).toBeLessThan(0.1);
   });
 
@@ -123,6 +123,15 @@ describe("fizyka", () => {
     }
   });
 
+  test("owoce puszczane w tym samym miejscu rozsypują się, a nie stają w wieży", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { queue } = fresh([A], seed);
+      const jar = replay(queue, queue.slice(0, 40).map((_, i): [number, number] => [500, i * 60]));
+      expect(jar.over, `seed ${seed}`).toBe(false);
+      expect(jar.used).toBe(40);
+    }
+  });
+
   test("dwa jednakowe owoce łączą się w następny i dają k(k+1)/2 punktów", () => {
     for (let kind = 0; kind < 10; kind++) {
       const jar = pile([kind, 50], [kind, 50]);
@@ -141,8 +150,9 @@ describe("fizyka", () => {
   });
 
   test("łańcuch: dwie wiśnie obok truskawki dają winogrono, razem 4 punkty", () => {
-    const jar = pile([1, 5.5], [0, 15]);
-    dropFruit(jar, 0, 150);
+    // Wiśnia w rogu, truskawka tuż obok: nowa truskawka nie ma dokąd się odtoczyć.
+    const jar = pile([0, 4], [1, 13.6]);
+    dropFruit(jar, 0, 40);
     const chains: number[] = [];
     for (let i = 0; i < 400; i++) {
       step(jar);
