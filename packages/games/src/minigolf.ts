@@ -13,8 +13,10 @@ export const COURSE_HEIGHT = 125;
 export const BALL_RADIUS = 2.5;
 export const CUP_RADIUS = 4;
 
-export const FULL_DRAG = 0.5;
-export const MIN_DRAG = 0.04;
+export const FULL_DRAG = 0.8;
+export const MIN_DRAG = 0.08;
+/** Powyżej 1: słabe uderzenia mają dłuższą drogę palca, więc i dokładniejszy kierunek. */
+export const DRAG_CURVE = 1.5;
 export const MAX_POWER = 100;
 export const RANGE_PER_POWER = 2;
 export const DECELERATION = 80;
@@ -62,11 +64,12 @@ const RADIANS = Math.PI / 180;
 const round = (value: number, digits: number) => Math.round(value * digits) / digits || 0;
 const rounded = (x: number, y: number): Point => [round(x, 100), round(y, 100)];
 
+/** Proca: piłka leci przeciwnie do odciągnięcia palca. */
 export function shotFromDrag(dx: number, dy: number, side: number): Shot | null {
   const drag = Math.hypot(dx, dy) / side;
   if (side <= 0 || !Number.isFinite(drag) || drag < MIN_DRAG) return null;
-  const angle = (Math.round((Math.atan2(dy, dx) / RADIANS) * 10) + 3600) % 3600;
-  return { angle, power: Math.min(MAX_POWER, Math.max(1, Math.round((drag / FULL_DRAG) * MAX_POWER))) };
+  const angle = (Math.round((Math.atan2(-dy, -dx) / RADIANS) * 10) + 3600) % 3600;
+  return { angle, power: Math.min(MAX_POWER, Math.max(1, Math.round((drag / FULL_DRAG) ** DRAG_CURVE * MAX_POWER))) };
 }
 
 /** Wszystkie ściany dołka: boki obrysu i ściany dodatkowe. */

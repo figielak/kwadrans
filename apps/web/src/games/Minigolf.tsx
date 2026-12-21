@@ -1,7 +1,7 @@
-import { Check, Golf, HandSwipeRight } from "@phosphor-icons/react";
+import { Check, HandSwipeRight } from "@phosphor-icons/react";
 import {
   initials, type LobbyPlayer, MINIGOLF_BALL_RADIUS, MINIGOLF_COURSE_HEIGHT, MINIGOLF_COURSE_WIDTH, MINIGOLF_CUP_RADIUS, MINIGOLF_FAILED, MINIGOLF_HOLES,
-  MINIGOLF_MAX_POWER, MINIGOLF_MAX_STROKES, type MinigolfCourse, type MinigolfMove, type MinigolfPoint, type MinigolfRoll, type MinigolfShot, minigolfShotFromDrag, type MinigolfView,
+  MINIGOLF_MAX_POWER, MINIGOLF_MAX_STROKES, MINIGOLF_RANGE_PER_POWER, type MinigolfCourse, type MinigolfMove, type MinigolfPoint, type MinigolfRoll, type MinigolfShot, minigolfShotFromDrag, type MinigolfView,
 } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
@@ -93,16 +93,19 @@ function Ball({ seat, mine, at, rolls, onRolling }: { seat: Seat; mine: boolean;
   );
 }
 
-/** Kropkowana linia kierunku do pierwszej ściany i strzałka, której długość pokazuje siłę, a nie zasięg. */
+/** Proca: guma za piłką, linia kierunku do pierwszej ściany i znacznik, dokąd doleci swobodna piłka. Za ścianą znacznika nie ma. */
 function Aim({ course, at, shot, color }: { course: MinigolfCourse; at: MinigolfPoint; shot: MinigolfShot; color: string }) {
   const wall = firstWall(course, at, shot.angle);
   const length = Math.hypot(wall[0] - at[0], wall[1] - at[1]);
-  const end = Math.min(length, BALL + 6 + (24 * shot.power) / MINIGOLF_MAX_POWER);
+  const reach = shot.power * MINIGOLF_RANGE_PER_POWER;
+  const stops = reach <= length - BALL;
+  const end = stops ? reach : length;
   return (
     <g data-aim="" transform={`translate(${at}) rotate(${shot.angle / 10})`} aria-hidden="true">
-      <path d={`M${BALL + 2} 0 H${length}`} className="stroke-fg/60" strokeWidth="0.7" strokeDasharray="1.2 2" />
-      <path d={`M${BALL + 2} 0 H${end - 2}`} stroke={color} strokeWidth="1.6" strokeLinecap="round" />
-      <path d={`M${end} 0 l-4 -2.4 v4.8 Z`} fill={color} />
+      <path d={`M${-BALL} 0 H${-BALL - 3 - (12 * shot.power) / MINIGOLF_MAX_POWER}`} stroke={color} strokeOpacity="0.6" strokeWidth="2.4" strokeLinecap="round" />
+      <path d={`M${BALL} 0 H${end}`} stroke={color} strokeWidth="1.1" strokeLinecap="round" />
+      {stops && <path d={`M${end} 0 H${length}`} className="stroke-fg/40" strokeWidth="0.6" strokeDasharray="1.2 2" />}
+      {stops && <circle cx={end} r={BALL} data-reach="" className="fill-bg/40" stroke={color} strokeWidth="0.9" />}
     </g>
   );
 }
@@ -145,13 +148,10 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling }: Pro
   const ball = mine && view.balls[me];
   const rolls = ball?.rolls ?? [];
   const [rolling, setRolling] = useState(false);
-  const [draft, setDraft] = useState<MinigolfShot | null>(null);
   const [preview, setPreview] = useState<MinigolfShot | null>(null);
   const drag = useRef<Drag | null>(null);
   const active = view.phase === "play" && !!ball && ball.score === null && !rolling && !dropped;
-  const shot = active ? (preview ?? draft) : null;
-  // Nowe uderzenie zaczyna się od czystego celowania.
-  useEffect(() => setDraft(null), [rolls.length]);
+  const shot = active ? preview : null;
   useEffect(() => {
     if (active) return;
     drag.current = null;
@@ -159,7 +159,8 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling }: Pro
   }, [active]);
   const handlers = aimHandlers(drag, (value, commit) => {
     setPreview(commit ? null : value);
-    if (commit) setDraft(value);
+    // Puszczenie palca uderza. Drugie puszczenie przed odpowiedzią serwera ma ten sam numer uderzenia, więc odpada.
+    if (commit && value && ball) onMove({ type: "stroke", ...value, tick: 0, nonce: view.nonce, hole: view.hole, stroke: ball.strokes + 1 });
   }, minigolfShotFromDrag);
   const reveal = view.phase === "reveal" && !rolling;
   const last = rolls.at(-1)?.outcome;
@@ -171,19 +172,13 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling }: Pro
     : ball.score === MINIGOLF_FAILED ? `Bez trafienia: ${MINIGOLF_FAILED}`
     : ball.score !== null ? (ball.score === 1 ? "Dołek za pierwszym razem!" : "W dołku!")
     : last === "water" && !shot ? "Woda: +1, wracasz na miejsce"
-    : shot ? "Możesz jeszcze poprawić." : "Przeciągnij i celuj.";
+    : shot ? "Puść, żeby uderzyć. Wróć palcem, żeby anulować." : "Odciągnij palec do tyłu i puść.";
   return (
     <>
       <div className="flex min-h-6 items-center justify-between gap-3">
         <span className="label">Dołek <span className="font-mono tabular-nums">{view.hole}/{view.count}</span> · {course.name}</span>
-        {active && (
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            Siła
-            <div className="h-2 w-16 overflow-hidden rounded-full bg-line" aria-hidden>
-              <div className="h-full rounded-full" style={{ width: `${shot?.power ?? 0}%`, backgroundColor: mine!.color }} />
-            </div>
-            <b className="w-8 text-right font-mono tabular-nums text-fg">{shot?.power ?? 0}</b>
-          </div>
+        {ball && (active || rolling) && (
+          <span className="text-sm text-fg-muted">Uderzenie <span className="font-mono tabular-nums text-fg">{Math.min(MINIGOLF_MAX_STROKES, count ?? ball.strokes + 1)}/{MINIGOLF_MAX_STROKES}</span></span>
         )}
       </div>
       <Board course={course} handlers={active ? handlers : undefined}>
@@ -210,11 +205,14 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling }: Pro
             </button>
           ) : <WaitingNote nicks={seats.filter((s) => waitingFor.includes(s.id)).map((s) => s.nick)} />
         ) : !mine ? <TrayNote>Gracze uderzają</TrayNote> : active || rolling ? (
-          <button key="stroke" type="button" className="btn btn-player w-full" style={{ backgroundColor: mine.color }} disabled={!draft || !!preview || rolling}
-            onClick={() => draft && !drag.current && onMove({ type: "stroke", ...draft, tick: 0, nonce: view.nonce, hole: view.hole, stroke: ball!.strokes + 1 })}>
-            <Golf size={20} weight="bold" aria-hidden /> Uderz
-            <span className="font-mono text-sm tabular-nums">{Math.min(MINIGOLF_MAX_STROKES, count ?? ball!.strokes + 1)}/{MINIGOLF_MAX_STROKES}</span>
-          </button>
+          // Bez przycisku: taca pokazuje siłę, a palec może na nią zjechać w trakcie gestu.
+          <div className="flex min-h-13.5 w-full items-center gap-3 rounded-btn bg-raised px-4 text-sm text-fg-muted">
+            Siła
+            <div className="h-3 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+              <div className="h-full rounded-full" style={{ width: `${shot?.power ?? 0}%`, backgroundColor: mine.color }} />
+            </div>
+            <b className="w-9 text-right font-mono text-base tabular-nums text-fg">{shot?.power ?? 0}</b>
+          </div>
         ) : <WaitingNote nicks={seats.filter((s) => waitingFor.includes(s.id)).map((s) => s.nick)} />}
       </StickyBar>
     </>
