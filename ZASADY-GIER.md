@@ -1228,7 +1228,8 @@ zderzają się i zatrzymują. Punkty daje miejsce, w którym kapsel stanął: im
 - Strzał to kierunek (`angle`, liczba całkowita 0-359) i siła (`power`, liczba całkowita 1-100).
 - **Gest**: przeciągnięcie palcem w dowolnym miejscu planszy, w stronę, w którą ma polecieć kapsel. Kąt to kierunek od początku do końca przeciągnięcia,
   zaokrąglony do stopnia (360 to 0). Siła to długość przeciągnięcia podzielona przez `FULL_DRAG = 0,5` boku planszy, razy 100, zaokrąglona i przycięta do 1-100.
-  Przeciągnięcie krótsze niż `MIN_DRAG = 0,04` boku planszy, dotknięcie i przerwany gest nie zmieniają strzału.
+  Przeciągnięcie krótsze niż `MIN_DRAG = 0,04` boku planszy, dotknięcie i przerwany gest nie zmieniają strzału
+  (najsłabszy strzał z gestu ma więc siłę 8; serwer przyjmuje też słabsze).
 - Strzał można poprawiać dowolnie wiele razy do „Strzel”; do tego momentu jest tylko na telefonie gracza. „Strzel” zatwierdza nieodwołalnie.
 - Gracz widzi własną strzałkę i siłę, ale nie przewidywane miejsce zatrzymania.
 
@@ -1245,7 +1246,7 @@ zderzają się i zatrzymują. Punkty daje miejsce, w którym kapsel stanął: im
 
 **Obliczanie** (na serwerze, jedna symulacja dla wszystkich):
 
-1. Krok ma `STEP = 1/240` s. W kroku najpierw przesuwają się wszystkie kapsle (z tarciem), potem sprawdzane są luki, potem zderzenia.
+1. Krok ma `STEP = 1/960` s. W kroku najpierw przesuwają się wszystkie kapsle (z tarciem), potem sprawdzane są luki, potem zderzenia.
    Najszybszy kapsel przejeżdża w kroku mniej niż swój promień, więc nie może przeskoczyć innego.
 2. Styk to odległość środków ≤ 12 j. albo środek na 94 j. poza luką, z tolerancją `EPSILON = 0,000001`.
 3. **Równoczesne styki** rozwiązuje się razem, ze wspólnego stanu prędkości sprzed zderzenia: impulsy tylko odpychają i są najmniejsze, przy których
@@ -1312,7 +1313,8 @@ Każdy ruch niesie `nonce` i numer rundy; ruch z innym `nonce` lub numerem odpad
 - **Tajne**: cudzy strzał do rozstrzygnięcia (także to, czy był to `pass`) i odległości startu następnych rund. Gracz widzi własny zatwierdzony strzał.
 - **Obserwator** (`""`, także nieznane id) widzi tylko to, co jawne.
 - **Powtórka** (tylko ostatnia runda, starsze zostawiają same punkty): strzały wszystkich, położenia kapsli co `SAMPLE_SECONDS = 0,05` s
-  oraz w chwilach potrąceń, odbić i wypadnięć, lista potrąceń (chwila i para), chwile wypadnięć, położenia końcowe i punkty rundy.
+  oraz w chwilach potrąceń, odbić i wypadnięć, lista potrąceń (chwila i para; tylko przy prędkości zbliżania co najmniej `HIT_SPEED = 5` j./s),
+  chwile i miejsca wypadnięć, położenia końcowe i punkty rundy. Znika, gdy zaczyna się celowanie następnej rundy; po ósmej zostaje.
   Ma najwyżej `MAX_FRAMES = 240` klatek: po limicie odpadają klatki dodatkowe, nigdy regularne ani ostatnia. Ostatnia klatka to dokładnie położenia końcowe.
   Współrzędne są zaokrąglone do 0,01 j. dopiero po policzeniu punktów.
 
