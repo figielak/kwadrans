@@ -1,4 +1,4 @@
-<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/web/src/screens/ -->
+<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: apps/web/src/screens/ -->
 # web-screens
 
 ## Purpose

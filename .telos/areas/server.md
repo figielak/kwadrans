@@ -1,4 +1,4 @@
-<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/server/ -->
+<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: apps/server/ -->
 # server
 
 ## Purpose
@@ -38,4 +38,4 @@ match history, and the HTTP API.
 - `maxPayload` 32 KB has no test; changing Koło or Kalambury drawing encoding needs a size check.
 - WebSocket test scripts: at most 10 messages/s per client, or the rate limit gives false failures.
 - `node --watch` once missed a save of `index.ts` (19): on old `/api/*` behaviour compare process start with file mtime first.
-- `cf-connecting-ip` can be spoofed if Cloudflare is bypassed (known risk).
+- `cf-connecting-ip` can be spoofed if Cloudflare is bypassed.

@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 23-kapsle
+Phase: none
 Task: none
-Next: 23-04 Implement motion and scoring
+Next: /telos:plan
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 23 closed: Kapsle, 12. gra główna z równoczesnymi strzałami i układem, który zostaje na stole, wersja 1.9.0
 - Sabotaż i Wyprawa usunięte jako niewypały (gałąź quick/usun-sabotaz-wyprawa, wersja 1.8.1), ostatni kod pod 27c4a37
 - porządki: fazy 20-22 są w master (461b4e6), Blef i Wspólny szyfr porzucone, rozpiski 18-22 w gicie pod 9107dc5
-- 22 closed: układ 13 gier głównych (nagłówek, wynik bez pigułek, ekran gry), wersja 1.8.0 na gałęzi

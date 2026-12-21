@@ -1,6 +1,8 @@
 # History archive
 
 ## Log
+- 2026-11-05 decision quick: Stoper ma stały cel 10 s (dawniej losowy 6-14 s), Rytm stałe 100 BPM (dawniej 70-130): równe szanse rekordów
+- 2026-11-05 decision quick: apps/server bez bezpośredniego zod: druga kopia @colyseus/core daje seat reservation expired
 - 2026-11-05 decision quick: Balans Kampus Tour: start 200 zł +20 zł za miejsce, kieszonkowe 40 zł, bez kompletu poziom 1, MPK bez kieszonkowego (2026-10-07)
 - 2026-11-05 decision 04: Norma limitu mini-gier L >= max(1,2T, T+10 s); wyjątki Środek 60 s, Tort 120 s, Który rok? 270 s (2026-10-26)
 - 2026-11-05 decision 04: ZG4-v1: jedna zgoda na 62 pakiety, 27 H jako odstępstwa, bez przeliczania starych rekordów (2026-10-26)
