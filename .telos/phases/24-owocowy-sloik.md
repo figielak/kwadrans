@@ -31,7 +31,7 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
   so the end screen and the record match can draw it. Drops are not kept.
 
 ## Tasks
-- [ ] **24-01 Prove the physics and its cost**
+- [x] **24-01 Prove the physics and its cost**
   Throwaway script outside the repo, no repo code yet. Build the solver: substepped position correction with a capped push-out speed,
   Coulomb friction with rolling, small restitution, merged fruit growing to full size over several ticks (without growth and the cap the pile explodes).
   Compare 4 and 8 substeps over at least 10 seeds with a careful and a random bot, one process per variant in parallel.
@@ -123,3 +123,32 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
 - A 5-minute game may slow down tournaments and Szybka seria. Accepted with D-02, check in `/statystyki` after release.
 - Refresh restarts the try, as in other mini games, while the room limit keeps running, so a late refresh can end in 0 points.
 - Carry-over 06 (old device checks) does not belong here and stays in STATUS.
+- 24-01 result (2026-12-21, script outside the repo, Node 24, this machine): passed with 4 substeps. No need for Matter.js.
+  160 games per variant (40 seeds × careful, random, fast at 30-32 ticks, slow over almost 300 s), 8 processes at once:
+
+  | Measure | 4 substeps | 8 substeps |
+  |---|---|---|
+  | Overlap in a sleeping pile, max (% of the smaller radius) | 1.64 | 0.77 |
+  | Overlap at impact, p99 / max | 2.2 / 43.6 | 0.8 / 41.3 |
+  | Overlap during growth, p99 / max | 15.1 / 33.0 | 9.0 / 36.5 |
+  | Overlap of two slow fruits while the pile still moves, p99 / max | 0.7 / 13.2 | 0.5 / 6.6 |
+  | Fruit into the glass, any moment / slow, max (% of its radius) | 8.7 / 3.1 | 7.6 / 1.3 |
+  | Ticks from the last drop to sleep (first 60 drops), p50 / p95 / max | 78 / 155 / 266 | 72 / 178 / 299 |
+  | Replay ms, p50 / p95 / max | 81 / 136 / 198 | 139 / 223 / 291 |
+  | Active tick, median µs | 12 | 20 |
+
+  No centre was ever inside another fruit, so nothing passed through. Every replay (160 of 160 per variant) was bit-identical to the live run,
+  also without skipping. A separate process and one with the optimising JIT off gave the same hash. Browsers are still untested (24-07).
+- 24-01 solver to rebuild in 24-04: not position correction but contact impulses with warm start, one push-out pass and one pass without push-out per substep.
+  Gravity 600, mass proportional to the radius (r² was worse: heavier piles squeeze small fruit), friction 0.35, rolling 0.3, damping 1/s for touching fruit,
+  bounce 0.1 above 40 units/s, push-out 0.2 of the depth per substep and at most 80 units/s, slack 0.03, speed cap 600, merge distance 0.15.
+  Contacts are searched once per tick with a margin of 1 plus the distance travelled, and act before touching, which stops fast fruit going through.
+  The slack matters: without it some piles buzzed at 1-4 units/s and never slept; with it 0 of 300 stayed awake (max 239 ticks).
+- 24-01 cause of the 0.6-4 radii overlap from planning: a merged fruit appeared on top of small fruit lying in the gap between its parents.
+  Now it starts at the largest radius that fits there (at least 2), grows 60 units/s, and waits while squeezed by more than 5% of the smaller radius
+  (growth took at most 31-43 ticks in the tuning runs). A new drop starts above anything already at its x.
+- 24-01 sleep is a rule, not only a shortcut: the pile freezes after 20 ticks with every fruit under 1.5 units/s and nothing growing, a drop wakes it.
+  Overflow timers must keep running while it sleeps. With sleep switched off, 17 of 160 piles still moved faster than 1 unit/s within 5 s, so it does freeze some slow topples.
+  Jumping over sleeping ticks saves almost nothing on top of the sleep itself: the pile is active for 52-100% of the ticks.
+- 24-01 server cost: a pile kept awake for all 18,000 ticks costs up to 372 ms here (4 substeps). Such a replay blocks every room, so 24-11 must measure it on the Raspberry Pi.
+- 24-01 bots, 4 substeps: careful median 1,009 points, all 120 fruits in 30 of 40 games; random 545 points, 0 of 40; largest kind melon (10 of 11). Arbuz was never reached: input for 24-12.
