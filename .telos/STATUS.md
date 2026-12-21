@@ -2,10 +2,10 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 25-minigolf
-Task: none
-Next: 25-01 Specify the rules
+Task: 25-07
+Next: 25-07 Decide on the stroke
 Blockers: none
-Awaiting user: none
+Awaiting user: 25-07
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over
