@@ -44,8 +44,42 @@ Przed zgłoszeniem zmiany jako gotowej: `pnpm typecheck && pnpm test` bez błęd
 - Zmiana zasad gry = aktualizacja `ZASADY-GIER.md` w tym samym zadaniu; `KONCEPT.md` tylko przy zmianie katalogu gier albo reguł platformy.
   Zmiana zasad gry głównej poprawia też jej kartę „Jak grać” w `apps/web/src/screens/howToPlay.ts`.
 - Przed publikacją na `master` zmian widocznych dla graczy dodaj jeden wpis na początku `CHANGELOG` w `apps/web/src/screens/Changelog.tsx`, opisujący całość językiem gracza: nowy numer (same poprawki: trzecia liczba, nowość: druga) i data. Publikacja bez widocznych zmian nie zmienia numeru.
-- Commity po polsku, w formie „<Gra>: co się zmieniło”. Commit i push tylko na prośbę użytkownika.
+- Commity po angielsku, Conventional Commits (format niżej). Commit i push tylko na prośbę użytkownika.
 - Push na `master` buduje i publikuje obraz produkcyjny, więc pracuj na gałęzi.
+
+### Format commita
+
+```
+<type>(<scope>): <summary>
+
+<why the change was needed, 1-3 sentences>
+
+- <key change>
+- <key change>
+
+<footer: BREAKING CHANGE, state version, app version>
+```
+
+- `type`: `feat`, `fix`, `test`, `refactor`, `perf`, `docs`, `chore`.
+- `scope`: id zadania w fazie Telos (`23-06`), poza fazą id gry (`kapsle`) albo obszar (`server`, `web`, `lobby`, `records`); gdy nic nie pasuje, `quick`.
+- `summary`: tryb rozkazujący, mała litera, bez kropki, cały nagłówek do 72 znaków. Nazwy gier jak w UI, bez tłumaczenia.
+- Treść mówi, dlaczego i co się zmienia dla gracza albo kodu, a nie wymienia pliki. Drobna zmiana może mieć sam nagłówek.
+- Stopka tylko, gdy jest co podać, np. `State-Version: kapsle 2`, `App-Version: 1.10.0`.
+- Jeden commit to jedna zmiana; testy zasad osobno, przed implementacją. Merge: `merge: <branch> - <summary>`.
+- Starej historii nie przepisujemy. Teksty w aplikacji i dokumentacja zostają po polsku.
+
+```
+feat(kapsle): change scoring fields every round
+
+Aiming at the centre was the best answer in every round, so rounds felt alike.
+
+- add Tarcza, Pierścień and Wyspy layouts in a random order
+- preview the next layout in the board corner
+- return only knocked-out caps to the start
+
+State-Version: kapsle 2
+App-Version: 1.10.0
+```
 
 ## Twarde reguły
 
@@ -76,6 +110,6 @@ PROJECT.md (rules) · MAP.md (where things are) · STATUS.md (now/next) · ROADM
 - Tick a task's box in the phase file when its work lands; change ROADMAP, STATUS and
   HISTORY only through `telos`; edit other `.telos/` files only when asked.
 - `.telos/` files are written in English; reply in the user's language.
-- Commits: Conventional Commits, scope = task id (`feat(01-02): …`), else `quick`; stage
+- Commits: Conventional Commits, scope = task id (`feat(01-02): …`), else see „Format commita”; stage
   specific files only (never `git add -A` or `.`); never `--no-verify`, `reset --hard`, push.
 <!-- telos:end -->
