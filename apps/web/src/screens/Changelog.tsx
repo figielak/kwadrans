@@ -4,6 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-21",
+    changes: [
+      "Nowa mini-gra: Owocowy słoik. Upuszczasz owoce do słoika, a dwa jednakowe łączą się w większy, od wiśni aż do arbuza",
+      "Wszyscy dostają te same 120 owoców w tej samej kolejności. Jedno połączenie potrafi uruchomić całą serię, a przepełniony słoik kończy grę",
+      "Po partii widać słoiki wszystkich graczy, a wynik trafia do rekordów. Gra wchodzi też do turnieju, Szybkiej serii i wyzwania dnia",
+    ],
+  },
+  {
     version: "1.11.0",
     date: "2026-12-21",
     changes: [
