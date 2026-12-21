@@ -37,13 +37,13 @@ Every viewer sees the same finish, including round 8. The game has a lobby tile,
   gesture mapping, shot ranges, equal masses, launch speed, friction, restitution, collision tolerances, step and stop limits
   as named constants. Document simultaneous contacts, both timeouts, observation, scoring, ties, disconnects and the last reveal.
   Accept: worked examples cover a bank, a knockout, a cap on a line and a tied total. No undefined physical or timing rule.
-- [ ] **23-02 Write the failing physics tests**
+- [x] **23-02 Write the failing physics tests**
   Start `packages/games/src/kapsle.test.ts` with the Polish rules checklist. Test isolated shots, monotonic range,
   all ring boundaries, head-on and glancing hits, a stationary target, chain reactions, rim, gap endpoints and removal.
   Include two mirrored shots, six simultaneous centre shots, near-tangency and maximum speed. Compare rotated and relabelled
   fixtures within tolerance, check no missed collisions, energy gain, invalid numbers, unresolved overlaps or infinite motion.
   Accept: expected outcomes are independent of solver code. The focused Vitest run is red before implementation.
-- [ ] **23-03 Write the failing match tests**
+- [x] **23-03 Write the failing match tests**
   Extend the same test file with the full `ZASADY.md` §2 checklist using `createRng`, legal moves and seeded fixtures.
   Cover 2-6 seats, shuffled schedule, all input boundaries, wrong phase, duplicate, stale round or nonce, forged timeout,
   observer, unknown id, privacy, deadlines, immutability, JSON, every winner, ties and the eighth reveal.
@@ -112,4 +112,7 @@ Every viewer sees the same finish, including round 8. The game has a lobby tile,
   Tune the base table before considering obstacles, ice, holes or extra springy rails in a later phase.
 - 23-01: a throwaway prototype outside the repo produced the worked examples and a first balance look, single rounds only.
   In duels a slightly offset shot beat the centre shot (4.39 to 3.18 points on average). Not a substitute for 23-05.
+- 23-02/03: 110 tests, red only because `kapsle.ts` is missing. A throwaway draft outside the repo passed all of them,
+  and ten deliberately broken variants each failed. The test file fixes the exports 23-04..06 must provide.
+  Rules corrected first: `STEP` 1/960 s (1/240 was too coarse for glancing hits), `HIT_SPEED`, replay dropped at the next aim.
 - Push only on explicit request.
