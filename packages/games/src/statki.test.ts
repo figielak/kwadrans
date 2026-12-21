@@ -288,8 +288,8 @@ describe("koniec gry", () => {
 });
 
 describe("ukrywanie informacji", () => {
-  /** Pola statków `owner`, które `viewer` widzi w swoim widoku poza własną planszą. */
-  function leaked(state: State, viewer: string, owner: string, fleet: Ship[]) {
+  /** Pola statków z `fleet`, które `viewer` widzi w swoim widoku poza własną planszą. */
+  function leaked(state: State, viewer: string, fleet: Ship[]) {
     const v = view(state, viewer) as unknown as Record<string, unknown> & { boards: Record<string, unknown> };
     const { [viewer]: _own, ...others } = v.boards;
     const visible = new Set(coordsIn({ ...v, boards: others }));
@@ -299,19 +299,19 @@ describe("ukrywanie informacji", () => {
   }
 
   test("na początku bitwy gracz nie widzi żadnego pola statków przeciwnika", () => {
-    expect(leaked(battle(), A, B, FLEET_B)).toEqual([]);
-    expect(leaked(battle(), B, A, FLEET)).toEqual([]);
+    expect(leaked(battle(), A, FLEET_B)).toEqual([]);
+    expect(leaked(battle(), B, FLEET)).toEqual([]);
   });
 
   test("w rozstawianiu gracz nie widzi floty przeciwnika", () => {
     const s = game.setup([A, B], rng);
     const enemyFleet = view(s, B).boards[B].ships;
-    expect(leaked(s, A, B, enemyFleet)).toEqual([]);
+    expect(leaked(s, A, enemyFleet)).toEqual([]);
   });
 
   test("trafienie odsłania tylko trafione pole", () => {
     const s = shoot(battle(), A, 0, 5); // trafienie w czwórkę B, niezatopiona
-    expect(leaked(s, A, B, FLEET_B)).toEqual(["0,5"]);
+    expect(leaked(s, A, FLEET_B)).toEqual(["0,5"]);
     expect(view(s, A).boards[B].ships).toEqual([]);
   });
 
@@ -323,8 +323,8 @@ describe("ukrywanie informacji", () => {
 
   test("obserwator nie widzi niezatopionych statków żadnej strony", () => {
     let s = shoot(battle(), A, 0, 5);
-    expect(leaked(s, "", A, FLEET)).toEqual([]);
-    expect(leaked(s, "", B, FLEET_B)).toEqual(["0,5"]);
+    expect(leaked(s, "", FLEET)).toEqual([]);
+    expect(leaked(s, "", FLEET_B)).toEqual(["0,5"]);
     expect(view(s, "").boards[A].ships).toEqual([]);
     expect(view(s, "").boards[B].ships).toEqual([]);
   });

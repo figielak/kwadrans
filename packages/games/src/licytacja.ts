@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, type Rng, rankPlaces, rankResults, shuffle } from "./core.ts";
+import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
 
 export const ROUNDS = 15;
 export const HAND = 15;
