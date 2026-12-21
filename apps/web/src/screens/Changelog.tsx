@@ -10,6 +10,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
       "Nowa gra Kapsle dla 2-6 osób: przeciągasz palcem, ustawiasz kierunek i siłę, a potem wszystkie kapsle ruszają naraz i zderzają się na oczach stołu",
       "Kapsle zostają tam, gdzie stanęły, i stamtąd zaczynasz następną rundę. Możesz strzelić, wybić rywala przez lukę w bandzie albo wybrać „Zostań” i bronić miejsca",
       "Im bliżej środka tarczy, tym więcej punktów. Za 5 pkt wracasz na start, więc nikt nie przesiedzi całej partii na środku",
+      "Nowe emotki w reakcjach: 👍 ❤️ 😮 😭 💀 💩",
     ],
   },
   {
