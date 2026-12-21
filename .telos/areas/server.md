@@ -1,4 +1,4 @@
-<!-- telos-area: commit c63fb3e1abfbfd98b57e743183261d2d59a13136 · 2026-11-19 · paths: apps/server/ -->
+<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/server/ -->
 # server
 
 ## Purpose

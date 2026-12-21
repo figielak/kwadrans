@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- Sabotaż i Wyprawa usunięte jako niewypały (gałąź quick/usun-sabotaz-wyprawa, wersja 1.8.1), ostatni kod pod 27c4a37
 - porządki: fazy 20-22 są w master (461b4e6), Blef i Wspólny szyfr porzucone, rozpiski 18-22 w gicie pod 9107dc5
 - 22 closed: układ 13 gier głównych (nagłówek, wynik bez pigułek, ekran gry), wersja 1.8.0 na gałęzi
-- 21 closed: ekran główny, wynik mini-gry z jednym celem i krótkim rankingiem, nagroda za rekord, wersja 1.7.0 na gałęzi

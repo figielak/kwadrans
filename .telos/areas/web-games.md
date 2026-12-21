@@ -1,4 +1,4 @@
-<!-- telos-area: commit 5b059678a8b388293de0bf7d69a76544b8033949 · 2026-12-19 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
