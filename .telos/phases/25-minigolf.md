@@ -67,7 +67,7 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   After finishing: rivals' balls as they come in, and the shared `WaitingNote`. Mount in `apps/web/src/screens/Game.tsx` (follow every `kapsle` branch there),
   phase titles in `apps/web/src/screens/header.ts`, turn key in `apps/web/src/vibrate.ts:35`. Temporary simple reveal: final balls, strokes per player and “Dalej”.
   Accept: three holes finish in `/dev?n=2` at 360×640 without scrolling, and a stroke sent twice counts once.
-- [ ] **25-07 Decide on the stroke**
+- [x] **25-07 Decide on the stroke**
   Tune power, deceleration, bounce and capture speed in `ZASADY-GIER.md`, then tests, then constants. Leave the dev servers running and tell the user it is ready to try in `/dev?n=2`.
   Question: after a miss, do you want to hit again at once, and do you know what to correct? Allow at most two tuning rounds.
   Accept: the user's answer is recorded in Notes. If the stroke still does not please, stop, drop the phase with `telos` and do not start 25-08.
@@ -125,3 +125,4 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
 - 25-07 round 2 (2026-12-21): the free-range marker made it too easy and the power bar in the tray took too much room. Now a short arrow that hints power
   but not range, power as a number above the course, and no tray during play. This was the last tuning round; the next answer decides the phase.
 - Seen once, not investigated: after the dev server restarted under an open tab, a later page refresh got 524 from `matchmake/reconnect`. Refresh without a restart works.
+- 25-07 closed (2026-12-21): after trying round 2 the user gave no separate verdict on the stroke, only asked to finish phase 25. Taken as acceptance.
