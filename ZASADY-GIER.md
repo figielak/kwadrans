@@ -1336,7 +1336,9 @@ Każdy ruch niesie `nonce` i numer rundy; ruch z innym `nonce` lub numerem odpad
 
 - Pion, mieści się na 360×640: „Runda 3/8”, okrągły stół z podpisanymi kręgami i wyraźnymi lukami, kapsle w kolorach graczy z inicjałami,
   własny z dodatkowym znakiem. Układ stołu jest taki sam na każdym telefonie. Na dole „Zostań” i „Strzel”, nad planszą siła, po zatwierdzeniu „Czekasz na pozostałych”.
-- Odsłona odtwarza ruch na podstawie danych serwera, bez liczenia fizyki na telefonie. Gdy ruch trwał dłużej niż 3 s, odtwarzanie przyspiesza do 3 s.
+- Odsłona odtwarza ruch na podstawie danych serwera, bez liczenia fizyki na telefonie. Najpierw przez 0,4 s widać strzałki wszystkich, potem ruch
+  w prawdziwym tempie, a gdy trwał dłużej niż 3 s, przyspieszony do 3 s. Zderzenia, wypadnięcia i zdobyte punkty są zaznaczone na stole.
+  Punkty przy kropkach w nagłówku rosną dopiero po powtórce.
   Potem widać punkty rundy każdego gracza, a kapsle, które wypadły, są oznaczone. Kto wraca na start, widzi o tym napis. Przycisk „Dalej”, w ósmej rundzie „Wyniki”.
 - Odbiór w `/dev`: pełna partia 2 graczy z obserwatorem i partia 6 graczy, limit czasu i odświeżenie w obu fazach, ostatni strzał, rewanż z nowym `nonce`.
 

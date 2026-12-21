@@ -4,8 +4,11 @@ import {
   kapsleGapAngles, kapslePointsAt, kapsleShotFromDrag,
   type KapsleMove, type KapslePoint, type KapsleReplay, type KapsleShot, type KapsleView, type LobbyPlayer,
 } from "@kwadrans/games";
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createMomentStore } from "../moments.ts";
+import { Moment, RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
+import { useHarm } from "../vibrate.ts";
+import { impacts, jolts, knockedOut, LEAD_MS, showMs, strongestFor, travelMs } from "./kapsleShow.ts";
 
 interface Props {
   view: KapsleView;
@@ -14,6 +17,8 @@ interface Props {
   waitingFor: string[];
   dropped?: boolean;
   onMove: (move: KapsleMove) => void;
+  /** Powtórka trwa: nagłówek trzyma jeszcze punkty sprzed rundy. */
+  onReplay?: (playing: boolean) => void;
 }
 
 type Pointer = PointerEvent<SVGSVGElement>;
@@ -49,6 +54,9 @@ export function aimHandlers(drag: { current: Drag | null }, change: (shot: Kapsl
 const R = KAPSLE_TABLE_RADIUS;
 const CAP = KAPSLE_CAP_RADIUS;
 const EDGE = R + 6;
+/** Drgnięcie stołu, około 2,5 px na telefonie, i droga kapsla za lukę, w jednostkach stołu. */
+const JOLT = 1.6;
+const FLY = 16;
 const rad = (angle: number) => angle * Math.PI / 180;
 const polar = (a: number, r: number) => [Math.cos(rad(a)) * r, Math.sin(rad(a)) * r];
 
@@ -109,12 +117,17 @@ function Cap({ label, mine, color, nick }: { label: string; mine: boolean; color
   );
 }
 
-function Board({ n, handlers, children }: { n: number; handlers?: ReturnType<typeof aimHandlers>; children: ReactNode }) {
+/** `jolts`: drgnięcia całego stołu. Osobna warstwa na każde, więc bliskie w czasie się składają zamiast przerywać. */
+function Board({ n, handlers, jolts = [], children }: { n: number; handlers?: ReturnType<typeof aimHandlers>; jolts?: CSSProperties[]; children: ReactNode }) {
   return (
     <svg viewBox={`-${EDGE} -${EDGE} ${EDGE * 2} ${EDGE * 2}`} aria-label="Stół do gry w kapsle"
       className={`mx-auto block aspect-square w-full max-w-[var(--board-limit)] select-none ${handlers ? "touch-none cursor-crosshair" : ""}`} {...handlers}>
-      <Target n={n} />
-      {children}
+      <g className={jolts[0] && "kapsle-jolt"} style={jolts[0]}>
+        <g className={jolts[1] && "kapsle-jolt"} style={jolts[1]}>
+          <Target n={n} />
+          {children}
+        </g>
+      </g>
     </svg>
   );
 }
@@ -206,24 +219,44 @@ export function track(replay: KapsleReplay, i: number, axis: 0 | 1) {
   return `linear(${stops.join(",")})`;
 }
 
-function Reveal({ view, me, seats, waitingFor, onMove, dropped, fresh, replay }: Props & { seats: Seats; fresh: boolean; replay: KapsleReplay }) {
+/** Zmienne CSS i opóźnienie: cały pokaz gra ze wspólnego zegara animacji. */
+const timed = (ms: number, vars: Record<string, string | number> = {}) => ({ animationDelay: `${ms}ms`, ...vars }) as CSSProperties;
+
+function Reveal({ view, me, seats, waitingFor, onMove, onReplay, dropped, fresh, replay }: Props & { seats: Seats; fresh: boolean; replay: KapsleReplay }) {
   const mine = seats.find((s) => s.id === me);
+  const seat = seats.findIndex((s) => s.id === me);
+  // Nowa wiadomość z gotowością ma nowy obiekt replay, a `fresh` gaśnie. Pokaz ustalamy raz na odsłonę.
+  const [show] = useState(() => {
+    const hits = impacts(replay);
+    return { replay, fresh, hits, jolts: jolts(replay, hits), harmed: seat >= 0 && knockedOut(replay, hits, seat) };
+  });
   const [playing, setPlaying] = useState(() => fresh && replay.seconds > 0 && !dropped &&
     typeof CSS !== "undefined" && CSS.supports("animation-timing-function", "linear(0, 1)") &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden);
+  // Ruch zostaje na ekranie także po dojechaniu, żeby ostatnie uderzenie i wylot wybrzmiały. „Pomiń” od razu stawia koniec.
+  const [animated, setAnimated] = useState(playing);
   const [elapsed, setElapsed] = useState(0);
-  const duration = Math.min(3000, Math.max(2000, replay.seconds * 1000));
-  const finish = () => setPlaying(false);
+  const [moments] = useState(createMomentStore);
+  // Przed malowaniem, żeby nowy wynik nie mignął w nagłówku na pierwszej klatce.
+  useLayoutEffect(() => {
+    onReplay?.(playing);
+    return () => onReplay?.(false);
+  }, [playing]);
+  const finish = () => {
+    setPlaying(false);
+    setAnimated(false);
+  };
 
-  // Nowa wiadomość z gotowością ma nowy obiekt replay. Zegar uruchamiamy raz na odsłonę.
-  const [initial] = useState(replay);
   useEffect(() => {
     if (!playing) return;
     if (dropped) return finish();
-    const timers = [setTimeout(finish, duration)];
-    for (const exit of initial.exits) {
-      if (exit) timers.push(setTimeout(() => setElapsed((t) => Math.max(t, exit.t)), duration * exit.t / initial.seconds));
-    }
+    const timers = [setTimeout(() => setPlaying(false), showMs(show.replay, show.replay.seconds))];
+    show.replay.exits.forEach((exit, i) => {
+      if (exit) timers.push(setTimeout(() => {
+        setElapsed((t) => Math.max(t, exit.t));
+        moments.show({ text: i === seat ? "Wypadasz" : `${seats[i].nick} wypada`, playerId: seats[i].id });
+      }, showMs(show.replay, exit.t)));
+    });
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     motion.addEventListener("change", finish);
     document.addEventListener("visibilitychange", finish);
@@ -232,33 +265,77 @@ function Reveal({ view, me, seats, waitingFor, onMove, dropped, fresh, replay }:
       motion.removeEventListener("change", finish);
       document.removeEventListener("visibilitychange", finish);
     };
-  }, [playing, dropped, duration, initial]);
+  }, [playing, dropped, show]);
+
+  // Wibracja raz, gdy na ekranie widać moje wypadnięcie. Klucz przychodzi po zamontowaniu, bo zastany by nie wibrował.
+  const [harm, setHarm] = useState<string | null>(null);
+  const out = show.fresh && show.harmed && (!playing || elapsed >= replay.exits[seat]!.t);
+  useEffect(() => {
+    if (out) setHarm("out");
+  }, [out]);
+  useHarm(harm);
 
   const last = replay.frames.at(-1)!;
   const gains = view.rounds.at(-1)!;
-  const seat = seats.findIndex((s) => s.id === me);
   const returns = seat >= 0 && view.round < KAPSLE_ROUNDS && (!!replay.exits[seat] || gains[me] === KAPSLE_RINGS[0].points);
   return (
     <>
+      {animated && <Moment store={moments} color={(id) => seats.find((s) => s.id === id)?.color} />}
       <div className="flex items-center justify-between gap-3">
         <Round round={view.round} />
         <span className="text-sm text-fg-muted">{playing ? "Powtórka" : returns ? "Wracasz na start" : "Punkty za rundę"}</span>
       </div>
-      <Board n={seats.length}>
+      <Board n={seats.length} jolts={animated ? show.jolts.map((j) => timed(showMs(replay, j.t), { "--jolt-x": `${j.dx * JOLT}px`, "--jolt-y": `${j.dy * JOLT}px` })) : []}>
+        {animated && seats.map((s, i) => {
+          const shot = replay.shots[s.id];
+          return shot && <g key={s.id} className="kapsle-aim"><Arrow at={replay.frames[0].at[i]!} shot={shot} color={s.color} /></g>;
+        })}
         {seats.map((s, i) => {
           const exit = replay.exits[i];
-          if (exit && (!playing || elapsed >= exit.t)) return (
-            <g key={i} transform={`translate(${exit.at})`} role="img" aria-label={`Poza stołem, ${s.nick}`}>
-              <circle r={CAP} className="fill-bg" stroke={s.color} />
-              <path d="M-2.5 -2.5 L2.5 2.5 M-2.5 2.5 L2.5 -2.5" stroke={s.color} strokeWidth="1.6" strokeLinecap="round" />
+          const cap = <Cap {...s} mine={s.id === me} />;
+          if (exit && (!playing || elapsed >= exit.t)) {
+            const [x, y] = exit.at.map((v) => `${v / R * FLY}px`);
+            return (
+              <g key={i} transform={`translate(${exit.at})`}>
+                <g role="img" aria-label={`Poza stołem, ${s.nick}`}>
+                  <circle r={CAP} className="fill-bg" stroke={s.color} />
+                  <path d="M-2.5 -2.5 L2.5 2.5 M-2.5 2.5 L2.5 -2.5" stroke={s.color} strokeWidth="1.6" strokeLinecap="round" />
+                </g>
+                {animated && <g className="kapsle-out" style={{ "--out-x": x, "--out-y": y } as CSSProperties} aria-hidden="true">{cap}</g>}
+              </g>
+            );
+          }
+          if (!animated) return <g key={i} transform={`translate(${last.at[i]})`}>{cap}</g>;
+          const style = {
+            "--lead": `${LEAD_MS}ms`, "--travel": `${travelMs(replay)}ms`, "--track-x": track(replay, i, 0), "--track-y": track(replay, i, 1),
+          } as CSSProperties;
+          const hit = strongestFor(show.hits, i);
+          return (
+            <g key={i} className="kapsle-x" style={style}>
+              <g className="kapsle-y">
+                {hit ? (
+                  <g transform={`rotate(${hit.angle})`}>
+                    <g className="kapsle-squash" style={timed(showMs(replay, hit.t))}><g transform={`rotate(${-hit.angle})`}>{cap}</g></g>
+                  </g>
+                ) : cap}
+              </g>
             </g>
           );
-          const cap = <Cap {...s} mine={s.id === me} />;
-          if (!playing) return <g key={i} transform={`translate(${last.at[i]})`}>{cap}</g>;
-          const style = {
-            "--travel": `${duration}ms`, "--track-x": track(replay, i, 0), "--track-y": track(replay, i, 1),
-          } as CSSProperties;
-          return <g key={i} className="kapsle-x" style={style}><g className="kapsle-y">{cap}</g></g>;
+        })}
+        {animated && show.hits.map((hit, i) => (
+          <g key={i} transform={`translate(${hit.at})`} aria-hidden="true">
+            <circle r={6 + 8 * Math.min(1, hit.speed / 150)} fill="none" strokeWidth="2" className="kapsle-hit stroke-fg" style={timed(showMs(replay, hit.t))} />
+          </g>
+        ))}
+        {!playing && show.fresh && seats.map((s, i) => {
+          const best = gains[s.id] === KAPSLE_RINGS[0].points;
+          return gains[s.id] > 0 && last.at[i] && (
+            <g key={s.id} transform={`translate(${last.at[i]})`} aria-hidden="true">
+              {best && animated && <circle r="18" fill="none" strokeWidth="2.5" stroke={s.color} className="kapsle-hit" />}
+              <text y={-CAP - 5} fontSize={best ? 15 : 10} textAnchor="middle" strokeWidth="3" paintOrder="stroke" strokeLinejoin="round"
+                className="animate-[float-up_1.6s_ease-out_forwards] fill-fg stroke-bg font-mono font-extrabold tabular-nums">+{gains[s.id]}</text>
+            </g>
+          );
         })}
       </Board>
       <div className="flex min-h-6 items-center justify-center gap-1" aria-live="polite">
