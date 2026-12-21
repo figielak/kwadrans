@@ -7,11 +7,11 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 ## Entry points
 - `packages/games/src/core.ts:14-52` — `GameDefinition` contract; helpers below it (`createRng`, `ranked`, `standing`, `soloState`, `dailyGame`, `renameId`, `withSum`)
 - `packages/games/src/core.ts:215` `tableRecord`, `:288` `dailySeed`, `:302` `dailyStreak`; `Duel` and `Profile.daily` in `packages/games/src/profil.ts`
-- `packages/games/src/index.ts:172-219` — `GAMES` registry and `MINI_GAME_IDS`
+- `packages/games/src/index.ts:148-193` — `GAMES` registry and `MINI_GAME_IDS`
 - `packages/games/src/lobby.ts:29-74` — `RoomView`; `ROOM_MESSAGES` further down
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - `packages/games/src/profil.ts` — match-history, profile and report types used by server and web
-- Patterns to copy: turn-based `piec-w-rzedzie.ts`; hidden state `statki.ts`; simultaneous phases with `turn()` `wyprawa.ts`; mini game `stoper.ts`; shared quiz `quiz.ts` (all in `packages/games/src/`)
+- Patterns to copy: turn-based `piec-w-rzedzie.ts`; hidden state `statki.ts`; simultaneous phases with `turn()` `licytacja.ts`; mini game `stoper.ts`; shared quiz `quiz.ts` (all in `packages/games/src/`)
 
 ## Invariants
 - Randomness only from `rng`; state is plain JSON; `applyMove` returns a new state.

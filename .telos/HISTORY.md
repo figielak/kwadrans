@@ -7,6 +7,8 @@
      "- approach: … — reason (ref, YYYY-MM-DD)" ← injected into plan/quick bundles
      `history add remove … --path <relative-path>` or `--approach <text>` records one target.
      `history add revert …` clears only its exact selector; no selector means Log only. -->
+- approach: gra główna Wyprawa (wspólny szlak, tajna decyzja powrotu) — Wyprawa była niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37 (quick, 2026-12-21)
+- approach: gra główna Sabotaż (zakryte stosy, licytacja i odkrywanie) — Sabotaż był niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37 (quick, 2026-12-21)
 - approach: gra kooperacyjna Wspólny szyfr — Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md (12, 2026-12-21)
 - approach: gra główna Blef na kościach — Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md (09, 2026-12-21)
 - approach: ręczne skróty kontekstu w .telos/ (GAMES.md, AUDIT.md, PROPOSALS.md, LESSONS.md) zamiast obszarów — Ręczne skróty w .telos/ (GAMES, AUDIT, PROPOSALS, LESSONS) dezaktualizowały się bez kotwicy; wiedza w .telos/areas/, archiwum 53da0f3 (quick, 2026-11-18)
@@ -23,6 +25,8 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-21 remove quick: Wyprawa była niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
+- 2026-12-21 remove quick: Sabotaż był niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md
 - 2026-12-21 remove 09: Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md
 - 2026-12-19 phase 22: closed 22-uklad-gier-glownych: 13 gier głównych ze zrzutami 360×640 przed i po (2 i 4-6 osób), 138 zrzutów po przyjętych przez użytkownika, trzy drobiazgi poprawione, pnpm typecheck, test i build bez błędów, wersja 1.8.0 na gałęzi
@@ -51,5 +55,3 @@
 - 2026-11-05 decision quick: Stoper ma stały cel 10 s (dawniej losowy 6-14 s), Rytm stałe 100 BPM (dawniej 70-130): równe szanse rekordów
 - 2026-11-05 decision quick: apps/server bez bezpośredniego zod: druga kopia @colyseus/core daje seat reservation expired
 - 2026-11-05 decision quick: Balans Kampus Tour: start 200 zł +20 zł za miejsce, kieszonkowe 40 zł, bez kompletu poziom 1, MPK bez kieszonkowego (2026-10-07)
-- 2026-11-05 decision 04: Norma limitu mini-gier L >= max(1,2T, T+10 s); wyjątki Środek 60 s, Tort 120 s, Który rok? 270 s (2026-10-26)
-- 2026-11-05 decision 04: ZG4-v1: jedna zgoda na 62 pakiety, 27 H jako odstępstwa, bez przeliczania starych rekordów (2026-10-26)

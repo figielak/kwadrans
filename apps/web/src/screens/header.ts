@@ -3,8 +3,6 @@ import { plural } from "./format.ts";
 /** Tytuły faz, w których czekamy na mnie, w grach głównych z decyzjami podejmowanymi naraz. Brak wpisu: „Twój wybór”. */
 const PHASE_TITLES: Record<string, Record<string, string>> = {
   statki: { placing: "Ustaw statki" },
-  sabotaz: { summary: "Koniec rundy" },
-  wyprawa: { summary: "Koniec wyprawy" },
   podrobka: { write: "Twoja odpowiedź", vote: "Głosowanie", summary: "Odsłona" },
   licytacja: { reveal: "Odsłona" },
 };

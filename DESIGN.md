@@ -89,7 +89,7 @@ Hierarchię robią waga i rozmiar nagłówków; większość ekranu to 13-17 px,
 ### Kształt i odstępy
 
 - Promienie: 28 px (taca, okna), 24 px (podgląd na instrukcji), 20 px (kafle, panel rekordu, wiersz zwycięzcy), 18 px (przyciski, pola kodu, duże awatary, małe kafle),
-  16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 6 px (małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy), 999 px (seria dni, kropki, plakietki).
+  16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 6 px (najmniejsze elementy: miniatura w Statkach), 999 px (seria dni, kropki, plakietki).
 - Awatary to zaokrąglone kwadraty w kolorze gracza z inicjałem (56 px w lobby, 36 px na listach, 22 px w głosowaniu). Koło tylko dla własnego awatara w nagłówku startu i dla kropek.
 - Jedna kolumna, margines boczny 16 px, odstęp między blokami 14 px, między kaflami 8 px, wnętrze kafla 12-16 px.
 - Przyciski mają 54 px, każde pole dotykowe co najmniej 48 px; akcje leżą w tacy, w zasięgu kciuka.
@@ -154,7 +154,7 @@ wygrana karta ma pierścień i poświatę w kolorze zwycięzcy.
 „Gotowe” i „Dalej” między rundami są wypełnione kolorem gracza (akcja w partii). Po zatwierdzeniu karty taca mówi tylko „Zatwierdzone: 11” (na kogo czekamy, mówi nagłówek),
 a po własnym „Dalej” notka `WaitingNote`: „Czekamy na: Zuza” albo przy kilku osobach „Czekamy na 5 osób”, w jednej linii i bez wypełnienia.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Sabotaż, Memory); plansze i gry na czas zostają płaskie.
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory); plansze i gry na czas zostają płaskie.
 
 ### 3.5 Wynik po partii
 
@@ -284,11 +284,6 @@ Układy ekranów, które trzeba zachować (pomiary z odbiorów P4-006 do P4-037 
   Strzały widzą wszyscy, także rysujący (na ekranie niższym niż 720 px jeden, żeby nie zabierać płótna); ich blok ma stałą wysokość. Pole, wysyłka i „Pasuję” (drugie dotknięcie: „Na pewno?”) są w jednym wierszu.
   Przy otwartej klawiaturze zgadujący widzi hasło, czas, rysunek, ostatni strzał, pole i wysyłkę, a „Pasuję” chowa się do zamknięcia klawiatury; minimalny bok płótna to 48 px.
   Odsłona rundy mieści się bez przewijania: duże hasło z podpisem „to było” i liczbą trafień, płótno w miejscu, które zostaje po tabeli, jedna tabela (suma i punkty tej rundy, bez zer), bez kropek w nagłówku. Pusty rysunek to wiersz „Bez rysunku”. Pasek czasu odsłony jest neutralny, bez ostrzegania.
-- **Wyprawa** przy 6 osobach mieści decyzję nad przyciskami: kafel „Niesiesz” w jednym rzędzie (z łupem duża liczba w kolorze gracza obok banku i resztek),
-  karta skarbu jedną linią („Dzielicie: po 4 na osobę, 1 na szlak”), zagrożenia „Pierwsze ostrzeżenie.” (zasada o drugim w „Jak grać”), liczniki zagrożeń jako ikona z liczbą (32 px, nazwa w etykiecie).
-- **Sabotaż**: rywale stoją w jednym rzędzie w kolejności tury od gracza (własnego kafla nie ma), stosy to koszulki kart, a na środku jest stół: wachlarz zakrytych kart w kolorach właścicieli z liczbą na odznace (nie trzeba liczyć), deklaracja i odkryte karty.
-  Przejście i Pułapka w ręce mają ten sam neutralny wygląd, żeby sąsiad nie rozpoznał ich kątem oka. Ręki nie ma po zamknięciu dokładania, a bez wyboru miejsce na zatwierdzenie stoi puste, zamiast nieaktywnego przycisku.
-  Świeżo rozstrzygnięta runda pokazuje nowe karty po kolei (`stone-pop`, odstęp 350 ms, razem najwyżej 1,5 s), potem werdykt; dotknięcie stawia całość od razu. Kończąca Pułapka jest wypełniona kolorem właściciela.
 - **Narysuj koło**: aktywne płótno pozostaje kwadratowe i mieści się w wysokości pozostałej po nagłówku, statystykach, komunikacie i dolnym marginesie.
   Miejsce na zakończenie prób jest zarezerwowane od startu, dzięki czemu pierwsza oceniona próba nie zmienia rozmiaru pola.
   Współrzędne i ocena rysunku pozostają niezależne od rozmiaru.

@@ -62,7 +62,7 @@
   /* Tylko korona lidera. */
   --color-gold: #f2c14e;
 
-  /* Papier: tylko gry karciane (Licytacja, Sabotaż, Memory). */
+  /* Papier: tylko gry karciane (Licytacja, Memory). */
   --color-paper: #efe2c8;
   --color-paper-edge: #b49c74;
   --color-paper-ink: #26180f;
@@ -86,7 +86,7 @@
   --radius-icon: 16px; /* przyciski ikon, emotki, toast */
   --radius-chip: 14px; /* chipy graczy, statystyki, pola Schultego, ikony w kwadracie */
   --radius-card: 10px; /* karty papierowe, komórki podglądu */
-  --radius-pip: 6px; /* małe karty: koszulki i odkryte karty Sabotażu, karty szlaku Wyprawy */
+  --radius-pip: 6px; /* najmniejsze elementy (miniatura w Statkach) */
   --radius-oval: 50%; /* elipsa na prostokącie (Balon); rounded-full dałby pigułkę */
 }
 
@@ -230,7 +230,7 @@ html {
     color: var(--color-fg);
   }
 
-  /* Papierowa karta: tylko gry karciane (Licytacja, Sabotaż, Memory). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
+  /* Papierowa karta: tylko gry karciane (Licytacja, Memory). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
   .paper-card {
     border-radius: var(--radius-card);
     background:

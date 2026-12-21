@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, MINI_GAME_IDS, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, type SabotazView, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, type WyprawaView, winner as tournamentWinner } from "@kwadrans/games";
+import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, MINI_GAME_IDS, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner } from "@kwadrans/games";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -10,10 +10,8 @@ import { Kalambury } from "../games/Kalambury.tsx";
 import { PanstwaMiasta } from "../games/PanstwaMiasta.tsx";
 import { KropkiIKreski } from "../games/KropkiIKreski.tsx";
 import { Labirynt } from "../games/Labirynt.tsx";
-import { Sabotaz } from "../games/Sabotaz.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
 import { Licytacja } from "../games/Licytacja.tsx";
-import { Wyprawa } from "../games/Wyprawa.tsx";
 import { PiecWRzedzie } from "../games/PiecWRzedzie.tsx";
 import { FleetLeft, Statki } from "../games/Statki.tsx";
 import { createLiveStore, liveActive, LiveContext, type LiveValues } from "../live.ts";
@@ -43,7 +41,6 @@ interface Props {
  */
 const totals = (view: unknown, id: string) => (view as { totals: Record<string, number> }).totals[id] ?? Number.NaN;
 const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
-  wyprawa: (view, id) => (view as { bank: Record<string, number> }).bank[id] ?? Number.NaN,
   licytacja: (view, id) => (view as { score: Record<string, number> }).score[id] ?? Number.NaN,
   memory: (view, id) => (view as MemoryView).owner.filter((o) => o === id).length / 2,
   chinczyk: (view, id) => (view as ChinczykView).pawns[id]?.filter((p) => p >= CHINCZYK_TRACK).length ?? Number.NaN,
@@ -53,7 +50,6 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
     return seat < 0 ? Number.NaN : v.boxes.filter((b) => b === seat).length;
   },
   kalambury: totals,
-  sabotaz: totals,
   podrobka: totals,
   "panstwa-miasta": totals,
 };
@@ -133,7 +129,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const focus =
     def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "sabotaz" || def.id === "wyprawa" || def.id === "licytacja" || def.id === "statki") && simultaneous)
+      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "licytacja" || def.id === "statki") && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -705,18 +701,6 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             />
           )}
 
-          {def.id === "sabotaz" && (
-            <Sabotaz
-              key={(game.view as SabotazView).nonce}
-              view={game.view as SabotazView}
-              me={me}
-              players={view.players}
-              waitingFor={game.waitingFor}
-              places={game.places}
-              onMove={(move) => send("move", move)}
-            />
-          )}
-
           {def.id === "podrobka" && (
             <Podrobka
               key={(game.view as PodrobkaView).nonce}
@@ -734,18 +718,6 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             <Licytacja
               key={(game.view as LicytacjaView).nonce}
               view={game.view as LicytacjaView}
-              me={me}
-              players={view.players}
-              waitingFor={game.waitingFor}
-              places={game.places}
-              onMove={(move) => send("move", move)}
-            />
-          )}
-
-          {def.id === "wyprawa" && (
-            <Wyprawa
-              key={(game.view as WyprawaView).nonce}
-              view={game.view as WyprawaView}
               me={me}
               players={view.players}
               waitingFor={game.waitingFor}
@@ -801,15 +773,13 @@ function TableRecord({ gameId, rows, present }: { gameId: string; rows: RecordRo
 const SIMULTANEOUS = new Set([...MINI_GAME_IDS, "panstwa-miasta", "podrobka"]);
 
 /**
- * Sabotaż jest równoczesny tylko w pierwszych kartach i odsłonie; układanie, licytacja i odkrywanie idą po kolei.
- * Wyprawa: decyzje i odsłona idą naraz, więc nawet jedyny gracz na szlaku nie ma „Ruchu”, tylko własną decyzję.
  * Podróbka: odpowiedzi, głosy i odsłona idą naraz we wszystkich fazach, jak w Państwach-miastach.
  * Licytacja: wybór karty i odsłona idą naraz; w over nikt nie rusza.
  * Statki: obaj rozstawiają flotę naraz, strzelają po kolei.
  */
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
-  return SIMULTANEOUS.has(gameId) || (gameId === "statki" && phase === "placing") || (gameId === "sabotaz" && (phase === "initial" || phase === "summary")) || (gameId === "wyprawa" && (phase === "decision" || phase === "summary")) || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
+  return SIMULTANEOUS.has(gameId) || (gameId === "statki" && phase === "placing") || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
 };
 
 const SCHULTE_LAST = SCHULTE_SIZE * SCHULTE_SIZE;

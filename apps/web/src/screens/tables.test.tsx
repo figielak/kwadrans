@@ -394,16 +394,6 @@ describe("VoteCards (07-20)", () => {
 });
 
 describe("równoczesność w nagłówku (11-06)", () => {
-  test("Sabotaż: pierwsze karty i odsłona są równoczesne, układanie, licytacja i odkrywanie po kolei", () => {
-    for (const phase of ["initial", "summary"]) expect(isSimultaneous("sabotaz", { phase }), phase).toBe(true);
-    for (const phase of ["place", "bid", "reveal", "over"]) expect(isSimultaneous("sabotaz", { phase }), phase).toBe(false);
-  });
-
-  test("Wyprawa: decyzja i odsłona są równoczesne, koniec nie", () => {
-    for (const phase of ["decision", "summary"]) expect(isSimultaneous("wyprawa", { phase }), phase).toBe(true);
-    expect(isSimultaneous("wyprawa", { phase: "over" })).toBe(false);
-  });
-
   test("Licytacja: wybór i odsłona są równoczesne, koniec nie", () => {
     for (const phase of ["choose", "reveal"]) expect(isSimultaneous("licytacja", { phase }), phase).toBe(true);
     expect(isSimultaneous("licytacja", { phase: "over" })).toBe(false);
