@@ -195,13 +195,16 @@ describe("Minigolf: ruch piłki", () => {
     expect(JSON.stringify(hole)).toBe(before);
   });
 
-  test("gest: kierunek przeciągnięcia, pół szerokości toru to pełna siła, krótki gest nic nie znaczy", () => {
+  test("gest to proca: piłka leci odwrotnie do odciągnięcia, a mała siła ma dłuższą drogę palca", () => {
     const side = 300;
-    expect(shotFromDrag(0, -side * FULL_DRAG, side)).toEqual({ angle: UP, power: 100 });
-    expect(shotFromDrag(-side, 0, side)).toEqual({ angle: LEFT, power: 100 });
-    expect(shotFromDrag(side * FULL_DRAG * 0.3, 0, side)).toEqual({ angle: RIGHT, power: 30 });
-    expect(shotFromDrag(1000, -0.01, 1000)!.angle).toBe(0);
-    expect(shotFromDrag(side * MIN_DRAG * 0.99, 0, side)).toBeNull();
+    const full = side * FULL_DRAG;
+    expect(shotFromDrag(0, full, side)).toEqual({ angle: UP, power: 100 });
+    expect(shotFromDrag(side * 2, 0, side)).toEqual({ angle: LEFT, power: 100 });
+    expect(shotFromDrag(-full / 2, 0, side)).toEqual({ angle: RIGHT, power: 35 });
+    expect(shotFromDrag(-1000, 0.01, 1000)!.angle).toBe(0);
+    // Najkrótszy gest to bardzo słabe uderzenie, a powrót palcem do początku anuluje.
+    expect(shotFromDrag(0, side * MIN_DRAG, side)!.power).toBeLessThanOrEqual(5);
+    expect(shotFromDrag(0, side * MIN_DRAG * 0.99, side)).toBeNull();
     expect(shotFromDrag(10, 10, 0)).toBeNull();
   });
 });

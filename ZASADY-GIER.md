@@ -1430,10 +1430,12 @@ W Skrócie nad wodą prosto do dołka prowadzi mostek szeroki na 8 j., a z prawe
 ### Uderzenie
 
 - Uderzenie to kierunek (`angle`, liczba całkowita 0-3599, w **dziesiątych stopnia**) i siła (`power`, liczba całkowita 1-100).
-- **Gest** jak w Kapslach: przeciągnięcie w dowolnym miejscu toru, w stronę, w którą ma polecieć piłka. Siła to długość przeciągnięcia podzielona przez
-  `FULL_DRAG = 0,5` szerokości toru, razy 100, zaokrąglona i przycięta do 1-100. Przeciągnięcie krótsze niż `MIN_DRAG = 0,04` szerokości nic nie zmienia.
-- Celowanie można poprawiać dowolnie długo. Dopiero „Uderz” wysyła uderzenie, nieodwołalnie.
-- Linia celowania sięga najwyżej do pierwszej ściany i nigdy nie pokazuje miejsca zatrzymania.
+- **Gest to proca**: palec odciąga się w dowolnym miejscu toru, a piłka leci w **przeciwną** stronę w chwili puszczenia. Przycisku nie ma.
+  Siła to `(odciągnięcie / FULL_DRAG)^DRAG_CURVE × 100`, zaokrąglona i przycięta do 1-100, gdzie odciągnięcie jest częścią szerokości toru,
+  `FULL_DRAG = 0,8`, a `DRAG_CURVE = 1,5`: przy słabych uderzeniach palec ma dłuższą drogę, więc łatwiej o precyzję (połowa gestu to siła 35).
+- Odciągnięcie krótsze niż `MIN_DRAG = 0,08` szerokości nic nie robi, więc **powrót palcem do początku anuluje** strzał. Przerwany gest też.
+- Linia celowania sięga najwyżej do pierwszej ściany. Znacznik na niej pokazuje, dokąd doleci swobodna piłka przy tej sile; gdy to dalej niż ściana, znacznika nie ma.
+  Odbić, wody, piasku i dołka linia nie przewiduje.
 
 ### Ruch piłki
 
@@ -1459,7 +1461,7 @@ Z powodu kroku położenie po odbiciu może różnić się od rachunku ciągłeg
 - Każde uderzenie to 1. **Woda** to dodatkowe 1, a piłka wraca tam, skąd uderzono.
 - Na dołek jest najwyżej 6 uderzeń, **kary się w to wliczają**. Kto po uderzeniu ma ich 6 i nie trafił, kończy dołek z wynikiem 7.
   Trafienie szóstym uderzeniem to 6.
-- Po 60 s każdy, kto nie skończył, dostaje 7. Celowanie bez „Uderz” przepada.
+- Po 60 s każdy, kto nie skończył, dostaje 7. Niepuszczony gest przepada.
 - Wygrywa najmniejsza suma. Równe sumy dają wspólne miejsca (`rankPlaces`: 1, 1, 3, ...), remis na szczycie to brak zwycięzcy (`rankResults`).
 
 Przykłady (Prosta, uderzenie 2700, czyli prosto w górę; do środka dołka jest 85 j.):
@@ -1500,6 +1502,6 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 ### Ekran i odbiór
 
-- Pion, mieści się na 360×640: „Dołek 1/3” z nazwą, tor, własna piłka w kolorze gracza, pasek siły i „Uderz”.
+- Pion, mieści się na 360×640: „Dołek 1/3” z nazwą, tor, własna piłka w kolorze gracza, w tacy pasek siły.
 - Piłka toczy się w prawdziwym czasie według próbek serwera; dopiero potem można celować dalej. Odświeżenie pokazuje stojącą piłkę bez powtórki.
 - Po ukończeniu widać piłki pozostałych i na kogo czekamy. Odsłona (na razie prosta) pokazuje końcowe położenia, uderzenia na dołku i sumę. Przycisk „Dalej”, po ostatnim „Wyniki”.
