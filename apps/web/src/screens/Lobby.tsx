@@ -36,6 +36,7 @@ import {
   Metronome,
   NumberCircleZero,
   NumberSquareOne,
+  OrangeSlice,
   Palette,
   PencilSimple,
   Play,
@@ -581,6 +582,7 @@ export const ICONS: Record<string, Icon> = {
   zakupy: ShoppingCart,
   zaslona: EyeSlash,
   nozyczki: Scissors,
+  sloik: OrangeSlice,
 };
 
 export function seats(g: { minPlayers: number; maxPlayers: number }) {
@@ -630,6 +632,7 @@ export const BLURBS: Record<string, string> = {
   dziesiatki: "Siatka liczb od 1 do 9. Dotykasz dwóch, które razem dają 10, a w ich miejsce wchodzą nowe. 30 s, liczą się pary.",
   "w-pamieci": "Liczba i kolejne działania migają po kolei, wyniku nie widać. Wpisujesz, ile wyszło. Ciąg jest coraz dłuższy, pierwsza pomyłka kończy grę.",
   balon: "Pompujesz balon stuknięciami, każde to punkt. Zgarniasz punkty, kiedy chcesz, ale pęknięty balon daje 0. 10 balonów, liczy się suma.",
+  sloik: "Upuszczasz owoce do słoika, a dwa jednakowe łączą się w większy. 120 owoców, liczą się punkty z połączeń, przepełniony słoik kończy grę.",
   wieza: "Klocek jeździ w poziomie, zatrzymujesz go nad poprzednim. To, co wystaje, zostaje ucięte. Liczy się wysokość wieży.",
 };
 

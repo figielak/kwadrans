@@ -1,4 +1,4 @@
-import { type BalonView, type DziesiatkiView, type InnyView, type KatView, type KoloView, type KolorView, type KropkiView, type KubkiView, type LiczenieView, type LiterowkaView, type MapaView, type NozyczkiView, type ObrotView, type PrzytrzymajView, type RefleksView, type RokView, type RytmView, type SchulteView, type SimonView, type SledzenieView, type SrodekView, type StojView, type StoperView, type StroopView, type SudokuView, type TortView, type WPamieciView, type WiezaView, type ZakupyView, type ZaslonaView, type LobbyPlayer } from "@kwadrans/games";
+import { type BalonView, type DziesiatkiView, type InnyView, type KatView, type KoloView, type KolorView, type KropkiView, type KubkiView, type LiczenieView, type LiterowkaView, type MapaView, type NozyczkiView, type ObrotView, type PrzytrzymajView, type RefleksView, type RokView, type RytmView, type SchulteView, type SimonView, type SledzenieView, type SloikView, type SrodekView, type StojView, type StoperView, type StroopView, type SudokuView, type TortView, type WPamieciView, type WiezaView, type ZakupyView, type ZaslonaView, type LobbyPlayer } from "@kwadrans/games";
 import { Balon } from "./Balon.tsx";
 import { Dziesiatki } from "./Dziesiatki.tsx";
 import { Inny } from "./Inny.tsx";
@@ -20,6 +20,7 @@ import { Sudoku } from "./Sudoku.tsx";
 import { Simon } from "./Simon.tsx";
 import { Kubki } from "./Kubki.tsx";
 import { Sledzenie } from "./Sledzenie.tsx";
+import { Sloik } from "./Sloik.tsx";
 import { Srodek } from "./Srodek.tsx";
 import { Stoj } from "./Stoj.tsx";
 import { Stoper } from "./Stoper.tsx";
@@ -278,6 +279,18 @@ export function MiniGame({ id, view, me, players, ranking, winner, onMove, onRou
           players={players}
           ranking={ranking}
           onMove={onMove}
+        />
+      )}
+
+      {id === "sloik" && (
+        <Sloik
+          key={(view as SloikView).queue.join("")}
+          view={view as SloikView}
+          me={me}
+          players={players}
+          ranking={ranking}
+          onMove={onMove}
+          onRound={onRound}
         />
       )}
 

@@ -23,3 +23,26 @@ export const KAMPUS_GROUPS = ["#ff8a3d", "#38bdf8", "#d946ef", "#a3e635", "#6366
 
 /** Kampus Tour, ikony rogów (Początek, Kolokwium, Juwenalia, Bilet MPK): co najmniej 3:1 na tle rogu (`line`). */
 export const KAMPUS_CORNERS = { start: "#ffb224", kolokwium: "#ff6369", juwenalia: "#e879f9", mpk: "#3dd68c" } as const;
+
+/** Owocowy słoik: od wiśni do arbuza. `body` ma co najmniej 3:1 na tle słoika; `dark` i `mark` to szczegóły owocu, `leaf` listek. */
+export const SLOIK_FRUITS = [
+  { body: "#e8304a", dark: "#8f1024", mark: "#ff8fa0", leaf: "#6cc24a" },
+  { body: "#ff5a6e", dark: "#c22a45", mark: "#ffe08a", leaf: "#4fb045" },
+  { body: "#9b6bff", dark: "#5a34b8", mark: "#d3bcff", leaf: "#6cc24a" },
+  { body: "#ff9a2e", dark: "#d96f0c", mark: "#ffc67a", leaf: "#3f9e46" },
+  { body: "#ffb52b", dark: "#f08a00", mark: "#fff0c9", leaf: "#ffd77a" },
+  { body: "#8fd14a", dark: "#4f9427", mark: "#d6f2a4", leaf: "#2f8a3e" },
+  { body: "#e6dc4f", dark: "#a99a22", mark: "#8c7a1c", leaf: "#4fa03c" },
+  { body: "#ffae8a", dark: "#ee6f63", mark: "#ffd9bf", leaf: "#5cb04c" },
+  { body: "#f0b429", dark: "#a86a10", mark: "#ffe08a", leaf: "#3fa34d" },
+  { body: "#cfe08a", dark: "#8fa64a", mark: "#f3f7cf", leaf: "#6f8f3a" },
+  { body: "#4fbf5b", dark: "#1c6e35", mark: "#a5e68c", leaf: "#1c6e35" },
+] as const;
+export const SLOIK_STEM = "#8a5a33";
+/** Światło i cień owoców oraz szkło słoika: biel i czerń z przezroczystością ustawianą przy rysowaniu. */
+export const SLOIK_LIGHT = "#ffffff";
+export const SLOIK_SHADE = "#1a0c06";
+export const SLOIK_GLASS = "#cfe6ee";
+/** Cień na brzegu owocu, od środka do krawędzi. */
+export const SLOIK_RIM_SHADE = ["#1a0c0600", "#1a0c0614", "#1a0c0673"] as const;
+export const SLOIK_GLOW = ["#fff3dcb3", "#fff3dc00"] as const;

@@ -9,11 +9,14 @@ const points = (n: number) => `${n} pkt`;
 const ms = (n: number) => `${n} ms`;
 const tenthsPercent = (n: number) => `${num(n / 10)}%`;
 
+/** Owocowy słoik: nazwy od najmniejszego; największy owoc z połączenia rozstrzyga remis, a 0 to brak połączeń. */
+const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "mandarynka", "pomarańcza", "jabłko", "gruszka", "brzoskwinia", "ananas", "melon", "arbuz"];
+
 /**
  * Wynik zapisany tak, jak pokazuje go gra. `gap` osobno tam, gdzie różnica dwóch wyników nie jest wynikiem (Odcień: zgodność w %).
- * `tie` to drugie kryterium gry (średnia reakcji, trafione cele, szerokość klocka), pokazywane obok wyniku.
+ * `tie` to drugie kryterium gry (średnia reakcji, trafione cele, szerokość klocka), pokazywane obok wyniku; `tieGap`, gdy jest nazwą, a nie liczbą.
  */
-const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string }> = {
+const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string; tieGap?: (n: number) => string }> = {
   refleks: { value: ms },
   stroop: { value: hits, tie: ms },
   liczenie: { value: hits, tie: ms },
@@ -27,6 +30,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
   "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
   wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
+  sloik: { value: points, tie: (n) => SLOIK_NAMES[n], tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
   kolo: { value: tenthsPercent },
   stoper: { value: ms },
   rytm: { value: ms },
@@ -63,4 +67,4 @@ export const formatTie = (gameId: string, n: number | null) => (n === null ? nul
 export const formatRecord = (gameId: string, { best, tie }: Score) => [formatBest(gameId, best), formatTie(gameId, tie)].filter(Boolean).join(" · ");
 /** Różnica dwóch rekordów: w głównym wyniku albo, przy równym, w drugim kryterium. */
 export const formatGap = (gameId: string, { gap, onTie }: { gap: number; onTie: boolean }) =>
-  ((onTie ? FORMAT[gameId]?.tie : (FORMAT[gameId]?.gap ?? FORMAT[gameId]?.value)) ?? String)(gap);
+  ((onTie ? (FORMAT[gameId]?.tieGap ?? FORMAT[gameId]?.tie) : (FORMAT[gameId]?.gap ?? FORMAT[gameId]?.value)) ?? String)(gap);

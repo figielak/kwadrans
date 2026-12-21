@@ -234,6 +234,8 @@ Animacja ma pokazać, **co się właśnie stało**, a nie ozdabiać. Stan zawsze
 animacja tylko go dogania na ekranie.
 
 - **Mechanizm**: keyframes w `index.css` z komentarzem, do czego służą, użyte przez `animate-[nazwa_czas_easing]`.
+  Wyjątek: Owocowy słoik rysuje na Canvas 2D (`sloikDraw.ts`), więc jego efekty (ściśnięcie, krople soku, „+N”, drgnięcie słoika) liczy pętla klatek
+  z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
 - **Najpierw istniejące**: ta sama sytuacja w nowej grze używa tej samej animacji z katalogu. Katalog to wszystkie keyframes z `index.css`;
   test `apps/web/src/animations.test.ts` pilnuje, żeby każda nazwa miała definicję, komentarz i wiersz tutaj, a każdy użyty czas był w kolumnie „Czasy”.
@@ -316,7 +318,7 @@ animacja tylko go dogania na ekranie.
   ze stałymi `STEP_MS` i `ROLL_MS` na górze pliku (wzór: `useShow` w `Chinczyk.tsx`).
 - **`prefers-reduced-motion`**: reguła globalna w `index.css` wyłącza animacje CSS, a każda animacja sterowana z JS
   sprawdza `reducedMotion` i przeskakuje do stanu końcowego. Wyjątki:
-  - **ruch będący zadaniem** (Kubki, Śledzenie, Wieża, Za zasłoną) zostaje: idzie z `requestAnimationFrame` wprost w DOM,
+  - **ruch będący zadaniem** (Kubki, Śledzenie, Wieża, Za zasłoną, Owocowy słoik) zostaje: idzie z `requestAnimationFrame` wprost w DOM,
     z tym samym czasem i torem, bo bez niego nie ma czego śledzić ani mierzyć; dekoracje wokół niego znikają,
   - **pływająca liczba** (`float-up`, kończy na `opacity: 0`) zamienia się w `float-still`: stoi i gaśnie w tym samym 1,6 s,
     więc werdykt Wieży, punkty Balonu i kwoty są czytelne bez ruchu,

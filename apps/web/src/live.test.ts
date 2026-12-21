@@ -166,7 +166,7 @@ describe("liveDots: rundy i przeżycie", () => {
 describe("źródła: kto zgłasza live", () => {
   const code = (name: string) => readFileSync(new URL(`./games/${name}.tsx`, import.meta.url), "utf8");
 
-  test.each(["WPamieci", "Sledzenie", "Kubki", "Srodek", "Mapa", "Tort", "Nozyczki", "Kolor", "Kolo", "Zakupy"])("%s woła useLive", (name) => {
+  test.each(["WPamieci", "Sledzenie", "Kubki", "Srodek", "Mapa", "Tort", "Nozyczki", "Kolor", "Kolo", "Zakupy", "Sloik"])("%s woła useLive", (name) => {
     expect(code(name)).toMatch(/useLive\(/);
   });
 

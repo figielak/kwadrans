@@ -19,13 +19,13 @@ interface Props {
   onRecords: () => void;
 }
 
-/** Nagłówki sekcji na liście, po sześć gier, czyli dwa pełne rzędy; gra spoza tej listy trafia do „Inne”, więc nowa nigdy nie znika. */
+/** Nagłówki sekcji na liście, po sześć gier, czyli dwa pełne rzędy (Uwaga i ryzyko siedem); gra spoza tej listy trafia do „Inne”, więc nowa nigdy nie znika. */
 const CATEGORIES: [string, string[]][] = [
   ["Refleks i czas", ["refleks", "stoj", "stoper", "przytrzymaj", "zaslona", "rytm"]],
   ["Pamięć i wiedza", ["simon", "w-pamieci", "kubki", "zakupy", "rok", "mapa"]],
   ["Liczby", ["liczenie", "kropki", "dziesiatki", "sudoku", "schulte", "kat"]],
   ["Precyzja", ["kolo", "srodek", "kolor", "tort", "nozyczki", "wieza"]],
-  ["Uwaga i ryzyko", ["stroop", "inny", "obrot", "literowka", "sledzenie", "balon"]],
+  ["Uwaga i ryzyko", ["stroop", "inny", "obrot", "literowka", "sledzenie", "balon", "sloik"]],
 ];
 const SORTED = CATEGORIES.flatMap(([, ids]) => ids);
 export const SECTIONS = [...CATEGORIES, ["Inne", MINI_GAMES.map((g) => g.id).filter((id) => !SORTED.includes(id))] as [string, string[]]]

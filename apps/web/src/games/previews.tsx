@@ -19,6 +19,7 @@ import { Preview as rytm } from "./Rytm.tsx";
 import { Preview as schulte } from "./Schulte.tsx";
 import { Preview as simon } from "./Simon.tsx";
 import { Preview as sledzenie } from "./Sledzenie.tsx";
+import { Preview as sloik } from "./Sloik.tsx";
 import { Preview as srodek } from "./Srodek.tsx";
 import { Preview as stoj } from "./Stoj.tsx";
 import { Preview as stoper } from "./Stoper.tsx";
@@ -33,7 +34,7 @@ import { Preview as zaslona } from "./Zaslona.tsx";
 /** Podgląd każdej mini-gry, ten sam co na ekranie instrukcji (`Intro`); część przyjmuje kolor gracza. */
 export const PREVIEWS: Record<string, ComponentType<{ color?: string }>> = {
   balon, dziesiatki, inny, kat, kolo, kolor, kropki, kubki, liczenie, literowka, mapa, nozyczki, obrot, przytrzymaj, refleks,
-  rok, rytm, schulte, simon, sledzenie, srodek, stoj, stoper, stroop, sudoku, tort, "w-pamieci": wPamieci, wieza, zakupy, zaslona,
+  rok, rytm, schulte, simon, sledzenie, sloik, srodek, stoj, stoper, stroop, sudoku, tort, "w-pamieci": wPamieci, wieza, zakupy, zaslona,
 };
 
 /** Chwila zatrzymania dla gier, których pierwsza klatka jest pusta (ujemne opóźnienie jedynej animacji). */
