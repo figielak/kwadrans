@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "game-design-skill": {
+      "commit": "c6498e2246e01025b29f16b3310d2eb3a1b2af23",
+      "computedHash": "f13d5c6820d53a8886a2878807333c1c681f98dfaab083de00e32f48b1560dad",
+      "skillPath": "skills/game-design-skill/SKILL.md",
+      "source": "kristianrolando/game-design-skill",
+      "sourceType": "github"
+    },
+    "game-feel": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "46e1d4adef01ae2b63aa69ca6faa41d1830da3088a04f6655eeb1bc29e6c7cb2",
+      "skillPath": "skills/disciplines/game-feel/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
