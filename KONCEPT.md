@@ -99,7 +99,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 
 ### 2.3 Mini-gry
 
-30 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
+31 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
 (wylosowane na serwerze), na końcu ranking. Wspólne reguły mini-gier są w sekcji 3 (Mini-gry i rekordy).
 
 ### 2.4 Turniej
@@ -284,7 +284,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 
   | Rodzaj | Gry | Wartość i liczba etapów (`total`) |
   |---|---|---|
-  | `score` (6) | Liczenie, Kolor liter, Inny element, Obrót, Literówka, Dziesiątki | trafienia / punkty, bez `total` |
+  | `score` (7) | Liczenie, Kolor liter, Inny element, Obrót, Literówka, Dziesiątki, Owocowy słoik | trafienia / punkty, bez `total` |
   | `survival` (5) | Sekwencja, W pamięci, Śledzenie, Trzy kubki, Wieża | ukończona runda / poziom, bez `total` |
   | `round` (13) | Policz kropki, Kąt, Który rok?, Balon, Środek, Mapa, Narysuj koło, Zakupy | etap, po 10 |
   | `round` | Tabela Schultego | znaleziona liczba, 25 |

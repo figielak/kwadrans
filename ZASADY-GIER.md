@@ -48,6 +48,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Nożyczki | `nozyczki` | 1-6 | 60 s | mini-gra |
 | Sudoku | `sudoku` | 1-6 | 120 s | mini-gra |
 | Trzy kubki | `kubki` | 1-6 | 180 s | mini-gra |
+| Owocowy słoik | `sloik` | 1-6 | 360 s | mini-gra |
 
 Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały stare: Sekwencja = `simon`, Kolor liter = `stroop`,
 Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, więc `id` nie wolno zmieniać.
@@ -58,7 +59,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   więc nic nie jest ukryte (da się podejrzeć; świadoma decyzja, komentarze `ponytail:`).
 - Partia toczy się na kliencie. Każdy gracz wysyła jeden ruch `{ type: "result", ... }`; drugi ruch tego samego gracza jest odrzucany.
   Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku i Sekwencja (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
-- Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki),
+- Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik),
   w reszcie ufa klientowi.
 - Partia zaczyna się ekranem instrukcji (platforma, nie zasady gry): przy co najmniej dwóch grających „Start” zgłasza gotowość (wiadomość pokoju `begin`).
   Gdy gotowi są wszyscy albo minie `INTRO_SECONDS` (15 s), serwer daje wspólne 3-2-1 (`COUNTDOWN_SECONDS = 3`), po którym wszyscy ruszają naraz.
@@ -370,6 +371,38 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   który został, albo „Pudło”. Statystyki: wysokość, szerokość i seria (trafienia idealne z rzędu). Pod kaflem jedno zdanie podpowiedzi.
   Pudło to wibracja 60 i po 1 s wynik.
   Ruch klocka jest treścią gry, więc działa także przy `prefers-reduced-motion`.
+
+### Owocowy słoik (`sloik`)
+- Gracz upuszcza owoce do słoika. Dwa jednakowe owoce, które się zetkną, łączą się w jeden większy, a połączenia mogą iść łańcuchem.
+- Kolejność owoców losuje serwer (`queue`), ta sama dla wszystkich: zawsze 120 sztuk, po 24 z pięciu najmniejszych rodzajów, tylko potasowane.
+  Równy zestaw daje równą szansę na rekord. Gracz widzi owoc bieżący i następny.
+- 11 rodzajów, od najmniejszego (promień): wiśnia 4, truskawka 5,5, winogrono 7, mandarynka 8,5, pomarańcza 10,5, jabłko 12,5, gruszka 15,
+  brzoskwinia 18, ananas 21, melon 24,5, arbuz 28. W fizyce każdy jest kołem. Słoik ma szerokość 100 i wysokość 125, ściany sięgają w górę bez końca.
+- **Punkty**: połączenie dwóch owoców rodzaju `k` (od 1) daje `k(k+1)/2`: dwie wiśnie 1 pkt, dwie truskawki 3, dwa winogrona 6, dwa arbuzy 66.
+  Dwa arbuzy znikają. Łańcuch nie mnoży punktów. Przykład: dwie wiśnie dają truskawkę (1 pkt), ta dotyka drugiej truskawki i powstaje winogrono (3 pkt), razem 4 pkt.
+- **Łączenie**: w odległości do 0,15 od styku. Nowy owoc powstaje w połowie drogi ze średnią prędkością, z największym promieniem, który się tam mieści (co najmniej 2),
+  i rośnie 60 na sekundę; gdy jest ściśnięty o ponad 5% mniejszego promienia, czeka. Dopóki rośnie, nie łączy się. Jeden owoc łączy się najwyżej raz na tick:
+  przy trzech stykających się jednakowych pierwszeństwo ma para ze starszym owocem, trzeci zostaje.
+- **Łańcuch**: połączenie owocu, który sam powstał z połączenia najwyżej 60 ticków wcześniej, ma numer o 1 większy. Służy tylko do pokazania.
+- **Zrzut**: środek owocu startuje na wysokości 139, a gdy coś tam jest, tuż nad tym. Owoc spada o 0,2 obok celu,
+  na przemian w lewo (pierwszy) i w prawo, bez wychodzenia za ścianę: inaczej owoce puszczane w tym samym miejscu stałyby w idealnie wyważonej wieży. Między zrzutami co najmniej 30 ticków (0,5 s).
+- **Koniec próby**, co nastąpi pierwsze: przepełnienie (owoc starszy niż 60 ticków wystaje ponad brzeg przez 90 kolejnych ticków, czyli 1,5 s),
+  uspokojenie słoika po ostatnim owocu albo 18 000 ticków (300 s). Punkty zdobyte do tej chwili zostają. Zrzuty po końcu są ignorowane.
+- **Fizyka** (`step`): stały krok 1/60 s, 4 podkroki, tylko `+ - * /`, `Math.sqrt`, `min` i `max`, więc telefon i serwer liczą to samo.
+  Grawitacja 600, masa proporcjonalna do promienia, tarcie 0,35, opór toczenia 0,3, tłumienie stykających się 1/s, odbicie 0,1 powyżej 40 na sekundę,
+  prędkość najwyżej 600, wypychanie 0,2 głębokości na podkrok i najwyżej 80 na sekundę, luz 0,03, margines szukania styków 1.
+  Słoik zasypia (staje), gdy przez 20 ticków każdy owoc jest wolniejszy niż 1,5 na sekundę i żaden nie rośnie; budzi go następny zrzut.
+  Liczniki przepełnienia biegną także we śnie.
+- Jeden ruch z `drops`: lista `[x, tick]`, `x` w dziesiątych części jednostki. Serwer odtwarza całą próbę (`replay`) i sam liczy wynik.
+- Walidacja: najwyżej 120 zrzutów, liczby całkowite, `x` od promienia do szerokości minus promień danego owocu, `tick` 0-17 999, kolejne co najmniej o 30 większe.
+  Pusta lista = limit czasu = 0 pkt.
+- Ranking: więcej punktów wyżej, przy równych większy największy owoc uzyskany z połączenia (`top`, 0 bez połączeń); równe oba to remis.
+  Przykład: 420 pkt z ananasem wygrywa z 420 pkt z brzoskwinią, a dwa razy 420 pkt z ananasem to remis.
+- Limit 360 s: próba trwa najwyżej T = 300 s, więc L = max(1,2·T, T + 10 s). Ekran sam oddaje wynik najpóźniej 345 s po starcie, żeby ukryta karta nie skończyła się zerem.
+- Stan trzyma dla gracza `score`, `top`, `used` (zrzucone owoce) i `bodies` (słoik na koniec, zaokrąglony do rysowania), bez listy zrzutów.
+- Podgląd rywali: punkty kanałem `live` (`score`).
+- Ekran: przeciągnięcie celuje, puszczenie palca upuszcza owoc. Puszczenie przed upływem 0,5 s od poprzedniego czeka na swoją kolej.
+  Nagłówek pokazuje czas próby (300 s), a nie limit platformy.
 
 ### Rytm (`rytm`)
 - Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie

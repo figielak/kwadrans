@@ -37,6 +37,7 @@ import { stoj } from "./stoj.ts";
 import { stoper } from "./stoper.ts";
 import { stroop } from "./stroop.ts";
 import { tort } from "./tort.ts";
+import { sloik } from "./sloik.ts";
 import { wieza } from "./wieza.ts";
 import { wPamieci } from "./w-pamieci.ts";
 import { zakupy } from "./zakupy.ts";
@@ -152,6 +153,27 @@ export { MAX_ANSWER as W_PAMIECI_MAX_ANSWER, ROUNDS as W_PAMIECI_ROUNDS, type Ro
 export { ROUNDS as KROPKI_ROUNDS, SHOW_MS as KROPKI_SHOW_MS, type View as KropkiView } from "./kropki.ts";
 export { MAX_YEAR as ROK_MAX_YEAR, MIN_YEAR as ROK_MIN_YEAR, REVEAL_MS as ROK_REVEAL_MS, ROUND_MS as ROK_ROUND_MS, ROUNDS as ROK_ROUNDS, type Event as RokEvent, type View as RokView } from "./rok.ts";
 export { BALLS as SLEDZENIE_BALLS, MOVE_MS as SLEDZENIE_MOVE_MS, RADIUS as SLEDZENIE_RADIUS, ROUNDS as SLEDZENIE_ROUNDS, SHOW_MS as SLEDZENIE_SHOW_MS, SPEED_START as SLEDZENIE_SPEED_START, SPEED_STEP as SLEDZENIE_SPEED_STEP, TARGETS as SLEDZENIE_TARGETS, position as sledzeniePosition, type Ball as SledzenieBall, type Move as SledzenieMove, type Result as SledzenieResult, type State as SledzenieState, type View as SledzenieView } from "./sledzenie.ts";
+export {
+  type Body as SloikBody,
+  clearHeight as sloikClearHeight,
+  createJar as createSloikJar,
+  type Drop as SloikDrop,
+  dropFruit as dropSloikFruit,
+  DROP_Y as SLOIK_DROP_Y,
+  isSettled as isSloikSettled,
+  type Jar as SloikJar,
+  JAR_HEIGHT as SLOIK_JAR_HEIGHT,
+  JAR_WIDTH as SLOIK_JAR_WIDTH,
+  MAX_TICKS as SLOIK_MAX_TICKS,
+  MIN_GAP as SLOIK_MIN_GAP,
+  OVERFLOW as SLOIK_OVERFLOW,
+  QUEUE_LENGTH as SLOIK_QUEUE_LENGTH,
+  RADII as SLOIK_RADII,
+  step as stepSloik,
+  TICKS_PER_SECOND as SLOIK_TICKS_PER_SECOND,
+  type View as SloikView,
+  WALL_MS as SLOIK_WALL_MS,
+} from "./sloik.ts";
 export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
@@ -212,6 +234,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [sledzenie.id]: sledzenie,
   [kubki.id]: kubki,
   [wieza.id]: wieza,
+  [sloik.id]: sloik,
   [rytm.id]: rytm,
   [inny.id]: inny,
   [obrot.id]: obrot,
