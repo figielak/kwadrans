@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 24-owocowy-sloik
+Phase: 25-minigolf
 Task: none
-Next: 24-07 Finish the play screen checks (user is trying the game)
+Next: 25-01 Specify the rules
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -12,6 +12,7 @@ Awaiting user: none
 <!-- max 5: "- NN: item → source". plan moves matching items into phase NN
      CONTEXT §Carried over (std+) or its task files (minimal). -->
 - 06: odbiory U03, U04, U09, U14 (po fakcie), P11 → git show 53da0f3:.telos/AUDIT.md §Otwarte po audycie
+- 24: finish the Owocowy słoik play screen checks (24-07), then 24-08 to 24-13 → .telos/phases/24-owocowy-sloik.md
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
