@@ -13,13 +13,18 @@ const utf8 = new TextEncoder();
 
 const thaw = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-/** Sam timeoutMove nie kupuje, nie stawia ścianek, nie pisze odpowiedzi i nie strzela kapslem. */
+/** Sam timeoutMove nie kupuje, nie stawia ścianek, nie pisze odpowiedzi nie strzela kapslem i nie uderza piłki. */
 const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = {
   "kampus-tour": (rng) => [{ type: "buy" }, { type: "buyout" }, { type: "build", level: 1 }, { type: "travel", tile: Math.floor(rng() * 32) }],
   labirynt: (rng) => (rng() < 0.3 ? [{ type: "wall", x: Math.floor(rng() * 8), y: Math.floor(rng() * 8), dir: rng() < 0.5 ? "h" : "v" }] : []),
   kapsle: (rng, state) => {
     const { nonce, round } = state as { nonce: number; round: number };
     return [{ type: "shoot", nonce, round, angle: Math.floor(rng() * 360), power: 1 + Math.floor(rng() * 100) }];
+  },
+  minigolf: (rng, state) => {
+    const { nonce, hole } = state as { nonce: number; hole: number };
+    const shot = { type: "stroke", nonce, hole, tick: 0, angle: Math.floor(rng() * 3600), power: 1 + Math.floor(rng() * 100) };
+    return [1, 2, 3, 4, 5, 6].map((stroke) => ({ ...shot, stroke }));
   },
   podrobka: (_, state) => {
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };

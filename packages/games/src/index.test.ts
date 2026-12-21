@@ -224,6 +224,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     podrobka: ["write", "vote", "summary"],
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],
+    minigolf: ["play", "reveal"],
   };
   for (const [id, phases] of Object.entries(expected)) expect([...visited[id]].sort(), id).toEqual([...phases].sort());
 });

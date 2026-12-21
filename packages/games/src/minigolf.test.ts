@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
+import { createRng } from "./core.ts";
 import {
-  BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, DECELERATION, FULL_DRAG, MAX_SECONDS, MAX_SPEED, MIN_DRAG,
-  RANGE_PER_POWER, roll, SAMPLE_SECONDS, SAND_DECELERATION, shotFromDrag,
+  arrange, BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, DECELERATION, FAILED, FULL_DRAG, MAX_SECONDS, MAX_SPEED, MAX_STROKES,
+  MIN_DRAG, minigolf as game, type Move, PLAY_SECONDS, RANGE_PER_POWER, REVEAL_SECONDS, roll, SAMPLE_SECONDS, SAND_DECELERATION, shotFromDrag,
+  type State, type View,
 } from "./minigolf.ts";
 import { HOLES } from "./minigolfHoles.ts";
 
@@ -230,5 +232,256 @@ describe("Minigolf: dołki", () => {
     expect(roll(hole, hole.tee, { angle: UP, power: 50 }).outcome).toBe("holed");
     expect(roll(hole, hole.tee, { angle: 2640, power: 50 }).outcome).toBe("water");
     expect(roll(hole, [81, 110], { angle: UP, power: 45 })).toMatchObject({ outcome: "rest", end: [81, 20] });
+  });
+});
+
+// ---------- Partia ----------
+
+const A = "ania";
+const B = "bartek";
+const C = "celina";
+const TWO = [A, B];
+const SIX = [A, B, C, "darek", "ewa", "filip"];
+const OBSERVER = "";
+
+/** Uderzenia na Prostej: trafienie, bezpieczne pudło i pudło w miejscu przy ścianie startowej. */
+const ACE = { angle: UP, power: 43 };
+const MISS = { angle: LEFT, power: 1 };
+const start = (players = TWO, holes = ["prosta", "skrot-nad-woda"]) => arrange(game.setup(players, createRng(1)), holes);
+
+const stroke = (state: State, player: string, shot = ACE): Move => ({
+  type: "stroke", ...shot, tick: 0, nonce: state.nonce, hole: state.hole, stroke: state.balls[player].strokes + 1,
+});
+const next = (state: State): Move => ({ type: "next", nonce: state.nonce, hole: state.hole });
+const pass = (state: State): Move => ({ type: "pass", nonce: state.nonce, hole: state.hole });
+
+function send(state: State, player: string, move: Move, source: "client" | "timeout" = "client") {
+  expect(game.validateMove(state, player, move, { source }), `${player}: ${JSON.stringify(move)}`).toBe(true);
+  return game.applyMove(state, player, move, createRng(9));
+}
+const hit = (state: State, player: string, shot = ACE) => send(state, player, stroke(state, player, shot));
+/** Kończy dołek trafieniem w podanym łącznym uderzeniu. */
+function finish(state: State, player: string, strokes: number) {
+  for (let i = 1; i < strokes; i++) state = hit(state, player, { angle: i % 2 ? LEFT : RIGHT, power: 1 });
+  return hit(state, player);
+}
+const allNext = (state: State) => state.players.reduce((s, p) => send(s, p, next(s)), state);
+const view = (state: State, player: string) => game.playerView(state, player) as View;
+
+describe("Minigolf: partia", () => {
+  test("definicja: 2-6 graczy, bez trybów, rekordu i podglądu na żywo", () => {
+    expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["minigolf", "Minigolf", 2, 6]);
+    expect([game.modes, game.record, game.live]).toEqual([undefined, undefined, undefined]);
+    expect([PLAY_SECONDS, REVEAL_SECONDS, MAX_STROKES, FAILED]).toEqual([60, 15, 6, 7]);
+  });
+
+  test("setup: trzy dołki po kolei, wszyscy na starcie; nonce zależy od ziarna", () => {
+    const s = game.setup(SIX, createRng(1));
+    expect(s.holes).toEqual(["prosta", "zakret", "skrot-nad-woda"]);
+    expect([s.phase, s.hole]).toEqual(["play", 1]);
+    for (const p of SIX) expect(s.balls[p]).toEqual({ at: HOLES.prosta.tee, strokes: 0, score: null, rolls: [] });
+    expect(game.waitingFor(s)).toEqual(SIX);
+    expect(game.isOver(s)).toBeNull();
+    expect(game.setup(SIX, createRng(1))).toEqual(s);
+    expect(game.setup(SIX, createRng(2)).nonce).not.toBe(s.nonce);
+  });
+
+  test("każdy gra we własnym tempie: jeden może uderzać kilka razy z rzędu", () => {
+    let s = start();
+    s = hit(s, A, MISS);
+    s = hit(s, A, MISS);
+    expect(s.balls[A].strokes).toBe(2);
+    expect(s.balls[A].at).toEqual([46, 110]);
+    expect(s.balls[B].strokes).toBe(0);
+    expect(game.waitingFor(s)).toEqual(TWO);
+  });
+
+  test("kto trafił, nie uderza dalej, a reszta gra", () => {
+    const s = finish(start(), B, 2);
+    expect(s.balls[B]).toMatchObject({ strokes: 2, score: 2, at: HOLES.prosta.cup });
+    expect(game.waitingFor(s)).toEqual([A]);
+    expect(game.validateMove(s, B, stroke(s, B))).toBe(false);
+    expect(game.validateMove(s, A, stroke(s, A))).toBe(true);
+  });
+
+  test("to samo uderzenie wysłane dwa razy liczy się raz", () => {
+    const s = start();
+    const move = stroke(s, A, MISS);
+    expect(game.validateMove(send(s, A, move), A, move)).toBe(false);
+  });
+
+  test("obcy, obserwator, zły nonce, dołek i faza odpadają", () => {
+    const s = start();
+    const move = stroke(s, A);
+    for (const who of ["obcy", OBSERVER]) expect(game.validateMove(s, who, move)).toBe(false);
+    for (const wrong of [{ nonce: s.nonce + 1 }, { hole: 2 }, { hole: 0 }, { stroke: 2 }, { stroke: 0 }, { tick: 1 }]) {
+      expect(game.validateMove(s, A, { ...move, ...wrong } as Move), JSON.stringify(wrong)).toBe(false);
+    }
+    expect(game.validateMove(s, A, next(s))).toBe(false);
+    const shown = hit(hit(s, A), B);
+    expect(shown.phase).toBe("reveal");
+    expect(game.validateMove(shown, A, { ...move, stroke: 2 })).toBe(false);
+  });
+
+  test("zakres: kąt 0-3599, siła 1-100, tylko liczby całkowite", () => {
+    const s = start();
+    const move = stroke(s, A);
+    for (const ok of [{ angle: 0 }, { angle: 3599 }, { power: 1 }, { power: 100 }]) expect(game.validateMove(s, A, { ...move, ...ok } as Move), JSON.stringify(ok)).toBe(true);
+    for (const bad of [{ angle: -1 }, { angle: 3600 }, { angle: 1.5 }, { angle: "90" }, { power: 0 }, { power: 101 }, { power: 2.5 }, { power: null }, { tick: undefined }]) {
+      expect(game.moveSchema.safeParse({ ...move, ...bad }).success, JSON.stringify(bad)).toBe(false);
+      expect(game.validateMove(s, A, { ...move, ...bad } as Move), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  test("pass jest tylko z zegara i daje 7", () => {
+    const s = hit(start(), A, MISS);
+    expect(game.validateMove(s, A, pass(s))).toBe(false);
+    expect(game.validateMove(s, A, pass(s), { source: "client" })).toBe(false);
+    expect(send(s, A, pass(s), "timeout").balls[A].score).toBe(FAILED);
+  });
+
+  test("szóste uderzenie może trafić (6), a nietrafione kończy dołek z 7", () => {
+    expect(finish(start(), A, 6).balls[A].score).toBe(6);
+    let s = start();
+    for (let i = 0; i < 5; i++) s = hit(s, A, { angle: i % 2 ? RIGHT : LEFT, power: 1 });
+    expect(s.balls[A]).toMatchObject({ strokes: 5, score: null });
+    s = hit(s, A, MISS);
+    expect(s.balls[A]).toMatchObject({ strokes: 6, score: FAILED });
+    expect(game.waitingFor(s)).toEqual([B]);
+  });
+
+  test("woda: dodatkowe uderzenie i powrót tam, skąd uderzono", () => {
+    let s = start(TWO, ["skrot-nad-woda"]);
+    s = hit(s, A, { angle: UP, power: 5 });
+    const { at } = s.balls[A];
+    s = hit(s, A, { angle: 2640, power: 60 });
+    expect(s.balls[A]).toMatchObject({ at, strokes: 3, score: null });
+    expect(s.balls[A].rolls.at(-1)!.outcome).toBe("water");
+  });
+
+  test("woda na granicy: czwarte uderzenie zostawia jedno, piąte kończy dołek z 7", () => {
+    const water = { angle: 2640, power: 60 };
+    const after = (n: number) => {
+      let s = start(TWO, ["skrot-nad-woda"]);
+      for (let i = 0; i < n; i++) s = hit(s, A, { angle: i % 2 ? RIGHT : LEFT, power: 1 });
+      return hit(s, A, water).balls[A];
+    };
+    expect(after(3)).toMatchObject({ strokes: 5, score: null });
+    expect(after(4)).toMatchObject({ strokes: 6, score: FAILED });
+    expect(after(5)).toMatchObject({ strokes: 6, score: FAILED });
+  });
+
+  test("limit czasu: ruch zegara jest poprawny w każdej fazie, a 7 dostaje każdy, kto nie skończył", () => {
+    let s = finish(start([A, B, C]), A, 2);
+    s = hit(s, B, MISS);
+    for (const p of game.waitingFor(s)) s = send(s, p, game.timeoutMove!(s, p, createRng(1)), "timeout");
+    expect(s.phase).toBe("reveal");
+    expect(s.scores).toEqual({ [A]: [2], [B]: [FAILED], [C]: [FAILED] });
+    for (const p of game.waitingFor(s)) s = send(s, p, game.timeoutMove!(s, p, createRng(1)), "timeout");
+    expect([s.phase, s.hole]).toEqual(["play", 2]);
+  });
+
+  test("klucz czasu nie zmienia się od uderzeń ani od Dalej, tylko z fazą i dołkiem", () => {
+    let s = start();
+    const key = () => game.turn!(s).key;
+    const play = key();
+    expect(game.turn!(s).seconds).toBe(PLAY_SECONDS);
+    s = hit(hit(s, A, MISS), B);
+    expect(key()).toBe(play);
+    s = hit(s, A);
+    const shown = key();
+    expect(s.phase).toBe("reveal");
+    expect(shown).not.toBe(play);
+    expect(game.turn!(s).seconds).toBe(REVEAL_SECONDS);
+    s = send(s, A, next(s));
+    expect(key()).toBe(shown);
+    expect(game.waitingFor(s)).toEqual([B]);
+    expect(game.validateMove(s, A, next(s))).toBe(false);
+    s = send(s, B, next(s));
+    expect(new Set([play, shown, key()]).size).toBe(3);
+  });
+
+  test("następny dołek zaczyna się ze startu, bez starych torów", () => {
+    const s = allNext(hit(hit(start(), A), B));
+    expect([s.phase, s.hole, s.ready]).toEqual(["play", 2, []]);
+    for (const p of TWO) expect(s.balls[p]).toEqual({ at: HOLES["skrot-nad-woda"].tee, strokes: 0, score: null, rolls: [] });
+    expect(s.scores).toEqual({ [A]: [1], [B]: [1] });
+  });
+
+  test.each([[TWO], [SIX]])("cała partia (%#): ostatni dołek też ma odsłonę, wygrywa najmniejsza suma", (players) => {
+    let s = start(players, ["prosta", "prosta"]);
+    // Wygrywa ostatni przy stole: 1 + 1, pozostali 2 i więcej.
+    const last = players.at(-1)!;
+    for (let hole = 0; hole < 2; hole++) {
+      players.forEach((p, i) => { s = finish(s, p, p === last ? 1 : 2 + (i % 2)); });
+      expect(s.phase).toBe("reveal");
+      expect(game.isOver(s)).toBeNull();
+      s = allNext(s);
+    }
+    expect(s.phase).toBe("over");
+    expect(game.waitingFor(s)).toEqual([]);
+    expect(game.isOver(s)).toMatchObject({ winner: last });
+    expect(game.isOver(s)!.ranking![0]).toBe(last);
+    expect(view(s, A).total[last]).toBe(2);
+    for (const move of [next(s), pass(s)]) for (const source of ["client", "timeout"] as const) expect(game.validateMove(s, A, move, { source })).toBe(false);
+  });
+
+  test("równe sumy to wspólne miejsce, remis na górze nie ma zwycięzcy", () => {
+    let s = start([A, B, C], ["prosta", "prosta"]);
+    for (const [a, b, c] of [[1, 3, 3], [3, 1, 3]]) s = allNext(finish(finish(finish(s, A, a), B, b), C, c));
+    expect(game.isOver(s)!.winner).toBeUndefined();
+    expect(game.places!(s)).toEqual({ [A]: 1, [B]: 1, [C]: 3 });
+  });
+
+  test("applyMove nie zmienia poprzedniego stanu, a stan przeżywa JSON", () => {
+    const s = start();
+    const before = JSON.stringify(s);
+    const after = hit(s, A);
+    expect(JSON.stringify(s)).toBe(before);
+    expect(JSON.parse(JSON.stringify(after))).toEqual(after);
+  });
+});
+
+describe("Minigolf: co widać", () => {
+  /** B trafił drugim, C jest po jednym uderzeniu, A jeszcze nie grał. */
+  const middle = () => hit(finish(start([A, B, C]), B, 2), C, MISS);
+  const hidden = (v: View, id: string) => v.balls[id].at === null && v.balls[id].rolls === null;
+
+  test("grający widzi swoją piłkę, a u rywali tylko liczbę uderzeń i to, kto skończył", () => {
+    const v = view(middle(), A);
+    expect(v.balls[A].at).toEqual(HOLES.prosta.tee);
+    expect([hidden(v, B), hidden(v, C)]).toEqual([true, true]);
+    expect(v.balls[B]).toMatchObject({ strokes: 2, score: 2 });
+    expect(v.balls[C]).toMatchObject({ strokes: 1, score: null });
+    // Nic z cudzej piłki nie przecieka żadnym innym polem.
+    expect(JSON.stringify(v)).not.toContain("frames");
+    expect(JSON.stringify(v)).not.toContain(JSON.stringify(middle().balls[C].at));
+  });
+
+  test("kto skończył, widzi piłki i tory wszystkich", () => {
+    const s = middle();
+    const v = view(s, B);
+    for (const p of [A, B, C]) expect(v.balls[p]).toEqual(s.balls[p]);
+  });
+
+  test("obserwator i obce id widzą piłki dopiero w odsłonie", () => {
+    let s = middle();
+    for (const who of [OBSERVER, "obcy"]) for (const p of [A, B, C]) expect(hidden(view(s, who), p)).toBe(true);
+    s = finish(hit(s, A), C, 1);
+    expect(s.phase).toBe("reveal");
+    for (const who of [OBSERVER, A]) expect(view(s, who).balls).toEqual(s.balls);
+  });
+
+  test("widok podaje bieżący dołek i ich liczbę, nie następne", () => {
+    const v = view(start(), A);
+    expect([v.course, v.hole, v.count]).toEqual(["prosta", 1, 2]);
+    expect(JSON.stringify(v)).not.toContain("skrot-nad-woda");
+  });
+
+  test("suma liczy tylko zakończone dołki", () => {
+    let s = finish(start(), A, 2);
+    expect(view(s, A).total).toEqual({ [A]: 0, [B]: 0 });
+    s = finish(s, B, 3);
+    expect(view(s, A).total).toEqual({ [A]: 2, [B]: 3 });
   });
 });

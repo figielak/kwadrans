@@ -40,12 +40,12 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   gesture (same direction as Kapsle: drag towards the target, then “Uderz”), sum and ties.
   Describe the first three holes with coordinates: Prosta (teaches power), Zakręt (teaches the bank shot), Skrót nad wodą (risky line or safe way round).
   Accept: worked examples for a holed ball, a ball too fast for the cup, water on stroke 5, a timeout and a tie. No undefined number.
-- [ ] **25-02 Write the failing physics tests**
+- [x] **25-02 Write the failing physics tests**
   `packages/games/src/minigolf.test.ts`, header with the Polish rules checklist. Range equals power × constant on an empty course, bounce angle and speed loss,
   wall end, inner corner without sticking, no tunnelling at full power for many angles, sand stops earlier, booster, water returns the ball,
   slow ball falls in, fast ball flies over, roll always ends before the cap, same input gives the same result, input course is not changed.
   Accept: red only because `minigolf.ts` is missing. Commit `test(25-02)`.
-- [ ] **25-03 Write the failing match tests**
+- [x] **25-03 Write the failing match tests**
   Same file. Checklist from `ZASADY.md` §2 for simultaneous phases and hidden state, with 2 and 6 players: own pace, stroke after finishing, wrong hole, wrong stroke
   number, out-of-range and non-integer fields, `pass` from a client, limit of 6, water at the limit, timeout gives 7 to everyone unfinished, reveal and `next`, sum, ties, full end.
   Visibility: compare the JSON of `playerView` for a player still playing, one who finished, and `""`, before and after the reveal.
