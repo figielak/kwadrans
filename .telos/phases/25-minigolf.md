@@ -71,7 +71,7 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   Tune power, deceleration, bounce and capture speed in `ZASADY-GIER.md`, then tests, then constants. Leave the dev servers running and tell the user it is ready to try in `/dev?n=2`.
   Question: after a miss, do you want to hit again at once, and do you know what to correct? Allow at most two tuning rounds.
   Accept: the user's answer is recorded in Notes. If the stroke still does not please, stop, drop the phase with `telos` and do not start 25-08.
-- [ ] **25-08 Add the moving obstacle and the portal**
+- [x] **25-08 Add the moving obstacle and the portal**
   Rules and tests first (`test(25-08)`), then code. Windmill: blades close an opening in a wall in a fixed cycle counted from `tick`. A closed opening is a plain wall;
   it never closes on a ball already inside it. Portal: entry and exit keep speed, direction given by the exit, no loop back.
   The client draws the blades from its own clock and sends the tick shown at the tap.

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { beforeHole, firstWall, rollFrames } from "./minigolfShow.ts";
 
 test("klatki trzymają czas próbek serwera, od 0 do 1", () => {
-  const frames = rollFrames({ frames: [[0, 1, 2], [0.5, 3, 4], [2, 5, 6]], hits: [], seconds: 2, end: [5, 6], outcome: "rest" });
+  const frames = rollFrames({ tick: 0, frames: [[0, 1, 2], [0.5, 3, 4], [2, 5, 6]], hits: [], seconds: 2, end: [5, 6], outcome: "rest" });
   expect(frames.map((f) => f.offset)).toEqual([0, 0.25, 1]);
   expect(frames[1].transform).toBe("translate(3px, 4px)");
 });

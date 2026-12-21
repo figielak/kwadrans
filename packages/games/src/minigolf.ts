@@ -31,12 +31,22 @@ export const MAX_SECONDS = 8;
 export const SAMPLE_SECONDS = 0.1;
 export const HIT_SPEED = 5;
 export const CONTACTS = 4;
+export const PORTAL_RADIUS = 4;
+/** Zegar wiatraka: jeden cykl to 3 s. */
+export const TICKS_PER_SECOND = 20;
+export const CYCLE_TICKS = 60;
+/** Bliżej piłka jest już w przejściu. Trochę mniej niż promień, bo oparta o ścianę bywa zaokrąglona do 2,49 j. */
+const INSIDE = BALL_RADIUS - 0.05;
 const MAX_STEPS = Math.round(MAX_SECONDS / STEP);
 const SAMPLE_STEPS = Math.round(SAMPLE_SECONDS / STEP);
 
 export type Point = [number, number];
 export type Wall = [x1: number, y1: number, x2: number, y2: number];
 export type Booster = { x: number; y: number; w: number; h: number; angle: number };
+/** Przejście wiatraka: ściana tylko dla chwil cyklu od `closed[0]` do `closed[1]` (bez końca). */
+export type Gate = { wall: Wall; closed: [from: number, to: number] };
+/** Jednokierunkowy: piłka wyjeżdża z `to` pod kątem `angle` w stopniach. */
+export type Portal = { from: Point; to: Point; angle: number };
 export type Course = {
   id: string;
   name: string;
@@ -48,10 +58,14 @@ export type Course = {
   sand?: Point[][];
   water?: Point[][];
   boosters?: Booster[];
+  gates?: Gate[];
+  portals?: Portal[];
 };
 /** Kąt w dziesiątych stopnia, 0 w prawo, zgodnie z ruchem wskazówek zegara. */
 export type Shot = { angle: number; power: number };
 export type Roll = {
+  /** Chwila cyklu wiatraka przy uderzeniu. */
+  tick: number;
   /** Chwila, x, y. Pierwsza to miejsce uderzenia, ostatnia to `end`. */
   frames: [t: number, x: number, y: number][];
   hits: { t: number; at: Point; speed: number }[];
@@ -76,6 +90,19 @@ export function shotFromDrag(dx: number, dy: number, side: number): Shot | null 
 export const wallsOf = ({ outline, walls = [] }: Course): Wall[] =>
   [...outline.map(([x, y], i): Wall => [x, y, ...outline[(i + 1) % outline.length]]), ...walls];
 
+/** Czy wiatrak zamyka przejście w tej chwili (w tyknięciach, także ułamkowych i spoza jednego cyklu). */
+export function gateClosed({ closed: [from, to] }: Gate, ticks: number) {
+  const now = ticks % CYCLE_TICKS;
+  return now >= from && now < to;
+}
+
+/** Od najbliższego punktu odcinka do (x, y). */
+function offset([x1, y1, x2, y2]: Wall, x: number, y: number): Point {
+  const [wx, wy] = [x2 - x1, y2 - y1];
+  const along = Math.min(1, Math.max(0, ((x - x1) * wx + (y - y1) * wy) / (wx * wx + wy * wy)));
+  return [x - x1 - wx * along, y - y1 - wy * along];
+}
+
 function inside(polygon: readonly Point[], x: number, y: number) {
   let odd = false;
   polygon.forEach(([ax, ay], i) => {
@@ -86,9 +113,12 @@ function inside(polygon: readonly Point[], x: number, y: number) {
 }
 
 /** Cały ruch po jednym uderzeniu. Zależy tylko od argumentów, więc serwer liczy go raz, a telefon tylko odtwarza próbki. */
-export function roll(course: Course, from: Point, shot: Shot): Roll {
-  const walls = wallsOf(course);
-  const { cup, sand = [], water = [], boosters = [] } = course;
+export function roll(course: Course, from: Point, shot: Shot & { tick?: number }): Roll {
+  const fixed = wallsOf(course);
+  const { cup, sand = [], water = [], boosters = [], gates = [], portals = [] } = course;
+  const tick = shot.tick ?? 0;
+  /** Przejścia, które w tym kroku są ścianą. */
+  let shut: Gate[] = [];
   let [x, y] = from;
   const speed = Math.sqrt(2 * DECELERATION * shot.power * RANGE_PER_POWER);
   let vx = Math.cos((shot.angle / 10) * RADIANS) * speed;
@@ -121,17 +151,21 @@ export function roll(course: Course, from: Point, shot: Shot): Roll {
     vy *= next / now;
   }
 
+  /** Zamykające się przejście czeka, aż piłka z niego wyjedzie. */
+  const turnMill = () => {
+    shut = gates.filter((g) => gateClosed(g, tick + step * STEP * TICKS_PER_SECOND) && (shut.includes(g) || Math.hypot(...offset(g.wall, x, y)) >= INSIDE));
+  };
+
   /** Ściany po kolei od najgłębszego styku. Koniec odcinka to najbliższy punkt, więc działa jak słupek. */
   function bounce() {
+    const walls = shut.length ? [...fixed, ...shut.map((g) => g.wall)] : fixed;
     let hit = 0;
     for (let i = 0; i < CONTACTS; i++) {
       let depth = 1e-9;
       let nx = 0;
       let ny = 0;
-      for (const [x1, y1, x2, y2] of walls) {
-        const [wx, wy] = [x2 - x1, y2 - y1];
-        const along = Math.min(1, Math.max(0, ((x - x1) * wx + (y - y1) * wy) / (wx * wx + wy * wy)));
-        const [dx, dy] = [x - x1 - wx * along, y - y1 - wy * along];
+      for (const wall of walls) {
+        const [dx, dy] = offset(wall, x, y);
         const distance = Math.hypot(dx, dy);
         if (BALL_RADIUS - distance <= depth || distance === 0) continue;
         depth = BALL_RADIUS - distance;
@@ -150,17 +184,28 @@ export function roll(course: Course, from: Point, shot: Shot): Roll {
     return hit;
   }
 
+  turnMill();
   // Na przyspieszaczu piłka nie staje: zawracając, ma przez chwilę prędkość zero.
   while (step < MAX_STEPS && (vx !== 0 || vy !== 0 || boostersHere().length)) {
     step++;
     advance();
+    turnMill();
     const hit = bounce();
+    const t = round(step * STEP, 1000);
+    const portal = portals.find((p) => Math.hypot(x - p.from[0], y - p.from[1]) <= PORTAL_RADIUS);
+    if (portal) {
+      // Dwie próbki w tej samej chwili: na ekranie piłka przeskakuje, a nie przejeżdża przez tor.
+      frames.push([t, ...rounded(x, y)], [t, ...portal.to]);
+      const now = Math.hypot(vx, vy);
+      [x, y] = portal.to;
+      vx = Math.cos(portal.angle * RADIANS) * now;
+      vy = Math.sin(portal.angle * RADIANS) * now;
+    }
     if (Math.hypot(x - cup[0], y - cup[1]) <= CUP_RADIUS && Math.hypot(vx, vy) <= CAPTURE_SPEED) {
       outcome = "holed";
       [x, y] = cup;
     } else if (water.some((p) => inside(p, x, y))) outcome = "water";
     if (outcome !== "rest") break;
-    const t = round(step * STEP, 1000);
     if (hit >= HIT_SPEED) hits.push({ t, at: rounded(x, y), speed: round(hit, 100) });
     if (hit >= HIT_SPEED || step % SAMPLE_STEPS === 0) frames.push([t, ...rounded(x, y)]);
   }
@@ -169,7 +214,7 @@ export function roll(course: Course, from: Point, shot: Shot): Roll {
   const end = rounded(x, y);
   if (frames.at(-1)![0] === seconds) frames.pop();
   frames.push([seconds, ...end]);
-  return { frames, hits, seconds, end, outcome };
+  return { tick, frames, hits, seconds, end, outcome };
 }
 
 const stamp = { nonce: z.number().int().min(0).max(2 ** 32 - 1), hole: z.number().int().min(1) };
@@ -178,8 +223,8 @@ const moveSchema = z.discriminatedUnion("type", [
     type: z.literal("stroke"),
     angle: z.number().int().min(0).max(3599),
     power: z.number().int().min(1).max(MAX_POWER),
-    // Żaden dołek nie ma jeszcze ruchomych części.
-    tick: z.literal(0),
+    /** Chwila cyklu wiatraka, którą widział gracz. Bez wiatraka zawsze 0. */
+    tick: z.number().int().min(0).max(CYCLE_TICKS - 1),
     stroke: z.number().int().min(1).max(MAX_STROKES),
     ...stamp,
   }),
@@ -258,7 +303,8 @@ export const minigolf: GameDefinition<State, Move> = {
     if (move.nonce !== state.nonce || move.hole !== state.hole) return false;
     if (move.type === "next") return state.phase === "reveal" && !state.ready.includes(player);
     if (state.phase !== "play" || state.balls[player].score !== null) return false;
-    return move.type === "pass" ? context?.source === "timeout" : move.stroke === state.balls[player].strokes + 1;
+    if (move.type === "pass") return context?.source === "timeout";
+    return move.stroke === state.balls[player].strokes + 1 && (move.tick === 0 || !!HOLES[state.holes[state.hole - 1]].gates);
   },
 
   applyMove: (state, player, move) => {
@@ -271,7 +317,7 @@ export const minigolf: GameDefinition<State, Move> = {
     const ball = state.balls[player];
     if (move.type === "pass") return withBall(state, player, { ...ball, score: FAILED });
     const course = HOLES[state.holes[state.hole - 1]];
-    const motion = roll(course, ball.at, { angle: move.angle, power: move.power });
+    const motion = roll(course, ball.at, { angle: move.angle, power: move.power, tick: move.tick });
     const wet = motion.outcome === "water";
     const strokes = Math.min(MAX_STROKES, ball.strokes + (wet ? 2 : 1));
     return withBall(state, player, {
