@@ -40,13 +40,13 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
   Accept: resting overlap <= 3% of the smaller radius, no fruit passes through another or the glass, pile comes to rest,
   replay p95 <= 150 ms on this machine, two runs are bit-identical. Numbers go to Notes.
   If this fails after tuning, stop and take Matter.js back to the user, since it changes who counts the score.
-- [ ] **24-02 Specify the rules**
+- [x] **24-02 Specify the rules**
   Add the table row and a `### Owocowy słoik (`sloik`)` section in `ZASADY-GIER.md` §1, and add the game to the list of server-scored games there.
   Name every constant: jar, radii, gravity, substeps, friction, growth, merge distance, minimum gap between drops (start: 30 ticks),
   overflow (start: a fruit older than 1 s stays above the rim for 1.5 s), settling after the last drop, caps. Define merge order when three equal fruits touch,
   the chain window, what happens to drops after the end, ties, the time model T and the limit.
   Accept: worked examples for one merge, a chain, an overflow and a tie. No undefined number.
-- [ ] **24-03 Write the failing tests**
+- [x] **24-03 Write the failing tests**
   `packages/games/src/sloik.test.ts` with the Polish rules checklist and the mini-game list from `ZASADY.md` §2.
   Physics: a single fruit lands and rests, stays inside the walls, two equal merge, two different do not, chain, two arbuzy vanish,
   overflow, the last fruit, the time cap, same drops give the same result, skipping rest changes nothing.
@@ -54,16 +54,16 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
   Also the set is always 24 of each kind, seeds differ in order, `timeoutMove` scores 0, JSON round trip, immutability.
   Extend `packages/games/src/index.test.ts`: `RECORDS` with a `tied` pair, game count 43, `live` table 31 mini games with 7 `score`.
   Accept: red only because `sloik.ts` is missing. Separate commit `test(24-03)` before any rules code.
-- [ ] **24-04 Implement the simulation**
+- [x] **24-04 Implement the simulation**
   `packages/games/src/sloik.ts`: `createJar`, `step`, `dropFruit` and `replay(queue, drops)`, exported for the screen. The jar is a mutable working object
   inside the simulation, never stored in state. `step` reports events (landing with impact speed, merge with place, kind and chain number, overflow).
   Accept: physics tests pass and `replay` meets the 24-01 cost.
-- [ ] **24-05 Implement and register the game**
+- [x] **24-05 Implement and register the game**
   `GameDefinition` in the same file, following `packages/games/src/wieza.ts`: `ranked` with `tie`, `turn` with a constant key.
   `validateMove` checks the shape of the drops cheaply, the replay runs once in `applyMove`. Register in `packages/games/src/index.ts`
   with `SLOIK_` constants and `SloikView`.
   Accept: `pnpm --filter @kwadrans/games test` passes, including `zapis.test.ts`.
-- [ ] **24-06 Draw the jar**
+- [x] **24-06 Draw the jar**
   `apps/web/src/games/sloikDraw.ts`: a pure draw function (context, jar, size, colours). Each fruit is painted once per size into an offscreen
   canvas: gradient body, rim shade, highlight, a distinguishing detail (stem, leaf, seeds, stripes, crown inside the circle), then drawn rotated.
   Kinds must differ by detail as well as colour. Glass jar with reflections, a lid-less rim line and a soft shadow, warm light matching style G.
@@ -152,3 +152,10 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
   Jumping over sleeping ticks saves almost nothing on top of the sleep itself: the pile is active for 52-100% of the ticks.
 - 24-01 server cost: a pile kept awake for all 18,000 ticks costs up to 372 ms here (4 substeps). Such a replay blocks every room, so 24-11 must measure it on the Raspberry Pi.
 - 24-01 bots, 4 substeps: careful median 1,009 points, all 120 fruits in 30 of 40 games; random 545 points, 0 of 40; largest kind melon (10 of 11). Arbuz was never reached: input for 24-12.
+- 2026-12-21, first playable version (commits up to `feat(24-07)`). Seen in Chromium at 360×640: solo, rematch, 2 players, overflow, end screen. Screen score equalled the server score in 4 of 4 checked tries.
+  Frames with 4× CPU throttling: p95 16.8 ms over a whole try. All 11 fruits recognisable, contrast against the jar at least 3.5:1.
+- Found by playing: drops at exactly the same x stacked into a balanced tower and ended the try after about 13 fruits. Fixed by a 0.2 nudge, left and right in turn (rule and test added).
+- Input for 24-12: dropping everything in the middle without aiming scored 856 and used 118 of 120 fruits, above the 545 median of random drops and close to careful play (1,009).
+- Still open: 24-07 WebKit and a hidden tab. 24-08 is built except its acceptance, and it has no chain vibration because `ZASADY.md` §5 says a good hit does not vibrate.
+  24-09 the record match on „Rekordy”. 24-10 `README.md`, `DESIGN.md` and `POMYSLY-NA-GRY.md`. Then 24-11 to 24-13, with no changelog entry yet.
+- `node --watch` missed the changed files in `packages/games`; a `touch apps/server/src/index.ts` restarted the dev server.
