@@ -4,6 +4,7 @@ import {
   AIM_SECONDS,
   arrange,
   BOUNCE,
+  capBounce,
   CAP_RADIUS,
   DECELERATION,
   FULL_DRAG,
@@ -29,6 +30,7 @@ import {
   START_RADII,
   startPositions,
   type State,
+  START_CLEARANCE,
   STEP,
   TABLE_RADIUS,
   type View,
@@ -38,15 +40,16 @@ import {
 // ze wzorów ruchu (zasięg, prędkość² = 2 × opóźnienie × droga, odbicie × 0,85), nie odczytane z symulacji.
 // Fizyka:
 // - swobodny strzał przejeżdża dokładnie siła × 2,4 j., dalej przy większej sile, i trwa √(2 × droga / 80) s,
-// - kapsle i krawędź odbijają z 85% prędkości zbliżania, składowa styczna zostaje, energia nie rośnie,
+// - kapsle i krawędź odbijają z 85% prędkości zbliżania (w duecie kapsel od kapsla z 50%), składowa styczna zostaje, energia nie rośnie,
 // - stojący kapsel można potrącić, także łańcuchem; równoczesne styki rozwiązuje się razem i symetrycznie,
 // - luka z końcami wyrzuca kapsel, który dojeżdża do niej na zewnątrz; wyrzucony nikogo już nie potrąca, stojący nie wypada,
-// - kręgi 10/25/45/60 dają 5/3/2/1, linia należy do lepszego kręgu, wypadnięcie to 0,
+// - kręgi 13/25/45/60 dają 5/3/2/1, 5 wymaga 3/4 kapsla na polu, pozostałych kręgów wystarczy dotknąć, wypadnięcie to 0,
 // - obrót stołu i zmiana kolejności graczy nie zmieniają wyniku; kapsle się nie przenikają, nie nakładają i zawsze stają,
 // - powtórka ma klatki co 0,05 s, chwile zderzeń, najwyżej 240 klatek i kończy się na położeniach końcowych.
 // Partia:
 // - 2-6 graczy, 8 rund, odległości startu 72 i 82 po cztery razy, kolejność z rng, następne są tajne,
 // - celowanie: jeden nieodwołalny strzał (kąt 0-359, siła 1-100), tajny do rozstrzygnięcia; pass tylko z zegara,
+// - kapsle zostają tam, gdzie stanęły; na start wracają tylko te, które wypadły albo zdobyły 5 pkt, a zostań nie rusza kapsla,
 // - każda runda, także ósma, ma odsłonę; koniec dopiero po komplecie next,
 // - stary nonce lub runda, zła faza, drugi ruch, obcy i obserwator odpadają,
 // - wygrywa suma punktów, równe punkty to wspólne miejsca, remis na górze bez zwycięzcy,
@@ -93,7 +96,7 @@ function near(actual: Point, expected: Point, tolerance: number) {
 }
 
 /** Runda ze zwykłego układu: `n` graczy na startach w odległości `radius`. */
-const table = (n: number, radius: number, shots: (Shot | null)[]) => simulate(startPositions(n, radius), shots, gapAngles(n));
+const table = (n: number, radius: number, shots: (Shot | null)[]) => simulate(startPositions(n, radius), shots, gapAngles(n), capBounce(n));
 
 /** Losowa runda: różne kierunki i siły, część mocna w środek, żeby zderzeń było dużo. */
 function randomShots(n: number, rng: Rng): (Shot | null)[] {
@@ -110,13 +113,15 @@ describe("stół", () => {
   test("stałe zgodne z zasadami", () => {
     expect([TABLE_RADIUS, CAP_RADIUS, RIM]).toEqual([100, 6, 94]);
     expect([...START_RADII]).toEqual([72, 82]);
-    expect(GAP_DEGREES).toBe(20);
+    expect(GAP_DEGREES).toBe(36);
+    expect(START_CLEARANCE).toBe(12.5);
     expect([RANGE_PER_POWER, DECELERATION, BOUNCE]).toEqual([2.4, 80, 0.85]);
+    expect([2, 3, 4, 5, 6].map(capBounce)).toEqual([0.5, 0.85, 0.85, 0.85, 0.85]);
     expect(STEP).toBeCloseTo(1 / 960, 12);
     expect([FULL_DRAG, MIN_DRAG]).toEqual([0.5, 0.04]);
     expect([SAMPLE_SECONDS, MAX_FRAMES, MAX_SECONDS, HIT_SPEED]).toEqual([0.05, 240, 8, 5]);
     expect(RINGS).toEqual([
-      { radius: 10, points: 5 },
+      { radius: 13, points: 5 },
       { radius: 25, points: 3 },
       { radius: 45, points: 2 },
       { radius: 60, points: 1 },
@@ -137,17 +142,19 @@ describe("stół", () => {
 
 describe("punkty za położenie", () => {
   test.each([
-    [0, 5], [9.999, 5], [10, 5], [10.001, 3],
-    [25, 3], [25.001, 2],
-    [45, 2], [45.001, 1],
-    [60, 1], [60.001, 0],
+    [0, 5], [9.999, 5], [10, 5], [10.001, 3], [19, 3],
+    [31, 3], [31.001, 2],
+    [51, 2], [51.001, 1],
+    [66, 1], [66.001, 0],
     [72, 0], [94, 0],
   ])("%f j. od środka daje %i", (d, points) => {
     expect(pointsAt(d)).toBe(points);
   });
 
   test("błąd zaokrąglenia na linii nie zabiera punktów", () => {
-    for (const { radius, points } of RINGS) expect(pointsAt(radius + 1e-9)).toBe(points);
+    // Pole 5: za linią najwyżej ćwierć średnicy kapsla. Pozostałe kręgi: wystarczy dotknąć.
+    expect(pointsAt(RINGS[0].radius - CAP_RADIUS / 2 + 1e-9)).toBe(5);
+    for (const { radius, points } of RINGS.slice(1)) expect(pointsAt(radius + CAP_RADIUS + 1e-9)).toBe(points);
   });
 });
 
@@ -319,13 +326,13 @@ describe("krawędź i luki", () => {
   });
 
   test("koniec luki to jeszcze luka, stopień dalej już krawędź", () => {
-    for (const angle of [0, 9, 10, 350, 351]) {
+    for (const angle of [0, 17, 18, 342, 343]) {
       const motion = simulate([[0, 0]], [shot(angle, 60)], [0]);
       expect(motion.rest, `kąt ${angle}`).toEqual([null]);
       expect(motion.exits[0]).not.toBeNull();
       near(motion.exits[0]!.at, polar(angle, 94), 0.05);
     }
-    for (const angle of [11, 349, 180]) {
+    for (const angle of [19, 341, 180]) {
       const motion = simulate([[0, 0]], [shot(angle, 60)], [0]);
       expect(motion.exits, `kąt ${angle}`).toEqual([null]);
       near(rest(motion), polar(angle, 94 - (60 * 2.4 - 94) * 0.85 ** 2), PER_BOUNCE);
@@ -486,10 +493,10 @@ describe("przykłady z zasad", () => {
     expect(points(table(2, 72, [shot(UP, 35), null]))).toEqual([3, 0]);
   });
 
-  test("na linii: z 82 j. siła 30 staje dokładnie 10 j. od środka i daje 5", () => {
-    const motion = table(2, 82, [shot(UP, 30), null]);
-    expect(length(rest(motion))).toBeCloseTo(10, 5);
-    expect(points(motion)).toEqual([5, 0]);
+  test("samo dotknięcie pola 5 daje 3 punkty", () => {
+    const motion = table(2, 72, [shot(UP, 23), null]);
+    expect(length(rest(motion))).toBeCloseTo(16.8, 5);
+    expect(points(motion)).toEqual([3, 0]);
   });
 
   test("od krawędzi: siła 63 za siebie wraca na środek", () => {
@@ -498,10 +505,19 @@ describe("przykłady z zasad", () => {
     expect(points(motion)).toEqual([5, 0]);
   });
 
-  test("czołowo: dwa równe strzały w środek dają po 3", () => {
+  test("czołowo: dwa równe strzały w środek w duecie dają po 5", () => {
     const motion = table(2, 72, [shot(UP, 30), shot(DOWN, 30)]);
-    near(rest(motion, 0), [0, 6 + 6 * 0.85 ** 2], PER_BOUNCE);
-    expect(points(motion)).toEqual([3, 3]);
+    near(rest(motion, 0), [0, 6 + 6 * 0.5 ** 2], PER_BOUNCE);
+    expect(points(motion)).toEqual([5, 5]);
+  });
+
+  test("w duecie słabsze odbicie dotyczy kapsli, nie krawędzi, i działa w partii", () => {
+    const shots = { [A]: shot(UP, 60), [B]: shot(DOWN, 60) };
+    const s = round(fixed(TWO), shots);
+    expect(view(s, A).replay!.frames).toEqual(table(2, 72, [shots[A], shots[B]]).frames);
+    // Styk 6 j. od środka, z 144 j. zostaje 78 i każdy wraca z połową prędkości.
+    near(view(s, A).replay!.frames.at(-1)!.at[0] as Point, [0, 6 + 78 * 0.5 ** 2], PER_BOUNCE);
+    near(rest(table(2, 72, [shot(DOWN, 63), null])), [0, 94 - (63 * 2.4 - 22) * 0.85 ** 2], PER_BOUNCE);
   });
 
   test("wybicie: mocny strzał z boku wyrzuca kapsel jadący do środka", () => {
@@ -542,6 +558,7 @@ const rejects = (s: State, player: string, move: unknown, context?: typeof CLIEN
 const stamp = (s: State) => ({ nonce: s.nonce, round: s.round });
 const shoot = (s: State, angle = 270, power = 30): Move => ({ type: "shoot", angle, power, ...stamp(s) });
 const pass = (s: State): Move => ({ type: "pass", ...stamp(s) });
+const stay = (s: State): Move => ({ type: "stay", ...stamp(s) });
 const next = (s: State): Move => ({ type: "next", ...stamp(s) });
 const view = (s: State, player: string) => game.playerView(s, player) as View;
 
@@ -551,9 +568,10 @@ function round(s: State, shots: Record<string, Shot>, order = s.players): State 
 }
 const allNext = (s: State) => s.players.reduce((acc, p) => send(acc, p, next(acc)), s);
 
-/** Samotny strzał w środek: 5 punktów z obu odległości (72 to siła 30, 82 to 34). */
-const bull = (s: State, player: string): Shot =>
-  shot(270 + (s.players.indexOf(player) * 360) / s.players.length, view(s, player).startRadius === 72 ? 30 : 34);
+const at = (s: State, player: string): Point => view(s, player).positions[s.players.indexOf(player)];
+
+/** Samotny strzał w środek z dowolnego miejsca: 5 punktów, gdy droga jest wolna. */
+const bull = (s: State, player: string): Shot => shot(Math.round(angleOf(at(s, player))) + 180, Math.round(length(at(s, player)) / 2.4));
 
 /** Pełna partia, w której w kolejnych rundach punktuje jedna wskazana osoba (null: nikt). */
 function match(players: string[], scorers: (string | null)[]): State {
@@ -596,8 +614,9 @@ describe("definicja i setup", () => {
     const seen: number[] = [];
     let s = start(TWO, seed);
     while (s.phase !== "over") {
-      if (s.phase === "aim") seen.push(view(s, A).startRadius);
-      s = s.phase === "aim" ? round(s, {}) : allNext(s);
+      // A co rundę trafia w środek, więc co rundę wraca na start.
+      if (s.phase === "aim") seen.push(Math.round(length(at(s, A))));
+      s = s.phase === "aim" ? round(s, { [A]: bull(s, A) }) : allNext(s);
     }
     return seen;
   };
@@ -681,6 +700,20 @@ describe("walidacja", () => {
     rejects(s, A, { ...pass(s), context: TIMEOUT });
   });
 
+  test("zostań: ruch gracza w celowaniu, nieodwołalny jak strzał", () => {
+    const s = start();
+    expect(game.validateMove(s, A, stay(s))).toBe(true);
+    for (const player of [STRANGER, OBSERVER]) rejects(s, player, stay(s));
+    rejects(s, A, { ...stay(s), nonce: (s.nonce + 1) % 2 ** 32 });
+    rejects(s, A, { ...stay(s), round: 2 });
+    const a = send(s, A, stay(s));
+    rejects(a, A, shoot(a));
+    rejects(a, A, stay(a));
+    rejects(send(s, A, shoot(s)), A, stay(s));
+    const r = round(s, {});
+    rejects(r, A, stay(r));
+  });
+
   test("po końcu żaden ruch nie przechodzi", () => {
     const end = match(TWO, eight(null));
     expect(end.phase).toBe("over");
@@ -753,17 +786,90 @@ describe("runda", () => {
     expect(pushed).toBeGreaterThan(0);
   });
 
-  test("odsłona czeka na wszystkich, potem kapsle wracają na nowe starty", () => {
+  test("odsłona czeka na wszystkich, potem zdobywca 5 pkt wraca na nowy start, a reszta zostaje", () => {
     let s = round(fixed(THREE), { [A]: shot(270, 30) });
     s = send(s, B, next(s));
     expect([s.phase, game.waitingFor(s), view(s, A).ready]).toEqual(["reveal", [A, C], [B]]);
     s = send(send(s, C, next(s)), A, next(s));
     expect([s.phase, s.round, game.waitingFor(s)]).toEqual(["aim", 2, THREE]);
-    expect(view(s, A)).toMatchObject({ startRadius: 82, ready: [], replay: null, myShot: null, score: { [A]: 5, [B]: 0, [C]: 0 } });
-    // Druga runda liczy się od startu 82, nie od miejsca zatrzymania.
+    expect(view(s, A)).toMatchObject({ ready: [], replay: null, myShot: null, score: { [A]: 5, [B]: 0, [C]: 0 } });
+    near(at(s, A), [0, 82], 1e-9);
+    for (const [i, p] of [[1, B], [2, C]] as const) near(at(s, p), startPositions(3, 72)[i], 1e-9);
     s = round(s, { [A]: shot(270, 30) });
     near(view(s, A).replay!.frames[0].at[0] as Point, [0, 82], 0.01);
     expect(view(s, A).rounds).toHaveLength(2);
+  });
+});
+
+describe("kapsle zostają na stole", () => {
+  test("druga runda zaczyna się dokładnie tam, gdzie kapsel stanął; zostań punktuje za to miejsce", () => {
+    // 72 − 22 × 2,4 = 19,2 j. od środka: 3 punkty.
+    let s = allNext(round(fixed(TWO), { [A]: shot(UP, 22) }));
+    near(at(s, A), [0, 19.2], 1e-5);
+    const before = at(s, A);
+    s = send(send(s, A, stay(s)), B, stay(s));
+    expect(view(s, A).rounds).toEqual([{ [A]: 3, [B]: 0 }, { [A]: 3, [B]: 0 }]);
+    expect(view(s, A).replay?.shots).toEqual({ [A]: null, [B]: null });
+    s = allNext(s);
+    expect(at(s, A)).toEqual(before);
+    // Strzał liczy się od nowego miejsca: 19,2 − 8 × 2,4 = 0.
+    s = round(s, { [A]: shot(UP, 8) });
+    expect(view(s, A).score[A]).toBe(11);
+  });
+
+  test("w trakcie odsłony położenia to nadal układ sprzed strzałów", () => {
+    const s = fixed(THREE);
+    expect(view(round(s, { [A]: shot(UP, 22) }), B).positions).toEqual(view(s, B).positions);
+  });
+
+  test("wypadnięty kapsel wraca na start następnej rundy, potrącający zostaje", () => {
+    const s = allNext(round(fixed(FOUR), { [A]: shot(UP, 22), [B]: shot(DOWN, 100) }));
+    near(at(s, A), [0, 19.2], 1e-5);
+    near(at(s, B), startPositions(4, 82)[1], 1e-9);
+  });
+
+  test("zajęty start: wracający staje obok, na tym samym okręgu, bez nakładania", () => {
+    // B stoi dokładnie na starcie A, a A wypada przez lukę po prawej.
+    const base = fixed(TWO);
+    const s = deepFreeze({ ...base, positions: [[60, 0], [0, 82]] as Point[] });
+    const after = allNext(round(s, { [A]: shot(RIGHT, 100) }));
+    expect(at(after, B)).toEqual([0, 82]);
+    expect(length(at(after, A))).toBeCloseTo(82, 6);
+    // Przy 82 j. przesunięcie o 9 stopni daje 12,87 j., a o 6 stopni tylko 8,58 j.
+    near(at(after, A), polar(99, 82), 1e-6);
+  });
+
+  test("w całych losowych partiach położenia są na stole, nie nakładają się i wynikają z poprzedniej rundy", () => {
+    const rng = createRng(40);
+    let returned = 0;
+    let kept = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const players = SIX.slice(0, 2 + (seed % 5));
+      let s = start(players, seed);
+      while (s.phase !== "over") {
+        const { positions } = view(s, A);
+        positions.forEach((p, i) => {
+          expect(length(p)).toBeLessThanOrEqual(RIM + 1e-6);
+          for (const q of positions.slice(i + 1)) expect(distance(p, q)).toBeGreaterThan(2 * CAP_RADIUS - 0.01);
+        });
+        const picked = randomShots(players.length, rng);
+        const shown = round(s, Object.fromEntries(players.flatMap((p, i) => (picked[i] ? [[p, picked[i]]] : []))) as Record<string, Shot>);
+        s = allNext(shown);
+        if (s.phase === "over") break;
+        const { replay, rounds } = view(shown, A);
+        players.forEach((p, i) => {
+          if (replay!.exits[i] || rounds.at(-1)![p] === 5) {
+            returned++;
+            expect(START_RADII.some((r) => Math.abs(length(at(s, p)) - r) < 1e-6)).toBe(true);
+          } else {
+            kept++;
+            near(at(s, p), replay!.frames.at(-1)!.at[i] as Point, 0.01);
+          }
+        });
+      }
+    }
+    expect(returned).toBeGreaterThan(20);
+    expect(kept).toBeGreaterThan(100);
   });
 });
 
@@ -851,7 +957,7 @@ describe("limity", () => {
 });
 
 describe("widok", () => {
-  const FIELDS = ["myShot", "nonce", "phase", "players", "ready", "replay", "round", "rounds", "score", "startRadius"];
+  const FIELDS = ["myShot", "nonce", "phase", "players", "positions", "ready", "replay", "round", "rounds", "score"];
 
   test("ma tylko znane pola, w każdej fazie i dla każdego", () => {
     const s = fixed(TWO);
@@ -872,7 +978,7 @@ describe("widok", () => {
 
   test("cudzy widok jest identyczny przy innym strzale i przy braku strzału", () => {
     const s = fixed(THREE);
-    const variants = [send(s, A, shoot(s, 10, 10)), send(s, A, shoot(s, 200, 99)), send(s, A, pass(s), TIMEOUT)];
+    const variants = [send(s, A, shoot(s, 10, 10)), send(s, A, shoot(s, 200, 99)), send(s, A, stay(s)), send(s, A, pass(s), TIMEOUT)];
     for (const viewer of [B, OBSERVER, STRANGER]) {
       const seen = variants.map((state) => JSON.stringify(view(state, viewer)));
       expect(new Set(seen).size).toBe(1);
@@ -885,9 +991,11 @@ describe("widok", () => {
     const two = arrange(s, [72, 82, 82, 82, 82, 72, 72, 72]);
     for (const viewer of [A, OBSERVER]) {
       expect(view(one, viewer)).toEqual(view(two, viewer));
-      expect(view(round(one, {}), viewer)).toEqual(view(round(two, {}), viewer));
+      expect(view(round(one, { [A]: bull(one, A) }), viewer)).toEqual(view(round(two, { [A]: bull(two, A) }), viewer));
     }
-    expect(view(allNext(round(two, {})), A).startRadius).toBe(82);
+    const after = (state: State) => length(at(allNext(round(state, { [A]: bull(state, A) })), A));
+    expect(after(one)).toBeCloseTo(72, 6);
+    expect(after(two)).toBeCloseTo(82, 6);
   });
 
   test("po rozstrzygnięciu wszyscy widzą to samo, w tym strzały", () => {
