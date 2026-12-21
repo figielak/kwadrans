@@ -25,6 +25,9 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-21 phase 23: closed 23-kapsle: pełne partie 2 i 6 graczy na 360×640 z obserwatorem, bez wycieku strzałów w WebSockecie, symulacje balansu i czas partii w rozpisce, typecheck, 4013 testów i build bez błędów, wersja 1.9.0
+- 2026-12-21 decision 23: D-02..D-04: kapsle zostają na stole, na start wraca kto wypadł albo zdobył 5; luki 36 stopni; 5 pkt od 3/4 kapsla na polu, reszta od dotknięcia; w duecie odbicie 0,5
+- 2026-12-21 decision 23: D-01: Kapsle v1 przyjęte bez prób z ludźmi i na telefonie; symulacja balansu zaraz po 23-05
 - 2026-12-21 remove quick: Wyprawa była niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove quick: Sabotaż był niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md
@@ -52,6 +55,3 @@
 - 2026-11-05 remove 05: turn() w Narysuj koło odnawiał limit po próbie; usunięte w P4-022
 - 2026-11-05 remove quick: Szkice mini-gier w plany/ usunięte; zasady tylko w ZASADY-GIER.md
 - 2026-11-05 decision quick: Nazwy UI zmienione 2026-10-10, id zostały: simon, stroop, kolor, piec-w-rzedzie
-- 2026-11-05 decision quick: Stoper ma stały cel 10 s (dawniej losowy 6-14 s), Rytm stałe 100 BPM (dawniej 70-130): równe szanse rekordów
-- 2026-11-05 decision quick: apps/server bez bezpośredniego zod: druga kopia @colyseus/core daje seat reservation expired
-- 2026-11-05 decision quick: Balans Kampus Tour: start 200 zł +20 zł za miejsce, kieszonkowe 40 zł, bez kompletu poziom 1, MPK bez kieszonkowego (2026-10-07)

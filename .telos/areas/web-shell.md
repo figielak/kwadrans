@@ -1,4 +1,4 @@
-<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
+<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
 # web-shell
 
 ## Purpose
@@ -13,7 +13,7 @@ channel, moments and reactions, vibration and timing probes.
 - `apps/web/src/resume.ts:18` — `resume` after a reload (`RESUME_TRIES`, `RESUME_WAIT_MS`)
 - `apps/web/src/Dev.tsx:7` — `/dev?n=4`: frames `/?dev=N`, each with its own token and nick
 - `apps/web/src/live.ts`, `apps/web/src/moments.ts` — `live` throttle and store; moments and reactions
-- `apps/web/src/net.ts:97` `hintOnce`; `apps/web/src/vibrate.ts:14` `VIBRATE.record`, `:20` `decisionKey` (one vibration per new decision, key per game), `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
+- `apps/web/src/net.ts:97` `hintOnce`; `apps/web/src/vibrate.ts:14` `VIBRATE.record`, `:22` `decisionKey` (one vibration per new decision, key per game), `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
 
 ## Invariants
 - A reloaded page waits for the server up to 2 minutes and never drops the session token.

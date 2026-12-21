@@ -2,6 +2,8 @@ import {
   GAMES,
   KALAMBURY_HALF_SECONDS,
   KAMPUS_ROUNDS,
+  KAPSLE_AIM_SECONDS,
+  KAPSLE_ROUNDS,
   KRESKI_TURN_SECONDS,
   LICYTACJA_CHOOSE_SECONDS,
   LICYTACJA_ROUNDS,
@@ -12,7 +14,7 @@ import {
 import { expect, test } from "vitest";
 import { HOW_TO_PLAY, type HowToPlay } from "./howToPlay.ts";
 
-const GAME_IDS = ["podrobka", "licytacja", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
+const GAME_IDS = ["podrobka", "licytacja", "kapsle", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
 const CARDS = [...GAME_IDS, "kampus-tour"];
 const limit = (id: string) => (id === "kampus-tour" ? 1800 : 900);
 const text = (card: HowToPlay) => [card.goal, ...card.flow, ...card.scoring, ...card.watch].join(" ");
@@ -44,6 +46,8 @@ test("karty bez em-dasha i nazw cudzych gier", () => {
 });
 
 test("liczby rund i limitów pochodzą ze stałych gier", () => {
+  expect(text(HOW_TO_PLAY.kapsle!)).toContain(String(KAPSLE_ROUNDS));
+  expect(text(HOW_TO_PLAY.kapsle!)).toContain(String(KAPSLE_AIM_SECONDS));
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_ROUNDS));
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_WRITE_SECONDS));
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_VOTE_SECONDS));

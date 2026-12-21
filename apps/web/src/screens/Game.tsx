@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, MINI_GAME_IDS, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner } from "@kwadrans/games";
+import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, MINI_GAME_IDS, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner } from "@kwadrans/games";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -11,6 +11,7 @@ import { PanstwaMiasta } from "../games/PanstwaMiasta.tsx";
 import { KropkiIKreski } from "../games/KropkiIKreski.tsx";
 import { Labirynt } from "../games/Labirynt.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
+import { Kapsle } from "../games/Kapsle.tsx";
 import { Licytacja } from "../games/Licytacja.tsx";
 import { PiecWRzedzie } from "../games/PiecWRzedzie.tsx";
 import { FleetLeft, Statki } from "../games/Statki.tsx";
@@ -41,6 +42,7 @@ interface Props {
  */
 const totals = (view: unknown, id: string) => (view as { totals: Record<string, number> }).totals[id] ?? Number.NaN;
 const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
+  kapsle: (view, id) => (view as KapsleView).score[id] ?? Number.NaN,
   licytacja: (view, id) => (view as { score: Record<string, number> }).score[id] ?? Number.NaN,
   memory: (view, id) => (view as MemoryView).owner.filter((o) => o === id).length / 2,
   chinczyk: (view, id) => (view as ChinczykView).pawns[id]?.filter((p) => p >= CHINCZYK_TRACK).length ?? Number.NaN,
@@ -55,7 +57,7 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
 };
 
 /** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
-const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja"]);
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle"]);
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
@@ -129,7 +131,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const focus =
     def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "licytacja" || def.id === "statki") && simultaneous)
+      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "licytacja" || def.id === "statki" || def.id === "kapsle") && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -518,7 +520,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 // Przy 5-6 kropkach na 360 px pasek nie mieści się obok nich: z min. szerokością przechodzi do własnego wiersza zamiast kurczyć się do kropki.
                 <div className={compact ? "min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
+                    key={def.id === "kapsle" ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
+                    calm={def.id === "kapsle" && (game.view as KapsleView).phase === "reveal"}
                     total={round ? QUIZ_DURATION_MS / 1000 : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
                     color={myTurn ? myColor : simultaneous ? undefined : turnColor}
                     label={compact ? undefined : round ? "Czas" : simultaneous ? "Limit" : undefined}
@@ -714,6 +718,18 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             />
           )}
 
+          {def.id === "kapsle" && (view.phase === "playing" || (game.view as KapsleView).phase === "over") && (
+            <Kapsle
+              key={(game.view as KapsleView).nonce}
+              view={game.view as KapsleView}
+              me={me}
+              players={view.players}
+              waitingFor={game.waitingFor}
+              dropped={dropped}
+              onMove={(move) => send("move", move)}
+            />
+          )}
+
           {def.id === "licytacja" && (
             <Licytacja
               key={(game.view as LicytacjaView).nonce}
@@ -779,6 +795,7 @@ const SIMULTANEOUS = new Set([...MINI_GAME_IDS, "panstwa-miasta", "podrobka"]);
  */
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
+  if (gameId === "kapsle") return phase === "aim" || phase === "reveal";
   return SIMULTANEOUS.has(gameId) || (gameId === "statki" && phase === "placing") || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
 };
 

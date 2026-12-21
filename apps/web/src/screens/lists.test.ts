@@ -96,6 +96,17 @@ test("11-06: status, kolor i etykieta limitu korzystają z jednej informacji o r
   expect(game.match(/\bsimultaneous\b/g)!.length).toBeGreaterThanOrEqual(4);
 });
 
+test("Kapsle są wśród gier planszowych dla 2-6 osób i mają instrukcję", () => {
+  for (const n of [2, 6]) {
+    const html = lobby(n);
+    expect(html.indexOf("Kapsle")).toBeGreaterThan(html.indexOf("Planszowe"));
+    expect(html.indexOf("Kapsle")).toBeLessThan(html.indexOf("Towarzyskie"));
+  }
+  expect(ICONS.kapsle).toBeDefined();
+  expect(setupHtml("kapsle")).toContain(BLURBS.kapsle);
+  expect(setupHtml("kapsle")).toContain("Jak grać");
+});
+
 test("18-05: Licytacja w lobby ma nazwę, ikonę, opis i limit 2-6, a nie jest mini-grą ani grą z rekordem", () => {
   const html = lobby(2);
   expect(html).toContain("Licytacja na ślepo");

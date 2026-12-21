@@ -690,3 +690,21 @@ html {
     animation: none !important;
   }
 }
+
+/* Kapsle: osobny przebieg liniowy dla każdej osi, ze wspólnym czasem odsłony. */
+.kapsle-x {
+  animation: kapsle-x var(--travel) var(--track-x) both;
+}
+.kapsle-y {
+  animation: kapsle-y var(--travel) var(--track-y) both;
+}
+/* Kapsle: pozycja pozioma w jednostkach promienia stołu. */
+@keyframes kapsle-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(100px); }
+}
+/* Kapsle: pozycja pionowa w jednostkach promienia stołu. */
+@keyframes kapsle-y {
+  from { transform: translateY(0); }
+  to { transform: translateY(100px); }
+}

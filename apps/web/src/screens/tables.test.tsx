@@ -394,6 +394,11 @@ describe("VoteCards (07-20)", () => {
 });
 
 describe("równoczesność w nagłówku (11-06)", () => {
+  test("Kapsle: celowanie i odsłona są równoczesne, koniec nie", () => {
+    for (const phase of ["aim", "reveal"]) expect(isSimultaneous("kapsle", { phase })).toBe(true);
+    expect(isSimultaneous("kapsle", { phase: "over" })).toBe(false);
+  });
+
   test("Licytacja: wybór i odsłona są równoczesne, koniec nie", () => {
     for (const phase of ["choose", "reveal"]) expect(isSimultaneous("licytacja", { phase }), phase).toBe(true);
     expect(isSimultaneous("licytacja", { phase: "over" })).toBe(false);

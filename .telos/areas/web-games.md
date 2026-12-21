@@ -1,4 +1,4 @@
-<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -25,6 +25,8 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition. Tests: `boards`, `turns`, `simultaneous`, `drawing-writing`, `kampus-layout` `.test.tsx`.
 - Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
 - End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line (21-03).
+
+- Kapsle: `track` replays server samples with CSS `linear()`.
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.

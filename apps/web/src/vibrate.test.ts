@@ -212,6 +212,17 @@ describe("Kropki i kreski: klucz decyzji (16-04)", () => {
   });
 });
 
+test("Kapsle: jedna wibracja na decyzję, bez zmian po cudzym ruchu i bez wibracji widza", () => {
+  const key = (phase: string, round = 1, waiting = ["a", "b"], nonce = 1) =>
+    decisionKey("kapsle", { phase, round, nonce }, "a", waiting);
+  expect(key("aim")).toBe(key("aim", 1, ["a"]));
+  expect(key("aim")).not.toBe(key("reveal"));
+  expect(key("aim")).not.toBe(key("aim", 2));
+  expect(key("aim")).not.toBe(key("aim", 1, ["a"], 2));
+  expect(key("reveal", 1, ["b"])).toBeNull();
+  expect(decisionKey("kapsle", { phase: "aim" }, "widz", ["a", "b"])).toBeNull();
+});
+
 describe("Licytacja: klucz decyzji (18-05)", () => {
   const view = (extra: object = {}) => ({ nonce: 7, round: 1, phase: "choose", ...extra });
   const key = (v: object, me = "a", waiting = ["a", "b", "c"]) => decisionKey("licytacja", v, me, waiting);

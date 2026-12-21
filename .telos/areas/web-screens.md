@@ -1,4 +1,4 @@
-<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: apps/web/src/screens/ -->
+<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: apps/web/src/screens/ -->
 # web-screens
 
 ## Purpose
@@ -6,15 +6,15 @@ Platform screens: Home, Lobby, Setup, the game shell, mini-game list, Records, P
 Changelog, How to play, and shared UI pieces.
 
 ## Entry points
-- `apps/web/src/screens/Game.tsx`: `:43` `MAIN_SCORE` (result per main game, also hero rows), `:58` `SCORE_ON_DOTS`, `:773` `SIMULTANEOUS`, `:780` `isSimultaneous` (Statki placing too), `:848` `OverActions`
+- `apps/web/src/screens/Game.tsx`: `:44` `MAIN_SCORE` (result per main game, also hero rows), `:60` `SCORE_ON_DOTS`, `:789` `SIMULTANEOUS`, `:796` `isSimultaneous` (Statki placing, Kapsle aim and reveal too), `:865` `OverActions`
 - `apps/web/src/screens/header.ts` — `myPhaseTitle`, `waitingTitle`
-- `apps/web/src/screens/Lobby.tsx:540` `ICONS`, `:589` `BLURBS` (main games: one sentence, 22-10); guarded by `apps/web/src/screens/lists.test.ts`
-- `apps/web/src/screens/howToPlay.ts:18` — `HOW_TO_PLAY` cards
+- `apps/web/src/screens/Lobby.tsx:541` `ICONS`, `:591` `BLURBS` (main games: one sentence, 22-10); guarded by `apps/web/src/screens/lists.test.ts`
+- `apps/web/src/screens/howToPlay.ts:22` — `HOW_TO_PLAY` cards
 - `apps/web/src/screens/ui.tsx` — `Screen`, `StickyBar`, `Sheet`, `ResultHero`, `ScoreTable`, `RoundTable`, `Intro`, `WaitingNote` (`:903`)
 - `apps/web/src/screens/MiniGames.tsx:53` `MiniGameGrid`, `:98` `ForYou`; `apps/web/src/screens/forYou.ts:24` `forYouNow`
 - `apps/web/src/screens/results.ts:122` `resultModel`, `:166` `eveningLine`, `:179` `revealStep`, `:105` `keepUnits` (`RecordPanel`, `apps/web/src/screens/Records.tsx:91`); `apps/web/src/screens/home.ts:20` `homeGoals`; `apps/web/src/screens/format.ts:16` `FORMAT`
 - `profile.ts`: `duelLines`, `dailyStreakText`
-- `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`, opened from the own Profile (21-06); `VERSION` (`:105`)
+- `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`, opened from the own Profile (21-06); `VERSION` (`:114`)
 
 ## Invariants
 - A new main game is wired in `Game.tsx` (score, simultaneous phases, mount), `Lobby.tsx` (`ICONS`, `BLURBS`) and `howToPlay.ts` (`ZASADY.md` §6).
