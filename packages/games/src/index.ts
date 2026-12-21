@@ -5,6 +5,7 @@ import { dziesiatki } from "./dziesiatki.ts";
 import { inny } from "./inny.ts";
 import { kalambury } from "./kalambury.ts";
 import { kampusTour } from "./kampus-tour.ts";
+import { kapsle } from "./kapsle.ts";
 import { kat } from "./kat.ts";
 import { kolo } from "./kolo.ts";
 import { kolor } from "./kolor.ts";
@@ -67,6 +68,43 @@ export {
   type TileKind as KampusTileKind,
   type View as KampusTourView,
 } from "./kampus-tour.ts";
+export {
+  AIM_SECONDS as KAPSLE_AIM_SECONDS,
+  BOUNCE as KAPSLE_BOUNCE,
+  CAP_RADIUS as KAPSLE_CAP_RADIUS,
+  CONTACT_ITERATIONS as KAPSLE_CONTACT_ITERATIONS,
+  DECELERATION as KAPSLE_DECELERATION,
+  DUEL_BOUNCE as KAPSLE_DUEL_BOUNCE,
+  EPSILON as KAPSLE_EPSILON,
+  FULL_DRAG as KAPSLE_FULL_DRAG,
+  GAP_DEGREES as KAPSLE_GAP_DEGREES,
+  HIT_SPEED as KAPSLE_HIT_SPEED,
+  MAX_FRAMES as KAPSLE_MAX_FRAMES,
+  MAX_POWER as KAPSLE_MAX_POWER,
+  MAX_SECONDS as KAPSLE_MAX_SECONDS,
+  MIN_DRAG as KAPSLE_MIN_DRAG,
+  OVERLAP_ITERATIONS as KAPSLE_OVERLAP_ITERATIONS,
+  OVERLAP_TOLERANCE as KAPSLE_OVERLAP_TOLERANCE,
+  RANGE_PER_POWER as KAPSLE_RANGE_PER_POWER,
+  REVEAL_SECONDS as KAPSLE_REVEAL_SECONDS,
+  RIM as KAPSLE_RIM,
+  RINGS as KAPSLE_RINGS,
+  ROUNDS as KAPSLE_ROUNDS,
+  SAMPLE_SECONDS as KAPSLE_SAMPLE_SECONDS,
+  START_CLEARANCE as KAPSLE_START_CLEARANCE,
+  START_RADII as KAPSLE_START_RADII,
+  START_SHIFT as KAPSLE_START_SHIFT,
+  STEP as KAPSLE_STEP,
+  TABLE_RADIUS as KAPSLE_TABLE_RADIUS,
+  gapAngles as kapsleGapAngles,
+  pointsAt as kapslePointsAt,
+  shotFromDrag as kapsleShotFromDrag,
+  type Move as KapsleMove,
+  type Point as KapslePoint,
+  type Replay as KapsleReplay,
+  type Shot as KapsleShot,
+  type View as KapsleView,
+} from "./kapsle.ts";
 export {
   ANSWER_MAX as PM_ANSWER_MAX,
   CATEGORIES as PM_CATEGORIES,
@@ -187,6 +225,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [kalambury.id]: kalambury,
   [podrobka.id]: podrobka,
   [licytacja.id]: licytacja,
+  [kapsle.id]: kapsle,
 });
 
 /** Id mini-gier (gry solo, minPlayers 1): pula turnieju i lista na ekranie mini-gier. */

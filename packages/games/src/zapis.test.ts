@@ -9,13 +9,18 @@ const SEEDS = [1, 2];
 const MAX_STEPS = 100_000;
 /** Pokój trafia do SQLite w jednym wierszu; stan partii ma zostać mały także w najdłuższej grze. */
 const MAX_BYTES = 256 * 1024;
+const utf8 = new TextEncoder();
 
 const thaw = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-/** Jak w teście kontraktu: sam timeoutMove nie kupuje, nie stawia ścianek i nie pisze odpowiedzi. */
+/** Sam timeoutMove nie kupuje, nie stawia ścianek, nie pisze odpowiedzi i nie strzela kapslem. */
 const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = {
   "kampus-tour": (rng) => [{ type: "buy" }, { type: "buyout" }, { type: "build", level: 1 }, { type: "travel", tile: Math.floor(rng() * 32) }],
   labirynt: (rng) => (rng() < 0.3 ? [{ type: "wall", x: Math.floor(rng() * 8), y: Math.floor(rng() * 8), dir: rng() < 0.5 ? "h" : "v" }] : []),
+  kapsle: (rng, state) => {
+    const { nonce, round } = state as { nonce: number; round: number };
+    return [{ type: "shoot", nonce, round, angle: Math.floor(rng() * 360), power: 1 + Math.floor(rng() * 100) }];
+  },
   podrobka: (_, state) => {
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
@@ -64,7 +69,7 @@ describe.each(CASES)("$name: stan przeżywa zapis", ({ game, mode }) => {
         expect(savedMove, `${label}: ruch`).toEqual(move);
         live = game.applyMove(live, player, move, rng);
         const json = JSON.stringify(game.applyMove(saved, player, savedMove, savedRng));
-        expect(json.length, `${label}: rozmiar stanu`).toBeLessThan(MAX_BYTES);
+        expect(utf8.encode(json).byteLength, `${label}: rozmiar stanu`).toBeLessThan(MAX_BYTES);
         saved = JSON.parse(json);
       }
     }
