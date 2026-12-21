@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-05 decision quick: Balans Kampus Tour: start 200 zł +20 zł za miejsce, kieszonkowe 40 zł, bez kompletu poziom 1, MPK bez kieszonkowego (2026-10-07)
 - 2026-11-05 decision 04: Norma limitu mini-gier L >= max(1,2T, T+10 s); wyjątki Środek 60 s, Tort 120 s, Który rok? 270 s (2026-10-26)
 - 2026-11-05 decision 04: ZG4-v1: jedna zgoda na 62 pakiety, 27 H jako odstępstwa, bez przeliczania starych rekordów (2026-10-26)
 - 2026-11-05 decision 05: Stała zgoda użytkownika: commit testów i implementacji po każdym zadaniu bez pytania, push tylko na prośbę (2026-10-29)

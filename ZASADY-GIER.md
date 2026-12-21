@@ -17,6 +17,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
+| Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
 | Sekwencja | `simon` | 1-6 | 300 s | mini-gra |
 | Stoper | `stoper` | 1-6 | 60 s | mini-gra |
@@ -1198,3 +1199,133 @@ i brak wcześniejszego zatwierdzenia; duplikat odpada. Obserwator nigdy nie rusz
 ### Balans
 
 Nie jest potwierdzony. Do obserwacji: częstość przenoszenia puli przy 2 osobach i to, czy 20 s wystarcza przy 6.
+
+## 14. Kapsle (`kapsle`)
+
+Zręcznościowa gra na okrągłym stole. W każdej rundzie wszyscy potajemnie ustawiają strzał swoim kapslem, potem wszystkie ruszają naraz,
+zderzają się i zatrzymują. Punkty daje miejsce, w którym kapsel stanął: im bliżej środka tarczy, tym więcej. Gra nie ma trybów (`modes` brak).
+
+- 2-6 graczy, wszyscy ruszają naraz. Stałe w `kapsle.ts` (w `index.ts` z przedrostkiem `KAPSLE_`): `ROUNDS = 8`, `AIM_SECONDS = 25`,
+  `REVEAL_SECONDS = 10` i stałe stołu oraz ruchu podane niżej.
+- Stan ma `nonce` z `rng` w `setup` (odróżnia partię od rewanżu, czyści lokalne celowanie na ekranie).
+- Losowa jest tylko kolejność odległości startowych. Przebieg strzałów jest w pełni wyznaczony przez stan i strzały.
+
+### Stół i układ
+
+- Odległości w **jednostkach stołu** (j.), czas w sekundach. Środek stołu to (0, 0). Kąty w stopniach: 0 w prawo, rosną zgodnie z ruchem wskazówek zegara
+  (oś y w dół, jak w SVG), więc 90 to dół, a 270 góra.
+- `TABLE_RADIUS = 100`, `CAP_RADIUS = 6`. Wszystkie kapsle mają tę samą masę. Środek kapsla dotyka krawędzi w odległości `RIM = 94` (100 − 6).
+- **Starty**: gracz z miejsca `i` (od 0) przy `n` graczach stoi pod kątem `90 + i × 360 / n`, wszyscy w tej samej odległości od środka.
+  Miejsca nie zmieniają się w trakcie partii.
+- **Odległość startu**: `START_RADII = [72, 82]`, każda w czterech rundach; kolejność tasuje `rng` w `setup`.
+  Widać tylko odległość bieżącej rundy, następne są tajne dla wszystkich.
+- **Luki**: `n` przerw w krawędzi, każda szeroka na `GAP_DEGREES = 20` i dokładnie w połowie między sąsiednimi startami (`90 + (i + 0,5) × 360 / n`).
+  Luka obejmuje swoje końce (odchylenie dokładnie 10 stopni to jeszcze luka). Reszta krawędzi odbija.
+- Każda runda zaczyna się od nowa: wszystkie kapsle wracają na starty, także te, które wypadły.
+
+### Strzał
+
+- Strzał to kierunek (`angle`, liczba całkowita 0-359) i siła (`power`, liczba całkowita 1-100).
+- **Gest**: przeciągnięcie palcem w dowolnym miejscu planszy, w stronę, w którą ma polecieć kapsel. Kąt to kierunek od początku do końca przeciągnięcia,
+  zaokrąglony do stopnia (360 to 0). Siła to długość przeciągnięcia podzielona przez `FULL_DRAG = 0,5` boku planszy, razy 100, zaokrąglona i przycięta do 1-100.
+  Przeciągnięcie krótsze niż `MIN_DRAG = 0,04` boku planszy, dotknięcie i przerwany gest nie zmieniają strzału.
+- Strzał można poprawiać dowolnie wiele razy do „Strzel”; do tego momentu jest tylko na telefonie gracza. „Strzel” zatwierdza nieodwołalnie.
+- Gracz widzi własną strzałkę i siłę, ale nie przewidywane miejsce zatrzymania.
+
+### Ruch kapsli
+
+- **Zasięg**: swobodny kapsel przejeżdża dokładnie `power × RANGE_PER_POWER`, `RANGE_PER_POWER = 2,4` j. (siła 100 to 240 j.).
+- **Tarcie**: stałe opóźnienie `DECELERATION = 80` j./s², aż do pełnego zatrzymania; nie ma osobnego progu prędkości.
+  Prędkość początkowa to `√(2 × 80 × zasięg)`, najwyżej około 196 j./s, a swobodny strzał trwa najwyżej około 2,45 s.
+- **Odbicie**: kapsel od kapsla i kapsel od krawędzi mają ten sam współczynnik `BOUNCE = 0,85`: prędkość zbliżania wzdłuż linii styku
+  zamienia się w prędkość oddalania × 0,85. Składowa styczna się nie zmienia, nie ma obrotów. Zderzenie nigdy nie dodaje energii.
+- **Krawędź i luka**: liczy się chwila, w której środek kapsla poruszającego się na zewnątrz dochodzi do 94 j. W luce kapsel **wypada**:
+  od razu znika ze stołu i nikogo już nie potrąci. Poza luką odbija się. Kapsel stojący przy luce nie wypada.
+- Kapsel bez strzału stoi, ale można go potrącić; wtedy porusza się i punktuje jak każdy inny.
+
+**Obliczanie** (na serwerze, jedna symulacja dla wszystkich):
+
+1. Krok ma `STEP = 1/240` s. W kroku najpierw przesuwają się wszystkie kapsle (z tarciem), potem sprawdzane są luki, potem zderzenia.
+   Najszybszy kapsel przejeżdża w kroku mniej niż swój promień, więc nie może przeskoczyć innego.
+2. Styk to odległość środków ≤ 12 j. albo środek na 94 j. poza luką, z tolerancją `EPSILON = 0,000001`.
+3. **Równoczesne styki** rozwiązuje się razem, ze wspólnego stanu prędkości sprzed zderzenia: impulsy tylko odpychają i są najmniejsze, przy których
+   każdy styk kończy z prędkością oddalania co najmniej 0,85 prędkości zbliżania. Najwyżej `CONTACT_ITERATIONS = 64` powtórzeń,
+   wcześniej koniec, gdy poprawka spadnie poniżej `EPSILON`. Kolejność zatwierdzeń, miejsc i id nie wpływa na wynik.
+4. Nakładanie się kapsli jest usuwane po równo z obu stron, dla wszystkich par naraz, najwyżej `OVERLAP_ITERATIONS = 8` razy,
+   do nakładki poniżej `OVERLAP_TOLERANCE = 0,001` j.; kapsel nie wychodzi przy tym poza 94 j. i nie wypada.
+5. Symulacja kończy się, gdy nic się nie rusza. Przy sześciu kapslach trwa najwyżej około 6 s (energia zderzeń nie rośnie, tarcie ją zabiera);
+   `MAX_SECONDS = 8` to tylko bezpiecznik, po którym kapsle zatrzymują się tam, gdzie są.
+
+Z powodu kroku położenie po zderzeniu lub odbiciu może różnić się od rachunku ciągłego najwyżej o 1 j. na każde odbicie w prostych przykładach
+z jednym lub dwoma kapslami. Swobodny strzał jest dokładny.
+
+### Punkty i koniec
+
+- `RINGS`: środek kapsla w odległości ≤ 10 daje 5 pkt, ≤ 25 daje 3, ≤ 45 daje 2, ≤ 60 daje 1. Dalej 0. Liczy się najlepszy pasujący krąg,
+  a środek dokładnie na linii (z tolerancją `EPSILON`) należy do lepszego. Liczy się nieruchomy środek kapsla przed zaokrągleniem do pokazania.
+- Kapsel, który wypadł, ma 0. Za potrącenia nie ma punktów. Kapsel nieruszony na starcie też ma 0.
+- Po 8 rundach wygrywa najwięcej punktów (zakres 0-40). Równe punkty dają wspólne miejsca (`rankPlaces`: 1, 1, 3, ...),
+  remis na szczycie to brak zwycięzcy (`rankResults`). Bez dodatkowego tie-breaka.
+
+Przykłady (gracz A ma miejsce 0, czyli start na dole):
+
+- **Prosto**: start 72, A strzela 270 z siłą 30 (72 j.): staje na środku, 5 pkt. Siła 34 (81,6 j.) to 9,6 j. za środkiem, 5 pkt; siła 35 (84 j.) to 12 j., 3 pkt.
+- **Na linii**: start 82, A strzela 270 z siłą 30: staje dokładnie 10 j. od środka, 5 pkt.
+- **Od krawędzi**: 2 graczy, start 72, B nie strzela. A strzela 90 z siłą 63 (151,2 j.): po 22 j. odbija się, z pozostałych 129,2 j. zostaje
+  129,2 × 0,85² ≈ 93,3 j., więc staje niecały 1 j. przed środkiem (z tolerancją 1 j.), 5 pkt.
+- **Czołowo**: 2 graczy, start 72, obaj strzelają w środek z siłą 30. Zderzają się 6 j. od środka z zasięgiem 6 j., cofają o 6 × 0,85² ≈ 4,3 j.
+  i stają około 10,3 j. od środka: po 3 pkt.
+- **Wybicie**: 4 graczy, start 72. B (lewa strona) strzela w środek: 0 z siłą 30. A strzela 246 z siłą 97, trafia B po około 0,4 s,
+  B wylatuje przez lukę między sobą a C (lewo, góra) i ma 0, a A zatrzymuje się w pobliżu środka i ma 5. C i D nie strzelały i mają 0.
+- **Remis**: po 8 rundach A 21, B 21, C 14: miejsca 1, 1, 3, bez zwycięzcy.
+
+### Fazy i ruchy
+
+Fazy: `aim` (celowanie), `reveal` (odsłona), `over`. Każda runda, **także ósma**, ma odsłonę; `over` przychodzi dopiero po niej,
+żeby wszyscy zobaczyli ostatni strzał.
+
+Każdy ruch niesie `nonce` i numer rundy; ruch z innym `nonce` lub numerem odpada.
+
+| Ruch | Faza | Znaczenie |
+|---|---|---|
+| `{ type: "shoot", angle, power }` | `aim` | zatwierdzenie strzału |
+| `{ type: "pass" }` | `aim` | brak strzału; tylko z zegara (`context.source === "timeout"`) |
+| `{ type: "next" }` | `reveal` | gotowość do następnej rundy, w ósmej do wyników |
+
+- `validateMove` jest jedynym strażnikiem: sprawdza miejsce przy stole, `nonce`, rundę, fazę, zakres i brak wcześniejszego ruchu w tej fazie. Obserwator nigdy nie rusza.
+- Ostatnie zatwierdzenie w `aim` rozstrzyga rundę dokładnie raz: symulacja, punkty, odsłona. Ostatnie `next` zaczyna nową rundę albo kończy partię.
+
+### Limity i skończoność
+
+- Po limicie celowania serwer wykonuje `pass`, nie losowy strzał: przypadkowy strzał mógłby popsuć rundę innym. Niezatwierdzona strzałka przepada.
+  Po limicie odsłony wykonuje `next`.
+- Klucz `turn()`: `nonce:runda:faza`. Zatwierdzenie innego gracza nie odnawia terminu.
+- `waitingFor`: osoby bez ruchu w bieżącej fazie, w `over` pusto.
+- Górna granica czekania: `8 × (25 + 10) = 280 s`, bez opóźnień sieci i serwera.
+- Wyjście gracza w trakcie partii rozliczają reguły platformy (`KONCEPT.md` sekcja 3). Chwilowe rozłączenie uruchamia zwykłe timeouty;
+  po powrocie gracz odzyskuje swój zatwierdzony strzał.
+
+### Widoki (`playerView`)
+
+- **Jawne**: gracze, runda, faza, odległość startu bieżącej rundy, kto już zatwierdził, punkty razem i w każdej rozegranej rundzie,
+  a po rozstrzygnięciu powtórka ostatniej rundy.
+- **Tajne**: cudzy strzał do rozstrzygnięcia (także to, czy był to `pass`) i odległości startu następnych rund. Gracz widzi własny zatwierdzony strzał.
+- **Obserwator** (`""`, także nieznane id) widzi tylko to, co jawne.
+- **Powtórka** (tylko ostatnia runda, starsze zostawiają same punkty): strzały wszystkich, położenia kapsli co `SAMPLE_SECONDS = 0,05` s
+  oraz w chwilach potrąceń, odbić i wypadnięć, lista potrąceń (chwila i para), chwile wypadnięć, położenia końcowe i punkty rundy.
+  Ma najwyżej `MAX_FRAMES = 240` klatek: po limicie odpadają klatki dodatkowe, nigdy regularne ani ostatnia. Ostatnia klatka to dokładnie położenia końcowe.
+  Współrzędne są zaokrąglone do 0,01 j. dopiero po policzeniu punktów.
+
+### Ekran i odbiór
+
+- Pion, mieści się na 360×640: „Runda 3/8”, okrągły stół z podpisanymi kręgami i wyraźnymi lukami, kapsle w kolorach graczy z inicjałami,
+  własny z dodatkowym znakiem. Układ stołu jest taki sam na każdym telefonie. Na dole siła i „Strzel”, po zatwierdzeniu „Czekasz na pozostałych”.
+- Odsłona odtwarza ruch na podstawie danych serwera, bez liczenia fizyki na telefonie. Gdy ruch trwał dłużej niż 3 s, odtwarzanie przyspiesza do 3 s.
+  Potem widać punkty rundy każdego gracza, a kapsle, które wypadły, są oznaczone. Przycisk „Dalej”, w ósmej rundzie „Wyniki”.
+- Odbiór w `/dev`: pełna partia 2 graczy z obserwatorem i partia 6 graczy, limit czasu i odświeżenie w obu fazach, ostatni strzał, rewanż z nowym `nonce`.
+
+### Balans
+
+Jeszcze niepotwierdzony; symulacje seedowanych partii są w planie zaraz po napisaniu zderzeń. Do sprawdzenia: czy w duelu jeden powtarzalny strzał nie wygrywa
+ze wszystkim, równe szanse miejsc, częstość wypadnięć i rund bez punktów. Przy nieparzystej liczbie graczy naprzeciw startu jest luka, a przy parzystej
+start rywala, więc za mocny strzał przez środek kosztuje więcej przy 3 i 5 osobach (tak samo dla każdego miejsca).
