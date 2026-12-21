@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { type AuthContext, type Client, type ClientPrivate, CloseCode, connectClientToRoom, getMessageBytes, matchMaker, Protocol } from "@colyseus/core";
 import { WebSocketClient } from "@colyseus/ws-transport";
-import { GAMES, type RoomView } from "@kwadrans/games";
+import { GAMES, type KapsleView, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Audyt LobbyRoom: prawdziwy cykl życia Colyseusa (matchMaker, _onJoin, _onLeave, allowReconnection, disconnect)
@@ -410,6 +410,80 @@ async function joinAs(roomId: string, nick: string) {
   await tick();
   return seat;
 }
+
+describe("Kapsle w Colyseusie", () => {
+  async function start(n: number) {
+    const ctx = await open(n);
+    const [host, ...guests] = ctx.seats;
+    ctx.send(host, "pickGame", { gameId: "kapsle" });
+    for (const seat of guests) ctx.send(seat, "ready", { ready: true });
+    ctx.send(host, "start");
+    const game = (seat = host) => ctx.view(seat).game!.view as KapsleView;
+    expect(game().phase).toBe("aim");
+    return { ...ctx, game };
+  }
+
+  test("powrót kodem przenosi tajny strzał, a po odsłonie także punkty i gotowość", async () => {
+    const { roomId, seats: [p1, p2], send, view, game } = await start(2);
+    const stamp = { nonce: game().nonce, round: 1 };
+    const shot = { angle: 90, power: 30 };
+    send(p2, "move", { type: "shoot", ...stamp, ...shot });
+    p2.socket.drop();
+    await tick(2000);
+    const back = await joinAs(roomId, "p2");
+    expect(back.sessionId).not.toBe(p2.sessionId);
+    expect(game(back)).toMatchObject({ myShot: shot, ready: [back.sessionId] });
+    expect(game().myShot).toBeNull();
+    expect(view(back).game).toMatchObject({ waitingFor: [p1.sessionId], msLeft: 23_000 });
+    await expect(matchMaker.reconnect(roomId, { reconnectionToken: p2.client.reconnectionToken })).rejects.toThrow();
+    send(back, "move", { type: "shoot", ...stamp, angle: 0, power: 1 });
+    send(p1, "move", { type: "shoot", ...stamp, angle: 90, power: 1 });
+    expect(game().replay!.shots[back.sessionId]).toEqual(shot);
+    const frames = game().replay!.frames;
+    send(back, "move", { type: "next", ...stamp });
+    back.socket.drop();
+    await tick(1000);
+    const again = await joinAs(roomId, "p2");
+    const id = again.sessionId;
+    expect(game(again)).toMatchObject({
+      phase: "reveal", players: [p1.sessionId, id], ready: [id],
+      score: { [id]: 5 }, rounds: [{ [id]: 5 }], replay: { shots: { [id]: shot }, frames },
+    });
+    expect(JSON.stringify(view(again))).not.toContain(back.sessionId);
+    expect(view(again).game).toMatchObject({ waitingFor: [p1.sessionId], msLeft: 9000 });
+    send(p1, "move", { type: "next", ...stamp });
+    expect(game(again)).toMatchObject({ phase: "aim", round: 2, score: { [id]: 5 }, replay: null });
+  });
+
+  test("sześć mocnych strzałów przez osiem rund: wiadomość room poniżej 32 KiB i zapis pokoju poniżej 256 KiB", async () => {
+    const { room, seats, send, view, game } = await start(6);
+    const save = vi.spyOn(stats, "saveRoom");
+    for (let round = 1; round <= 8; round++) {
+      await tick(1000);
+      const { nonce, positions } = game();
+      // Pierwsza runda: układy z wielokrotnymi potrąceniami dla obu odległości startu. Potem pełna siła w środek z miejsc, gdzie kapsle stanęły.
+      const angles = round > 1 ? positions.map(([x, y]) => (Math.round(Math.atan2(-y, -x) * 180 / Math.PI) + 360) % 360)
+        : Math.hypot(...positions[0]) < 77 ? [275, 331, 30, 93, 143, 212] : [268, 329, 29, 83, 150, 216];
+      for (const [i, seat] of seats.entries()) send(seat, "move", { type: "shoot", nonce, round, angle: angles[i], power: 100 });
+      expect(game().rounds).toHaveLength(round);
+      expect(game().replay!.hits.length).toBeGreaterThanOrEqual(round > 1 ? 1 : 9);
+      for (const seat of seats) {
+        expect(game(seat)).toEqual(game());
+        const packet = seat.socket.sent.at(-1)!;
+        expect(packet[0]).toBe(Protocol.ROOM_DATA);
+        expect(packet.byteLength).toBeLessThan(32 * 1024);
+        expect(Buffer.byteLength(JSON.stringify(view(seat)))).toBeLessThan(32 * 1024);
+      }
+      save.mockClear();
+      room.save();
+      const json = save.mock.calls[0][1];
+      expect(Buffer.byteLength(json)).toBeLessThan(256 * 1024);
+      expect(JSON.parse(json).match.state.replay).toEqual(game().replay);
+      for (const seat of seats) send(seat, "move", { type: "next", nonce, round });
+    }
+    expect(game().phase).toBe("over");
+  });
+});
 
 describe("powrót kodem przejmuje miejsce rozłączonego o tym samym nicku", () => {
   test("w trakcie partii: jedna osoba zamiast ducha, partia trwa, a wracający gra dalej swoim miejscem", async () => {

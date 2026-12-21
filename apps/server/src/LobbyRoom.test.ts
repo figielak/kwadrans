@@ -1,5 +1,5 @@
 import { type AuthContext, type Client, CloseCode } from "@colyseus/core";
-import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type PodrobkaMove, type PodrobkaView, type RoomView, type ZakupyView } from "@kwadrans/games";
+import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, type PodrobkaMove, type PodrobkaView, type RoomView, type ZakupyView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Testy przed poprawką P4-027: prawdziwe handlery pokoju i walidator gry,
@@ -1621,6 +1621,140 @@ describe("pomiar: wpis room_games z pokoju", () => {
     expect(snapshot().phase).toBe("over");
     expect(entries).toHaveBeenCalledTimes(1);
     expect(entries.mock.calls[0][0]).toMatchObject({ players: 2, outcome: "aborted" });
+  });
+});
+
+describe("Kapsle w pokoju", () => {
+  type GameRoom = Awaited<ReturnType<typeof drawing>>;
+  const open = (n: number) => drawing(n, "kapsle", false);
+  const view = (r: GameRoom, i = 0) => r.snapshot(i).game!.view as KapsleView;
+  const stamp = (r: GameRoom) => ({ nonce: view(r).nonce, round: view(r).round });
+  const shoot = (r: GameRoom, angle: number, power: number) => ({ type: "shoot", ...stamp(r), angle, power });
+  const next = (r: GameRoom) => ({ type: "next", ...stamp(r) });
+
+  test.each([2, 6])("%i graczy: do odsłony każdy widzi tylko swój strzał, obserwator żadnego", async (n) => {
+    const r = await open(n);
+    // Przy pełnym stole nie ma siódmego połączenia.
+    const spectator = () => r.observer === undefined ? r.room["viewFor"]("kibic") : r.snapshot(r.observer);
+    if (r.observer !== undefined) r.send(r.observer, "move", shoot(r, 90, 99));
+    r.send(0, "move", { type: "pass", ...stamp(r), source: "timeout", context: { source: "timeout" } });
+    expect(view(r).ready).toEqual([]);
+    const shots = r.snapshot().seats.map((_, i) => ({ angle: 101 + i, power: 71 + i }));
+    for (let i = 0; i < n - 1; i++) {
+      r.send(i, "move", { type: "shoot", ...stamp(r), ...shots[i] });
+      const outside = spectator();
+      expect(outside.game!.view).toMatchObject({ phase: "aim", ready: outside.seats.slice(0, i + 1), myShot: null, replay: null });
+      expect(JSON.stringify(outside)).not.toMatch(/"(schedule|shots|angle|power)"/);
+      for (let j = 0; j < n; j++) {
+        expect(view(r, j)).toEqual({ ...(outside.game!.view as KapsleView), myShot: j <= i ? shots[j] : null });
+      }
+    }
+    // Również w pośrednich wiadomościach nie wolno wysłać cudzych strzałów poza game.view.
+    for (const [j, client] of r.clients.entries()) {
+      for (const [type, message] of vi.mocked(client.send).mock.calls) {
+        if (type !== "room") continue;
+        const json = JSON.stringify(message);
+        expect(json).not.toMatch(/"(schedule|shots)"/);
+        for (const [i, shot] of shots.entries()) {
+          if (i === j) continue;
+          expect(json).not.toContain(`"angle":${shot.angle}`);
+          expect(json).not.toContain(`"power":${shot.power}`);
+        }
+      }
+    }
+    r.send(n - 1, "move", { type: "shoot", ...stamp(r), ...shots[n - 1] });
+    const reveal = view(r);
+    expect(reveal.phase).toBe("reveal");
+    expect(reveal.replay!.shots).toEqual(Object.fromEntries(reveal.players.map((id, i) => [id, shots[i]])));
+    expect(spectator().game!.view).toEqual(reveal);
+    for (let j = 0; j < n; j++) expect(view(r, j)).toEqual(reveal);
+  });
+
+  test("częściowe potwierdzenia nie przesuwają terminów, zegar wykonuje ruch za każdego spóźnionego", async () => {
+    const r = await open(6);
+    const timeout = vi.spyOn(GAMES.kapsle, "timeoutMove");
+    vi.advanceTimersByTime(6000);
+    r.send(0, "move", shoot(r, 270, 30));
+    vi.advanceTimersByTime(8000);
+    r.send(2, "move", shoot(r, 30, 1));
+    expect(r.snapshot().game).toMatchObject({ msLeft: 11_000, waitingFor: ["p2", "p4", "p5", "p6"] });
+    vi.advanceTimersByTime(10_999);
+    expect(view(r).phase).toBe("aim");
+    vi.advanceTimersByTime(1);
+    expect(timeout.mock.calls.map(([, p]) => p)).toEqual(["p2", "p4", "p5", "p6"]);
+    expect(view(r)).toMatchObject({
+      phase: "reveal",
+      replay: { shots: { p1: { angle: 270, power: 30 }, p2: null, p3: { angle: 30, power: 1 }, p4: null, p5: null, p6: null } },
+      rounds: [{ p1: 5, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0 }],
+    });
+    expect(r.snapshot().game!.msLeft).toBe(10_000);
+    timeout.mockClear();
+    vi.advanceTimersByTime(3000);
+    r.send(5, "move", next(r));
+    vi.advanceTimersByTime(2000);
+    r.send(1, "move", next(r));
+    expect(r.snapshot().game).toMatchObject({ msLeft: 5000, waitingFor: ["p1", "p3", "p4", "p5"] });
+    vi.advanceTimersByTime(4999);
+    expect(view(r).phase).toBe("reveal");
+    vi.advanceTimersByTime(1);
+    expect(timeout.mock.calls.map(([, p]) => p)).toEqual(["p1", "p3", "p4", "p5"]);
+    expect(view(r)).toMatchObject({ phase: "aim", round: 2, ready: [], myShot: null, replay: null });
+    expect(r.snapshot().game).toMatchObject({ msLeft: 25_000, waitingFor: r.snapshot().seats });
+  });
+
+  test("sam zegar kończy osiem rund dla sześciu osób remisem, bez wygranej i bez kolejnego terminu", async () => {
+    const record = vi.spyOn(stats, "record");
+    const history = vi.spyOn(stats, "recordMatch");
+    const r = await open(6);
+    vi.advanceTimersByTime(280_000 - 1);
+    expect(view(r)).toMatchObject({ phase: "reveal", round: 8 });
+    expect(history).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    const { seats, game, phase } = r.snapshot();
+    expect(phase).toBe("over");
+    expect(game!.result).toEqual({ ranking: seats });
+    expect(game!.places).toEqual(Object.fromEntries(seats.map((id) => [id, 1])));
+    expect(game!.waitingFor).toEqual([]);
+    expect(game!.msLeft).toBeNull();
+    expect(view(r).rounds).toHaveLength(8);
+    expect(record).not.toHaveBeenCalled();
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(history.mock.calls[0][0].players.map((p) => p.timeouts)).toEqual(Array(6).fill(16));
+  });
+
+  test("ósma odsłona czeka na ostatniego gracza, a spóźnione ruchy i zegar nie powtarzają wyniku", async () => {
+    const record = vi.spyOn(stats, "record");
+    const history = vi.spyOn(stats, "recordMatch");
+    const r = await open(2);
+    for (let round = 1; round <= 8; round++) {
+      vi.advanceTimersByTime(1000);
+      r.send(0, "move", shoot(r, 270, 30));
+      r.send(1, "move", shoot(r, 270, 1));
+      expect(view(r)).toMatchObject({ round, phase: "reveal", score: { p1: round * 5, p2: 0 } });
+      r.send(0, "move", next(r));
+      if (round < 8) r.send(1, "move", next(r));
+    }
+    const last = view(r).replay;
+    const confirm = next(r);
+    vi.advanceTimersByTime(9999);
+    expect(r.snapshot().game).toMatchObject({ waitingFor: ["p2"], result: null });
+    expect(history).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+    r.send(1, "move", confirm);
+    r.send(1, "move", confirm);
+    r.send(0, "move", shoot(r, 90, 100));
+    vi.advanceTimersByTime(60_000);
+    for (const i of [0, 1, r.observer!]) {
+      expect(r.snapshot(i)).toMatchObject({
+        phase: "over", scores: { p1: 1 }, evening: { games: 1, played: ["kapsle"] },
+        game: { result: { winner: "p1", ranking: ["p1", "p2"] }, places: { p1: 1, p2: 2 }, waitingFor: [], msLeft: null },
+      });
+      expect(view(r, i).replay).toEqual(last);
+      expect(view(r, i).rounds).toHaveLength(8);
+    }
+    expect(record).toHaveBeenCalledExactlyOnceWith("kapsle", ["p1", "p2"], "p1");
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(history.mock.calls[0][0]).toMatchObject({ gameId: "kapsle", outcome: "completed", observers: 1 });
   });
 });
 

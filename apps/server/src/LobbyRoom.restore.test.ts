@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { type AuthContext, type Client, type ClientPrivate, CloseCode, connectClientToRoom, getMessageBytes, matchMaker, Protocol } from "@colyseus/core";
 import { WebSocketClient } from "@colyseus/ws-transport";
-import { GAMES, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
+import { GAMES, type KapsleView, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Faza 13: pokoje przeżywają restart serwera. Restart to tutaj: zapis wszystkich pokoi (`saveRooms`), zamknięcie ich
@@ -152,6 +152,42 @@ const RECONNECT_MS = 10 * 60_000;
 const stable = (v: RoomView) => ({ ...v, players: v.players.map((p) => ({ ...p, connected: true })), game: v.game && { ...v.game, msLeft: null }, vote: v.vote && { ...v.vote, msLeft: 0 } });
 
 describe("restart w trakcie partii", () => {
+  test("Kapsle: restart zachowuje tajny strzał i termin, kolejny zachowuje odsłonę bez powtórnego punktowania", async () => {
+    const { roomId, seats: [p1, p2] } = await open(2);
+    const game = (seat: Seat) => view(seat).game!.view as KapsleView;
+    send(p1, "pickGame", { gameId: "kapsle" });
+    send(p2, "ready", { ready: true });
+    send(p1, "start");
+    const stamp = { nonce: game(p1).nonce, round: 1 };
+    send(p1, "move", { type: "shoot", angle: 270, power: 30, ...stamp });
+    await tick(7000);
+    expect(await restart([roomId], [p1, p2], 30_000)).toBe(1);
+    const b1 = await back(roomId, p1);
+    const b2 = await back(roomId, p2);
+    expect(game(b1)).toEqual(game(p1));
+    expect(game(b1).myShot).toEqual({ angle: 270, power: 30 });
+    expect(game(b2)).toEqual(game(p2));
+    expect(game(b2).myShot).toBeNull();
+    expect(view(b2).game).toMatchObject({ msLeft: 18_000, waitingFor: [p2.sessionId] });
+    await tick(18_000);
+    const score = { [p1.sessionId]: 5, [p2.sessionId]: 0 };
+    expect(game(b1)).toMatchObject({ phase: "reveal", score, replay: { shots: { [p2.sessionId]: null } } });
+    send(b1, "move", { type: "next", ...stamp });
+    const revealed = game(b1);
+    await tick(7000);
+    expect(await restart([roomId], [b1, b2], 30_000)).toBe(1);
+    const c1 = await back(roomId, b1);
+    const c2 = await back(roomId, b2);
+    expect(game(c1)).toEqual(revealed);
+    expect(game(c2)).toEqual(revealed);
+    // Po odtworzeniu z trzema sekundami do końca każdy ma 10 s na powrót.
+    expect(view(c1).game).toMatchObject({ msLeft: 10_000, waitingFor: [p2.sessionId] });
+    await tick(10_000);
+    expect(game(c1)).toMatchObject({ phase: "aim", round: 2, replay: null, rounds: [score], score });
+    expect(game(c2)).toEqual(game(c1));
+    expect(view(c1).game!.msLeft).toBe(25_000);
+  });
+
   test("Gomoku: ten sam kod, te same miejsca i plansza; gracze wracają starym tokenem i grają dalej", async () => {
     const { roomId, p1, p2 } = await gomoku();
     send(p1, "move", { x: 7, y: 7 });
