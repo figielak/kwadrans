@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import { REACTIONS } from "@kwadrans/games";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { canReact, canShowMoment, createMomentStore, createReactionStore, leadChange, leadText, momentFrom } from "./moments.ts";
+import { canReact, canShowMoment, createMomentStore, createQuickStore, createReactionStore, funnyFrom, leadChange, leadText, momentFrom, quickFor } from "./moments.ts";
 
 const names: Record<string, string> = { a: "Ola", b: "Ewa", c: "Jan" };
 const nick = (id: string) => names[id] ?? "Gracz";
@@ -197,11 +198,11 @@ describe("showReaction: wstrzymanie w trakcie pomiaru", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  test("bez wstrzymania od razu, po 1,2 s znika", () => {
+  test("bez wstrzymania od razu, po 2,5 s znika", () => {
     const store = createReactionStore();
     store.showReaction({ id: "a", index: 2 });
     expect(store.get().map((r) => [r.id, r.index])).toEqual([["a", 2]]);
-    vi.advanceTimersByTime(1200);
+    vi.advanceTimersByTime(2500);
     expect(store.get()).toEqual([]);
   });
 
@@ -217,7 +218,7 @@ describe("showReaction: wstrzymanie w trakcie pomiaru", () => {
     expect(listener).not.toHaveBeenCalled();
     store.setHeld(false);
     expect(store.get().map((r) => [r.id, r.index])).toEqual([["a", 2], ["b", 3]]);
-    vi.advanceTimersByTime(1200);
+    vi.advanceTimersByTime(2500);
     expect(store.get()).toEqual([]);
   });
 
@@ -230,19 +231,116 @@ describe("showReaction: wstrzymanie w trakcie pomiaru", () => {
   });
 });
 
+describe("wspólny śmiech", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  test("dwie osoby z tą samą emotką w 3 s: wybuch raz, znika po 1,6 s", () => {
+    const store = createReactionStore();
+    store.showReaction({ id: "a", index: 0 });
+    vi.advanceTimersByTime(3000);
+    expect(store.getBurst()).toBeNull();
+    store.showReaction({ id: "b", index: 0 });
+    expect(store.getBurst()?.index).toBe(0);
+    vi.advanceTimersByTime(1600);
+    expect(store.getBurst()).toBeNull();
+  });
+
+  test("seria jednej osoby, różne emotki i odstęp ponad 3 s to nie wybuch", () => {
+    const store = createReactionStore();
+    store.showReaction({ id: "a", index: 0 });
+    store.showReaction({ id: "a", index: 0 });
+    store.showReaction({ id: "b", index: 1 });
+    expect(store.getBurst()).toBeNull();
+    vi.advanceTimersByTime(3001);
+    store.showReaction({ id: "b", index: 0 });
+    expect(store.getBurst()).toBeNull();
+  });
+
+  test("następny wybuch najwcześniej 5 s po poprzednim", () => {
+    const store = createReactionStore();
+    const both = () => ["a", "b"].forEach((id) => store.showReaction({ id, index: 0 }));
+    both();
+    vi.advanceTimersByTime(4000);
+    both();
+    expect(store.getBurst()).toBeNull();
+    vi.advanceTimersByTime(1000);
+    both();
+    expect(store.getBurst()).not.toBeNull();
+  });
+
+  test("w trakcie pomiaru nic nie wybucha", () => {
+    const store = createReactionStore();
+    store.setHeld(true);
+    store.showReaction({ id: "a", index: 0 });
+    store.showReaction({ id: "b", index: 0 });
+    expect(store.getBurst()).toBeNull();
+  });
+
+  test("na ekranie najwyżej 12 emotek, najstarsze ustępują", () => {
+    const store = createReactionStore();
+    for (let i = 0; i < 15; i++) store.showReaction({ id: "a", index: i % 6 });
+    expect(store.get()).toHaveLength(12);
+    expect(store.get()[0].index).toBe(3);
+  });
+});
+
+describe("podsunięte emotki", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  test("każda gra dostaje trzy różne emotki z zestawu", () => {
+    for (const id of ["memory", "statki", "chinczyk", "kampus-tour", "simon", "kapsle", "licytacja", "podrobka"]) {
+      expect(new Set(quickFor(id)).size, id).toBe(3);
+      for (const i of quickFor(id)) expect(REACTIONS[i], id).toBeDefined();
+    }
+  });
+
+  test("znikają po 3 s, dotknięcie przedłuża, następne po 8 s", () => {
+    const store = createQuickStore();
+    store.show([0, 1, 2]);
+    vi.advanceTimersByTime(2000);
+    store.keep();
+    vi.advanceTimersByTime(2000);
+    expect(store.get()).toEqual([0, 1, 2]);
+    vi.advanceTimersByTime(1000);
+    expect(store.get()).toBeNull();
+    store.show([0, 1, 2]);
+    expect(store.get()).toBeNull();
+    vi.advanceTimersByTime(3000);
+    store.show([0, 1, 2]);
+    expect(store.get()).toEqual([0, 1, 2]);
+  });
+
+  test("Licytacja: zniesione karty albo ujemna pula, zwykła wygrana i odświeżenie nie", () => {
+    const from = (round: object) => funnyFrom("licytacja", { history: [] }, { history: [round] });
+    expect(from({ cancelled: [7], winner: "a", value: 5 })).toBe(true);
+    expect(from({ cancelled: [], winner: "a", value: -3 })).toBe(true);
+    expect(from({ cancelled: [], winner: "a", value: 5 })).toBe(false);
+    expect(funnyFrom("licytacja", null, { history: [{ cancelled: [7], winner: null, value: 1 }] })).toBe(false);
+  });
+
+  test("Podróbka: nowa odsłona rundy, bez rundy anulowanej i kolejnych wiadomości", () => {
+    const shown = { history: [{ cancelled: false }] };
+    expect(funnyFrom("podrobka", { history: [] }, shown)).toBe(true);
+    expect(funnyFrom("podrobka", shown, shown)).toBe(false);
+    expect(funnyFrom("podrobka", { history: [] }, { history: [{ cancelled: true }] })).toBe(false);
+  });
+});
+
 describe("reakcje w CSS i katalogu", () => {
   const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
   const rules = readFileSync(new URL("../../../ZASADY.md", import.meta.url), "utf8");
   const ui = readFileSync(new URL("./screens/ui.tsx", import.meta.url), "utf8");
 
-  test("reaction-float ma wiersz katalogu z czasem 1,2 s", () => {
-    expect(rules).toMatch(/\| `reaction-float` \|[^|]+\| `1\.2s` \|/);
-    expect(ui).toContain("animate-[reaction-float_1.2s");
+  test("reaction-float ma wiersz katalogu z czasem 2,5 s", () => {
+    expect(rules).toMatch(/\| `reaction-float` \|[^|]+\| `2\.5s` \|/);
+    expect(ui).toContain("animate-[reaction-float_2.5s");
   });
 
   test("przy prefers-reduced-motion bez unoszenia, ale widoczna", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-    expect(reduced).toMatch(/\[class\*="animate-\[reaction-float"\] \{\s*animation: none !important;/);
+    expect(reduced).toMatch(/\[class\*="animate-\[reaction-float"\],\s*\[class\*="animate-\[reaction-burst"\] \{\s*animation: none !important;/);
   });
 
   test("pola paska mają min. 48 px", () => {

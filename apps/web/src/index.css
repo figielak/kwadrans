@@ -468,19 +468,54 @@ html {
   }
 }
 
-/* Reakcja: emotka jednorazowo unosi się nad kropką nadawcy i gaśnie. */
+/* Reakcja: duża emotka z nickiem wskakuje nad dołem planszy, unosi się i gaśnie. */
 @keyframes reaction-float {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.8);
+    transform: translateY(24px) scale(0.4);
   }
-  20% {
+  10% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(1.15);
+  }
+  18% {
+    transform: translateY(-6px) scale(1);
+  }
+  70% {
+    opacity: 1;
   }
   to {
     opacity: 0;
-    transform: translateY(-28px) scale(1);
+    transform: translateY(-150px) scale(1);
+  }
+}
+
+/* Wspólny śmiech: ta sama emotka od dwóch osób wybucha raz na całym ekranie. */
+@keyframes reaction-burst {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-12deg);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+  35% {
+    transform: scale(1) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-40px) scale(1);
+  }
+}
+
+/* Kropka gracza podskakuje, gdy wysyła reakcję. */
+@keyframes dot-hop {
+  40% {
+    transform: translateY(-5px) scale(1.12);
   }
 }
 
@@ -685,8 +720,9 @@ html {
     animation: none !important;
   }
 
-  /* Reakcja tak samo: stoi nad kropką, po 1,2 s usuwa ją magazyn. */
-  [class*="animate-[reaction-float"] {
+  /* Reakcja i wspólny śmiech tak samo: stoją, usuwa je magazyn. */
+  [class*="animate-[reaction-float"],
+  [class*="animate-[reaction-burst"] {
     animation: none !important;
   }
 }

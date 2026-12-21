@@ -87,7 +87,7 @@ export const QUICK_SERIES_LENGTH = 5;
 /** Kod zamknięcia połączenia dla wyrzuconego z lobby; klient nie próbuje wtedy wracać i pokazuje komunikat. */
 export const KICKED_CLOSE_CODE = 4100;
 
-export const REACTIONS = ["👍", "❤️", "😮", "😭", "💀", "💩"] as const;
+export const REACTIONS = ["😂", "💀", "😭", "😡", "👏", "💩"] as const;
 
 export const ROOM_MESSAGES = {
   // null: gospodarz wraca z ekranu gry do listy gier.

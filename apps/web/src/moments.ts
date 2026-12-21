@@ -124,7 +124,76 @@ export function createMomentStore() {
 
 export type MomentStore = ReturnType<typeof createMomentStore>;
 
-const REACTION_MS = 1200;
+/** Śmieszna albo bolesna odsłona, której gra sama nie ogłasza przez `Moment`: zniesione karty, ujemna pula, koniec rundy Podróbki. */
+export function funnyFrom(gameId: string, prev: unknown, next: unknown): boolean {
+  if (gameId !== "licytacja" && gameId !== "podrobka") return false;
+  const [before, after] = [prev, next] as ({ history: any[] } | null)[];
+  if (!before || !after || after.history.length <= before.history.length) return false;
+  const round = after.history.at(-1);
+  if (gameId === "podrobka") return !round.cancelled;
+  return round.cancelled.length > 0 || (round.winner !== null && round.value < 0);
+}
+
+/** Trzy emotki (indeksy `REACTIONS`) podsuwane po chwili w grze; domyślnie śmiech, czaszka i płacz. */
+const QUICK: Record<string, number[]> = {
+  memory: [4, 3, 2],
+  "kampus-tour": [4, 3, 2],
+  chinczyk: [0, 1, 3],
+  kapsle: [0, 1, 3],
+  licytacja: [0, 2, 4],
+  podrobka: [0, 3, 4],
+};
+export const quickFor = (gameId: string): number[] => QUICK[gameId] ?? [0, 1, 2];
+
+const QUICK_MS = 3000;
+const QUICK_GAP_MS = 8000;
+
+/** Podsunięte emotki: znikają po 3 s od pokazania albo ostatniego dotknięcia, a następne najwcześniej 8 s po poprzednich. */
+export function createQuickStore() {
+  let current: number[] | null = null;
+  let lastAt: number | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach((l) => l());
+  function hide() {
+    clearTimeout(timer);
+    if (!current) return;
+    current = null;
+    notify();
+  }
+  function keep() {
+    clearTimeout(timer);
+    timer = setTimeout(hide, QUICK_MS);
+  }
+  return {
+    get: () => current,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    show(picks: number[]) {
+      const now = Date.now();
+      if (lastAt !== null && now - lastAt < QUICK_GAP_MS) return;
+      lastAt = now;
+      current = picks;
+      notify();
+      keep();
+    },
+    /** Dotknięcie emotki: seria nie urywa się w połowie. */
+    keep: () => void (current && keep()),
+    hide,
+  };
+}
+
+export type QuickStore = ReturnType<typeof createQuickStore>;
+
+const REACTION_MS = 2500;
+/** Sześć osób po trzy na sekundę zasłoniłoby planszę: najstarsze ustępują. */
+const MAX_VISIBLE = 12;
+/** Wspólny śmiech: ta sama emotka od dwóch osób w tym oknie. */
+const BURST_WINDOW_MS = 3000;
+const BURST_MS = 1600;
+const BURST_GAP_MS = 5000;
 
 /** Pasek reakcji: grający w mini-grze dopiero po oddaniu wyniku, żeby nic nie odciągało od pomiaru. Sam w pokoju nie ma do kogo. */
 export function canReact({ mini, phase, seated, waiting, people }: { mini: boolean; phase: "playing" | "over" | "lobby"; seated: boolean; waiting: boolean; people: number }): boolean {
@@ -139,12 +208,31 @@ export function createReactionStore() {
   let visible: (Reaction & { key: number })[] = [];
   let key = 0;
   let held = false;
+  let burst: { index: number; key: number } | null = null;
+  let burstAt: number | null = null;
+  let recent: (Reaction & { at: number })[] = [];
   const pending = new Map<string, Reaction>();
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((l) => l());
+  function share({ id, index }: Reaction) {
+    const now = Date.now();
+    recent = [...recent.filter((r) => now - r.at <= BURST_WINDOW_MS && !(r.id === id && r.index === index)), { id, index, at: now }];
+    if (recent.filter((r) => r.index === index).length < 2) return;
+    if (burstAt !== null && now - burstAt < BURST_GAP_MS) return;
+    burstAt = now;
+    recent = recent.filter((r) => r.index !== index);
+    const mine = { index, key: ++key };
+    burst = mine;
+    setTimeout(() => {
+      if (burst !== mine) return;
+      burst = null;
+      notify();
+    }, BURST_MS);
+  }
   function put(reaction: Reaction) {
     const item = { ...reaction, key: ++key };
-    visible = [...visible, item];
+    visible = [...visible, item].slice(-MAX_VISIBLE);
+    share(reaction);
     notify();
     setTimeout(() => {
       visible = visible.filter((r) => r.key !== item.key);
@@ -153,6 +241,8 @@ export function createReactionStore() {
   }
   return {
     get: () => visible,
+    /** Emotka na cały ekran, gdy śmieją się co najmniej dwie osoby. */
+    getBurst: () => burst,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

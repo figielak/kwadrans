@@ -77,6 +77,8 @@ interface Props {
   /** Wygrana na moich oczach: podbicie tytułu podsumowania. */
   pop?: boolean;
   onMove: (move: KampusMove) => void;
+  /** Ważna chwila ogłoszona na planszy, po dojściu pionka. */
+  onMoment?: () => void;
   timer: ReactNode;
   actions: ReactNode;
 }
@@ -378,7 +380,7 @@ export function boughtOut(before: Record<number, string>, after: Record<number, 
     .filter((t) => before[t] === me && after[t] !== undefined && after[t] !== me);
 }
 
-export function KampusTour({ view, me, players, dropped, seated, canMove, result, onMove, timer, actions, hero, evening, pop = false }: Props) {
+export function KampusTour({ view, me, players, dropped, seated, canMove, result, onMove, onMoment, timer, actions, hero, evening, pop = false }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
   const stage = useStage();
   const { shown, rolling, settled, finish: finishAnimation } = useMoveAnimation(view);
@@ -394,7 +396,9 @@ export function KampusTour({ view, me, players, dropped, seated, canMove, result
     const prev = momentEvents.current;
     momentEvents.current = settledEvents.current;
     const moment = momentFrom("kampus-tour", { events: prev }, { events: settledEvents.current }, me, (id) => players.find((p) => p.id === id)?.nick ?? "Gracz");
-    if (moment) momentStore.show(moment);
+    if (!moment) return;
+    momentStore.show(moment);
+    onMoment?.();
   }, [settledEvents.current]);
   // Gotówka i pola tak samo: zmieniają się dopiero po dojściu pionka.
   const settledCash = useRef(view.cash);

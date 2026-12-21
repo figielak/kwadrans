@@ -17,13 +17,13 @@ import { Licytacja } from "../games/Licytacja.tsx";
 import { PiecWRzedzie } from "../games/PiecWRzedzie.tsx";
 import { FleetLeft, Statki } from "../games/Statki.tsx";
 import { createLiveStore, liveActive, LiveContext, type LiveValues } from "../live.ts";
-import { canReact, createMomentStore, createReactionStore, leadChange, leaderOf, leadText, momentFrom } from "../moments.ts";
+import { canReact, createMomentStore, createQuickStore, createReactionStore, funnyFrom, leadChange, leaderOf, leadText, momentFrom, quickFor } from "../moments.ts";
 import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, RecordPanel } from "./Records.tsx";
 import { eveningLine, heroResult, reducedMotion, resultModel, shouldReveal } from "./results.ts";
 import { myPhaseTitle, waitingTitle } from "./header.ts";
-import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionOverlay, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
+import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionLayer, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
 import { ICONS } from "./Lobby.tsx";
@@ -76,6 +76,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   );
   // Chwile: poprzedni widok w refie, po zmianie gry w turnieju nie ma z czym porównać. Kampus Tour porównuje sam, po dojściu pionka.
   const [momentStore] = useState(createMomentStore);
+  // Po ważnej chwili przycisk reakcji sam podsuwa trzy emotki. Kampus Tour i Kapsle zgłaszają ją same, po swoim pokazie.
+  const [quickStore] = useState(createQuickStore);
+  const suggest = () => quickStore.show(quickFor(def.id));
   const [kapsleReplay, setKapsleReplay] = useState(false);
   // Kapsle: do końca powtórki kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
   const scoreView = def.id === "kapsle" && kapsleReplay ? beforeRound(game.view as KapsleView) : game.view;
@@ -86,6 +89,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     if (view.phase !== "playing" || def.id === "kampus-tour") return;
     const moment = momentFrom(def.id, prev, game.view, me, nick);
     if (moment) momentStore.show(moment);
+    if (moment || funnyFrom(def.id, prev, game.view)) suggest();
   }, [game.view, def.id]);
   // Zmiana prowadzenia: odniesieniem jest ostatni stan z liderem, żeby remis po drodze nie gubił zmiany. Bez stanu Reacta, więc gra się nie renderuje.
   const leadBase = useRef<LiveValues>({});
@@ -224,8 +228,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     return (
       <>
       <Glow color={turnColor} frame={myFrame} />
-      {/* Układ poziomy jest zajęty, więc pasek dopiero na ekranie końcowym; reakcje innych widać zawsze. */}
-      <ReactionOverlay store={reactionStore} anchored={[]} color={colorOf} landscape />
+      <ReactionLayer store={reactionStore} nick={nick} color={colorOf} landscape />
       {canExit && (
         <div className="landscape pointer-events-none z-50">
           <div className="pointer-events-auto absolute top-1 left-1/2 -translate-x-1/2">
@@ -233,6 +236,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               {/* Karta „Jak grać” jak w innych grach (W11), obrócona razem z planszą. */}
               <RulesButton gameId={def.id} landscape onOpen={() => send("howTo", { gameId: def.id })} />
               <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape />
+              {reactable && (
+                <div className="flex py-3">
+                  <ReactionToggle onReact={react} quick={quickStore} />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -241,7 +249,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       {reactable && view.phase === "over" && (
         <div className="landscape pointer-events-none z-50">
           <div className="pointer-events-auto absolute top-1/2 right-1 flex -translate-y-1/2 rounded-full border border-line bg-surface px-1 py-4">
-            <ReactionToggle onReact={react} />
+            <ReactionToggle onReact={react} quick={quickStore} />
           </div>
         </div>
       )}
@@ -254,6 +262,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         canMove={myTurn}
         result={game.result}
         onMove={(move) => send("move", move)}
+        onMoment={suggest}
         timer={view.phase === "playing" && <Countdown game={game} total={def.turnSeconds} color={turnColor} />}
         actions={view.phase === "over" && <div className="flex w-full flex-wrap gap-2"><OverActions view={view} me={me} send={send} /></div>}
         hero={hero && <ResultHero hero={hero} me={me} nick={nick} color={colorOf} rowsOnly pop={winPop} />}
@@ -474,7 +483,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     <LiveContext.Provider value={liveChannel}>
       <Screen dropped={dropped} glow={turnColor} myTurn={myFrame}>
         <Moment store={momentStore} color={(id) => view.players.find((p) => p.id === id)?.color} />
-        <ReactionOverlay store={reactionStore} anchored={dots && !ownHeader && !reveal ? dots.map((d) => d.id) : []} color={colorOf} />
+        <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
         {view.solo && view.phase === "playing" && (
           <button type="button" className="-my-2 -ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onLeave}>
@@ -509,7 +518,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                   {view.phase === "playing" && <RulesButton gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />}
                   {exitButton}
                   {/* Po partii też przycisk, nie pasek nad tacą: wynik w pokoju mieści się bez przewijania. */}
-                  {reactable && <ReactionToggle onReact={react} />}
+                  {reactable && <ReactionToggle onReact={react} quick={quickStore} />}
                 </div>
               )}
               {dots && !compact && (
@@ -726,6 +735,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             <Kapsle
               key={(game.view as KapsleView).nonce}
               onReplay={setKapsleReplay}
+              onKnockout={suggest}
               view={game.view as KapsleView}
               me={me}
               players={view.players}

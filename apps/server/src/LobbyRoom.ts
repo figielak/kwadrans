@@ -53,6 +53,8 @@ import { openStats } from "./stats.ts";
 const RECONNECT_SECONDS = 10 * 60; // telefon śpi między turami
 /** Tyle rozłączony gospodarz trzyma rolę, gdy w pokoju jest ktoś obecny; krótkie zerwanie jej nie zabiera. */
 const HOST_WAIT_MS = 15_000;
+/** Emotki od jednej osoby: seria ma wejść, zalew nie. */
+const REACTS_PER_SECOND = 3;
 const IDLE_MS = 60 * 60 * 1000;
 const ROOMS_PER_IP = 3;
 // Pokoje solo liczą się osobno: wszyscy na jednym Wi-Fi mają jedno IP.
@@ -221,7 +223,7 @@ export class LobbyRoom extends Room {
   private roomKey: string = randomUUID();
   private messageCounts = new Map<string, { second: number; count: number }>();
   private liveCounts = new Map<string, { second: number; count: number }>();
-  private reactCounts = new Map<string, number>();
+  private reactCounts = new Map<string, { second: number; count: number }>();
   /** Dane dekoracyjne od klientów, nigdy nie trafiają do stanu zasad ani wyników. */
   private liveValues: Record<string, number> = {};
   /** Szybka seria to turniej bez ustawień; historia odróżnia ją od pełnego turnieju. */
@@ -392,14 +394,16 @@ export class LobbyRoom extends Room {
       }
     }));
 
-    // Reakcje jak live: bez this.on i pełnego update, jedna na sekundę od osoby. Zły kształt nie zużywa limitu; nadawca też dostaje, bo tak widzi, że przeszło.
+    // Reakcje jak live: bez this.on i pełnego update, do REACTS_PER_SECOND na sekundę od osoby. Zły kształt nie zużywa limitu; nadawca też dostaje, bo tak widzi, że przeszło.
     this.onMessage("react", (client: Client, raw: unknown) => this.guarded("wiadomość react", () => {
       if (this.phase === "lobby" || this.clients.length < 2) return;
       const parsed = ROOM_MESSAGES.react.safeParse(raw);
       if (!parsed.success) return;
       const second = Math.floor(Date.now() / 1000);
-      if (this.reactCounts.get(client.sessionId) === second) return;
-      this.reactCounts.set(client.sessionId, second);
+      const last = this.reactCounts.get(client.sessionId);
+      const count = last?.second === second ? last.count : 0;
+      if (count >= REACTS_PER_SECOND) return;
+      this.reactCounts.set(client.sessionId, { second, count: count + 1 });
       if (this.phase === "playing" && this.match) this.match.reactions++;
       for (const other of this.clients) other.send("react", { id: client.sessionId, index: parsed.data.index });
     }));
