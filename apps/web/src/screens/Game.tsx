@@ -160,18 +160,21 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const myFrame = !!turnColor && focus === me && view.seats.length > 1;
 
   // Rekordy mini-gry: stan sprzed partii (cel na ekranie instrukcji, porównanie po partii) i po niej, gdy serwer zapisał wyniki.
-  const [records, setRecords] = useState<{ before: RecordRow[] | null; after: RecordRow[] | null }>({ before: null, after: null });
+  // Rekordy pamiętają, której są gry: po głosowaniu ten sam ekran dostaje nową grę, zanim efekt niżej je wyczyści,
+  // a gra główna nie ma jak czytać cudzych rekordów (31-10, ekran się wywalał).
+  const [stored, setRecords] = useState<{ gameId: string; before: RecordRow[] | null; after: RecordRow[] | null }>({ gameId: def.id, before: null, after: null });
+  const records = stored.gameId === def.id ? stored : { before: null, after: null };
   const scored = !!def.record && (view.phase === "playing" || !!game.result?.ranking);
   useEffect(() => {
     if (!scored) return;
     let stale = false;
     const over = view.phase === "over";
-    if (!over) setRecords({ before: null, after: null });
+    if (!over) setRecords({ gameId: def.id, before: null, after: null });
     fetchRecords().then((all) => {
       // Bez odpowiedzi serwera panelu nie ma: pusta lista udawałaby pierwszy wynik.
       if (stale || !all) return;
       const rows = all[def.id] ?? [];
-      setRecords((r) => (over ? { ...r, after: rows } : { before: rows, after: null }));
+      setRecords((r) => (over ? { gameId: def.id, before: r.gameId === def.id ? r.before : null, after: rows } : { gameId: def.id, before: rows, after: null }));
     });
     return () => {
       stale = true;
