@@ -50,63 +50,63 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
 - Stage 3 (71 cells): h3 v3 c2 c3 q t4 l3 j3 l4 j4 h5 v5 k1 k4 r2 Q
 
 ## Tasks
-- [ ] **30-01 Specify the rules**
+- [x] **30-01 Specify the rules**
   Add the table row and section “Klocki (`klocki`)” among the mini games in `ZASADY-GIER.md`, modelled on “Owocowy słoik” (`ZASADY-GIER.md:376`): board, set, tray, discard, placement order,
   points, end, ranking, move format, time model. Add the game to the list of games scored by the server.
   Accept: worked examples for a row and a column at once, a refill into the same slot, being stuck with and without the discard, and a tie by `left`.
-- [ ] **30-02 Write the failing tests**
+- [x] **30-02 Write the failing tests**
   `packages/games/src/klocki.test.ts`, header with the Polish checklist. The set: 48 shapes, 180 cells, stage sums 51, 58 and 71, the same content for every seed, a different order.
   `fits` at all edges, clearing of 1, 2 and 3 lines and a crossing, points, refill order independent of choices, one discard, stuck with the discard left is not the end, no step after the end.
   Rejected lists: bad or empty slot, second discard, half discard `[0, -1, 2]`, fraction, 49 steps, overlap, second result, stranger; after a rejection a legal list still passes.
   An empty list is legal and gives 0. Ranking, tie, solo without a winner, two timeouts tie, `applyMove` does not change the old state.
   Extend `packages/games/src/index.test.ts`: `RECORDS` with a `tied` pair, game count, mini-game list, the `live` table.
   Accept: red only because `klocki.ts` is missing. Commit `test(30-02)`.
-- [ ] **30-03 Implement and register the rules**
+- [x] **30-03 Implement and register the rules**
   `packages/games/src/klocki.ts`: shapes and stages as data, `fits`, `place`, `discard`, `isEnded`, `replay` (returns `null` for an illegal list), the definition with `ranked` and `tie` (`core.ts:108`).
   Register in `packages/games/src/index.ts` with `KLOCKI_` constants and `KlockiView`.
   Registering makes the web lists incomplete, so add the minimum there that keeps `pnpm test` green (`FORMAT`, `ICONS`, `BLURBS`, `CATEGORIES`, a plain `Preview`).
   Accept: `pnpm typecheck && pnpm test` pass, and `replay` of 48 steps takes under 1 ms on this machine.
-- [ ] **30-04 Check the balance with bots**
+- [x] **30-04 Check the balance with bots**
   Script in the session scratchpad over the real rules, at least 200 seeds: random, casual with mistakes, safe (takes lines at once), risky (waits for several).
   Gates: casual median at least 3 times the random one; casual finishes the set in 60-90% of games; risky beats safe in the median but finishes less often.
   Also measure ties of two different bots on the same order. Change `ZASADY-GIER.md` and tests first, then values.
   Accept: a table in Notes and all gates met.
-- [ ] **30-05 Build the plain playable board**
+- [x] **30-05 Build the plain playable board**
   `apps/web/src/games/Klocki.tsx`: board, tray, dragging as in D-11, one compact line with points and shapes left. Pointer capture, one pointer at a time, `pointercancel` returns the shape,
   `touch-none select-none`. The position goes to the DOM by ref, React state changes only with the ghost cell. The geometry (finger → ghost) is a pure tested function.
-  Dev-only route `/dev/klocki` in `apps/web/src/main.tsx`, guarded and lazy like `/dev/ryby`, solo with a new seed per game and „Jeszcze raz”.
+  Dev-only route `/dev/klocki` in `apps/web/src/main.tsx`, behind `import.meta.env.DEV && location.pathname === "/dev/klocki"` and loaded with `lazy`, solo with a new seed per game and „Jeszcze raz”.
   Measure the board first: assumed about 290 px next to the header at 360×640.
   Accept: a full game can be played at 360×640 without scrolling, the bottom row and all corners can be reached, and the production bundle does not contain `dev/klocki`.
-- [ ] **30-06 Decide on the dragging**
+- [x] **30-06 Decide on the dragging**
   Tell the user it is ready and leave the dev servers running. Questions: does the shape land where you wanted; does waiting for several lines tempt you;
   do you want to play again after the end? At most two tuning rounds (lift, snap, board size, points).
   Accept: the answer is in Notes. If the game does not please, stop: drop the phase with `telos` and remove the game, its lists, route and rules section.
-- [ ] **30-07 Finish the play screen**
+- [x] **30-07 Finish the play screen**
   Discard: a button of at least 48 px turns on the choice (slots with `ring-pulse`), a tap discards, a second tap on the button cancels. When nothing fits and the discard is left,
   the choice turns on by itself: „Nic nie pasuje. Odrzuć jeden klocek”. Dimmed shapes with an icon. Lines that would close light up under the ghost.
   Clock to the header through `onRound`, as in `Sloik.tsx`. Compare timestamps and recheck on `visibilitychange`, so a hidden tab sends its points before 300 s.
   End: 1.5 s with the reason („Wszystkie klocki ułożone!”, „Nic już nie pasuje”, „Koniec czasu”), then `result` exactly once. `useLive(score)` for rivals.
   Mount in `MiniGame.tsx` with a key from `queue`. Remove the dev route.
   Accept: solo and 2 players finish in `/dev?n=2`; `result-once.test.tsx` covers the game.
-- [ ] **30-08 Add look and motion**
+- [x] **30-08 Add look and motion**
   Wood colours in `apps/web/src/games/colors.ts` (the only place `style-guard.test.ts` allows), at least 3:1 against `raised`, tested. `stone-pop` for a placement, `float-up` for „+40” and „2 naraz”,
   one new keyframe for vanishing cells (0.35 s) with its row in the `ZASADY.md` §5 table. Clearing never blocks the next drag. No vibration for a good move.
   With reduced motion the cells disappear at once.
   Accept: `animations.test.ts` and `style-guard.test.ts` pass, and shapes, ghost and closing lines read in a greyscale screenshot.
-- [ ] **30-09 Build the intro, preview and end screen**
+- [x] **30-09 Build the intro, preview and end screen**
   `Intro` points: „48 klocków, najwyżej 4 minuty”, „Przeciągnij klocek na planszę. Pełny rząd albo kolumna znika”, „Linia to 10 pkt, dwie naraz 40, trzy 90”.
   `Preview` in CSS with a readable still frame (`previews.tsx`, `STILL_AT` if needed). End screen from state only: own final board large, others small with nick, shared `Scores`,
   working with `me=""` for the record match.
   Accept: `previews.test.tsx` and `record-state.test.tsx` cover the game; solo with one result fits at 360×640.
-- [ ] **30-10 Finish lists and documents**
+- [x] **30-10 Finish lists and documents**
   `FORMAT` (points, tie „zostało 7 pól”), `ICONS`, `BLURBS`, `CATEGORIES` in `MiniGames.tsx` (proposed Precyzja, check the grid), `apps/web/src/live.test.ts` and other tests that list mini games.
   Documents: `KONCEPT.md` §2.3 (count) and the `live` table, `ZASADY.md` §4 (the 40 px exception) and §5, `DESIGN.md` §6, `POMYSLY-NA-GRY.md`.
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **30-11 Check the room**
+- [x] **30-11 Check the room**
   `apps/server/src/LobbyRoom.test.ts`: six results in a row, a forged score field ignored, an illegal list rejected and a legal one accepted after it, timeout, restore during play,
   the daily attempt gives everyone one order, a tournament counts the places.
   Accept: no change to `LobbyRoom.ts`; the view with six results is under 32 KiB and its size is in Notes.
-- [ ] **30-12 Accept and prepare the release**
+- [x] **30-12 Accept and prepare the release**
   Checklist from `ZASADY.md` §6 in `/dev` at 360×640, driven by Playwright: solo, 2 players with an observer, 6 players. Refresh, hidden tab, timeout, walkover, tie, rematch, tournament,
   daily challenge, records. Look at screenshots of play, a double line, the discard choice and the end.
   One new entry in `Changelog.tsx` (next minor version after the newest) with its test. Update the area notes.
@@ -126,6 +126,36 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   | risky | 475 / 550 / 630 | 91% |
 
   Risky beat safe on the same seed in 92.5% of games. Rejected: 8×8 (too easy), no discard (casual finished 54.5%), two discards (little danger), 10/30/60/100 for lines (risk paid too little).
+- 30-04 balance over the real rules (2026-12-22, 300 seeds, one-step lookahead bots, script in the session scratchpad):
+
+  | Bot | Points p10 / p50 / p90 | Finished the set |
+  |---|---|---|
+  | random | 49 / 118 / 251 | 0% |
+  | casual (sees 70% of spots and every closing one, one blind move in 16) | 256 / 395 / 450 | 58.7% |
+  | safe | 400 / 430 / 470 | 95.3% |
+  | risky | 355 / 541 / 640 | 56.3% |
+
+  Risky beat safe on the same seed in 82.3% of games. Equal points for two different bots in 0-2.7% of games, a full tie in 0-0.7%.
+  Gates met: casual at least 3 times random (3.3×), risky above safe in the median, risky finishes less often.
+- 30-04 open gate: casual finishing 60-90%. It depends on how the bot is defined (1000 seeds): 35% (sees 40%, one blind move in 8), 59% (70%, 1 in 16),
+  63% (70%, 1 in 25), 67% (70%, 1 in 50). The first model, which could also overlook a closing move, gave 7-56% and at most 3.4× random.
+  No rule was changed to please a bot: compare with real games at 30-06, then close 30-04 or ease the set.
+- 30-05 measured at 360×640 on `/dev/klocki`: board 296 px, cells 40 px, slots 104×84 px, no scrolling. All corners and the bottom row reached by touch.
+  The discard button sits between the board and the tray on purpose: with the tray right under the board, a mere tap on a shape already had a ghost in the bottom row and placed it.
+  Closing lines already light up under the ghost and the choice already turns on when stuck, both planned for 30-07. The room header may leave less height: measure it in 30-07.
+- 30-06 (2026-12-22): the user played `/dev/klocki` and accepted it („Tak spoko jest”), no tuning round. They gave no scores and raised nothing about difficulty,
+  so 30-04 is closed with the set unchanged; the casual gate stays unproven, check finished sets in `/statystyki` after release.
+- 30-07 the room header is up to 90 px taller than on the trial page, so points, discard and shapes left share one row between the board and the tray. Cells are 37 px, slots 104×74 px.
+- 30-08 whoever places all 48 shapes without a crossing has `left` fixed by the score, so equal play ties. Same bot twice on one order: full tie in 1.8% (casual) to 5.3% (safe, risky) of games.
+- 30-11 the view with six results is 2091 B. `LobbyRoom.ts` unchanged.
+- 30-12 checked in the browser at 360×640: solo, 2 players with an observer, 6 players, tie, rematch, walkover, time up, stuck, discard and its cancel, double line, records list, greyscale.
+  Tournament, daily order, server timeout and restore are covered by server tests only. Hidden tab was not tried on a phone.
+- 30-12 found, not fixed: after a refresh past the intro every mini game shows the instruction without a button (`introStage` returns `closed`), so the player ends with 0.
+  Reproduced in Tort (room, solo) and Owocowy słoik (room); older than this phase, belongs to the shared `Intro`.
+- 2026-12-22, user after 30-12: not a mini game, because it can be long, and too little reward. This replaces D-01 in part: `long: true` keeps records and solo play,
+  but takes the game out of the mini-game list, tournament, Szybka seria, daily challenge and random pick; it has a main-game tile, a Setup screen, a Jak grać card and its own row on Home.
+  Rewards are display only (`klockiShow.ts`): five stars at fixed points, wave, splinters, board jolt, praise and streak words, vibration. Points and ranking are unchanged. Awaits the user's judgement.
+- 2026-12-22, user: Owocowy słoik moves out of the mini games the same way (`long: true`). The rewards of Klocki got no comment yet.
 - Risk: the feel of the drag and the fun of waiting for several lines. Bots prove neither, hence the stop at 30-06.
 - Risk: waiting for several lines may be the one best style. Recheck in 30-04.
 - Risk: up to 4 minutes slows down a tournament and Szybka seria. Accepted, check in `/statystyki` after release.

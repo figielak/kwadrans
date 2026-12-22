@@ -3,6 +3,7 @@ import { Preview as balon } from "./Balon.tsx";
 import { Preview as dziesiatki } from "./Dziesiatki.tsx";
 import { Preview as inny } from "./Inny.tsx";
 import { Preview as kat } from "./Kat.tsx";
+import { Preview as klocki } from "./Klocki.tsx";
 import { Preview as kolo } from "./Kolo.tsx";
 import { Preview as kolor } from "./Kolor.tsx";
 import { Preview as kropki } from "./Kropki.tsx";
@@ -33,7 +34,7 @@ import { Preview as zaslona } from "./Zaslona.tsx";
 
 /** Podgląd każdej mini-gry, ten sam co na ekranie instrukcji (`Intro`); część przyjmuje kolor gracza. */
 export const PREVIEWS: Record<string, ComponentType<{ color?: string }>> = {
-  balon, dziesiatki, inny, kat, kolo, kolor, kropki, kubki, liczenie, literowka, mapa, nozyczki, obrot, przytrzymaj, refleks,
+  balon, dziesiatki, inny, kat, klocki, kolo, kolor, kropki, kubki, liczenie, literowka, mapa, nozyczki, obrot, przytrzymaj, refleks,
   rok, rytm, schulte, simon, sledzenie, sloik, srodek, stoj, stoper, stroop, sudoku, tort, "w-pamieci": wPamieci, wieza, zakupy, zaslona,
 };
 

@@ -12,7 +12,7 @@ nie piszemy testów.
 **Tożsamość**
 - `id` (małe litery, myślniki). Jest kluczem rankingu w SQLite, więc **nie zmienia się nigdy**, nawet gdy zmieni się nazwa w UI.
 - Nazwa w UI: krótka, jedno lub dwa słowa, mieści się na kaflu w lobby.
-- Liczba graczy (`minPlayers`, `maxPlayers`). `minPlayers: 1` oznacza mini-grę.
+- Liczba graczy (`minPlayers`, `maxPlayers`). `minPlayers: 1` oznacza mini-grę, a z `long: true` dłuższą grę solo (kilka minut): poza turniejem, wyzwaniem dnia i losowaniem, za to z kaflem wśród gier głównych i kartą „Jak grać”.
 - Tryby (opcjonalnie, tylko gry główne; mini-gra ma zasady narzucone z góry): lista `modes` z `id`, nazwą i jednolinijkowym opisem, w kolejności wyświetlania; domyślny ma `default: true`. Tryb zmienia liczby
   (plansza, flota, flagi zasad), nie mechanikę; wszystkie tryby liczą się do jednego rankingu (wzór: `statki.ts`).
 
@@ -206,6 +206,8 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   Wyjątek mają tylko gęste plansze gier turowych (DESIGN §6): pole mniejsze niż 48 px wolno dotknąć, jeśli dotknięcie
   jedynie wybiera pole lub pionek, wybór jest widoczny na planszy, a ruch wysyła osobny przycisk co najmniej 48 px
   z nazwą wyboru (drugie dotknięcie tego samego pola może go zastąpić). Dotknięcie, które od razu wykonuje akcję, nie dostaje wyjątku.
+  Drugi wyjątek: Klocki mają pola planszy około 37 px, bo pola się nie dotyka. Łapie się całe miejsce na tacy (co najmniej 72 px),
+  cień pokazuje wynik przed puszczeniem palca, przyskakuje do najbliższego dozwolonego położenia, a klocek puszczony gdzie indziej wraca na tacę bez kary.
 - Ekran partii mieści się na 360×640 bez poziomego przewijania; plansza skaluje się do szerokości, nie ma stałych pikseli.
   Listy poza partią mogą przewijać się pionowo; dolna akcja pozostaje dostępna w tacy (`StickyBar`), a edytowane pole
   nie znika pod klawiaturą. Nie jest to ogólny wyjątek dla plansz ani formularzy w trakcie partii.
@@ -240,13 +242,18 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
+  Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
 - **Najpierw istniejące**: ta sama sytuacja w nowej grze używa tej samej animacji z katalogu. Katalog to wszystkie keyframes z `index.css`;
   test `apps/web/src/animations.test.ts` pilnuje, żeby każda nazwa miała definicję, komentarz i wiersz tutaj, a każdy użyty czas był w kolumnie „Czasy”.
 
   | Keyframes | Rola | Czasy |
   |---|---|---|
-  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, ścianka, karta Memory, znacznik, nowa wygrana) oraz wiersz odsłony wyników, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana) oraz wiersz odsłony wyników, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
+  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
+  | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
+  | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
   | `ring-pulse` | to można wybrać (pionek, karta, „Jeszcze raz” po prośbie innych), w pętli | `1.2s` |
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
@@ -373,6 +380,7 @@ animacja tylko go dogania na ekranie.
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób | 30 |
+  | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
@@ -380,7 +388,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie i karta z efektem w Poprawce). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

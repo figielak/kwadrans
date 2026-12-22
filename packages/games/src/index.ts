@@ -7,6 +7,7 @@ import { kalambury } from "./kalambury.ts";
 import { kampusTour } from "./kampus-tour.ts";
 import { kapsle } from "./kapsle.ts";
 import { kat } from "./kat.ts";
+import { klocki } from "./klocki.ts";
 import { kolo } from "./kolo.ts";
 import { kolor } from "./kolor.ts";
 import { kropki } from "./kropki.ts";
@@ -205,6 +206,28 @@ export {
   WALL_MS as SLOIK_WALL_MS,
 } from "./sloik.ts";
 export {
+  type Board as KlockiBoard,
+  cellsLeft as klockiCellsLeft,
+  closing as klockiClosing,
+  COUNT as KLOCKI_COUNT,
+  discard as klockiDiscard,
+  fits as klockiFits,
+  fitsAnywhere as klockiFitsAnywhere,
+  isEnded as klockiIsEnded,
+  place as klockiPlace,
+  type ShapeId as KlockiShapeId,
+  SHAPES as KLOCKI_SHAPES,
+  SIZE as KLOCKI_SIZE,
+  SLOTS as KLOCKI_SLOTS,
+  STARS as KLOCKI_STARS,
+  stars as klockiStars,
+  start as klockiStart,
+  type Step as KlockiStep,
+  type Trial as KlockiTrial,
+  TRIAL_MS as KLOCKI_TRIAL_MS,
+  type View as KlockiView,
+} from "./klocki.ts";
+export {
   CASTS as RYBY_CASTS,
   createHaul as createRybyHaul,
   createTrip as createRybyTrip,
@@ -305,6 +328,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [kubki.id]: kubki,
   [wieza.id]: wieza,
   [sloik.id]: sloik,
+  [klocki.id]: klocki,
   [rytm.id]: rytm,
   [inny.id]: inny,
   [obrot.id]: obrot,
@@ -328,5 +352,11 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [minigolf.id]: minigolf,
 });
 
-/** Id mini-gier (gry solo, minPlayers 1): pula turnieju i lista na ekranie mini-gier. */
-export const MINI_GAME_IDS = Object.keys(GAMES).filter((id) => GAMES[id].minPlayers === 1);
+/** Gry, w które można grać samemu: wszystkie z rekordami, także dłuższe (`long`). */
+export const SOLO_GAME_IDS = Object.keys(GAMES).filter((id) => GAMES[id].minPlayers === 1);
+
+/** Id mini-gier (gry solo bez dłuższych): pula turnieju, wyzwania dnia i losowania oraz lista na ekranie mini-gier. */
+export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
+
+/** Gra główna: stoi w lobby jako osobny kafel i ma ekran przed partią. Dłuższa gra solo też nią jest. */
+export const isMainGame = (id: string) => id in GAMES && !MINI_GAME_IDS.includes(id);

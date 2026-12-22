@@ -489,6 +489,7 @@ export const sloik: GameDefinition<State, Move> = {
   name: "Owocowy słoik",
   minPlayers: 1,
   maxPlayers: 6,
+  long: true,
   /** 1: bez mandarynki, numery rodzajów od 3 w górę znaczą inny owoc. */
   stateVersion: 1,
   live: { kind: "score" },

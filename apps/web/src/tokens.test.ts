@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { PLAYER_COLORS } from "@kwadrans/games";
-import { KAMPUS_CORNERS, KAMPUS_GROUPS } from "./games/colors.ts";
+import { KAMPUS_CORNERS, KAMPUS_GROUPS, KLOCKI_WOOD } from "./games/colors.ts";
 
 // P4-050: wspólna klasa akcji gracza, tokeny w swoich rolach, drugi znak właściciela i wyboru, nazwane wyjątki treści.
 const src = new URL(".", import.meta.url).pathname;
@@ -90,6 +90,7 @@ describe("tokeny w swoich rolach", () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    expect(ratio(KLOCKI_WOOD, token("raised")), "Klocki").toBeGreaterThanOrEqual(3);
     for (const c of KAMPUS_GROUPS) expect(ratio(c, token("raised")), c).toBeGreaterThanOrEqual(3);
     for (const c of Object.values(KAMPUS_CORNERS)) expect(ratio(c, token("line")), c).toBeGreaterThanOrEqual(3);
     expect(ratio(token("fg-subtle"), token("surface"))).toBeGreaterThanOrEqual(3);

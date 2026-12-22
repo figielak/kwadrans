@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { MINI_GAME_IDS } from "@kwadrans/games";
+import { SOLO_GAME_IDS } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { GamePreview, PREVIEWS } from "./previews.tsx";
@@ -9,10 +9,10 @@ const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 
 describe("rejestr podglądów", () => {
   test("każda mini-gra ma podgląd, bez wpisów spoza listy", () => {
-    expect(Object.keys(PREVIEWS).sort()).toEqual([...MINI_GAME_IDS].sort());
+    expect(Object.keys(PREVIEWS).sort()).toEqual([...SOLO_GAME_IDS].sort());
   });
 
-  test.each([...MINI_GAME_IDS])("%s: podgląd renderuje się bez stanu gry", (id) => {
+  test.each([...SOLO_GAME_IDS])("%s: podgląd renderuje się bez stanu gry", (id) => {
     expect(renderToStaticMarkup(<GamePreview id={id} />)).not.toBe("");
   });
 

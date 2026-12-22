@@ -14,6 +14,11 @@ export const VIBRATE = {
   record: [30, 50, 30],
   /** Moja piłka w dołku Minigolfa. */
   cup: 30,
+  /** Klocki: klocek siada na planszy, znika linia, znika kilka linii naraz, nowa gwiazdka. */
+  place: 8,
+  line: 25,
+  lines: [30, 40, 60],
+  star: [30, 50, 30, 50, 60],
   /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
   jerk: 25,
   /** Moja karta z efektem trafia w rywala (Poprawka). */

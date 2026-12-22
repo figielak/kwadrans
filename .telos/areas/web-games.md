@@ -2,7 +2,7 @@
 # web-games
 
 ## Purpose
-Per-game UI: main game boards, mini games, shared quiz and estimation screens, Kampus Tour summary.
+Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 
 ## Entry points
 - `apps/web/src/games/MiniGame.tsx:48` — `MiniGame` picks the mini-game component by id; end screen also for the record match
@@ -23,12 +23,12 @@ Per-game UI: main game boards, mini games, shared quiz and estimation screens, K
 - Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja and Memory.
 - Kampus Tour colours live in `games/colors.ts` (≥ 3:1, tested); 2.5D table and pawn shadow are classes in `index.css`.
 - Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition.
-- Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
+- Tile preview is the intro `Preview` frozen by `.still`; Koło and Refleks use `STILL_AT`.
 - End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line.
 
 - Poprawka: the hand stays in the tray and pickers replace the button row; the table takes the free height (min 136 px). `poprawkaShow.ts` derives flights, marks and streak from the public event.
-- Minigolf: `minigolfShow.ts` replays server samples.
-- Kapsle: `track` replays server samples with CSS `linear()`.
+- Minigolf (`minigolfShow.ts`) and Kapsle (`track`, CSS `linear()`) replay server samples.
+- Klocki: the row above the tray stops a tap from placing a shape (30-05).
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.

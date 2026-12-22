@@ -46,6 +46,11 @@ export const SLOIK_GLASS = "#cfe6ee";
 export const SLOIK_RIM_SHADE = ["#1a0c0600", "#1a0c0614", "#1a0c0673"] as const;
 export const SLOIK_GLOW = ["#fff3dcb3", "#fff3dc00"] as const;
 
+/** Klocki: jeden kolor drewna dla wszystkich kształtów, żeby nic nie zależało od rozróżniania barw. Co najmniej 3:1 na polu `raised`. */
+export const KLOCKI_WOOD = "#d19a5b";
+/** Dolna krawędź pola klocka: ciemniejsze drewno, daje grubość bez cienia. */
+export const KLOCKI_WOOD_EDGE = "#9a6a38";
+
 /** Na ryby (prototyp): kolory ryby po wyciągnięciu, według temperamentu. W wodzie widać tylko cień. */
 export const RYBY_FISH = {
   calm: { body: "#8fae5d", belly: "#e6dfae", fin: "#c9793f" },

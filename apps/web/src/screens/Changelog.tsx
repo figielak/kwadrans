@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.15.0",
+    date: "2026-12-22",
+    changes: [
+      "Nowa gra: Klocki, dla 1-6 osób, na kilka minut. Przeciągasz drewniane klocki na planszę 7×7, a pełny rząd albo kolumna znika i zwalnia miejsce",
+      "Jedna linia to 10 pkt, ale dwie naraz 40, a trzy 90, więc opłaca się poczekać, o ile starczy ci miejsca. Raz na partię możesz odrzucić klocek, który nie pasuje",
+      "Wszyscy dostają te same 48 klocków w tej samej kolejności, a po partii widać plansze wszystkich graczy. Gra ma swoje rekordy, a sam zagrasz w nią z ekranu głównego",
+      "Klocki nagradzają dobre ruchy: podwójne i potrójne linie, serie, czysta plansza i pięć gwiazdek do zdobycia w każdej partii",
+      "Owocowy słoik stoi teraz obok Klocków jako dłuższa gra: w lobby wśród gier planszowych, a na ekranie głównym pod mini-grami. Nie wypada już w turnieju, Szybkiej serii ani wyzwaniu dnia. Rekordy zostają",
+    ],
+  },
+  {
     version: "1.14.0",
     date: "2026-12-22",
     changes: [

@@ -1,8 +1,9 @@
-import { type BalonView, type DziesiatkiView, type InnyView, type KatView, type KoloView, type KolorView, type KropkiView, type KubkiView, type LiczenieView, type LiterowkaView, type MapaView, type NozyczkiView, type ObrotView, type PrzytrzymajView, type RefleksView, type RokView, type RytmView, type SchulteView, type SimonView, type SledzenieView, type SloikView, type SrodekView, type StojView, type StoperView, type StroopView, type SudokuView, type TortView, type WPamieciView, type WiezaView, type ZakupyView, type ZaslonaView, type LobbyPlayer } from "@kwadrans/games";
+import { type BalonView, type DziesiatkiView, type InnyView, type KatView, type KlockiView, type KoloView, type KolorView, type KropkiView, type KubkiView, type LiczenieView, type LiterowkaView, type MapaView, type NozyczkiView, type ObrotView, type PrzytrzymajView, type RefleksView, type RokView, type RytmView, type SchulteView, type SimonView, type SledzenieView, type SloikView, type SrodekView, type StojView, type StoperView, type StroopView, type SudokuView, type TortView, type WPamieciView, type WiezaView, type ZakupyView, type ZaslonaView, type LobbyPlayer } from "@kwadrans/games";
 import { Balon } from "./Balon.tsx";
 import { Dziesiatki } from "./Dziesiatki.tsx";
 import { Inny } from "./Inny.tsx";
 import { Kat } from "./Kat.tsx";
+import { Klocki } from "./Klocki.tsx";
 import { Kolo } from "./Kolo.tsx";
 import { Kolor } from "./Kolor.tsx";
 import { Kropki } from "./Kropki.tsx";
@@ -286,6 +287,18 @@ export function MiniGame({ id, view, me, players, ranking, winner, onMove, onRou
         <Sloik
           key={(view as SloikView).queue.join("")}
           view={view as SloikView}
+          me={me}
+          players={players}
+          ranking={ranking}
+          onMove={onMove}
+          onRound={onRound}
+        />
+      )}
+
+      {id === "klocki" && (
+        <Klocki
+          key={(view as KlockiView).queue.join()}
+          view={view as KlockiView}
           me={me}
           players={players}
           ranking={ranking}

@@ -25,6 +25,8 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-22 decision 30: Klocki and Owocowy słoik are long solo games (long: true): records and solo play, but outside the mini-game list, tournament, daily challenge and random pick, because they last minutes
+- 2026-12-22 phase 30: closed 30-ukladanie-klockow: rules, tests and server replay pass, solo/2/6 players finish at 360×640, records work, user accepted dragging and rewards; daily challenge and tournament dropped on the user's decision (long solo game)
 - 2026-12-22 phase 14: closed 14-poprawka: 78 kart w ZASADY-GIER §16, testy zasad przed kodem, ekran-stół 360×640, odbiór 2 i 6 graczy oraz obserwatora, build, typy i testy (3206+334+847) bez błędów, wersja 1.14.0
 - 2026-12-22 decision 14: Poprawka: przewaga zaczynającego 5,5 pkt przy 2 planujących botach przyjęta przez użytkownika, bo rewanż zmienia zaczynającego; ekran to stół z rywalami i lotami kart, bo lista była nudna
 - 2026-12-22 decision 25: Minigolf: piłki rywali jawne przez cały dołek (odwraca D-02), bo ukryte odbierały chęć rywalizacji; wspólna powtórka usunięta, odsłona 12 s
@@ -53,5 +55,3 @@
 - 2026-11-08 phase 08: closed 08-podrobka: TDD, ekran, podpięcie i odbiór 3/6 graczy z obserwatorem; próba z ludźmi (dawne 08-10) pominięta na decyzję użytkownika
 - 2026-11-07 phase 10: closed 10-wyprawa: TDD, ekran, podpięcie i odbiór 2/6 graczy z obserwatorem; próba z ludźmi pominięta decyzją użytkownika, balans niepotwierdzony; FAIL accept 10-02 zaakceptowany (D-04)
 - 2026-11-06 phase 11: closed 11-sabotaz: TDD, ekran, podpięcie i odbiór techniczny 3/6 graczy z obserwatorem; v1 przyjęte przez użytkownika bez pomiarów balansu
-- 2026-11-06 decision 07-08: Test z ludźmi przed etapem 2 pominięty decyzją użytkownika; etap 2 bez punktu odniesienia, pierwszy test to 07-24
-- 2026-11-05 remove quick: Bezpośrednia zależność zod w apps/server psuje dołączanie do pokoju

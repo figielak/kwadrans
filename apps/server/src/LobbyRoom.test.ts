@@ -1,5 +1,5 @@
 import { type AuthContext, type Client, CloseCode } from "@colyseus/core";
-import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, type MinigolfView, type PodrobkaMove, type PodrobkaView, POPRAWKA_CARDS, poprawkaArrange, poprawkaFits, type PoprawkaMove, type PoprawkaView, type RoomView, type SloikView, type ZakupyView } from "@kwadrans/games";
+import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, klockiDiscard, klockiFits, klockiIsEnded, klockiPlace, KLOCKI_SIZE, klockiStart, type KlockiStep, type KlockiView, type MinigolfView, type PodrobkaMove, type PodrobkaView, POPRAWKA_CARDS, poprawkaArrange, poprawkaFits, type PoprawkaMove, type PoprawkaView, type RoomView, type SloikView, type ZakupyView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Testy przed poprawką P4-027: prawdziwe handlery pokoju i walidator gry,
@@ -2194,6 +2194,71 @@ describe("Owocowy słoik w pokoju", () => {
     expect(r.snapshot().phase).toBe("over");
     expect(view(r).results.p2).toEqual({ score: 0, top: 0, used: 0, bodies: [] });
     expect(r.snapshot().game!.result!.winner).toBe("p1");
+  });
+});
+
+describe("Klocki w pokoju", () => {
+  type GameRoom = Awaited<ReturnType<typeof drawing>>;
+  const view = (r: Pick<GameRoom, "snapshot">, i = 0) => r.snapshot(i).game!.view as KlockiView;
+  /** Pierwsze wolne miejsca od góry do końca próby; gdy nic nie pasuje, odrzucenie. */
+  function play(queue: KlockiView["queue"]): KlockiStep[] {
+    const steps: KlockiStep[] = [];
+    let trial = klockiStart(queue);
+    while (!klockiIsEnded(trial)) {
+      const options = trial.tray.flatMap((id, slot) => (id ? Array.from({ length: KLOCKI_SIZE ** 2 }, (_, i): KlockiStep => [slot, i % KLOCKI_SIZE, Math.floor(i / KLOCKI_SIZE)]).filter(([, x, y]) => klockiFits(trial.board, id, x, y)) : []));
+      const step = options[0] ?? [trial.tray.findIndex(Boolean), -1, -1];
+      trial = (step[1] < 0 ? klockiDiscard(trial, step[0]) : klockiPlace(trial, ...step))!;
+      steps.push(step);
+    }
+    return steps;
+  }
+
+  test("sześć wyników pod rząd: wynik liczy serwer, podany przez klienta nic nie znaczy, a widok mieści się w 32 KiB", async () => {
+    const r = await drawing(6, "klocki");
+    const steps = play(view(r).queue);
+    for (let i = 0; i < 6; i++) {
+      expect(r.snapshot().phase).toBe("playing");
+      // Każdy kończy o dwa kroki wcześniej: odrzucenie jest jedno, więc co najmniej jeden z dwóch kroków daje punkty.
+      r.send(i, "move", { type: "result", moves: steps.slice(0, steps.length - 2 * i), score: 99_999 });
+    }
+    const over = r.snapshot();
+    expect(over.phase).toBe("over");
+    expect(over.game!.result!.winner).toBe("p1");
+    expect(view(r).results.p1.used).toBe(steps.length);
+    expect(view(r).results.p1.score).toBeLessThan(1500);
+    const size = Buffer.byteLength(JSON.stringify(over));
+    expect(size, `${size} B`).toBeLessThan(32 * 1024);
+  });
+
+  test("zła lista odpada i nie zużywa próby, dobra po niej przechodzi", async () => {
+    const r = await drawing(2, "klocki");
+    const steps = play(view(r).queue);
+    r.send(0, "move", { type: "result", moves: [...steps, [0, 0, 0]] });
+    r.send(0, "move", { type: "result", moves: [[0, 7, 7]] });
+    expect(r.snapshot().game!.waitingFor).toEqual(["p1", "p2"]);
+    r.send(0, "move", { type: "result", moves: steps });
+    expect(r.snapshot().game!.waitingFor).toEqual(["p2"]);
+  });
+
+  test("limit 300 s: kto nie oddał wyniku, dostaje zero, a cudzy wynik go nie odnawia", async () => {
+    const r = await drawing(2, "klocki");
+    vi.advanceTimersByTime(200_000);
+    r.send(0, "move", { type: "result", moves: play(view(r).queue) });
+    vi.advanceTimersByTime(99_999);
+    expect(r.snapshot().phase).toBe("playing");
+    vi.advanceTimersByTime(1);
+    expect(r.snapshot().phase).toBe("over");
+    expect(view(r).results.p2).toMatchObject({ score: 0, used: 0 });
+    expect(r.snapshot().game!.result!.winner).toBe("p1");
+  });
+
+  test("turniej i Szybka seria nie biorą Klocków, a solo działa", async () => {
+    const r = await openRoom(1);
+    r.send(0, "pickTournament", { length: 3 });
+    r.send(0, "markGame", { id: "klocki", mark: "must" });
+    expect(r.snapshot().tournament!.config.must).toEqual([]);
+    const solo = await openRoom(1, { solo: "klocki" });
+    expect(solo.snapshot()).toMatchObject({ gameId: "klocki", phase: "playing", solo: true });
   });
 });
 

@@ -1,5 +1,5 @@
 import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play } from "@phosphor-icons/react";
-import { GAMES, type HistoryRow, MINI_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
+import { GAMES, type HistoryRow, SOLO_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import { fetchHistory, fetchProfile, fetchRecords } from "../net.ts";
 import { VERSION } from "./Changelog.tsx";
@@ -70,7 +70,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
   }
 
   const shownNick = profile ? profile.nick : nick;
-  const places = MINI_GAME_IDS.flatMap((id) => {
+  const places = SOLO_GAME_IDS.flatMap((id) => {
     const at = records && standing(records[id] ?? [], shownNick, GAMES[id].record!);
     return at ? [{ id, ...at }] : [];
   }).sort((a, b) => a.place - b.place || b.of - a.of);

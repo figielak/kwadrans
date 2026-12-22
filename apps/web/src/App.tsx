@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAMES, KICKED_CLOSE_CODE, type RoomView } from "@kwadrans/games";
+import { GAMES, isMainGame, KICKED_CLOSE_CODE, type RoomView } from "@kwadrans/games";
 import { CloseCode } from "@colyseus/sdk";
 import { useEffect, useRef, useState } from "react";
 import { forgetRoom, resumeRoom, returnToRoom, watchRoom } from "./net.ts";
@@ -97,7 +97,7 @@ export function App() {
   const def = view?.gameId ? GAMES[view.gameId] : undefined;
   if (view?.tournament) return <TournamentSetup view={view} {...screen} />;
   // Gra główna ma własny ekran przed partią; mini-gry wybiera się na osobnej liście.
-  if (view && def && def.minPlayers > 1) return <Setup view={view} {...screen} />;
+  if (view && def && isMainGame(def.id)) return <Setup view={view} {...screen} />;
   // Listę mini-gier otwiera też gość: tam dotyka gier jako życzeń.
   if (view && (def || mini)) {
     const back = () => {

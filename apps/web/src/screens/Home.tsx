@@ -1,5 +1,5 @@
 import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
-import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@kwadrans/games";
+import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { Changelog } from "./Changelog.tsx";
@@ -224,6 +224,17 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           </span>
         </button>
       </div>
+      {/* Dłuższe gry solo stoją osobno: nie ma ich na liście mini-gier ani w losowaniu. */}
+      {SOLO_GAME_IDS.filter((id) => GAMES[id].long).map((id) => (
+        <button key={id} type="button" className="flex min-h-14 items-center gap-3 rounded-btn bg-surface p-2 text-left transition-transform duration-180 active:scale-[0.98] disabled:opacity-40" disabled={!!busy} onClick={() => play(id)}>
+          <GamePreview id={id} still on="surface" scale={0.4} className="w-16 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col leading-tight">
+            <span className="truncate font-bold">{GAMES[id].name}</span>
+            <span className="truncate text-sm text-fg-muted">Dłuższa gra, kilka minut</span>
+          </span>
+          <Play size={20} weight="fill" className="mr-2 shrink-0 text-fg-muted" aria-hidden />
+        </button>
+      ))}
       <Problem>{soloError}</Problem>
     </section>
   );
