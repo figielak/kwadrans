@@ -52,7 +52,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   Change only constants in `ryby.ts` until 26-03 passes, then rerun the final values on fresh seeds.
   If a test fails because the rule itself was wrong, fix the test first in its own commit and say why.
   Accept: 26-03 criteria met on fresh seeds, final values listed in Notes, `pnpm run test` passes.
-- [ ] **26-05 Dev route and trip screen**
+- [x] **26-05 Dev route and trip screen**
   New `apps/web/src/games/Ryby.tsx`; route `/dev/ryby` in `apps/web/src/main.tsx`, guarded like `/dev`, loaded with `lazy` so that
   the production bundle does not contain it. Seed from `?seed=`, otherwise a new one per trip, shown small in the corner for bug reports.
   Flow: water with three moving shadows → tap one → short wait of 1-3 s and a bite → haul → result → next cast; after 10 a summary
