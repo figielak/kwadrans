@@ -371,16 +371,18 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
 });
 
 describe("P4-034: jedna lista mini-gier i stałe z przedrostkiem gry", () => {
-  test("F4-017: MINI_GAME_IDS to 30 gier z dawnego ręcznego zbioru w Game.tsx (bez Państw-miast) i Owocowy słoik", () => {
+  test("F4-017: MINI_GAME_IDS to 30 gier z dawnego ręcznego zbioru w Game.tsx (bez Państw-miast)", () => {
     expect([...MINI_GAME_IDS].sort()).toEqual(
-      ["tort", "zakupy", "zaslona", "nozyczki", "refleks", "simon", "stoper", "schulte", "sudoku", "stroop", "liczenie", "kolo", "kolor", "kropki", "rok", "srodek", "stoj", "sledzenie", "kubki", "wieza", "rytm", "inny", "obrot", "literowka", "mapa", "kat", "przytrzymaj", "balon", "w-pamieci", "dziesiatki", "sloik"].sort(),
+      ["tort", "zakupy", "zaslona", "nozyczki", "refleks", "simon", "stoper", "schulte", "sudoku", "stroop", "liczenie", "kolo", "kolor", "kropki", "rok", "srodek", "stoj", "sledzenie", "kubki", "wieza", "rytm", "inny", "obrot", "literowka", "mapa", "kat", "przytrzymaj", "balon", "w-pamieci", "dziesiatki"].sort(),
     );
   });
 
   test("gra dłuższa (`long`) jest do grania solo i ma rekord, ale nie jest mini-grą", () => {
-    expect(SOLO_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id))).toEqual(["klocki"]);
-    expect(GAMES.klocki).toMatchObject({ long: true, minPlayers: 1 });
-    expect(GAMES.klocki.record).toBeDefined();
+    expect(SOLO_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id))).toEqual(["sloik", "klocki"]);
+    for (const id of ["sloik", "klocki"]) {
+      expect(GAMES[id]).toMatchObject({ long: true, minPlayers: 1 });
+      expect(GAMES[id].record).toBeDefined();
+    }
     for (const id of MINI_GAME_IDS) expect(GAMES[id].long, id).toBeUndefined();
   });
 
