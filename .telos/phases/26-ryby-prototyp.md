@@ -80,6 +80,11 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   Record the answer with `telos history add`. Go: keep the code for 27. Rework: new tasks here, at most two rounds. Drop: remove
   `ryby.ts`, its test, `Ryby.tsx`, the route and exports, and mark 27 and 28 as dropped.
   Accept: the decision is in HISTORY and ROADMAP matches it.
+- [x] **26-09 Try three other mechanics** (added after the user's first rounds: rework before 26-07)
+  At `/dev/ryby` a menu opens Zacięcie (tap in the zone of a ring), Przeciąganie (drag against the fish), W głąb (dodge on the way down,
+  collect on the way up) and the old hold for comparison; `?gra=zaciecie|przeciaganie|glebia|trzymanie` opens one directly.
+  Rules: `apps/web/src/games/rybyProby.ts`. Haul scene shared by three of them: `RybyHol.tsx` with `rybyMechaniki.ts`; dive: `RybyGlebia.tsx`.
+  Accept: every mechanic can be played to the end at 360×640; the user picks one, then the others are removed and 26-07 follows for the winner.
 
 ## Notes
 - Assumed: the rules stay in this file and the tests until the decision; `ZASADY-GIER.md` and `KONCEPT.md` get „Na ryby” in 27,
@@ -134,3 +139,6 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
 - 26-06, after the user's first try ("too little dopamine"): feedback in three tiers (nibble and dodge, bite and jerk, landing and snap), a „Unik ×N” streak
   for releasing in time, a shadow that turns into a coloured fish, points that count up, and one line of praise (`rybyShow.ts`). Effects never touch the simulation.
   Frame work p95 1 ms at 4x CPU throttling in headless Chromium. Not checked on a real phone.
+- 26-09, first bot numbers (180 fish or 60 dives per bot; weak / average / good). Zacięcie, big fish landed: 21 / 70 / 99%, haul about 5 s.
+  Przeciąganie before a later raise of `TUG_STRENGTH`: 74 / 100 / 100%, 14 s. W głąb: 71 / 128 / 199 points per dive, 9 / 13 / 17 s.
+  Przeciąganie was not measured again after the raise.
