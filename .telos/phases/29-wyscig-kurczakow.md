@@ -67,7 +67,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Gates: the average bot finishes at least 90% of heats; the first at the final loses the heat in 25-45% of cases at 4-6 players and at least 20% at two;
   always holding beats the average bot in at most 5% of heats. Change `ZASADY-GIER.md` and tests first, then constants. If one skill level wins almost always, widen the windows.
   Accept: a table in Notes, gates met on fresh seeds.
-- [ ] **29-05 Build the dev-only run**
+- [x] **29-05 Build the dev-only run**
   `apps/web/src/games/WyscigKurczakow.tsx` with drawing in `wyscigDraw.ts`, route `/dev/kurczaki` in `apps/web/src/main.tsx` behind `import.meta.env.DEV && location.pathname === "/dev/kurczaki"` and loaded with `lazy`.
   Canvas 2D, loop with an accumulator as in `Sloik.tsx:225-255`. The track runs up the screen, the camera shows about 130 units, 95 of them ahead. Five pale bots, 3-2-1, 45 s, „Jeszcze raz”.
   The whole track is the hold area: pointer capture, release on `pointerup`, `pointercancel`, `lostpointercapture`, hidden tab and lost focus, `touch-none select-none`, no context menu,
@@ -116,6 +116,9 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Accept: `pnpm typecheck && pnpm test` and `pnpm --filter web build` pass. No push, leave the dev servers running.
 
 ## Notes
+- 29-05 (2026-12-22): `/dev/kurczaki`, `?seed=N` repeats the same tracks. Three heats (one per final) finished at 360×640 without scrolling, and the replay from the input matched the screen.
+  Frame work at 4x CPU throttling, headless: p95 1.5 ms, longest 3.4 ms (script time only, not a real phone). Release on up, cancel, lost capture and blur, the second finger and the space bar were checked.
+  The production bundle has no trace of the route. Bots live in `wyscigBots.ts`: delete it with the route in 29-12. „Jeszcze raz” moves to the next heat, so heats 3-5 show the hard sections.
 - 29-04 (2026-12-22) changed the numbers of D-04 and D-05; `ZASADY-GIER.md` §16 is the source. `STUN` 45 → 55, knock on normal sections 14-17 (puddle 32),
   finals moved to 90-100 with knock 80-85 and cycles 180-190. The puddle hammer is at 64 and the gate after the belt at 100, both free in D-05.
 - 29-04 bots on the real run, fresh seeds 20261 and 555, 3000-8000 heats per row. Error of timing: weak 11, average 7, good 3 ticks (assumed, not measured on people).

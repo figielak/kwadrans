@@ -45,3 +45,12 @@ export const SLOIK_GLASS = "#cfe6ee";
 /** Cień na brzegu owocu, od środka do krawędzi. */
 export const SLOIK_RIM_SHADE = ["#1a0c0600", "#1a0c0614", "#1a0c0673"] as const;
 export const SLOIK_GLOW = ["#fff3dcb3", "#fff3dc00"] as const;
+
+/** Wyścig kurczaków: dziób i grzebień, drewno i żelazo młotów, deski bramek, karoserie z szybami. Kurczak ma kolor gracza. */
+export const WYSCIG = {
+  beak: "#ffb02e", comb: "#ff5a4a", eye: "#1a1411",
+  wood: "#a8713c", woodDark: "#6e4522", iron: "#b9c2cc", ironDark: "#6b7580",
+  plank: "#d9a35c", plankDark: "#8f5f2a",
+  cars: ["#e9e2d6", "#d98f4e", "#9db4c0"], truck: "#cfd6dc", glass: "#2b3a44", tyre: "#0f0b09", lamp: "#ffe9a8",
+  asphalt: "#2b2724", white: "#ffffff", shade: "#0f0906",
+} as const;
