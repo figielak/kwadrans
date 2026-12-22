@@ -396,7 +396,7 @@ describe("Minigolf: partia", () => {
   test("definicja: 2-6 graczy, bez trybów, rekordu i podglądu na żywo", () => {
     expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["minigolf", "Minigolf", 2, 6]);
     expect([game.modes, game.record, game.live]).toEqual([undefined, undefined, undefined]);
-    expect([PLAY_SECONDS, REVEAL_SECONDS, MAX_STROKES, FAILED]).toEqual([60, 20, 6, 7]);
+    expect([PLAY_SECONDS, REVEAL_SECONDS, MAX_STROKES, FAILED]).toEqual([60, 12, 6, 7]);
   });
 
   test("setup: dziewięć różnych dołków, 3 łatwe, 3 średnie i 3 trudne, wszyscy na starcie", () => {
@@ -589,28 +589,11 @@ describe("Minigolf: partia", () => {
 describe("Minigolf: co widać", () => {
   /** B trafił drugim, C jest po jednym uderzeniu, A jeszcze nie grał. */
   const middle = () => hit(finish(start([A, B, C]), B, 2), C, MISS);
-  const hidden = (v: View, id: string) => v.balls[id].at === null && v.balls[id].rolls === null;
 
-  test("grający widzi swoją piłkę, a u rywali tylko liczbę uderzeń i to, kto skończył", () => {
-    const v = view(middle(), A);
-    expect(v.balls[A].at).toEqual(HOLES.prosta.tee);
-    expect([hidden(v, B), hidden(v, C)]).toEqual([true, true]);
-    expect(v.balls[B]).toMatchObject({ strokes: 2, score: 2 });
-    expect(v.balls[C]).toMatchObject({ strokes: 1, score: null });
-    // Nic z cudzej piłki nie przecieka żadnym innym polem.
-    expect(JSON.stringify(v)).not.toContain("frames");
-    expect(JSON.stringify(v)).not.toContain(JSON.stringify(middle().balls[C].at));
-  });
-
-  test("kto skończył, widzi piłki i tory wszystkich", () => {
-    const s = middle();
-    const v = view(s, B);
-    for (const p of [A, B, C]) expect(v.balls[p]).toEqual(s.balls[p]);
-  });
-
-  test("obserwator i obce id widzą piłki dopiero w odsłonie", () => {
+  test("wszyscy widzą piłki i tory wszystkich przez cały dołek: grający, kto skończył i obserwator", () => {
     let s = middle();
-    for (const who of [OBSERVER, "obcy"]) for (const p of [A, B, C]) expect(hidden(view(s, who), p)).toBe(true);
+    for (const who of [A, B, C, OBSERVER, "obcy"]) expect(view(s, who).balls).toEqual(s.balls);
+    expect(view(s, A).balls[C].rolls).toHaveLength(1);
     s = finish(hit(s, A), C, 1);
     expect(s.phase).toBe("reveal");
     for (const who of [OBSERVER, A]) expect(view(s, who).balls).toEqual(s.balls);

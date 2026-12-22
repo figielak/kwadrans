@@ -84,7 +84,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const suggest = () => quickStore.show(quickFor(def.id));
   const [kapsleReplay, setKapsleReplay] = useState(false);
   const [golfRolling, setGolfRolling] = useState(false);
-  // Kapsle i Minigolf: do końca powtórki kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
+  // Kapsle do końca powtórki i Minigolf, póki toczą się piłki: kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
   const scoreView = def.id === "kapsle" && kapsleReplay ? beforeRound(game.view as KapsleView) : def.id === "minigolf" && golfRolling ? beforeHole(game.view as MinigolfView) : game.view;
   const seenView = useRef<{ id: string; view: unknown } | null>(null);
   useEffect(() => {

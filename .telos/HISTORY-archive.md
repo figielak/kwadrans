@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-05 remove 05: turn() w Narysuj koło odnawiał limit po próbie; usunięte w P4-022
 - 2026-11-05 remove quick: Szkice mini-gier w plany/ usunięte; zasady tylko w ZASADY-GIER.md
 - 2026-11-05 decision quick: Nazwy UI zmienione 2026-10-10, id zostały: simon, stroop, kolor, piec-w-rzedzie
 - 2026-11-05 decision quick: Stoper ma stały cel 10 s (dawniej losowy 6-14 s), Rytm stałe 100 BPM (dawniej 70-130): równe szanse rekordów

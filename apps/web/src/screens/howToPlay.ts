@@ -44,7 +44,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     flow: [
       "Odciągnij palec do tyłu jak w procy i puść: piłka poleci w przeciwną stronę. Im dalej odciągniesz, tym mocniej. Wróć palcem, żeby anulować.",
       `Dołków jest dziewięć, coraz trudniejszych. Wszyscy grają ten sam naraz, każdy we własnym tempie, najwyżej ${MINIGOLF_PLAY_SECONDS} s.`,
-      "Cudze piłki zobaczysz, gdy sam skończysz dołek, a na końcu jest wspólna powtórka.",
+      "Piłki rywali widzisz na żywo i przenikają przez twoją. Gdy skończą wszyscy, widać, kto wygrał dołek i kto prowadzi.",
     ],
     scoring: [
       `Na dołek masz ${MINIGOLF_MAX_STROKES} uderzeń. Bez trafienia, także po czasie, dostajesz ${MINIGOLF_FAILED}.`,

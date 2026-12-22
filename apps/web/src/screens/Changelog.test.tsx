@@ -30,10 +30,10 @@ describe("changelog", () => {
     for (const s of ["lobby", "wyrzucić", "przerwać", "Rekordy", "gospodarz", "aktualizację", "Odświeżenie"]) expect(t).toContain(s);
   });
 
-  test("najnowsza wersja 1.13.0 przedstawia Minigolf: proca, wspólny dołek, powtórka i losowane dołki", () => {
+  test("najnowsza wersja 1.13.0 przedstawia Minigolf: proca, wspólny dołek, rywale na żywo i losowane dołki", () => {
     expect(VERSION).toBe("1.13.0");
     const t = CHANGELOG[0].changes.join(" ");
-    for (const s of ["Minigolf", "2-6", "procy", "naraz", "powtórkę", "wiatrak", "portal"]) expect(t).toContain(s);
+    for (const s of ["Minigolf", "2-6", "procy", "naraz", "na żywo", "wiatrak", "portal"]) expect(t).toContain(s);
   });
 
   test("wersja 1.12.0 przedstawia Owocowy słoik: łączenie, wspólna kolejka, przepełnienie i rekordy", () => {

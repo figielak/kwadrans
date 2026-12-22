@@ -784,6 +784,35 @@ html {
 @keyframes golf-drop {
   from { transform: scale(1.35); }
 }
+.golf-confetti {
+  opacity: 0;
+  animation: golf-confetti 0.8s cubic-bezier(0.15, 0.7, 0.3, 1);
+}
+.golf-shout {
+  opacity: 0;
+  animation: golf-shout 1.2s ease-out;
+}
+.golf-flag {
+  animation: golf-flag 0.5s ease-out;
+}
+/* Minigolf: skrawek konfetti wylatuje z dołka i gaśnie, zasięg daje styl elementu. */
+@keyframes golf-confetti {
+  from { transform: translateX(3px) rotate(0); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translateX(var(--far)) rotate(270deg) scale(0.5); opacity: 0; }
+}
+/* Minigolf: słowo o moim uderzeniu wyskakuje przy dołku i gaśnie. */
+@keyframes golf-shout {
+  from { transform: translateY(4px); opacity: 0; }
+  15%,
+  70% { transform: none; opacity: 1; }
+  to { transform: translateY(-3px); opacity: 0; }
+}
+/* Minigolf: chorągiewka podskakuje, gdy piłka wpada do dołka. */
+@keyframes golf-flag {
+  30% { transform: translateY(-5px) rotate(-8deg); }
+  65% { transform: translateY(0) rotate(5deg); }
+}
 /* Kapsle: strzałki wszystkich stoją chwilę przed ruchem i gasną. */
 @keyframes kapsle-aim {
   0%,

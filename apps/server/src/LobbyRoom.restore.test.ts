@@ -188,7 +188,7 @@ describe("restart w trakcie partii", () => {
     expect(view(c1).game!.msLeft).toBe(25_000);
   });
 
-  test("Minigolf: restart w grze zachowuje piłki i tajne tory, w odsłonie nie liczy dołka drugi raz", async () => {
+  test("Minigolf: restart w grze zachowuje piłki i tory, w odsłonie nie liczy dołka drugi raz", async () => {
     const { roomId, seats: [p1, p2] } = await open(2);
     const game = (seat: Seat) => view(seat).game!.view as MinigolfView;
     send(p1, "pickGame", { gameId: "minigolf" });
@@ -202,7 +202,8 @@ describe("restart w trakcie partii", () => {
     const b2 = await back(roomId, p2);
     expect(game(b1)).toEqual(game(p1));
     expect(game(b2)).toEqual(game(p2));
-    expect(game(b2).balls[p1.sessionId]).toMatchObject({ strokes: 1, at: null, rolls: null });
+    expect(game(b2).balls[p1.sessionId]).toEqual(game(b1).balls[p1.sessionId]);
+    expect(game(b2).balls[p1.sessionId].rolls).toHaveLength(1);
     expect(view(b1).game!.msLeft).toBe(40_000);
     await tick(40_000);
     const revealed = game(b1);
@@ -211,7 +212,7 @@ describe("restart w trakcie partii", () => {
     const c1 = await back(roomId, b1);
     await back(roomId, b2);
     expect(game(c1)).toEqual(revealed);
-    await tick(20_000);
+    await tick(12_000);
     expect(game(c1)).toMatchObject({ phase: "play", hole: 2, scores: revealed.scores });
   });
 

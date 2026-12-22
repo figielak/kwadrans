@@ -3,7 +3,7 @@ import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } 
 import { HOLES } from "./minigolfHoles.ts";
 
 export const PLAY_SECONDS = 60;
-export const REVEAL_SECONDS = 20;
+export const REVEAL_SECONDS = 12;
 export const MAX_STROKES = 6;
 /** Wynik dołka bez trafienia: po szóstym uderzeniu albo po czasie. */
 export const FAILED = 7;
@@ -252,12 +252,10 @@ export type State = {
   ready: PlayerId[];
 };
 
-export type View = Pick<State, "players" | "nonce" | "phase" | "hole" | "scores" | "ready"> & {
+export type View = Pick<State, "players" | "nonce" | "phase" | "hole" | "balls" | "scores" | "ready"> & {
   /** Id bieżącego dołka i liczba dołków w partii. */
   course: string;
   count: number;
-  /** null: cudza piłka, dopóki sam nie skończę dołka. */
-  balls: Record<PlayerId, Omit<Ball, "at" | "rolls"> & { at: Point | null; rolls: Roll[] | null }>;
   total: Record<PlayerId, number>;
 };
 
@@ -330,17 +328,10 @@ export const minigolf: GameDefinition<State, Move> = {
     });
   },
 
-  playerView: (state, player): View => {
-    const { players, nonce, phase, hole, holes, balls, scores, ready } = state;
-    // `Object.hasOwn`: id obserwatora i obce nie mają piłki, więc czekają do odsłony.
-    const all = phase !== "play" || (Object.hasOwn(balls, player) && balls[player].score !== null);
-    return {
-      players, nonce, phase, hole, scores, ready,
-      course: holes[hole - 1],
-      count: holes.length,
-      balls: Object.fromEntries(players.map((p) => [p, all || p === player ? balls[p] : { ...balls[p], at: null, rolls: null }])),
-      total: totals(state),
-    };
+  /** Piłki są jawne dla wszystkich: ściganie się na oczach jest ważniejsze niż to, że da się podejrzeć cudzą linię. Tajne są tylko następne dołki. */
+  playerView: ({ holes, ...state }): View => {
+    const { players, nonce, phase, hole, balls, scores, ready } = state;
+    return { players, nonce, phase, hole, balls, scores, ready, course: holes[hole - 1], count: holes.length, total: totals({ holes, ...state }) };
   },
 
   isOver: (state) => (state.phase === "over" ? rankResults(state.players, totals(state), compare) : null),

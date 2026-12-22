@@ -2104,18 +2104,16 @@ describe("Minigolf w pokoju", () => {
     return { type: "stroke", angle, power: 2, tick: 0, stroke: view(r, i).balls[id].strokes + 1, ...stamp(r) };
   };
 
-  test.each([2, 6])("%i graczy: cudzych torów nie ma w żadnej wiadomości, dopóki sam nie skończę", async (n) => {
+  test.each([2, 6])("%i graczy: każde cudze uderzenie widać od razu, także u obserwatora", async (n) => {
     const r = await open(n);
     const { seats } = r.snapshot();
     // Wszyscy poza pierwszym kończą dołek sześcioma pudłami.
     for (let k = 0; k < 6; k++) for (let i = 1; i < n; i++) r.send(i, "move", putt(r, i, k % 2 ? 2700 : 900));
-    for (const [type, message] of vi.mocked(r.clients[0].send).mock.calls) {
-      if (type === "room") expect(JSON.stringify(message)).not.toContain('"frames"');
-    }
     const outside = r.observer === undefined ? r.room["viewFor"]("kibic") : r.snapshot(r.observer);
-    expect(JSON.stringify(outside)).not.toContain('"frames"');
-    expect(view(r).balls[seats[1]]).toMatchObject({ strokes: 6, score: 7, at: null, rolls: null });
-    expect(view(r, 1).balls[seats[1]].rolls).toHaveLength(6);
+    expect((outside.game!.view as MinigolfView).balls).toEqual(view(r).balls);
+    expect(view(r).balls[seats[1]]).toMatchObject({ strokes: 6, score: 7 });
+    expect(view(r).balls[seats[1]].rolls).toHaveLength(6);
+    expect(view(r).phase).toBe("play");
     for (let k = 0; k < 6; k++) r.send(0, "move", putt(r, 0, k % 2 ? 2700 : 900));
     expect(view(r).phase).toBe("reveal");
     expect(view(r).balls).toEqual(view(r, 1).balls);
@@ -2129,15 +2127,15 @@ describe("Minigolf w pokoju", () => {
     expect(r.snapshot().game).toMatchObject({ msLeft: 30_000, waitingFor: ["p1", "p2"] });
     vi.advanceTimersByTime(30_000);
     expect(view(r)).toMatchObject({ phase: "reveal", scores: { p1: [7], p2: [7] } });
-    expect(r.snapshot().game!.msLeft).toBe(20_000);
-    vi.advanceTimersByTime(20_000);
+    expect(r.snapshot().game!.msLeft).toBe(12_000);
+    vi.advanceTimersByTime(12_000);
     expect(view(r)).toMatchObject({ phase: "play", hole: 2 });
     expect(r.snapshot().game!.msLeft).toBe(60_000);
   });
 
   test("sam zegar kończy dziewięć dołków remisem bez zwycięzcy, potem rusza rewanż", async () => {
     const r = await open(6);
-    vi.advanceTimersByTime(9 * 80_000 - 1);
+    vi.advanceTimersByTime(9 * 72_000 - 1);
     expect(view(r)).toMatchObject({ phase: "reveal", hole: 9 });
     vi.advanceTimersByTime(1);
     const { seats, game, phase } = r.snapshot();

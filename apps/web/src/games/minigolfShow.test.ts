@@ -1,6 +1,6 @@
 import { MINIGOLF_HOLES, minigolfGateClosed, type MinigolfRoll } from "@kwadrans/games";
-import { expect, test } from "vitest";
-import { aroundCup, beforeHole, bladeTurn, bladeWidth, firstWall, replayTime, replayTrack, rollEffects, rollFrames } from "./minigolfShow.ts";
+import { describe, expect, test } from "vitest";
+import { aroundCup, beforeHole, bladeTurn, bladeWidth, firstWall, holeSummary, joltOf, nearMiss, rollEffects, rollFrames, strokesShown } from "./minigolfShow.ts";
 
 test("klatki trzymają czas próbek serwera, od 0 do 1", () => {
   const frames = rollFrames({ frames: [[0, 1, 2], [0.5, 3, 4], [2, 5, 6]], seconds: 2 });
@@ -40,18 +40,56 @@ test("skrzydło zasłania przejście dokładnie wtedy, gdy jest zamknięte", () 
   }
 });
 
-test("powtórka: uderzenia po kolei z przerwą, a po wodzie skok na miejsce uderzenia", () => {
-  const track = replayTrack([shot({ outcome: "water" }), shot({ frames: [[0, 0, 0], [2, 0, 5]], seconds: 2, end: [0, 5], outcome: "holed" })]);
-  expect(track.starts).toEqual([0, 1.25]);
-  expect(track.seconds).toBe(3.25);
-  expect(track.frames).toEqual([[0, 0, 0], [1, 10, 0], [1.25, 10, 0], [1.25, 0, 0], [3.25, 0, 5]]);
-  expect(replayTrack([])).toEqual({ frames: [], starts: [], seconds: 0 });
+test("prawie: obok dołka „o włos”, nad dołkiem „za mocno”, daleko, wpadnięcie i odjazd od dołka nic nie dają", () => {
+  const { prosta } = MINIGOLF_HOLES;
+  const [x, y] = prosta.cup;
+  const past = (dx: number) => shot({ frames: [[0, x + dx, y + 40], [1, x + dx, y - 10]] });
+  expect(nearMiss(prosta, past(5))).toEqual({ t: 0.8, over: false });
+  expect(nearMiss(prosta, past(1))).toEqual({ t: 0.8, over: true });
+  expect(nearMiss(prosta, past(8))).toBeNull();
+  expect(nearMiss(prosta, { ...past(1), outcome: "holed" })).toBeNull();
+  expect(nearMiss(prosta, shot({ frames: [[0, x + 5, y], [1, x + 30, y]] }))).toBeNull();
+  // Skok przez portal nad dołkiem nie jest przejazdem.
+  expect(nearMiss(prosta, shot({ frames: [[0, x, y + 40], [1, x, y + 30], [1, x, y - 30], [2, x, y - 40]] }))).toBeNull();
 });
 
-test("powtórka trwa najwyżej 8 s, krótsza idzie w prawdziwym tempie", () => {
-  expect(replayTime([[shot({})], [shot({}), shot({})]])).toEqual({ seconds: 2.25, ms: 2250 });
-  expect(replayTime([Array.from({ length: 6 }, () => shot({ seconds: 3 }))]).ms).toBe(8000);
-  expect(replayTime([[], []])).toEqual({ seconds: 0, ms: 0 });
+test("tor drga raz, przy najmocniejszym odbiciu i tylko powyżej progu", () => {
+  const roll = (speed: number) => shot({ frames: [[0, 0, 0], [0.5, 10, 0], [1, 5, 0]], hits: [{ t: 0.5, at: [10, 0], speed }, { t: 0.9, at: [5, 0], speed: 10 }] });
+  expect(joltOf(roll(150))).toEqual({ t: 0.5, by: [1.4, 0] });
+  expect(joltOf(roll(30))).toBeNull();
+  expect(joltOf(shot({}))).toBeNull();
+});
+
+test("licznik: toczące się uderzenie liczy się od razu, kara za wodę po wpadnięciu", () => {
+  const rolls = [shot({ outcome: "water" }), shot({})];
+  expect(strokesShown(rolls, 0, false)).toBe(0);
+  expect(strokesShown(rolls, 0, true)).toBe(1);
+  expect(strokesShown(rolls, 1, false)).toBe(2);
+  expect(strokesShown(rolls, 1, true)).toBe(3);
+  expect(strokesShown(Array.from({ length: 4 }, () => shot({ outcome: "water" })), 4, false)).toBe(6);
+});
+
+describe("finał dołka", () => {
+  const nick = (id: string) => ({ a: "Ala", b: "Ola" })[id] ?? "?";
+  const view = (a: number[], b: number[]) => {
+    const sum = (list: number[]) => list.reduce((x, y) => x + y, 0);
+    return { phase: "reveal" as const, hole: a.length, scores: { a, b }, total: { a: sum(a), b: sum(b) } };
+  };
+
+  test("zwycięzca dołka, remis i nikt", () => {
+    expect(holeSummary(view([2], [3]), "a", nick)).toMatchObject({ title: "Wygrywasz dołek!", winner: "a" });
+    expect(holeSummary(view([2], [3]), "b", nick).title).toBe("Ala wygrywa dołek");
+    expect(holeSummary(view([2], [2]), "a", nick)).toMatchObject({ title: "Remis na dołku", winner: null });
+    expect(holeSummary(view([7], [7]), "a", nick).title).toBe("Nikt nie trafił");
+  });
+
+  test("prowadzenie: przejęcie tylko po pierwszym dołku, strata i remis", () => {
+    expect(holeSummary(view([2], [3]), "a", nick)).toMatchObject({ standing: "Prowadzisz o 1 uderzenie", taken: false });
+    expect(holeSummary(view([3, 1], [2, 4]), "a", nick)).toMatchObject({ standing: "Obejmujesz prowadzenie o 2 uderzenia", taken: true });
+    expect(holeSummary(view([3, 1], [2, 4]), "b", nick).standing).toBe("Tracisz 2 uderzenia, na czele Ala");
+    expect(holeSummary(view([1, 2], [2, 2]), "", nick).standing).toBe("Ala prowadzi o 1 uderzenie");
+    expect(holeSummary(view([2, 2], [3, 1]), "a", nick).standing).toBe("Remis na prowadzeniu");
+  });
 });
 
 test("chwile na torze: mocniejsze odbicie ma większy pierścień, piasek raz, na końcu woda albo dołek", () => {
