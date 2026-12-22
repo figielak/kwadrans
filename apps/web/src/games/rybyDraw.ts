@@ -11,7 +11,6 @@ export const FISH_WIDTH: Record<RybySize, number> = { small: 52, medium: 92, big
 export interface RybyInk {
   bg: string;
   water: string;
-  sky: string;
   text: string;
   muted: string;
   warning: string;
@@ -21,7 +20,7 @@ export interface RybyInk {
 export function rybyInk(canvas: HTMLCanvasElement): RybyInk {
   const css = getComputedStyle(canvas);
   const token = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
-  return { bg: token("bg"), water: token("water"), sky: token("line"), text: token("fg"), muted: token("fg-muted"), warning: token("warning-text"), success: token("success"), font: css.fontFamily };
+  return { bg: token("bg"), water: token("water"), text: token("fg"), muted: token("fg-muted"), warning: token("warning-text"), success: token("success"), font: css.fontFamily };
 }
 
 export type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number };
@@ -52,7 +51,7 @@ export interface RybyScene {
 let body: Path2D | undefined;
 let tail: Path2D | undefined;
 
-export function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>, ink: RybyInk) {
+function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>, ink: RybyInk) {
   body ??= new Path2D(FISH_BODY);
   tail ??= new Path2D(FISH_TAIL);
   const k = (FISH_WIDTH[f.size] / 100) * f.scale;
@@ -227,8 +226,8 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
   c.globalAlpha = 1;
 }
 
-/** Krople i napisy, wspólne dla holu i zanurzenia. */
-export function drawFx(c: CanvasRenderingContext2D, s: Pick<RybyScene, "drops" | "labels">, ink: RybyInk) {
+/** Krople i napisy. */
+function drawFx(c: CanvasRenderingContext2D, s: Pick<RybyScene, "drops" | "labels">, ink: RybyInk) {
   c.fillStyle = ink.text;
   for (const d of s.drops) {
     c.globalAlpha = Math.min(1, d.life * 1.6) * 0.85;

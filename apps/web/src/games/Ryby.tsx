@@ -1,11 +1,10 @@
 import { createRng, createRybyTrip, RYBY_CASTS, RYBY_POINTS, type RybyFish, type RybySize, type RybyTemperament } from "@kwadrans/games";
-import { CaretLeft, HandGrabbing, HandTap, Anchor, ArrowsHorizontal } from "@phosphor-icons/react";
+import { CaretLeft, HandGrabbing, HandTap, ArrowsHorizontal } from "@phosphor-icons/react";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { RYBY_FISH } from "./colors.ts";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
-import { type DiveResult, Glebia, metres } from "./RybyGlebia.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
 import type { MechanicId } from "./rybyMechaniki.ts";
 import { type Catch, isTrophy, praise } from "./rybyShow.ts";
@@ -161,7 +160,6 @@ function newTrip() {
 type Phase = { type: "pick" } | { type: "fight"; fish: RybyFish } | { type: "outcome" } | { type: "summary" };
 /** Próby są krótsze, żeby szybko porównać mechaniki. */
 const TRIAL_CASTS = 5;
-const DIVES = 3;
 
 function Trip({ mechanic }: { mechanic: MechanicId }) {
   const [trip, setTrip] = useState(newTrip);
@@ -209,61 +207,6 @@ function Trip({ mechanic }: { mechanic: MechanicId }) {
   );
 }
 
-function Dives() {
-  const [seed, setSeed] = useState(newSeed);
-  const [dives, setDives] = useState<DiveResult[]>([]);
-  const [diving, setDiving] = useState(true);
-  const total = dives.reduce((sum, d) => sum + d.points, 0);
-  const last = dives[dives.length - 1];
-  const done = dives.length === DIVES;
-
-  if (diving) {
-    return (
-      <>
-        <Hud label="Zanurzenie" value={`${dives.length + 1}/${DIVES}`} total={total} />
-        <Glebia
-          key={`${seed}:${dives.length}`}
-          seed={seed + dives.length}
-          onEnd={(result) => {
-            setDives((all) => [...all, result]);
-            setDiving(false);
-          }}
-        />
-      </>
-    );
-  }
-  const best = dives.length > 1 && dives.slice(0, -1).every((d) => d.points < last.points);
-  return (
-    <>
-      <Hud label="Zanurzenie" value={`${dives.length}/${DIVES}`} total={total} />
-      <div className="tile grid grow place-content-center justify-items-center gap-3 p-4 text-center" role="status">
-        <p className="label">{done ? "Cała wyprawa" : "To zanurzenie"}</p>
-        <p className="font-mono text-5xl font-bold tabular-nums">
-          <CountUp to={done ? total : last.points} /> <span className="text-lg">pkt</span>
-        </p>
-        <p>
-          Ryby: {last.fish}, głębokość: {metres(last.deepest)} m
-        </p>
-        {(last.gold > 0 || best) && (
-          <p className="animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold text-success">{last.gold > 0 ? "Złota ryba!" : "Najlepsze zanurzenie!"}</p>
-        )}
-        {done && <p className="font-mono text-sm text-fg-muted tabular-nums">{dives.map((d) => d.points).join(" + ")}</p>}
-      </div>
-      <Action
-        onClick={() => {
-          if (done) {
-            setSeed(newSeed());
-            setDives([]);
-          }
-          setDiving(true);
-        }}
-      >
-        {done ? "Jeszcze raz" : "Dalej"}
-      </Action>
-    </>
-  );
-}
-
 const Hud = ({ label, value, total }: { label: string; value: string; total: number }) => (
   <Stats
     items={[
@@ -280,11 +223,9 @@ const Action = ({ onClick, children }: { onClick: () => void; children: string }
   </StickyBar>
 );
 
-type Mode = MechanicId | "glebia";
-const MODES: { id: Mode; name: string; hint: string; icon: typeof HandTap }[] = [
+const MODES: { id: MechanicId; name: string; hint: string; icon: typeof HandTap }[] = [
   { id: "zaciecie", name: "Zacięcie", hint: "Stukaj, gdy wskazówka jest w zielonym polu. Seria ciągnie mocniej.", icon: HandTap },
   { id: "przeciaganie", name: "Przeciąganie", hint: "Ryba rwie na boki, Ty ciągniesz palcem w drugą stronę.", icon: ArrowsHorizontal },
-  { id: "glebia", name: "W głąb", hint: "W dół omijaj ryby, w górę zgarnij ich jak najwięcej.", icon: Anchor },
   { id: "trzymanie", name: "Trzymanie", hint: "Dotychczasowy hol, do porównania.", icon: HandGrabbing },
 ];
 
@@ -292,7 +233,7 @@ const MODES: { id: Mode; name: string; hint: string; icon: typeof HandTap }[] = 
 const fromUrl = () => MODES.find((m) => m.id === new URLSearchParams(location.search).get("gra"))?.id ?? null;
 
 export function Ryby() {
-  const [mode, setMode] = useState<Mode | null>(fromUrl);
+  const [mode, setMode] = useState<MechanicId | null>(fromUrl);
   return (
     <Screen dropped={false}>
       <header className="flex min-h-12 items-center gap-2">
@@ -315,8 +256,6 @@ export function Ryby() {
             </button>
           ))}
         </section>
-      ) : mode === "glebia" ? (
-        <Dives />
       ) : (
         <Trip key={mode} mechanic={mode} />
       )}

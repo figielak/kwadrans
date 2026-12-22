@@ -1,27 +1,20 @@
 import { createRng, createRybyTrip, type RybyFish, type RybySize } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
 import {
-  createDive,
   createRing,
   createTug,
-  type Dive,
-  DIVE_DEPTH,
-  diveX,
-  JELLY_LOSS,
   type Ring,
   ringOffset,
   STRANDS,
-  stepDive,
   stepRing,
   stepTug,
   type Tug,
   TUG_WARNING,
 } from "./rybyProby.ts";
 
-// Próby trzech mechanik łowienia (faza 26). Testy przed kodem ustalają zasady:
+// Próby mechanik łowienia (faza 26). Testy przed kodem ustalają zasady:
 // - Zacięcie: stuknięcie w polu przyciąga rybę, środek pola bardziej, seria coraz mocniej; stuknięcie obok zrywa jedno z trzech włókien,
-// - Przeciąganie: wychylenie przeciwne do ryby zwija i ładuje zryw, zgodne z nią napina żyłkę aż do zerwania, zmiana strony jest zapowiedziana,
-// - W głąb: w dół haczyk omija ryby, pierwsza dotknięta zawraca go, w górę zbiera wszystkie; meduza zabiera ostatnie zdobycze.
+// - Przeciąganie: wychylenie przeciwne do ryby zwija i ładuje zryw, zgodne z nią napina żyłkę aż do zerwania, zmiana strony jest zapowiedziana.
 
 const fishes = (seed: number) => createRybyTrip(createRng(seed)).flat();
 const fish = (size: RybySize): RybyFish => ({ size, temperament: "calm", points: 50, jerks: [] });
@@ -107,48 +100,5 @@ describe("Przeciąganie", () => {
       t = next;
     }
     expect(turns).toBeGreaterThan(1);
-  });
-});
-
-describe("W głąb", () => {
-  const steer = (d: Dive, pick: (d: Dive) => number | null) => {
-    for (let i = 0; i < 10_000 && !d.over; i++) d = stepDive(d, pick(d));
-    expect(d.over).toBe(true);
-    return d;
-  };
-  /** Zanurzenie z samymi podanymi stworzeniami. */
-  const only = (creatures: Dive["creatures"]) => ({ ...createDive(createRng(1)), creatures });
-  /** W dół bokiem aż za płytsze ryby, potem środkiem. */
-  const around = (d: Dive) => (!d.up && d.y < 106 ? 10 : 50);
-  const still = (id: number, y: number, over = {}) => ({ id, kind: "small" as const, y, r: 4, speed: 0, phase: 50 - 4, points: 5, ...over });
-
-  test("to samo ziarno daje te same ryby, głębiej są cenniejsze", () => {
-    expect(createDive(createRng(9))).toEqual(createDive(createRng(9)));
-    const all = Array.from({ length: 30 }, (_, i) => createDive(createRng(i)).creatures.filter((c) => c.kind !== "jelly")).flat();
-    const mean = (list: typeof all) => list.reduce((sum, c) => sum + c.points, 0) / list.length;
-    expect(mean(all.filter((c) => c.y > DIVE_DEPTH * 0.7))).toBeGreaterThan(2 * mean(all.filter((c) => c.y < DIVE_DEPTH * 0.3)));
-    for (const c of all) for (const tick of [0, 77, 999]) expect(Math.abs(diveX(c, tick) - 50)).toBeLessThanOrEqual(50 - c.r + 1e-9);
-  });
-
-  test("pierwsza dotknięta ryba zawraca haczyk i jest złowiona, w górę zbiera się kolejne", () => {
-    const end = steer(only([still(1, 60), still(2, 40), still(3, 90)]), (d) => (d.up || d.y < 45 ? (d.up ? 50 : 10) : 50));
-    expect(end.caught.map((c) => c.id)).toEqual([1, 2]);
-    expect(end.deepest).toBeLessThan(90);
-  });
-
-  test("bez dotknięcia haczyk zawraca na dnie", () => {
-    const end = steer(only([]), () => null);
-    expect([end.deepest, end.caught.length]).toEqual([DIVE_DEPTH, 0]);
-  });
-
-  test("kolejne szybkie zdobycze dają więcej punktów", () => {
-    const end = steer(only([still(1, 130), still(2, 98), still(3, 92)]), around);
-    expect(end.caught.map((c) => c.points)).toEqual([5, 6, 7]);
-  });
-
-  test("meduza w górę zabiera ostatnie zdobycze, ale nie wszystkie", () => {
-    const fishes = [130, 98, 94, 90, 86].map((y, i) => still(i + 1, y));
-    const end = steer(only([...fishes, still(9, 40, { kind: "jelly", points: 0 })]), around);
-    expect(end.caught.map((c) => c.id)).toEqual([1, 2, 3, 4, 5].slice(0, 5 - JELLY_LOSS));
   });
 });
