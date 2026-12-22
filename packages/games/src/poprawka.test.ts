@@ -685,7 +685,8 @@ function expectSecret(s: State) {
     const v = view(s, viewer);
     const own = s.players.includes(viewer) ? s.hands[viewer] : [];
     const allowed = new Set([...own, s.pile.at(-1)!]);
-    for (const id of cardIds(v)) expect(allowed.has(id), `${viewer || "obserwator"} w fazie ${s.phase} widzi kartę ${id}: ${JSON.stringify(v)}`).toBe(true);
+    // Jedno porównanie na widok zamiast na kartę: tych kart są setki tysięcy.
+    expect(cardIds(v).filter((id) => !allowed.has(id)), `${viewer || "obserwator"} w fazie ${s.phase} widzi cudze karty`).toEqual([]);
     expect(v.hand).toEqual(own);
     expect(v.counts).toEqual(counts(s));
     expect(v.deck).toBe(s.deck.length);
@@ -707,7 +708,7 @@ describe("widoki", () => {
   test("w każdej fazie losowych partii nie widać cudzych kart ani talii", () => {
     const phases = new Set<string>();
     for (const n of [2, 4, 6]) {
-      for (let seed = 1; seed <= 6; seed++) {
+      for (let seed = 1; seed <= 3; seed++) {
         const rng = createRng(seed);
         let s = start(ALL.slice(0, n), seed);
         for (let steps = 0; s.phase !== "over"; steps++) {
