@@ -49,7 +49,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   Add the table row and the next free numbered section “Poprawka (`poprawka`)” to `ZASADY-GIER.md`, modelled on §13 Licytacja (`ZASADY-GIER.md:1158`):
   deck, fitting, turn, effects in order, empty deck, limits, places, moves, views, screen. Name every constant. Record the 25 s exception and its reason.
   Accept: worked examples for Warunek as the last card, a swap when nobody has fewer cards, Kolokwium at 17 cards, an empty deck, and the turn limit with a tie.
-- [ ] **14-02 Write the failing tests for cards and turns**
+- [x] **14-02 Write the failing tests for cards and turns**
   `packages/games/src/poprawka.test.ts`, header with the Polish rules checklist. Deck content and unique ids, hands per player count, starting card,
   fitting by subject, symbol and picked subject, every row of the D-02 table with 2 and with 4 players, order of effects, hand limit, reshuffle with `rng`,
   no stacking, playing the drawn card and only that card in `drawn`. A small `arrange` helper sets hands and the top card.
