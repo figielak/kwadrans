@@ -4,14 +4,15 @@ import {
   newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPublicSave, rybyPublicSave, type RybyRefusal,
 } from "@kwadrans/games";
 
-const CODE_LENGTH = 12;
+/** Krótki, bo przepisuje się go z ekranu; przed zgadywaniem chroni limit błędnych prób w `rybyApi.ts`. */
+const CODE_LENGTH = 6;
 
-export type RybyState = { save: RybyPublicSave; album: RybyAlbumEntry[] };
+export type RybyState = { nick: string; save: RybyPublicSave; album: RybyAlbumEntry[] };
 
 /** Losowość ryb z systemu, a nie z ziarna 32-bitowego, które dałoby się odgadnąć z kilku rzutów. */
 const rng = () => randomInt(2 ** 32) / 2 ** 32;
 const hash = (key: string) => createHash("sha256").update(key).digest("hex");
-const newCode = () => Array.from({ length: CODE_LENGTH }, () => ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)]).join("");
+const randomCode = () => Array.from({ length: CODE_LENGTH }, () => ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)]).join("");
 
 /**
  * Postęp w „Na ryby”. Właścicielem jest losowy klucz urządzenia (tu tylko jego skrót), nick to etykieta.
@@ -32,19 +33,32 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
   const insertKey = db.prepare("INSERT INTO ryby_keys VALUES (?, ?, ?)");
   const selectKey = db.prepare("SELECT profile FROM ryby_keys WHERE hash = ?");
   const touch = db.prepare("UPDATE ryby_profiles SET seen = ? WHERE id = ?");
-  const selectProfile = db.prepare("SELECT code, save FROM ryby_profiles WHERE id = ?");
+  const selectProfile = db.prepare("SELECT nick, code, save FROM ryby_profiles WHERE id = ?");
   const selectCode = db.prepare("SELECT id FROM ryby_profiles WHERE code = ?");
   const updateCode = db.prepare("UPDATE ryby_profiles SET code = ? WHERE id = ?");
+  const updateNick = db.prepare("UPDATE ryby_profiles SET nick = ? WHERE id = ?");
+  const deleteKey = db.prepare("DELETE FROM ryby_keys WHERE hash = ?");
+  const deleteOthers = db.prepare("DELETE FROM ryby_keys WHERE profile = ? AND hash != ?");
   const updateSave = db.prepare("UPDATE ryby_profiles SET save = ? WHERE id = ?");
   const insertFish = db.prepare("INSERT INTO ryby_fish (species, mm, water, caught_at, catcher, owner) VALUES (?1, ?2, ?3, ?4, ?5, ?5)");
   const selectAlbum = db.prepare("SELECT species, COUNT(*) AS count, MAX(mm) AS mm, MIN(caught_at) AS firstAt FROM ryby_fish WHERE owner = ? GROUP BY species ORDER BY firstAt, MIN(id)");
 
   const profile = (id: number) => {
-    const row = selectProfile.get(id) as { code: string; save: string } | undefined;
+    const row = selectProfile.get(id) as { nick: string; code: string; save: string } | undefined;
     if (!row) throw new Error(`Brak profilu Na ryby: ${id}`);
     return row;
   };
   const loadSave = (id: number) => readRybySave(JSON.parse(profile(id).save));
+  const newCode = () => {
+    let code = randomCode();
+    while (selectCode.get(code)) code = randomCode();
+    return code;
+  };
+  const renewCode = (id: number) => {
+    const code = newCode();
+    updateCode.run(code, id);
+    return code;
+  };
   const addKey = (id: number, now: number) => {
     const key = randomBytes(32).toString("base64url");
     insertKey.run(hash(key), id, now);
@@ -80,15 +94,30 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
     code: (id: number) => profile(id).code,
 
     /** Stary kod przestaje działać, dopisane urządzenia zostają. */
-    renewCode(id: number): string {
-      const code = newCode();
-      updateCode.run(code, id);
+    renewCode,
+
+    rename(id: number, nick: string) {
+      updateNick.run(nick, id);
+    },
+
+    /** Odłącza jedno urządzenie; profil zostaje pod swoim kodem. */
+    forget(key: string) {
+      deleteKey.run(hash(key));
+    },
+
+    /** Zostawia tylko urządzenie z tym kluczem i zmienia kod, bo odłączone mogło widzieć stary. */
+    forgetOthers(id: number, key: string): string {
+      let code = "";
+      transaction(() => {
+        deleteOthers.run(id, hash(key));
+        code = renewCode(id);
+      });
       return code;
     },
 
     state(id: number): RybyState {
       const album = selectAlbum.all(id) as RybyAlbumEntry[];
-      return { save: rybyPublicSave(loadSave(id), new Set(album.map((entry) => entry.species))), album };
+      return { nick: profile(id).nick, save: rybyPublicSave(loadSave(id), new Set(album.map((entry) => entry.species))), album };
     },
 
     /** Jedna akcja gracza: zapis i złowiona ryba powstają razem albo wcale. */

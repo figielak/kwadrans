@@ -77,7 +77,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Album comes from `ryby_fish`: count, longest and first date per species.
   Tests in `ryby.test.ts` of the server: reopening the file keeps everything, an old save version migrates, a failure in the middle changes nothing.
   Accept: `pnpm --filter server exec vitest run src/ryby.test.ts` passes.
-- [ ] **27-07 HTTP API**
+- [x] **27-07 HTTP API**
   `apps/server/src/rybyApi.ts`, mounted in `index.ts` before `express.static`: `GET /api/ryby` (save, album; empty for a visitor),
   `POST /api/ryby/action`, `GET` and `POST /api/ryby/code` (show, renew), `POST /api/ryby/link` (enter a code),
   `POST /api/ryby/unlink` (forget this device) and `POST /api/ryby/unlink-others` (forget the other devices and make a new code), for shared computers.
@@ -152,7 +152,11 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-06: `openStats(path).ryby` has `create`, `find`, `link`, `code`, `renewCode`, `state`, `act`. The key and the code come from `node:crypto`, and so does the randomness of
   fish: a 32-bit seed could be guessed from a few casts. A repeated result is recognised by the unchanged save object, so it adds no second fish.
   A save of another version keeps coins, gear and the haul number (`readSave`); a broken one throws and is never overwritten. When the shape changes, bump `SAVE_VERSION`.
-- For 27-07: `nick` is set only by `create`; the API has to decide when a changed nick reaches the profile. `act` throws on a broken save: answer 500, do not create a new profile.
+- 27-07: `rybyRouter` in `rybyApi.ts`. `POST /action` takes `{ nick, action }` and answers `{ events, nick, save, album }`, or 409 with `refusal` and the same state;
+  the nick is refreshed by every started trip. 401 means no profile, 429 a limit, 404 a wrong code. After 10 wrong codes even a right one waits an hour on that address.
+- 27-07: Colyseus answers every origin with `Access-Control-Allow-Credentials: true`, also on our routes. The router removes these headers and refuses requests whose
+  `Sec-Fetch-Site` is another site. Found only by driving the real server, since the test app has no Colyseus.
+- For 27-08: when the answer to the very first trip is lost, the retry makes a second, empty profile; harmless, but do not send two at once.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
 - 27-05: the shares were compared with the same bots without the length effect (1500 fish per look). Against the table of 26-04 the rebuilt good bot lands big jerky fish
   less often (71% now, 78% without length, 91% there): most of it is the bot, since the haul constants did not change. Judge miecznik by hand in 27-08.

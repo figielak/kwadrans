@@ -283,6 +283,7 @@ export { type SpeciesId as RybySpeciesId } from "./rybyGatunki.ts";
 export {
   act as rybyAct,
   type Action as RybyAction,
+  actionSchema as rybyActionSchema,
   type AlbumEntry as RybyAlbumEntry,
   type Event as RybyEvent,
   newSave as newRybySave,

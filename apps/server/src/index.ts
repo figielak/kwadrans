@@ -5,6 +5,7 @@ import { dailyGame, dailyStreak, GAMES, MINI_GAME_IDS, nickKey, SOLO_GAME_IDS } 
 import express from "express";
 import { LobbyRoom, restoreRooms, saveRooms, stats } from "./LobbyRoom.ts";
 import { dailyDay } from "./history.ts";
+import { rybyRouter } from "./rybyApi.ts";
 
 const port = Number(process.env.PORT ?? 2567);
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
@@ -74,6 +75,7 @@ const server = new Server({
       const since = Number.isFinite(days) && days > 0 ? Date.now() - days * 86_400_000 : 0;
       res.set("Access-Control-Allow-Origin", "*").json({ ...stats.report(Object.keys(GAMES), since), insights: stats.insights(since) });
     });
+    app.use("/api/ryby", rybyRouter(stats.ryby, { secure: process.env.NODE_ENV === "production" }));
     app.use(express.static(webDist));
     // Ukryte strony (raport i prototyp „Na ryby”) to ten sam frontend; bez linku z aplikacji i bez indeksowania.
     app.get(["/statystyki", "/dev/ryby"], (_req, res) => {
