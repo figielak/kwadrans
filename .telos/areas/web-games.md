@@ -2,7 +2,7 @@
 # web-games
 
 ## Purpose
-Per-game UI: main game boards, the 32 mini games, shared quiz and estimation screens, Kampus Tour summary.
+Per-game UI: main boards, 32 mini games, shared quiz and estimation screens.
 
 ## Entry points
 - `apps/web/src/games/MiniGame.tsx:47` — `MiniGame` picks the mini-game component by id; end screen also for the record match
