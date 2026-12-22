@@ -1,6 +1,6 @@
 import type { RybyAction, RybyPlayerState } from "@kwadrans/games";
 import { beforeEach, expect, test, vi } from "vitest";
-import { createRybyNet } from "./rybyNet.ts";
+import { createRybyNet, isUnlinked } from "./rybyNet.ts";
 
 const STATE: RybyPlayerState = { nick: "Ala", save: { coins: 5, gear: { rod: 1, float: 1, boat: 1, sonar: 1 }, trip: null }, album: [] };
 const FINISH: RybyAction = { type: "finish", haul: 3, ticks: [0, 40] };
@@ -14,7 +14,7 @@ function net(...replies: Reply[]) {
     const reply = replies[Math.min(calls.length, replies.length - 1)];
     calls.push({ url, init });
     if (reply === "offline") throw new TypeError("Failed to fetch");
-    return new Response(JSON.stringify(reply[1] ?? null), { status: reply[0] });
+    return new Response(reply[0] === 204 ? null : JSON.stringify(reply[1] ?? null), { status: reply[0] });
   };
   const wait = async (ms: number) => void waits.push(ms);
   return { ...createRybyNet(request, wait), calls };
@@ -55,4 +55,30 @@ test("błąd, którego ponowienie nie naprawi, rzuca od razu", async () => {
 test("stan gościa to null, a wczytanie też czeka na połączenie", async () => {
   expect(await net("offline", [200, null]).load()).toBeNull();
   expect(await net([200, STATE]).load()).toEqual(STATE);
+});
+
+test("kod: dołączenie oddaje stan, zły kod i limit prób mówią wprost, bez ponawiania", async () => {
+  expect(await net("offline", [200, STATE]).link("ABC234")).toEqual(STATE);
+  for (const [status, reason] of [[404, "wrong"], [429, "limit"]] as const) {
+    const { link, calls } = net([status]);
+    expect(await link("ABC234")).toBe(reason);
+    expect(calls).toHaveLength(1);
+    // Kod działa jak hasło, więc nie może trafić do adresu.
+    expect(calls[0].url).not.toContain("ABC234");
+  }
+});
+
+test("kod: pokazanie, zmiana i odłączenia; pusta odpowiedź też jest odpowiedzią", async () => {
+  expect(await net([200, { code: "ABC234" }]).code()).toBe("ABC234");
+  expect(await net("offline", [200, { code: "XYZ789" }]).renewCode()).toBe("XYZ789");
+  expect(await net([200, { code: "XYZ789" }]).unlinkOthers()).toBe("XYZ789");
+  const { unlink, calls } = net([204]);
+  await unlink();
+  expect(calls).toHaveLength(1);
+});
+
+test("odłączone urządzenie poznaje się po 401", async () => {
+  const error = await net([401]).send(FINISH, "Ala").catch((e: unknown) => e);
+  expect(isUnlinked(error)).toBe(true);
+  expect(isUnlinked(await net([403]).send(FINISH, "Ala").catch((e: unknown) => e))).toBe(false);
 });

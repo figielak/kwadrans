@@ -13,7 +13,8 @@ import { Hol, Water } from "./RybyHol.tsx";
 import { Coins, Port, Shop } from "./RybyPort.tsx";
 import { RybyMedal } from "./RybyMedal.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
-import { type Answer, readPending, rybyNet, writePending } from "./rybyNet.ts";
+import { RybyKod } from "./RybyKod.tsx";
+import { type Answer, isUnlinked, readPending, rybyNet, writePending } from "./rybyNet.ts";
 import { Odslona } from "./RybyOdslona.tsx";
 import { albumNews, cm, lookOf, praise } from "./rybyShow.ts";
 import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
@@ -156,9 +157,9 @@ const Note = ({ children }: { children: ReactNode }) => (
   </StickyBar>
 );
 
-/** `idle`: woda albo brzeg, zależnie od stanu z serwera. `before`: wyprawa sprzed tego holu. */
+/** `idle`: woda albo port, zależnie od stanu z serwera. `unlinked`: inne urządzenie odłączyło to. `before`: wyprawa sprzed tego holu. */
 type Phase =
-  | { type: "loading" | "idle" | "broken" }
+  | { type: "loading" | "idle" | "broken" | "unlinked" }
   | { type: "fight"; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
   | ({ type: "outcome" } & Result)
   | { type: "summary"; run: RybyRun };
@@ -171,7 +172,7 @@ function resultOf({ events, refusal }: Answer, before: RybyRun, distance: number
   return { before, fish, event, distance, reloaded: reloaded && !fish };
 }
 
-type View = "game" | "album" | "shop";
+type View = "game" | "album" | "shop" | "move";
 const START: RybyGear = { rod: 1, float: 1, boat: 1, sonar: 1 };
 
 function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
@@ -189,7 +190,12 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     setSlow(false);
     return got;
   };
-  const broken = () => setPhase({ type: "broken" });
+  const broken = (error?: unknown) => {
+    if (!isUnlinked(error)) return setPhase({ type: "broken" });
+    writePending(null);
+    setState(null);
+    setPhase({ type: "unlinked" });
+  };
   /** Po holu: pokazuje wynik, a gdy rozliczył go kto inny, wraca do bieżącego stanu. */
   const settle = (got: Answer, before: RybyRun, distance: number, reloaded = false) => {
     writePending(null);
@@ -198,21 +204,28 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     setPhase(result ? { type: "outcome", ...result } : { type: "idle" });
   };
 
+  /** Stan wczytany z serwera, także po przełączeniu na inny profil. */
+  const open = async (loaded: RybyPlayerState | null, alive = () => true) => {
+    setState(loaded);
+    setPicked(null);
+    const trip = loaded?.save.trip;
+    if (!trip?.hooked) return setPhase({ type: "idle" });
+    // Strona zamknęła się w trakcie holu: wysyłamy niepotwierdzony wynik, a bez niego oddajemy rybę.
+    setPhase({ type: "loading" });
+    const pending = readPending();
+    const { id } = trip.hooked;
+    const got = await send({ type: "finish", haul: id, ticks: pending?.haul === id ? pending.ticks : [] });
+    if (alive()) settle(got, trip, 100, pending?.haul !== id);
+  };
+
   useEffect(() => {
     let alive = true;
     (async () => {
       const loaded = await rybyNet.load(() => alive && setSlow(true));
       if (!alive) return;
       setSlow(false);
-      setState(loaded);
-      const trip = loaded?.save.trip;
-      if (!trip?.hooked) return setPhase({ type: "idle" });
-      // Strona zamknęła się w trakcie holu: wysyłamy niepotwierdzony wynik, a bez niego oddajemy rybę.
-      const pending = readPending();
-      const { id } = trip.hooked;
-      const got = await send({ type: "finish", haul: id, ticks: pending?.haul === id ? pending.ticks : [] });
-      if (alive) settle(got, trip, 100, pending?.haul !== id);
-    })().catch(() => alive && broken());
+      await open(loaded, () => alive);
+    })().catch((error) => alive && broken(error));
     return () => void (alive = false);
   }, []);
 
@@ -230,8 +243,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         setPhase({ type: "fight", id, fish: trip.fish, gear, waitMs, lesson: trip.lessons ? trip.casts : null, before: trip, ended: false });
       } else setPhase({ type: "idle" });
       return next;
-    } catch {
-      broken();
+    } catch (error) {
+      broken(error);
       return null;
     } finally {
       setBusy(false);
@@ -245,7 +258,24 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const note = slow ? OFFLINE : null;
 
   if (view === "album") return <RybyAlbum album={album} onBack={() => onView("game")} />;
-  if (view === "shop" && phase.type !== "broken")
+  if (view === "move")
+    return (
+      <RybyKod
+        state={state}
+        onBack={() => onView("game")}
+        onProfile={(next) => {
+          // Niepotwierdzony hol należał do poprzedniego profilu; numery holów mogą się powtarzać.
+          writePending(null);
+          onView("game");
+          open(next).catch(broken);
+        }}
+        onError={(error) => {
+          onView("game");
+          broken(error);
+        }}
+      />
+    );
+  if (view === "shop" && phase.type !== "broken" && phase.type !== "unlinked")
     return (
       <Shop
         coins={coins}
@@ -253,6 +283,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         busy={busy}
         note={note}
         onBack={() => onView("game")}
+        onMove={() => onView("move")}
         // Po zgubionej odpowiedzi powtórka dostaje odmowę, więc o zakupie mówi stan, a nie zdarzenie.
         onBuy={async (item, level) => ((await act({ type: "buy", item, level }))?.save.gear[item] ?? 0) >= level}
       />
@@ -275,6 +306,23 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         <>
           <p className="tile p-4">Nie udało się wczytać gry. Odśwież stronę.</p>
           <Action onClick={() => location.reload()}>Odśwież</Action>
+        </>
+      );
+    if (phase.type === "unlinked")
+      return (
+        <>
+          <p className="tile p-4">To urządzenie zostało odłączone od postępu. Wpisz kod, żeby do niego wrócić, albo zacznij od nowa.</p>
+          <button type="button" className="btn btn-ghost" onClick={() => setPhase({ type: "idle" })}>
+            Zacznij od nowa
+          </button>
+          <Action
+            onClick={() => {
+              setPhase({ type: "idle" });
+              onView("move");
+            }}
+          >
+            Wpisz kod
+          </Action>
         </>
       );
     if (phase.type === "fight")
@@ -348,6 +396,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         onWater={setPicked}
         onAlbum={() => onView("album")}
         onShop={() => onView("shop")}
+        onMove={() => onView("move")}
         onStart={() => void act({ type: "startTrip", water })}
       />
     );

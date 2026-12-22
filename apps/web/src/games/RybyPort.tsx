@@ -1,6 +1,7 @@
 import { isRybyWaterOpen, RYBY_GEAR, RYBY_SPECIES, RYBY_WATERS, type RybyAlbumEntry, type RybyGear, type RybyGearItem, type RybyWater } from "@kwadrans/games";
 import { ArrowLeft, Check, Lock } from "@phosphor-icons/react";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { hintOnce } from "../net.ts";
 import { Sheet, StickyBar, Toast, useToast } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { drawRyby } from "./rybyDraw.ts";
@@ -38,6 +39,8 @@ export function GearIcon({ item, level, size }: { item: RybyGearItem; level: num
   );
 }
 
+/** Tyle po zakupie wchodzi przypomnienie o kodzie. */
+const REMIND_MS = 1200;
 const BOAT_FOR: Record<RybyWater, number> = { staw: 1, jezioro: 2, glebina: 3 };
 
 type PortProps = {
@@ -50,15 +53,16 @@ type PortProps = {
   onWater: (water: RybyWater) => void;
   onAlbum: () => void;
   onShop: () => void;
+  onMove: () => void;
   onStart: () => void;
 };
 
 /** Port: mój sprzęt, wybór łowiska, album, sklep i „Wypłyń”. */
-export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, onShop, onStart }: PortProps) {
+export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, onShop, onMove, onStart }: PortProps) {
   const affordable = GEAR_ITEMS.some((item) => offer(item, gear, coins)?.missing === 0);
   return (
     <>
-      <Kit gear={gear} className="h-36 shrink-0" />
+      <Kit gear={gear} className="h-30 shrink-0" />
       <section className="grid gap-2" aria-label="Łowisko">
         {RYBY_WATERS.map((id) => {
           const open = isRybyWaterOpen(id, gear);
@@ -80,7 +84,7 @@ export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, 
           );
         })}
       </section>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         <Door spot="album" name="Album" onClick={onAlbum}>
           <span className="font-mono tabular-nums">
             {album.length}/{RYBY_SPECIES.length}
@@ -88,6 +92,9 @@ export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, 
         </Door>
         <Door spot="sklep" name="Sklep" onClick={onShop}>
           {affordable ? <span className="text-success">Stać cię</span> : <span className="text-fg-muted">Sprzęt</span>}
+        </Door>
+        <Door spot="przenies" name="Postęp" onClick={onMove}>
+          <span className="text-fg-muted">Przenieś</span>
         </Door>
       </div>
       <StickyBar className="mt-auto flex-col">
@@ -105,21 +112,24 @@ export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, 
 }
 
 const Door = ({ spot, name, onClick, children }: { spot: string; name: string; onClick: () => void; children: ReactNode }) => (
-  <button type="button" data-spot={spot} className="tile press flex min-h-14 items-center justify-between gap-2 px-4 font-bold" onClick={onClick}>
+  <button type="button" data-spot={spot} className="tile press grid min-h-16 content-center px-3 text-left font-bold" onClick={onClick}>
     {name}
     <span className="text-sm">{children}</span>
   </button>
 );
 
-type ShopProps = { coins: number; gear: RybyGear; busy: boolean; note: string | null; onBack: () => void; onBuy: (item: RybyGearItem, level: number) => Promise<boolean> };
+type ShopProps = { coins: number; gear: RybyGear; busy: boolean; note: string | null; onBack: () => void; onBuy: (item: RybyGearItem, level: number) => Promise<boolean>; onMove: () => void };
 
 /** Sklep: cztery drabinki, w każdej tylko następny poziom. Dotknięcie i jedno potwierdzenie. */
-export function Shop({ coins, gear, busy, note, onBack, onBuy }: ShopProps) {
+export function Shop({ coins, gear, busy, note, onBack, onBuy, onMove }: ShopProps) {
   const sheet = useRef<HTMLDialogElement | null>(null);
   const [item, setItem] = useState<RybyGearItem>("rod");
   const [fresh, setFresh] = useState<RybyGearItem | null>(null);
   const [toast, say] = useToast();
   const chosen = offer(item, gear, coins);
+  const reminder = useRef<HTMLDialogElement | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const buy = async () => {
     if (!chosen) return;
     const bought = await onBuy(item, chosen.level);
@@ -128,6 +138,11 @@ export function Shop({ coins, gear, busy, note, onBack, onBuy }: ShopProps) {
     navigator.vibrate?.(VIBRATE.bought);
     setFresh(item);
     say(`Kupione: ${chosen.name}`);
+    // Od pierwszego zakupu jest co stracić, więc raz mówimy o kodzie; najpierw jednak chwila na nowy sprzęt.
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (!sheet.current?.open && hintOnce("ryby-kod")) reminder.current?.showModal();
+    }, REMIND_MS);
   };
   return (
     <>
@@ -191,6 +206,20 @@ export function Shop({ coins, gear, busy, note, onBack, onBuy }: ShopProps) {
           {note}
         </p>
       )}
+      <Sheet dialogRef={reminder} label="Zapisz swój kod">
+        <div className="grid gap-3 text-center">
+          <h2 className="text-xl font-extrabold">Zapisz swój kod</h2>
+          <p>Kod przenosi postęp na inne urządzenie i ratuje go, gdy przeglądarka wyczyści dane.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn btn-ghost" onClick={() => reminder.current?.close()}>
+              Później
+            </button>
+            <button type="button" className="btn btn-primary" onClick={onMove}>
+              Pokaż kod
+            </button>
+          </div>
+        </div>
+      </Sheet>
       <Sheet dialogRef={sheet} label="Potwierdź zakup">
         {chosen && (
           <div className="grid justify-items-center gap-3 text-center">

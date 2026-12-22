@@ -1802,6 +1802,12 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 - Ten sam wynik wysłany drugi raz (zerwane połączenie) dostaje pierwszą odpowiedź i nie płaci ponownie.
 - Wynik przysłany szybciej, niż trwał hol (z tolerancją 1 s), jest odrzucany. Strata nie czeka na zegar, bo nic nie płaci.
 
+### Kod postępu
+
+- Postęp należy do urządzenia, a nie do nicku. Kod z 6 znaków („Postęp” w porcie) podłącza do niego kolejne urządzenie i ratuje go po wyczyszczeniu przeglądarki. Kto zna kod, gra tym postępem.
+- Wczytanie cudzego kodu nie łączy postępów: urządzenie przechodzi na drugi profil, a pierwszy zostaje pod swoim kodem, który ekran pokazuje przed przełączeniem i przed odłączeniem.
+- „Nowy kod” unieważnia stary, a podłączone urządzenia zostają. „Wyloguj pozostałe urządzenia” zostawia tylko to i też zmienia kod. Odłączone urządzenie dowiaduje się o tym, zanim zacznie od nowa.
+
 ### Hol
 
 - Liczy się krokami 1/60 s. Trzymanie palca napina żyłkę i przyciąga rybę, puszczenie luzuje żyłkę i pozwala rybie odpłynąć.
