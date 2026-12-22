@@ -2218,8 +2218,8 @@ describe("Klocki w pokoju", () => {
     const steps = play(view(r).queue);
     for (let i = 0; i < 6; i++) {
       expect(r.snapshot().phase).toBe("playing");
-      // Każdy kończy wcześniej o inną liczbę kroków, więc wyniki się różnią.
-      r.send(i, "move", { type: "result", moves: steps.slice(0, steps.length - i), score: 99_999 });
+      // Każdy kończy o dwa kroki wcześniej: odrzucenie jest jedno, więc co najmniej jeden z dwóch kroków daje punkty.
+      r.send(i, "move", { type: "result", moves: steps.slice(0, steps.length - 2 * i), score: 99_999 });
     }
     const over = r.snapshot();
     expect(over.phase).toBe("over");

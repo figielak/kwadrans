@@ -65,7 +65,7 @@ describe("changelog", () => {
     expect(entry.date).toBe("2026-12-21");
     const t = entry.changes.join(" ");
     for (const s of ["Kapsle", "2-6", "naraz", "następną rundę", "5 pkt", "lukę", "Zostań"]) expect(t).toContain(s);
-    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
+    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
   });
 
   test("wersja 1.8.1 mówi o usunięciu Sabotażu i Wyprawy", () => {
