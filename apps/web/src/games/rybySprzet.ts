@@ -1,6 +1,8 @@
-import type { RybyGear, RybyGearItem } from "@kwadrans/games";
+import type { RybyGear, RybyGearItem, RybyWater } from "@kwadrans/games";
 import { RYBY_KIT } from "./colors.ts";
 import type { RybyInk } from "./rybyDraw.ts";
+import { restingTackle, type SceneView, sceneTime } from "./rybyKamera.ts";
+import { drawFloor, drawPlace } from "./rybyKrajobraz.ts";
 
 // Sprzęt gracza na canvasie: ten sam rysunek w holu, w porcie i w sklepie. Każdy poziom ma inny kształt, nie tylko kolor.
 
@@ -331,4 +333,26 @@ export function drawGearIcon(c: C, item: RybyGearItem, level: number, size: numb
     c.fillStyle = level === 1 ? K.grassDark : level === 2 ? K.woodDark : K.sea;
     c.fillRect(0, size * 0.8, size, size);
   } else drawSonar(c, level, size / 2, size * 0.44, size / 66, time);
+}
+
+/** Łowisko z moim sprzętem w spoczynku, bez ryb: tło wyniku. */
+export function drawShore(c: C, water: RybyWater, gear: RybyGear, view: SceneView, ink: RybyInk) {
+  drawPlace(c, water, view, sceneTime());
+  drawResting(c, gear, view, 0, ink);
+  drawFloor(c, view, ink.bg);
+}
+/** Łódź, wędka i zwinięty spławik; `sway` to jego kołysanie w px. */
+export function drawResting(c: C, gear: RybyGear, view: SceneView, sway: number, ink: RybyInk) {
+  const { width, height } = view;
+  const { tip, float, scale, slack } = restingTackle(view);
+  c.strokeStyle = ink.text;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(tip.x, tip.y);
+  c.quadraticCurveTo((tip.x + float.x) / 2, (tip.y + float.y) / 2 + slack, float.x + sway, float.y);
+  c.stroke();
+  drawFloat(c, gear.float, float.x + sway, float.y, scale, sceneTime());
+  drawStand(c, gear, width, height, sceneTime());
+  const base = { x: width * 0.94, y: height + 12 };
+  drawRodAt(c, gear.rod, base, { x: (base.x + tip.x) / 2 + 10, y: (base.y + tip.y) / 2 - 10 }, tip, { x: width * 0.88, y: height - 22 }, 2.4, ink);
 }

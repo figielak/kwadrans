@@ -1,6 +1,6 @@
 import { isRybyWaterOpen, RYBY_GEAR, RYBY_SPECIES, RYBY_WATERS, type RybyAlbumEntry, type RybyGear, type RybyGearItem, rybySpecies, type RybyWater } from "@kwadrans/games";
 import { ArrowLeft, DeviceMobile, Lock } from "@phosphor-icons/react";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hintOnce } from "../net.ts";
 import { Sheet, StickyBar, Toast, useToast } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -8,11 +8,12 @@ import { CountUp } from "./RybyLicznik.tsx";
 import { drawRyby } from "./rybyDraw.ts";
 import { Film, type Frame } from "./RybyFilm.tsx";
 import { reducedMotion } from "./rybyFx.ts";
+import { PANEL, PANEL_IN } from "./rybyKamera.ts";
 import { GEAR_ITEMS, ITEM_NAME, LEVELS, money, offer } from "./rybySklep.ts";
 import { WATER_NAME } from "./rybyShow.ts";
 import { Ryba } from "./RybyRyba.tsx";
 import { drawGearIcon } from "./rybySprzet.ts";
-import { lightOf, SAIL_MS, Widok } from "./RybyWidok.tsx";
+import { SAIL_MS, Widok } from "./RybyWidok.tsx";
 
 /** Mój sprzęt nad wodą: to samo ustawienie co w holu, tylko w spoczynku. */
 export function Kit({ gear, className }: { gear: RybyGear; className: string }) {
@@ -85,12 +86,12 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
     setSailing(true);
     timer.current = setTimeout(onStart, SAIL_MS);
   };
+  const panel = `${PANEL_IN} ${sailing ? "translate-y-10 opacity-0" : ""}`;
   return (
     <>
-      <div className="glow transition-colors duration-500" style={{ "--glow": lightOf(look) } as CSSProperties} aria-hidden />
-      <section className="relative -mt-1 flex min-h-64 grow flex-col justify-end overflow-hidden rounded-sheet" aria-label={`Łowisko: ${WATER_NAME[look]}`}>
+      <section className="relative -mx-4 flex min-h-64 grow flex-col" aria-label={`Łowisko: ${WATER_NAME[look]}`}>
         <Widok water={look} gear={gear} caught={caught} sailing={sailing} label={`${WATER_NAME[look]}. Twój sprzęt: ${GEAR_ITEMS.map((item) => LEVELS[item][gear[item] - 1].name).join(", ")}`} />
-        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+        <div className={`pointer-events-none absolute inset-x-4 top-1 flex items-start justify-between gap-2 ${PANEL} ${sailing ? "opacity-0" : ""}`}>
           <div key={look} className="animate-[stone-pop_0.35s_ease-out] rounded-btn bg-bg px-3.5 py-2">
             <h2 className="text-xl leading-tight font-extrabold">{WATER_NAME[look]}</h2>
             <p className="text-sm text-fg-muted">
@@ -108,7 +109,7 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
           </div>
         </div>
       </section>
-      <div className="grid grid-cols-3 gap-1 rounded-btn bg-surface p-1" role="group" aria-label="Wybierz łowisko">
+      <div className={`grid grid-cols-3 gap-1 rounded-btn bg-surface p-1 ${panel}`} role="group" aria-label="Wybierz łowisko">
         {RYBY_WATERS.map((id) => (
           <button
             key={id}
@@ -126,7 +127,7 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+      <div className={`grid grid-cols-[1fr_1fr_auto] gap-2 ${panel}`}>
         <button type="button" data-spot="album" className="tile press relative grid min-h-18 content-center overflow-hidden py-2 pr-2 pl-3.5 text-left" onClick={onAlbum}>
           <span className="absolute -right-7 -bottom-4 -scale-x-100">
             <Ryba id={last?.species ?? "karp"} length={74} silhouette={last ? undefined : "var(--color-line-2)"} />
@@ -152,7 +153,7 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
           Postęp
         </button>
       </div>
-      <StickyBar className="mt-auto flex-col">
+      <StickyBar className={`mt-auto flex-col ${note ? "" : panel}`}>
         {note && (
           <p className="text-center text-sm font-semibold" role="status">
             {note}

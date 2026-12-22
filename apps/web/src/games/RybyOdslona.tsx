@@ -1,13 +1,13 @@
-import { type RybyCatch, rybySpecies } from "@kwadrans/games";
+import { type RybyCatch, type RybyGear, rybySpecies } from "@kwadrans/games";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShow } from "../screens/motion.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { RYBY_LOOKS } from "./colors.ts";
 import { CAUGHT_LENGTH, drawGlow, placeFish } from "./rybyDraw.ts";
-import { Film, type Frame } from "./RybyFilm.tsx";
+import { Backdrop, type Shoot } from "./RybyFilm.tsx";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { createCamera, sceneTime } from "./rybyKamera.ts";
-import { drawPlace } from "./rybyKrajobraz.ts";
+import { drawShore } from "./rybySprzet.ts";
 import { Water } from "./RybyHol.tsx";
 
 /** Jak długo ryba jest sama na ekranie, zanim wejdą nazwa i liczby. Pierwsze dotknięcie kończy pokaz. */
@@ -40,7 +40,7 @@ function drawRays(c: CanvasRenderingContext2D, color: string, x: number, y: numb
 }
 
 /** Wyciągnięta ryba: pokaz zależny od rzadkości, a potem `children` pod rybą. */
-export function Odslona({ fish: { species }, children }: { fish: RybyCatch; children: ReactNode }) {
+export function Odslona({ fish: { species }, gear, children }: { fish: RybyCatch; gear: RybyGear; children: ReactNode }) {
   const { rarity, size, name, water } = rybySpecies(species);
   const [done, setDone] = useState(reducedMotion || !SHOW_MS[rarity]);
   const ended = useRef(done);
@@ -66,12 +66,14 @@ export function Odslona({ fish: { species }, children }: { fish: RybyCatch; chil
     // Pokaz rusza raz, na wejściu; `start` i `finish` trzymają stan w refie.
   }, [rarity]);
 
-  const camera = useMemo(() => createCamera("play"), []);
-  const draw = useCallback<Frame>(
-    (c, { width, height, time, dt, ink }) => {
+  const camera = useMemo(() => createCamera("haul"), []);
+  const draw = useCallback<Shoot>(
+    (c, view) => {
+      const { width, height, above, below, shift, time, dt, ink } = view;
+      const cover = () => c.fillRect(-20, -above, width + 40, height + above + below);
       const now = ended.current ? Infinity : time * 1000;
       const since = now - FLASH_MS[rarity];
-      const target = spot.current ? spot.current.offsetTop + spot.current.offsetHeight / 2 : height / 2;
+      const target = spot.current ? spot.current.offsetTop + spot.current.offsetHeight / 2 - shift : height / 2;
       // Hol skończył lot na tej wysokości; ryba dojeżdża stąd na swoje miejsce.
       const y = reducedMotion ? target : (seat.current ??= height * 0.42) + (target - (seat.current ?? 0)) * Math.min(1, dt / 90);
       seat.current = y;
@@ -79,20 +81,20 @@ export function Odslona({ fish: { species }, children }: { fish: RybyCatch; chil
       const { side } = RYBY_LOOKS[species];
       const dark = since < 0 && rarity === "legendary";
       const length = CAUGHT_LENGTH[size] * (dark ? 0.86 + 0.14 * easeOut(now / FLASH_MS.legendary) : 1);
-      drawPlace(c, water, width, height, sceneTime(), camera.frame(c.canvas));
+      drawShore(c, water, gear, view, ink);
       // Ciemniejszy dół: na nim stoją nazwa i liczby.
       const shade = c.createLinearGradient(0, height * 0.3, 0, height * 0.6);
       shade.addColorStop(0, `${ink.bg}00`);
       shade.addColorStop(1, `${ink.bg}a6`);
       c.fillStyle = shade;
       c.globalAlpha = reducedMotion ? 1 : Math.min(1, time / 0.3);
-      c.fillRect(0, 0, width, height);
+      cover();
       c.globalAlpha = 1;
       const rare = rarity === "rare" || rarity === "legendary";
       if (rare) {
         c.globalAlpha = 0.45 * Math.min(1, ended.current ? 1 : now / 300);
         c.fillStyle = ink.bg;
-        c.fillRect(0, 0, width, height);
+        cover();
         c.globalAlpha = 1;
         const power = since < 0 ? (dark ? 0.7 * (now / FLASH_MS.legendary) : 0) : 1;
         drawRays(c, side, x, y, height * 0.6, time, power);
@@ -110,16 +112,16 @@ export function Odslona({ fish: { species }, children }: { fish: RybyCatch; chil
       if (rare && since >= 0 && since < FLASH_FADE_MS) {
         c.globalAlpha = (rarity === "legendary" ? 0.75 : 0.3) * (1 - since / FLASH_FADE_MS);
         c.fillStyle = RYBY_LOOKS.light;
-        c.fillRect(0, 0, width, height);
+        cover();
         c.globalAlpha = 1;
       }
     },
-    [species, rarity, size, water, camera],
+    [species, rarity, size, water, camera, gear],
   );
 
   return (
     <Water>
-      <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" label={done ? name : "Wyciągnięta ryba"} />
+      <Backdrop camera={camera} draw={draw} label={done ? name : "Wyciągnięta ryba"} />
       <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center" role="status" data-shown={done}>
         <div ref={spot} className="shrink-0" style={{ height: CAUGHT_LENGTH[size] * 0.56 }} aria-hidden />
         {done && (

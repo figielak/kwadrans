@@ -1,10 +1,10 @@
 import type { RybyGear, RybyPlayerState, RybySize, RybyTemperament } from "@kwadrans/games";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH, rybyInk } from "./rybyDraw.ts";
 import { reducedMotion } from "./rybyFx.ts";
-import { createCamera, sceneTime, type SeenFish } from "./rybyKamera.ts";
-import { drawPlace } from "./rybyKrajobraz.ts";
-import { drawFloat, drawRodAt, drawStand } from "./rybySprzet.ts";
+import { BACKDROP, createCamera, sceneTime, type SeenFish } from "./rybyKamera.ts";
+import { drawFloor, drawPlace } from "./rybyKrajobraz.ts";
+import { drawResting, drawStand } from "./rybySprzet.ts";
 import { Water } from "./RybyHol.tsx";
 import { swim } from "./rybySwim.ts";
 import { fitCanvas } from "./sloikDraw.ts";
@@ -21,8 +21,8 @@ export const SWIM_NAME: Record<RybyTemperament, string> = {
 };
 /** Zapas wokół ryby, żeby dało się ją trafić w ruchu. */
 const PAD = 14;
-/** Tyle u dołu zajmuje brzeg albo burta. */
-const DECK = 30;
+/** Tyle u dołu zajmuje brzeg, wiosłówka albo motorówka, ze znakiem „Nowa” pod rybą. */
+const DECK = [36, 48, 66] as const;
 /** Każda ryba ma swój pas wody, ale pasy na siebie zachodzą. */
 const REACH = 1.5;
 
@@ -35,42 +35,40 @@ export function Pool({ trip, gear, chosen, busy, onChoose }: { trip: Trip; gear:
   const picked = useRef(chosen);
   useEffect(() => void (picked.current = chosen));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const front = frontRef.current;
     const c = canvas?.getContext("2d");
     const f = front?.getContext("2d");
     if (!canvas || !c || !front || !f) return;
     const ink = rybyInk(canvas);
-    const camera = createCamera("play");
+    const camera = createCamera("pool");
     const start = performance.now();
     let seen: SeenFish[] = [];
     const place = (now: number) => {
-      const [width, height, time] = [canvas.clientWidth, canvas.clientHeight, (now - start) / 1000];
+      const time = (now - start) / 1000;
       if (!canvas.width || !canvas.height) return;
-      const ratio = canvas.width / width;
+      const ratio = canvas.width / canvas.clientWidth;
+      const page = canvas.getBoundingClientRect();
       const view = camera.frame(canvas, 0, seen);
-      const corner = canvas.getBoundingClientRect();
-      c.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawPlace(c, water, width, height, sceneTime(), view);
-      // Łódź i wędka na osobnym canvasie, bo cienie przepływają pod nimi.
-      f.setTransform(ratio, 0, 0, ratio, 0, 0);
-      f.clearRect(0, 0, width, height);
-      drawStand(f, gear, width, height, sceneTime());
-      const tip = { x: width * (0.66 + 0.08 * view.play), y: height * (0.6 + 0.12 * view.play) };
-      const sway = reducedMotion ? 0 : Math.sin(time * 1.6) * 3;
-      f.strokeStyle = ink.text;
-      f.lineWidth = 1.5;
+      const { width, height } = view;
+      const sway = reducedMotion ? 0 : Math.sin(time * 1.6) * 3 * view.play;
+      c.setTransform(ratio, 0, 0, ratio, 0, view.top * ratio);
+      drawPlace(c, water, view, sceneTime());
+      drawStand(c, gear, width, height, sceneTime());
+      drawFloor(c, view, ink.bg);
+      // Łódź i wędka jeszcze raz na osobnym canvasie, bo cienie przepływają pod nimi; pod burtą są już panele.
+      f.setTransform(ratio, 0, 0, ratio, 0, view.top * ratio);
+      f.clearRect(-20, -view.above, width + 40, height + view.above + view.below);
+      f.save();
       f.beginPath();
-      f.moveTo(tip.x, tip.y);
-      f.lineTo(tip.x + sway, tip.y + 24);
-      f.stroke();
-      drawFloat(f, gear.float, tip.x + sway, tip.y + 34, 0.75, sceneTime());
-      const base = { x: width * 0.94, y: height + 12 };
-      drawRodAt(f, gear.rod, base, { x: (base.x + tip.x) / 2 + 10, y: (base.y + tip.y) / 2 - 10 }, tip, { x: width * 0.88, y: height - 22 }, 2.4, ink);
+      f.rect(0, 0, width, height);
+      f.clip();
+      drawResting(f, gear, view, sway, ink);
+      f.restore();
 
       seen = [];
-      const [low, high] = [view.horizon + 4, height - DECK];
+      const [low, high] = [view.horizon + 4, height - DECK[gear.boat - 1]];
       const depth = high - low;
       shadows.forEach(({ size, temperament }, i) => {
         const button = fishRefs.current[i];
@@ -83,14 +81,14 @@ export function Pool({ trip, gear, chosen, busy, onChoose }: { trip: Trip; gear:
         const free = Math.max(0, Math.min(depth, band * REACH) - button.offsetHeight);
         const x = s.x * (width - button.offsetWidth);
         const y = Math.min(high - button.offsetHeight, Math.max(low, middle - button.offsetHeight / 2 + (s.y - 0.5) * free));
-        button.style.transform = `translate(${x}px, ${y}px)`;
+        button.style.transform = `translate(${x}px, ${y + view.shift}px)`;
         // Cienie wyłaniają się, gdy kamera dojeżdża.
         button.style.opacity = String(view.play);
         body.style.transform = `scale(${s.turn * (0.75 + 0.25 * s.depth)}, ${0.75 + 0.25 * s.depth}) rotate(${s.tilt}rad)`;
         body.style.opacity = String(0.25 + 0.6 * s.depth);
         const tail = body.lastElementChild;
         if (!reducedMotion) tail?.setAttribute("transform", `rotate(${Math.sin(time * (temperament === "stubborn" ? 4 : 9) + i) * 14} 31 20)`);
-        seen.push({ size, x: corner.left + x + button.offsetWidth / 2, y: corner.top + y + button.offsetHeight / 2, chosen: size === picked.current });
+        seen.push({ size, x: page.left + x + button.offsetWidth / 2, y: page.top + view.top + y + button.offsetHeight / 2, chosen: size === picked.current });
       });
     };
     const fit = () => {
@@ -102,6 +100,7 @@ export function Pool({ trip, gear, chosen, busy, onChoose }: { trip: Trip; gear:
       place(reducedMotion ? start : performance.now());
     });
     resize.observe(canvas);
+    resize.observe(canvas.parentElement!);
     fit();
     place(start);
     let raf = reducedMotion
@@ -118,7 +117,7 @@ export function Pool({ trip, gear, chosen, busy, onChoose }: { trip: Trip; gear:
 
   return (
     <Water>
-      <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden />
+      <canvas ref={canvasRef} className={`${BACKDROP} -z-1`} aria-hidden />
       {shadows.map(({ size, temperament, unseen }, i) => (
         <button
           key={size}
@@ -143,7 +142,7 @@ export function Pool({ trip, gear, chosen, busy, onChoose }: { trip: Trip; gear:
           )}
         </button>
       ))}
-      <canvas ref={frontRef} className="pointer-events-none absolute inset-0 z-10 size-full" aria-hidden />
+      <canvas ref={frontRef} className={`${BACKDROP} z-10`} aria-hidden />
     </Water>
   );
 }

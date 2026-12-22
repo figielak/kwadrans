@@ -10,7 +10,7 @@ const fillDown = (c: C, y0: number, y1: number, width: number, stops: readonly s
   const g = c.createLinearGradient(0, y0, 0, y1);
   stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color));
   c.fillStyle = g;
-  c.fillRect(-1, y0, width + 2, y1 - y0);
+  c.fillRect(-20, y0, width + 40, y1 - y0);
 };
 const halo = (c: C, x: number, y: number, r: number, color: string, power: number) => {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -135,13 +135,13 @@ function lake(c: C, w: number, h: number, water: number, z: number, calm: number
 function sea(c: C, w: number, h: number, water: number, z: number, calm: number, time: number) {
   const p = RYBY_SCENES.glebina;
   for (let i = 0; i < 46; i++) {
-    const [x, y] = [((i * 0.7549) % 1) * w, ((i * 0.5698) % 1) * water * 0.9];
+    const [x, y] = [((i * 0.7549) % 1) * w, water - z * 0.06 - ((i * 0.5698) % 1) * z * 0.72];
     c.save();
     c.globalAlpha *= 0.35 + 0.45 * Math.sin(time * (0.7 + (i % 5) * 0.3) + i) ** 2;
     disc(c, x, y, 0.8 + (i % 3) * 0.45, p.light);
     c.restore();
   }
-  const moon = { x: w * 0.3, y: water * 0.42 };
+  const moon = { x: w * 0.5, y: water - z * 0.3 };
   halo(c, moon.x, moon.y, z * 0.24, p.light, 0.4);
   disc(c, moon.x, moon.y, z * 0.055, p.light);
   c.save();
@@ -180,18 +180,31 @@ const PAINT: Record<RybyWater, typeof pond> = { staw: pond, jezioro: lake, glebi
 export const SWELL: Record<RybyWater, number> = { staw: 0.5, jezioro: 0.8, glebina: 1.6 };
 
 /** Jedno łowisko. `view.play` rozjaśnia głębię, żeby cienie i żyłka były czytelne w holu. */
-export function drawPlace(c: C, id: RybyWater, w: number, h: number, time: number, view: SceneView, open = true) {
+export function drawPlace(c: C, id: RybyWater, view: SceneView, time: number, open = true) {
   const p = RYBY_SCENES[id];
-  const water = view.horizon;
-  fillDown(c, 0, water, w, p.sky);
+  const { width: w, height: h, horizon: water, above, below, zoom, play } = view;
+  fillDown(c, -above, water, w, p.sky);
   fillDown(c, water, h, w, p.water);
-  if (view.play > 0) {
+  if (play > 0) {
     c.save();
-    c.globalAlpha *= view.play;
+    c.globalAlpha *= play;
     fillDown(c, water, h, w, p.play);
     c.restore();
   }
-  PAINT[id](c, w, h, water, view.unit, 1 - view.play, time);
+  // Najazd: krajobraz rośnie wokół środka linii wody, a woda pod nim zostaje na miejscu.
+  c.save();
+  c.translate(w / 2, water);
+  c.scale(zoom, zoom);
+  c.translate(-w / 2, -water);
+  PAINT[id](c, w, h, water, h, 1 - play, time);
+  c.restore();
+  // Tytuł ekranu stoi na niebie, więc u samej góry jest ciemniej.
+  const scrim = c.createLinearGradient(0, -above, 0, -above + 130);
+  scrim.addColorStop(0, `${RYBY_SCENES.veil}e0`);
+  scrim.addColorStop(0.5, `${RYBY_SCENES.veil}a8`);
+  scrim.addColorStop(1, `${RYBY_SCENES.veil}00`);
+  c.fillStyle = scrim;
+  c.fillRect(-20, -above, w + 40, 130);
   c.save();
   c.strokeStyle = p.wave;
   c.lineCap = "round";
@@ -213,23 +226,36 @@ export function drawPlace(c: C, id: RybyWater, w: number, h: number, time: numbe
   c.save();
   c.globalAlpha *= 0.42;
   c.fillStyle = RYBY_SCENES.veil;
-  c.fillRect(0, 0, w, h);
+  c.fillRect(-20, -above, w + 40, h + above + below);
   c.restore();
 }
 
 /** Łowiska obok siebie; `camera` 0-2 to miejsce patrzenia, między nimi widać dwa. */
-export function drawWaters(c: C, camera: number, w: number, h: number, time: number, view: SceneView, open: (id: RybyWater) => boolean) {
+export function drawWaters(c: C, camera: number, view: SceneView, time: number, open: (id: RybyWater) => boolean) {
+  const { width: w, height: h, above, below } = view;
   RYBY_WATERS.forEach((id, i) => {
     const x = (i - camera) * w;
     if (Math.abs(x) >= w) return;
     c.save();
     c.beginPath();
-    c.rect(Math.max(0, x), 0, w - Math.abs(x), h);
+    // Na skraju ekranu zostaje zapas na drgnięcie kadru.
+    c.rect(x > 0 ? x : -20, -above, w - Math.abs(x) + 20, h + above + below);
     c.clip();
     c.translate(x, 0);
-    drawPlace(c, id, w, h, time, view, open(id));
+    drawPlace(c, id, view, time, open(id));
     c.restore();
   });
+}
+
+/** Pod burtą obraz przechodzi w tło ekranu, na którym leżą panele. */
+export function drawFloor(c: C, { width: w, height: h, below }: SceneView, bg: string) {
+  const fade = c.createLinearGradient(0, h - 2, 0, h + 12);
+  fade.addColorStop(0, `${bg}00`);
+  fade.addColorStop(1, bg);
+  c.fillStyle = fade;
+  c.fillRect(-20, h - 2, w + 40, 15);
+  c.fillStyle = bg;
+  c.fillRect(-20, h + 12, w + 40, below + 40);
 }
 
 /** Trzciny i świetliki w stawie, przed wodą; `power` gaśnie, gdy kamera odjeżdża. */

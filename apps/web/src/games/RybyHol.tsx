@@ -1,11 +1,11 @@
-import { type RybyGear, type RybyHaulFish, type RybySpeciesId, rybySpecies, type RybyWater } from "@kwadrans/games";
+import { type RybyGear, type RybyHaulFish, type RybySize, type RybySpeciesId, rybySpecies, type RybyWater } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
 import { CAUGHT_LENGTH, drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
 import { createFight, DANGER, distanceOf, type Fight, isHot, outcomeOf, phaseOf, react, stepFight, textOf } from "./rybyFight.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
-import { createCamera, sceneTime, type SeenFish } from "./rybyKamera.ts";
+import { BACKDROP, createCamera, PANEL_IN, sceneTime, type SeenFish } from "./rybyKamera.ts";
 import { lessonText } from "./rybyNauka.ts";
 import { fitCanvas } from "./sloikDraw.ts";
 
@@ -24,7 +24,8 @@ const GHOST_MS = 700;
 const LEAP_MS = 750;
 const ESCAPE_MS = 650;
 
-export const Water = ({ children }: { children: ReactNode }) => <div className="relative min-h-72 grow overflow-hidden rounded-tile bg-water">{children}</div>;
+/** Okno sceny między panelami; sam obraz sięga dalej, pod nie (`Backdrop`). */
+export const Water = ({ children }: { children: ReactNode }) => <div className="relative -mx-4 min-h-72 grow">{children}</div>;
 
 /** Kąt najkrótszą drogą w stronę celu. */
 const turnTo = (from: number, to: number, part: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * part;
@@ -91,7 +92,7 @@ export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEn
   const calls = useRef({ onResult, onEnd });
   calls.current = { onResult, onEnd };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const c = canvas?.getContext("2d");
     if (!canvas || !c) return;
@@ -100,14 +101,11 @@ export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEn
     resize.observe(canvas);
     fitCanvas(canvas);
     const fx = createFx();
-    const camera = createCamera("play");
+    const camera = createCamera("haul");
     const seen = camera.seen();
-    const corner = canvas.getBoundingClientRect();
-    const local = (f: SeenFish) => ({ x: f.x - corner.left, y: f.y - corner.top });
-    const mine = seen.find((f) => f.chosen);
-    /** Skąd cień płynie do spławika: z miejsca, w którym gracz go wybrał. */
-    const origin = mine ? local(mine) : { x: -canvas.clientWidth * 0.25, y: canvas.clientHeight * 0.4 };
-    const others = seen.filter((f) => !f.chosen).map((f) => ({ ...local(f), size: f.size }));
+    /** Skąd cień płynie do spławika: z miejsca, w którym gracz go wybrał; ustala to pierwsza klatka. */
+    let origin: { x: number; y: number } | null = null;
+    let others: { x: number; y: number; size: RybySize }[] = [];
     const fresh = createFight(fish, gear.rod);
     const startAt = distanceOf(fresh);
 
@@ -131,11 +129,19 @@ export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEn
     let species: RybySpeciesId | null = null;
     let from = { x: 0, y: 0 };
 
-    let raf = requestAnimationFrame(function frame(now) {
+    let raf = 0;
+    const frame = (now: number) => {
       const dt = Math.min(MAX_FRAME_MS, Math.max(0, now - last));
       last = now;
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
+      const view = camera.frame(canvas);
+      const { width, height } = view;
+      if (!origin) {
+        const page = canvas.getBoundingClientRect();
+        const local = (f: SeenFish) => ({ x: f.x - page.left, y: f.y - page.top - view.top });
+        const mine = seen.find((f) => f.chosen);
+        origin = mine ? local(mine) : { x: -width * 0.25, y: height * 0.4 };
+        others = seen.filter((f) => !f.chosen).map((f) => ({ ...local(f), size: f.size }));
+      }
       const depth = (distance: number) => height * (0.62 - 0.42 * distance);
       const moving = fx.advance(dt);
       const visual = moving / 1000;
@@ -259,7 +265,7 @@ export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEn
           const dir = f.x > width / 2 ? 1 : -1;
           return { ...f, x: f.x + dir * gone * gone * width * 0.5, dir, alpha: 0.7 * (1 - gone) } as const;
         });
-        drawRyby(c, { place: { water, view: camera.frame(canvas), time: sceneTime() }, ghosts, width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, gear, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
+        drawRyby(c, { place: { water, view, time: sceneTime() }, ghosts, width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, gear, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
       }
 
       if (barRef.current) barRef.current.style.width = `${fight.haul.tension}%`;
@@ -272,7 +278,9 @@ export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEn
 
       if (result && over >= (reducedMotion ? 400 : result.landed ? LEAP_MS : ESCAPE_MS)) return calls.current.onEnd(distance * 100);
       raf = requestAnimationFrame(frame);
-    });
+    };
+    // Od razu, przed pokazaniem ekranu: między wyborem a holem nie ma pustej klatki.
+    frame(last);
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
@@ -283,13 +291,13 @@ export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEn
   return (
     <div className="flex grow touch-none flex-col gap-3.5 select-none [-webkit-touch-callout:none]" {...on}>
       <Water>
-        <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Woda, wędka i ryba na żyłce" />
+        <canvas ref={canvasRef} className={`${BACKDROP} -z-1`} role="img" aria-label="Woda, wędka i ryba na żyłce" />
         <p className={`absolute top-2 left-1/2 flex h-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-chip bg-bg px-4 font-bold empty:hidden ${status.alarm ? "text-warning-text" : ""}`} role="status">
           {status.alarm && <Warning size={22} weight="fill" aria-hidden />}
           {waiting || status.text}
         </p>
       </Water>
-      <div>
+      <div className={PANEL_IN}>
         <p className="label flex justify-between">
           Napięcie żyłki
           {hot && <span className="text-warning-text">Zaraz pęknie!</span>}

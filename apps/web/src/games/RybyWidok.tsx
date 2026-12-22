@@ -1,11 +1,10 @@
 import { isRybyWaterOpen, RYBY_WATERS, type RybyGear, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
-import { useEffect, useMemo, useRef } from "react";
-import { RYBY_SCENES } from "./colors.ts";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { drawFx, placeFish } from "./rybyDraw.ts";
-import { Film, type Frame } from "./RybyFilm.tsx";
+import { Backdrop, type Shoot } from "./RybyFilm.tsx";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
-import { createCamera, sceneTime } from "./rybyKamera.ts";
-import { drawReeds, drawWaters, SWELL } from "./rybyKrajobraz.ts";
+import { createCamera, restingTackle, sceneTime } from "./rybyKamera.ts";
+import { drawFloor, drawReeds, drawWaters, SWELL } from "./rybyKrajobraz.ts";
 import { drawFloat, drawRodAt, drawStand } from "./rybySprzet.ts";
 
 /** Czas dojazdu kamery do wybranego łowiska (stała wygładzania). */
@@ -35,9 +34,8 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
     now.current = { water, gear, caught, sailing };
   });
 
-  const draw = useMemo<Frame>(() => {
+  const draw = useMemo<Shoot>(() => {
     const fx = createFx();
-    const lens = createCamera("port");
     let camera = RYBY_WATERS.indexOf(water);
     let jump: Jump | null = null;
     let next = FIRST_JUMP_S;
@@ -45,9 +43,9 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
     let landed = false;
     let nibble = 0;
     let sail = 0;
-    let away = 0;
     let shown = water;
-    return (c, { width, height, time, dt, ink }) => {
+    return (c, view) => {
+      const { width, height, horizon: top, above, time, dt, ink } = view;
       const s = now.current;
       const goal = RYBY_WATERS.indexOf(s.water);
       camera = reducedMotion ? goal : Math.abs(goal - camera) < 0.002 ? goal : camera + (goal - camera) * (1 - Math.exp(-dt / PAN_MS));
@@ -65,16 +63,12 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       c.save();
       // Kadr jest minimalnie większy, żeby drgnięcie nie odsłoniło brzegu.
       sail = s.sailing ? Math.min(1, sail + dt / SAIL_MS) : 0;
-      away = s.sailing ? away + dt / 1000 : 0;
       const zoom = 1 + (Math.abs(shake.x) + Math.abs(shake.y) + Math.abs(shake.roll) * 200) * 0.006;
-      // Łódź rusza: horyzont idzie w górę, a wybór cienia prowadzi ten ruch dalej.
-      const view = lens.frame(c.canvas, 1 - Math.exp(-((away / DEPART_S) ** 2)));
-      const top = view.horizon;
       c.translate(width / 2 + shake.x, height / 2 + shake.y);
       c.rotate(shake.roll);
       c.scale(zoom, zoom);
       c.translate(-width / 2, -height / 2);
-      drawWaters(c, camera, width, height, t, view, open);
+      drawWaters(c, camera, view, t, open);
 
       // Cienie pod powierzchnią: tyle, że wiadomo, że coś tam pływa.
       for (let i = 0; i < SHADOWS; i++) {
@@ -112,7 +106,7 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
           const tilt = Math.atan2(-4 * jump.up * (1 - 2 * p), width * 0.24);
           c.save();
           c.beginPath();
-          c.rect(-20, -20, width + 40, base + 24);
+          c.rect(-20, -above, width + 40, base + above + 4);
           c.clip();
           placeFish(c, jump.id ?? "karp", x, y, size, tilt, jump.dir, { phase: time * 26, amp: 1.1, flap: Math.sin(time * 24), gape: 0.6 }, jump.id ? undefined : ink.bg);
           c.restore();
@@ -124,16 +118,16 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       const swell = reducedMotion ? 0 : SWELL[s.water];
       const rock = s.gear.boat > 1 ? Math.sin(time * 1.25) * swell : 0;
       const lift = rock * 2.2 + Math.sin(Math.PI * sail) * 14;
-      const from = { x: width * (0.66 + 0.08 * view.play), y: height * (0.6 + 0.12 * view.play) + lift };
-      const rest = { x: width * 0.38, y: top + (height - top) * 0.5 };
+      const { tip, float: rest, scale, slack } = restingTackle(view);
+      const from = { x: tip.x, y: tip.y + lift };
       const fly = reducedMotion ? 1 : Math.min(1, time / CAST_S);
-      const bob = Math.sin(time * 2.1) * 2.2 * (reducedMotion ? 0 : 1);
+      const bob = Math.sin(time * 2.1) * 2.2 * (reducedMotion ? 0 : 1 - view.play);
       if (fly === 1 && !landed) {
         landed = true;
         nibble = time + 1.1;
         if (!reducedMotion) fx.burst("small", rest.x, rest.y);
       }
-      if (landed && !reducedMotion && time >= nibble) {
+      if (landed && !reducedMotion && !s.sailing && time >= nibble) {
         nibble = time + NIBBLE_EVERY_S;
         fx.ripples.push({ x: rest.x, y: rest.y + 4, r: 26, life: 1 });
       }
@@ -153,10 +147,10 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       c.lineWidth = 1.5;
       c.beginPath();
       c.moveTo(from.x, from.y);
-      c.quadraticCurveTo((from.x + float.x) / 2, (from.y + float.y) / 2 + 30, float.x, float.y);
+      c.quadraticCurveTo((from.x + float.x) / 2, (from.y + float.y) / 2 + slack, float.x, float.y);
       c.stroke();
       c.globalAlpha = 1 - dip * 0.35;
-      drawFloat(c, s.gear.float, float.x, float.y, 1.15, t);
+      drawFloat(c, s.gear.float, float.x, float.y, scale, t);
       c.globalAlpha = 1;
       drawFx(c, fx, ink);
 
@@ -164,10 +158,11 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       c.translate(width / 2, height);
       c.rotate(rock * 0.008);
       c.translate(-width / 2, -height + lift);
-      drawStand(c, s.gear, width, height + 4, t);
-      const base = { x: width * 0.93, y: height + 14 };
-      drawRodAt(c, s.gear.rod, base, { x: (base.x + from.x) / 2 + 12, y: (base.y + from.y - lift) / 2 - 12 }, { x: from.x, y: from.y - lift }, { x: width * 0.88, y: height - 26 }, 2.4 + sail * 9, ink);
+      drawStand(c, s.gear, width, height, t);
+      const base = { x: width * 0.94, y: height + 12 };
+      drawRodAt(c, s.gear.rod, base, { x: (base.x + from.x) / 2 + 10, y: (base.y + from.y - lift) / 2 - 10 }, { x: from.x, y: from.y - lift }, { x: width * 0.88, y: height - 22 }, 2.4 + sail * 9, ink);
       c.restore();
+      drawFloor(c, view, ink.bg);
       c.restore();
 
       if (tap.current) {
@@ -183,6 +178,15 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
     // Scena żyje tyle co ekran; resztę czyta z `now`.
   }, []);
 
+  const camera = useMemo(() => createCamera("port"), []);
+  /** Najazd rusza razem z dotknięciem „Wypłyń”, więc obraz nie czeka na serwer. */
+  const since = useRef<number | null>(null);
+  const rise = useCallback(() => {
+    if (!now.current.sailing) return 0;
+    const seconds = (performance.now() - (since.current ??= performance.now())) / 1000;
+    return 1 - Math.exp(-((seconds / DEPART_S) ** 2));
+  }, []);
+
   return (
     <div
       className="absolute inset-0"
@@ -192,10 +196,7 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       }}
     >
       {/* Przy ograniczonym ruchu klatka stoi, więc nowe łowisko to nowy obraz. */}
-      <Film key={reducedMotion ? water : "live"} draw={draw} still={reducedMotion} className="size-full" label={label} />
+      <Backdrop key={reducedMotion ? water : "live"} camera={camera} draw={draw} rise={rise} label={label} />
     </div>
   );
 }
-
-/** Kolor światła łowiska: poświata ekranu. */
-export const lightOf = (water: RybyWater) => RYBY_SCENES[water].glow;

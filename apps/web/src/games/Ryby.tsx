@@ -1,16 +1,16 @@
 import {
   isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
 } from "@kwadrans/games";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { LOST } from "./rybyFight.ts";
-import { Film, type Frame } from "./RybyFilm.tsx";
+import { Backdrop, type Shoot } from "./RybyFilm.tsx";
 import { reducedMotion } from "./rybyFx.ts";
-import { createCamera, sceneTime } from "./rybyKamera.ts";
-import { drawPlace } from "./rybyKrajobraz.ts";
+import { createCamera, PANEL_IN } from "./rybyKamera.ts";
+import { drawShore } from "./rybySprzet.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
 import { Coins, Port, Shop } from "./RybyPort.tsx";
@@ -40,28 +40,29 @@ function Shadow({ size, className = "" }: { size: RybySize; className?: string }
 }
 
 /** Woda po straconej rybie: to samo miejsce co w holu, tylko przygaszone. */
-function EmptyWater({ water }: { water: RybyWater }) {
-  const draw = useMemo<Frame>(() => {
-    const camera = createCamera("play");
-    return (c, { width, height, time, ink }) => {
-      drawPlace(c, water, width, height, sceneTime(), camera.frame(c.canvas));
-      c.globalAlpha = 0.5 * (reducedMotion ? 1 : Math.min(1, time / 0.3));
-      c.fillStyle = ink.bg;
-      c.fillRect(0, 0, width, height);
+function EmptyWater({ water, gear }: { water: RybyWater; gear: RybyGear }) {
+  const camera = useMemo(() => createCamera("haul"), []);
+  const draw = useCallback<Shoot>(
+    (c, view) => {
+      drawShore(c, water, gear, view, view.ink);
+      c.globalAlpha = 0.5 * (reducedMotion ? 1 : Math.min(1, view.time / 0.3));
+      c.fillStyle = view.ink.bg;
+      c.fillRect(-20, -view.above, view.width + 40, view.height + view.above + view.below);
       c.globalAlpha = 1;
-    };
-  }, [water]);
-  return <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" />;
+    },
+    [water, gear],
+  );
+  return <Backdrop camera={camera} draw={draw} />;
 }
 
 type Result = { before: RybyRun; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
 
-function Outcome({ before, fish, event, distance, reloaded, album, water }: Result & { album: readonly RybyAlbumEntry[]; water: RybyWater }) {
+function Outcome({ before, fish, event, distance, reloaded, album, water, gear }: Result & { album: readonly RybyAlbumEntry[]; water: RybyWater; gear: RybyGear }) {
   const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance));
   const badge = extra && <p className={`mt-2 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>;
   if (fish)
     return (
-      <Odslona fish={fish}>
+      <Odslona fish={fish} gear={gear}>
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
           <span className="font-mono text-lg font-bold tabular-nums">{cm(fish.mm)}</span>
           <RybyMedal species={fish.species} mm={fish.mm} />
@@ -75,7 +76,7 @@ function Outcome({ before, fish, event, distance, reloaded, album, water }: Resu
   const [title, reason] = reloaded ? ["Ryba uciekła", "Strona zamknęła się w trakcie holu."] : event?.type === "lost" ? LOST[event.reason] : ["Ryba uciekła", ""];
   return (
     <Water>
-      <EmptyWater water={water} />
+      <EmptyWater water={water} gear={gear} />
       <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-4 text-center" role="status">
         <Shadow size="medium" className="opacity-50" />
         <p className="mt-2 text-2xl font-extrabold">{title}</p>
@@ -111,11 +112,12 @@ function Summary({ run: { casts, landed, coins, best } }: { run: RybyRun }) {
   );
 }
 
-const Hud = ({ run, coins }: { run: RybyRun; coins: number }) => (
+/** `paid`: właśnie doszły monety; bez tego liczba stoi, bo pasek wraca na każdym ekranie. */
+const Hud = ({ run, coins, paid = false }: { run: RybyRun; coins: number; paid?: boolean }) => (
   <Stats
     items={[
       { label: "Złowione", value: run.landed },
-      { label: "Monety", value: <span key={coins} className="animate-[stone-pop_0.35s_ease-out]">{coins}</span> },
+      { label: "Monety", value: <span className={paid ? "animate-[stone-pop_0.35s_ease-out]" : ""}>{coins}</span> },
     ]}
   />
 );
@@ -124,7 +126,7 @@ function Cast({ trip, chosen, rod, note, busy, onCast }: { trip: Trip; chosen: R
   const shadow = trip.shadows.find((s) => s.size === chosen);
   const look = shadow && lookOf(trip.water, shadow.size, rod);
   return (
-    <StickyBar className="mt-auto flex-col">
+    <StickyBar className={`mt-auto flex-col ${trip.casts ? "" : PANEL_IN}`}>
       <div className="grid min-h-12 w-full content-center text-center" role="status">
         {note || !shadow || !look ? (
           <p className="font-semibold">{note ?? ((trip.lessons && LESSON_PICK[trip.casts]) || "Dotknij ryby, którą chcesz złowić")}</p>
@@ -358,8 +360,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     if (phase.type === "outcome")
       return (
         <>
-          {trip && <Hud run={trip} coins={coins} />}
-          <Outcome {...phase} album={album} water={trip?.water ?? "staw"} />
+          {trip && <Hud run={trip} coins={coins} paid={!!phase.fish} />}
+          <Outcome {...phase} album={album} water={trip?.water ?? "staw"} gear={gear} />
           <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
         </>
       );
@@ -377,11 +379,12 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       };
       return (
         <>
-          <div className="flex items-stretch gap-2.5">
+          {/* Panele wjeżdżają tylko po wypłynięciu, a nie po każdym rzucie. */}
+          <div className={`flex items-stretch gap-2.5 ${trip.casts ? "" : PANEL_IN}`}>
             <div className="grow">
               <Hud run={trip} coins={coins} />
             </div>
-            <button type="button" className="btn btn-ghost min-h-12 px-4" disabled={busy} onClick={() => void leave()}>
+            <button type="button" className="btn btn-ghost min-h-12 bg-bg px-4" disabled={busy} onClick={() => void leave()}>
               Do portu
             </button>
           </div>

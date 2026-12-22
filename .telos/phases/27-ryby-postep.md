@@ -176,7 +176,8 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   `RybyPort.tsx` (harbour, shop, `Kit`), `rybySklep.ts` (texts), `rybySprzet.ts` (drawings, shared by haul, harbour and shop). The rod effects name only common fish. The float rides on the line during the haul.
   All 17 levels seen in the haul at 360×640 and listed on `/dev/ryby/gatunki`. Not checked on a phone.
 - 27-11, rebuilt on the user's wish (2026-12-22, „too few fireworks”): the harbour is a live scene that fills the screen (`RybyWidok.tsx`, `rybyKrajobraz.ts`). Species already caught in that water jump out of it,
-  a tap splashes and scares one, closed waters can be looked at. The water keeps its look in the shadow choice, the haul and the reveal, joined by one camera (`rybyKamera.ts`). 60 fps on a computer, still under reduced motion. Not checked on a phone.
+  a tap splashes and scares one, closed waters can be looked at. The water keeps its look in the shadow choice, the haul and the reveal, joined by one camera (`rybyKamera.ts`): the picture fills the whole screen under the panels, so from „Wypłyń” to the catch it is a single move without a cut.
+  Code per frame at 4x CPU throttling: p95 4 ms in the harbour, 7 ms in the choice; the painting itself was not measured on a real phone GPU, check it in 27-14. 60 fps on a computer, still under reduced motion. Not checked on a phone.
 - 27-12: `RybyKod.tsx`, new calls in `rybyNet.ts`. Three browser contexts against a real server: a guest joins by code, a switch and a disconnect show the current code first (fetched right before the question),
   a lost answer to `/link` is safe, the way back by code works. Found on the way: a disconnected device silently got an empty profile with the next trip. Now an unknown key gives 401 once and clears the cookie,
   and the game explains it. The reminder comes once, 1.2 s after a purchase, from any gear if the player has not seen it. Not checked on a phone.

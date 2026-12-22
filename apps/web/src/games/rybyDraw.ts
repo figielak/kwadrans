@@ -2,7 +2,7 @@ import type { RybyGear, RybySize, RybySpeciesId, RybyWater } from "@kwadrans/gam
 import { RYBY_LOOKS, RYBY_WATER } from "./colors.ts";
 import { type FishPose, paintFish } from "./rybyLook.ts";
 import type { SceneView } from "./rybyKamera.ts";
-import { drawPlace } from "./rybyKrajobraz.ts";
+import { drawFloor, drawPlace } from "./rybyKrajobraz.ts";
 import { drawFloat, drawRodAt, drawStand } from "./rybySprzet.ts";
 
 // Scena holu „Na ryby” na Canvas 2D. Rysuje to, co dostanie, i niczego nie liczy z zasad.
@@ -196,13 +196,13 @@ function drawLine(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
 
 export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
   const ratio = c.canvas.width / s.width;
-  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.setTransform(ratio, 0, 0, ratio, 0, (s.place?.view.top ?? 0) * ratio);
   c.globalAlpha = 1;
   c.save();
   c.translate(s.width / 2 + s.shake.x, s.height / 2 + s.shake.y);
   c.rotate(s.shake.roll);
   c.translate(-s.width / 2, -s.height / 2);
-  if (s.place) drawPlace(c, s.place.water, s.width, s.height, s.place.time, s.place.view);
+  if (s.place) drawPlace(c, s.place.water, s.place.view, s.place.time);
   else drawWater(c, s, ink);
   for (const g of s.ghosts ?? []) drawFish(c, { ...g, angle: g.dir > 0 ? 0 : Math.PI, scale: 1, wag: Math.sin(s.time * 12) * 0.3, lit: null }, ink);
 
@@ -233,8 +233,9 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
     drawFloat(c, s.gear.float, x, y + sunk * 12, 1 - sunk * 0.3, s.time);
     c.globalAlpha = 1;
   }
-  drawStand(c, s.gear, s.width, s.height, s.time);
+  drawStand(c, s.gear, s.width, s.height, s.place?.time ?? s.time);
   drawRod(c, s, ink);
+  if (s.place) drawFloor(c, s.place.view, ink.bg);
   if (s.fish?.air) drawFish(c, s.fish, ink);
   drawFx(c, s, ink);
   c.restore();

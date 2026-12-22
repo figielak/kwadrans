@@ -244,7 +244,7 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy. Odsłona złowionej ryby (`RybyOdslona.tsx`, czasy na górze pliku): zwykłe od razu, rzadka 1,4 s, legendarna 2,9 s (cień, błysk, kolory);
   pierwsze dotknięcie kończy pokaz (`useShow`), a przy `prefers-reduced-motion` pokazu nie ma i ryba stoi.
   Port (`RybyWidok.tsx`, krajobrazy w `rybyKrajobraz.ts`) ma cztery stopnie efektów: tło w pętli, mały plusk po dotknięciu wody, wyskok złowionej już ryby co około 5 s i najmocniejsze „Wypłyń”.
-  Port, wybór cienia, hol i odsłona mają wspólną kamerę (`rybyKamera.ts`): następna scena zaczyna od horyzontu i skali, na których skończyła poprzednia (dojazd 0,7 s), a wybrany cień płynie do spławika z miejsca wyboru.
+  Port, wybór cienia, hol i odsłona mają wspólną kamerę (`rybyKamera.ts`) i obraz na cały ekran pod panelami: następna scena zaczyna od okna, linii wody i zbliżenia, na których skończyła poprzednia (dojazd 0,9 s), panele wjeżdżają i zjeżdżają (`PANEL`, 0,3 s), a wybrany cień płynie do spławika z miejsca wyboru.
   Zarobek z wyprawy dobiega po powrocie raz. Przy `prefers-reduced-motion` port to nieruchomy obraz, a „Wypłyń” działa od razu.
   Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.

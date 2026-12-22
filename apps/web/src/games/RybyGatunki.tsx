@@ -131,13 +131,14 @@ function Stage({ id, mode, onMode }: { id: RybySpeciesId; mode: Mode; onMode: (m
   if (film.key !== key) setFilm({ key, draw: scene(id, mode) });
   return (
     <section className="grid gap-3" aria-label="Podgląd">
-      <div className="flex h-96 flex-col">
+      {/* `transform` zamyka w ramce obraz, który w grze wypełnia cały ekran. */}
+      <div className="relative isolate flex h-96 transform-gpu flex-col overflow-hidden rounded-tile px-4">
         {mode === "show" ? (
-          <Odslona key={key} fish={{ species: id, mm: mm[1], coins: 0 }}>
+          <Odslona key={key} gear={{ rod: 2, float: 3, boat: 2, sonar: 1 }} fish={{ species: id, mm: mm[1], coins: 0 }}>
             <p className="mt-1 font-mono text-lg font-bold tabular-nums">{cm(mm[1])}</p>
           </Odslona>
         ) : (
-          <div className="relative grow overflow-hidden rounded-tile bg-water">
+          <div className="relative -mx-4 grow overflow-hidden rounded-tile bg-water">
             <Film key={film.key} draw={film.draw} still={reducedMotion} at={FIGHT_S + LEAP_S + 1} className="absolute inset-0 size-full" label={`${name}, ${MODES.find((m) => m.id === mode)?.name}`} />
           </div>
         )}
