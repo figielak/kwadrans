@@ -5,6 +5,7 @@ import { VIBRATE } from "../vibrate.ts";
 import { drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
 import { createFight, DANGER, distanceOf, type Fight, isHot, outcomeOf, phaseOf, react, stepFight, textOf } from "./rybyFight.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
+import { lessonText } from "./rybyNauka.ts";
 import type { Catch } from "./rybyShow.ts";
 import { fitCanvas } from "./sloikDraw.ts";
 
@@ -62,8 +63,8 @@ function useHold() {
   return [down, on] as const;
 }
 
-/** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. */
-export function Hol({ fish, waitMs, onEnd }: { fish: RybyFish; waitMs: number; onEnd: (result: Catch) => void }) {
+/** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. `lesson` to numer rzutu w nauce. */
+export function Hol({ fish, waitMs, lesson, onEnd }: { fish: RybyFish; waitMs: number; lesson: number | null; onEnd: (result: Catch) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<{ text: string; alarm?: boolean }>({ text: "Czekaj na branie…" });
@@ -222,7 +223,7 @@ export function Hol({ fish, waitMs, onEnd }: { fish: RybyFish; waitMs: number; o
       }
 
       if (barRef.current) barRef.current.style.width = `${fight.haul.tension}%`;
-      const next = !state ? { text: "Czekaj na branie…" } : result ? { text: "" } : textOf(state);
+      const next = !state ? { text: "Czekaj na branie…" } : result ? { text: "" } : ((lesson !== null && lessonText(lesson, state)) || textOf(state));
       if (next.text !== shown) {
         shown = next.text;
         setStatus(next);
@@ -236,7 +237,7 @@ export function Hol({ fish, waitMs, onEnd }: { fish: RybyFish; waitMs: number; o
       cancelAnimationFrame(raf);
       resize.disconnect();
     };
-  }, [fish, waitMs]);
+  }, [fish, waitMs, lesson]);
 
   return (
     <div className="flex grow touch-none flex-col gap-3.5 select-none [-webkit-touch-callout:none]" {...on}>

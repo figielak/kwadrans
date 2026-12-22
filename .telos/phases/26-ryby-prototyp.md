@@ -70,7 +70,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   Loss texts: „Żyłka pękła: trzymałeś przy szarpnięciu” must be reworded without gender, e.g. „Żyłka pękła. Puść, gdy ryba szarpie”
   and „Ryba się zerwała. Żyłka była za luźna”.
   Accept: Playwright at 360×640 lands one fish and loses one in each way; screenshots reviewed; p95 frame work under 8 ms at 4x CPU throttling.
-- [ ] **26-07 Teach it in the first three casts**
+- [x] **26-07 Teach it in the first three casts**
   For the first trip on a device only (`hintOnce` in `apps/web/src/net.ts:97`): cast 1 offers a small `calm` fish with „Trzymaj, żeby zwijać”,
   cast 2 a small `jerky` one with „Puść, gdy ryba szarpie” at the first warning, cast 3 shows the free choice with
   „Większy cień to więcej punktów i trudniejszy hol”. No separate instruction screen. `?nauka` forces it again for testing.
@@ -148,3 +148,4 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   Bots, landed small / medium / big: weak 94 / 33 / 0%, average 100 / 99 / 78%, good 100 / 100 / 100%, finger held still 50 / 8 / 0%.
   This replaces the earlier Przeciąganie numbers. Still to choose: Zacięcie, Przeciąganie or the old hold.
 - 26-09 closed: the user picked Trzymanie. `/dev/ryby` opens the trip directly, the menu and `?gra=` are gone; `rybyFight.ts` holds the view side of the haul.
+- 26-07: rules of the lessons are in `rybyNauka.ts`. The first fish has no jerks, so it teaches only holding and tension (it still needs one release, „Puść na chwilę”). A bot played the whole first trip at 360×640: hints in order, none in the second trip or after a reload.

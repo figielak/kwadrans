@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-08 phase 08: closed 08-podrobka: TDD, ekran, podpięcie i odbiór 3/6 graczy z obserwatorem; próba z ludźmi (dawne 08-10) pominięta na decyzję użytkownika
 - 2026-11-07 phase 10: closed 10-wyprawa: TDD, ekran, podpięcie i odbiór 2/6 graczy z obserwatorem; próba z ludźmi pominięta decyzją użytkownika, balans niepotwierdzony; FAIL accept 10-02 zaakceptowany (D-04)
 - 2026-11-06 phase 11: closed 11-sabotaz: TDD, ekran, podpięcie i odbiór techniczny 3/6 graczy z obserwatorem; v1 przyjęte przez użytkownika bez pomiarów balansu
 - 2026-11-06 decision 07-08: Test z ludźmi przed etapem 2 pominięty decyzją użytkownika; etap 2 bez punktu odniesienia, pierwszy test to 07-24

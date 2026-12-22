@@ -1,10 +1,12 @@
 import { createRng, createRybyTrip, RYBY_CASTS, RYBY_POINTS, type RybyFish, type RybySize, type RybyTemperament } from "@kwadrans/games";
 import { type CSSProperties, useEffect, useState } from "react";
+import { hintOnce } from "../net.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { RYBY_FISH } from "./colors.ts";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { Hol, Water } from "./RybyHol.tsx";
+import { LESSON_PICK, withLessons } from "./rybyNauka.ts";
 import { type Catch, isTrophy, praise } from "./rybyShow.ts";
 
 // Prototyp „Na ryby” (faza 26), ukryta strona /dev/ryby: poza `GAMES`, bez zapisu wyników.
@@ -148,17 +150,20 @@ function newSeed(): number {
   const fixed = new URLSearchParams(location.search).get("seed");
   return fixed && /^\d+$/.test(fixed) ? Number(fixed) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0];
 }
-function newTrip() {
+function newTrip(teach: boolean) {
   const seed = newSeed();
   const rng = createRng(seed);
   const casts = createRybyTrip(rng);
-  return { seed, casts, waits: casts.map(() => 1000 + rng() * 2000) };
+  return { seed, teach, casts: teach ? withLessons(casts, rng) : casts, waits: casts.map(() => 1000 + rng() * 2000) };
 }
+
+/** Nauka tylko w pierwszej wyprawie na urządzeniu; `?nauka` włącza ją znowu. */
+const firstTrip = () => newTrip(hintOnce("ryby") || new URLSearchParams(location.search).has("nauka"));
 
 type Phase = { type: "pick" } | { type: "fight"; fish: RybyFish } | { type: "outcome" } | { type: "summary" };
 
 function Trip() {
-  const [trip, setTrip] = useState(newTrip);
+  const [trip, setTrip] = useState(firstTrip);
   const [hauls, setHauls] = useState<Catch[]>([]);
   const [phase, setPhase] = useState<Phase>({ type: "pick" });
   // W wyniku rzutu licznik stoi jeszcze na tym, który się skończył.
@@ -166,7 +171,7 @@ function Trip() {
   const total = hauls.reduce((sum, h) => sum + score(h), 0);
 
   function again() {
-    setTrip(newTrip());
+    setTrip(newTrip(false));
     setHauls([]);
     setPhase({ type: "pick" });
   }
@@ -179,6 +184,7 @@ function Trip() {
         <Hol
           fish={phase.fish}
           waitMs={trip.waits[cast]}
+          lesson={trip.teach ? cast : null}
           onEnd={(result) => {
             setHauls((all) => [...all, result]);
             setPhase({ type: "outcome" });
@@ -189,8 +195,8 @@ function Trip() {
       {phase.type === "summary" && <Summary hauls={hauls} />}
       {phase.type === "pick" && (
         <StickyBar className="mt-auto">
-          <p className="flex min-h-13.5 w-full items-center justify-center gap-3 font-semibold">
-            Wybierz cień <span className="font-mono text-[11px] text-fg-muted tabular-nums">seed {trip.seed}</span>
+          <p className="flex min-h-13.5 w-full items-center justify-center gap-3 text-center font-semibold">
+            {(trip.teach && LESSON_PICK[cast]) || "Wybierz cień"} <span className="font-mono text-[11px] text-fg-muted tabular-nums">seed {trip.seed}</span>
           </p>
         </StickyBar>
       )}
