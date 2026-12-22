@@ -240,7 +240,7 @@ animacja tylko go dogania na ekranie.
 - **Mechanizm**: keyframes w `index.css` z komentarzem, do czego służą, użyte przez `animate-[nazwa_czas_easing]`.
   Wyjątek: Owocowy słoik rysuje na Canvas 2D (`sloikDraw.ts`), więc jego efekty (ściśnięcie, krople soku, „+N”, drgnięcie słoika) liczy pętla klatek
   z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
-  Tak samo prototyp „Na ryby” (`rybyDraw.ts`, czasy na górze `Ryby.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
+  Tak samo prototyp „Na ryby” (`rybyDraw.ts`, czasy na górze `RybyHol.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
   przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy.
   Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.

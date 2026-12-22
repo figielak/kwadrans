@@ -1,12 +1,10 @@
 import { createRng, createRybyTrip, RYBY_CASTS, RYBY_POINTS, type RybyFish, type RybySize, type RybyTemperament } from "@kwadrans/games";
-import { CaretLeft, HandGrabbing, HandTap, ArrowsHorizontal } from "@phosphor-icons/react";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { RYBY_FISH } from "./colors.ts";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { Hol, Water } from "./RybyHol.tsx";
-import type { MechanicId } from "./rybyMechaniki.ts";
 import { type Catch, isTrophy, praise } from "./rybyShow.ts";
 
 // Prototyp „Na ryby” (faza 26), ukryta strona /dev/ryby: poza `GAMES`, bez zapisu wyników.
@@ -158,14 +156,11 @@ function newTrip() {
 }
 
 type Phase = { type: "pick" } | { type: "fight"; fish: RybyFish } | { type: "outcome" } | { type: "summary" };
-/** Próby są krótsze, żeby szybko porównać mechaniki. */
-const TRIAL_CASTS = 5;
 
-function Trip({ mechanic }: { mechanic: MechanicId }) {
+function Trip() {
   const [trip, setTrip] = useState(newTrip);
   const [hauls, setHauls] = useState<Catch[]>([]);
   const [phase, setPhase] = useState<Phase>({ type: "pick" });
-  const casts = mechanic === "trzymanie" ? RYBY_CASTS : TRIAL_CASTS;
   // W wyniku rzutu licznik stoi jeszcze na tym, który się skończył.
   const cast = phase.type === "outcome" ? hauls.length - 1 : hauls.length;
   const total = hauls.reduce((sum, h) => sum + score(h), 0);
@@ -178,14 +173,12 @@ function Trip({ mechanic }: { mechanic: MechanicId }) {
 
   return (
     <>
-      {phase.type !== "summary" && <Hud label="Rzut" value={`${cast + 1}/${casts}`} total={total} />}
+      {phase.type !== "summary" && <Hud label="Rzut" value={`${cast + 1}/${RYBY_CASTS}`} total={total} />}
       {phase.type === "pick" && <Pick key={cast} fish={trip.casts[cast]} cast={cast} onPick={(fish) => setPhase({ type: "fight", fish })} />}
       {phase.type === "fight" && (
         <Hol
-          mechanic={mechanic}
           fish={phase.fish}
           waitMs={trip.waits[cast]}
-          seed={trip.seed + cast}
           onEnd={(result) => {
             setHauls((all) => [...all, result]);
             setPhase({ type: "outcome" });
@@ -201,7 +194,7 @@ function Trip({ mechanic }: { mechanic: MechanicId }) {
           </p>
         </StickyBar>
       )}
-      {phase.type === "outcome" && <Action onClick={() => setPhase({ type: hauls.length === casts ? "summary" : "pick" })}>{hauls.length === casts ? "Wyniki" : "Dalej"}</Action>}
+      {phase.type === "outcome" && <Action onClick={() => setPhase({ type: hauls.length === RYBY_CASTS ? "summary" : "pick" })}>{hauls.length === RYBY_CASTS ? "Wyniki" : "Dalej"}</Action>}
       {phase.type === "summary" && <Action onClick={again}>Jeszcze raz</Action>}
     </>
   );
@@ -223,43 +216,13 @@ const Action = ({ onClick, children }: { onClick: () => void; children: string }
   </StickyBar>
 );
 
-const MODES: { id: MechanicId; name: string; hint: string; icon: typeof HandTap }[] = [
-  { id: "zaciecie", name: "Zacięcie", hint: "Stukaj, gdy wskazówka jest w zielonym polu. Seria ciągnie mocniej.", icon: HandTap },
-  { id: "przeciaganie", name: "Przeciąganie", hint: "Pole ucieka na boki. Trzymaj na nim palec, żeby ładować zryw.", icon: ArrowsHorizontal },
-  { id: "trzymanie", name: "Trzymanie", hint: "Trzymaj, żeby zwijać. Puść, gdy ryba szarpie.", icon: HandGrabbing },
-];
-
-/** `?gra=` otwiera od razu wybraną mechanikę. */
-const fromUrl = () => MODES.find((m) => m.id === new URLSearchParams(location.search).get("gra"))?.id ?? null;
-
 export function Ryby() {
-  const [mode, setMode] = useState<MechanicId | null>(fromUrl);
   return (
     <Screen dropped={false}>
-      <header className="flex min-h-12 items-center gap-2">
-        {mode && (
-          <button type="button" className="btn-icon" aria-label="Wybierz inną mechanikę" onClick={() => setMode(null)}>
-            <CaretLeft size={22} aria-hidden />
-          </button>
-        )}
-        <h1 className="screen-title">{MODES.find((m) => m.id === mode)?.name ?? "Na ryby"}</h1>
+      <header className="flex min-h-12 items-center">
+        <h1 className="screen-title">Na ryby</h1>
       </header>
-      {mode === null ? (
-        <section className="flex flex-col gap-2">
-          <p className="mb-1 text-fg-muted">Wersja próbna. Zagraj w każdą i powiedz, która wciąga najbardziej.</p>
-          {MODES.map(({ id, name, hint, icon: Icon }) => (
-            <button key={id} type="button" className="tile flex min-h-24 items-center gap-4 p-4 text-left" onClick={() => setMode(id)}>
-              <Icon size={32} className="shrink-0 text-accent" aria-hidden />
-              <span>
-                <span className="block text-lg font-bold">{name}</span>
-                <span className="block text-sm text-fg-muted">{hint}</span>
-              </span>
-            </button>
-          ))}
-        </section>
-      ) : (
-        <Trip key={mode} mechanic={mode} />
-      )}
+      <Trip />
     </Screen>
   );
 }

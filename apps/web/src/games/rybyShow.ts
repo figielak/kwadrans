@@ -1,6 +1,6 @@
 import { RYBY_POINTS, type RybyFish } from "@kwadrans/games";
 
-/** Koniec holu w każdej mechanice; `distance` od 0 do 100. */
+/** Koniec holu; `distance` od 0 do 100. */
 export type Catch = { fish: RybyFish; landed: boolean; distance: number; lost: [title: string, reason: string] | null };
 
 /** Górna część zakresu punktów wielkości, od której ryba jest okazem. */

@@ -19,6 +19,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
 - 26:D-03 The size is decided before the haul: a shadow is small, medium or big and pays points for size within its species
   (small 10-40, medium 35-70, big 65-100). A lost fish pays 0 and uses up the cast. This is the main choice of the game.
 - 26:D-04 No money, shop, bait, line, species album or weather here. Fish have only a temperament and a size.
+- 26:D-06 (2026-12-22, the user's choice after playing all three) The haul is the original hold and release. Zacięcie and Przeciąganie are removed; their last version is in `d4559ea`.
 - 26:D-05 Every jerk is announced on screen 24 ticks (0.4 s) ahead. Vibration only supports it, since iPhones do not vibrate
   from a web page. The reason for a lost fish is always named.
 - Starting values, all named constants, to be tuned in 26-04: tension 0-100; hold raises it and brings the fish closer,
@@ -146,3 +147,4 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   the finger has to stay on it, charge grows inside and drops outside. Full charge is a surge; an empty charge loses the fish (added by Claude, there was no way to lose otherwise).
   Bots, landed small / medium / big: weak 94 / 33 / 0%, average 100 / 99 / 78%, good 100 / 100 / 100%, finger held still 50 / 8 / 0%.
   This replaces the earlier Przeciąganie numbers. Still to choose: Zacięcie, Przeciąganie or the old hold.
+- 26-09 closed: the user picked Trzymanie. `/dev/ryby` opens the trip directly, the menu and `?gra=` are gone; `rybyFight.ts` holds the view side of the haul.

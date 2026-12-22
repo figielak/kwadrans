@@ -176,7 +176,7 @@ function drawLine(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
   c.stroke();
 }
 
-export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk, overlay?: () => void) {
+export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
   const ratio = c.canvas.width / s.width;
   c.setTransform(ratio, 0, 0, ratio, 0, 0);
   c.globalAlpha = 1;
@@ -214,13 +214,6 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
   }
   drawRod(c, s, ink);
   if (s.fish?.lit) drawFish(c, s.fish, ink);
-  if (overlay) {
-    c.save();
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    overlay();
-    c.restore();
-  }
-
   drawFx(c, s, ink);
   c.restore();
   c.globalAlpha = 1;
