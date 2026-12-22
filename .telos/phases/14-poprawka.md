@@ -54,7 +54,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   fitting by subject, symbol and picked subject, every row of the D-02 table with 2 and with 4 players, order of effects, hand limit, reshuffle with `rng`,
   no stacking, playing the drawn card and only that card in `drawn`. A small `arrange` helper sets hands and the top card.
   Accept: red only because `poprawka.ts` is missing. Commit `test(14-02)`.
-- [ ] **14-03 Write the failing tests for match, views and time**
+- [x] **14-03 Write the failing tests for match, views and time**
   Same file, checklist from `ZASADY.md` §2. Rejected moves: stranger, wrong turn or phase, card not in hand, card that does not fit, missing or needless subject,
   bad target, old `nonce` or `turn`, `timeout` from a client, any move after the end. End by empty hand for every seat, end at the limit for 2-6 players,
   shared places, tie without a winner. Views: search the JSON of rivals and of `""` for hidden ids in every phase, also after a swap and a draw.

@@ -517,3 +517,332 @@ describe("limit ręki i pusta talia", () => {
     expect(turnOf(next)).toBe(B);
   });
 });
+
+describe("walidacja", () => {
+  const fit = card("2", "matma");
+  const s = table({ [A]: [fit, ...fill(2), card("warunek")], [B]: [card("3", "matma"), ...fill(3, 2)] });
+
+  test("obcy, obserwator i gracz poza turą odpadają", () => {
+    for (const player of [STRANGER, OBSERVER]) for (const move of [play(s, fit), at(s, { type: "draw" })]) rejects(s, player, move);
+    rejects(s, B, play(s, card("3", "matma")));
+    rejects(s, B, at(s, { type: "draw" }));
+  });
+
+  test("karta spoza ręki i karta, która nie pasuje, odpadają", () => {
+    rejects(s, A, play(s, card("2", "matma", 1)));
+    rejects(s, A, play(s, card("3", "matma")));
+    rejects(s, A, play(s, fill(1)[0]));
+    expect(game.validateMove(s, A, play(s, fit))).toBe(true);
+  });
+
+  test("przedmiot jest wymagany przy karcie bez przedmiotu, a przy innych zakazany", () => {
+    rejects(s, A, play(s, card("warunek")));
+    rejects(s, A, play(s, fit, { subject: "matma" }));
+    rejects(s, A, play(s, card("warunek"), { subject: "wf" as Subject }));
+    for (const subject of SUBJECTS) expect(game.validateMove(s, A, play(s, card("warunek"), { subject }))).toBe(true);
+  });
+
+  test("cel wolno podać tylko przy Przepisywaniu", () => {
+    rejects(s, A, play(s, fit, { target: B }));
+    rejects(s, A, play(s, card("warunek"), { subject: "matma", target: B }));
+  });
+
+  test("stary nonce albo tura odpadają", () => {
+    rejects(s, A, { ...play(s, fit), nonce: s.nonce + 1 });
+    rejects(s, A, { ...play(s, fit), turn: s.turn + 1 });
+    rejects(s, A, { ...play(s, fit), turn: s.turn - 1 });
+  });
+
+  test("ruch z innej fazy odpada", () => {
+    rejects(s, A, at(s, { type: "pass" }));
+    const d = send(s, A, at(s, { type: "draw" }));
+    rejects(d, A, at(d, { type: "draw" }));
+  });
+
+  test("timeout od klienta odpada, także z polem source w treści", () => {
+    rejects(s, A, at(s, { type: "timeout" }));
+    rejects(s, A, { ...at(s, { type: "timeout" }), source: "timeout" });
+    expect(game.validateMove(s, A, at(s, { type: "timeout" }), { source: "timeout" })).toBe(true);
+    expect(game.validateMove(s, B, at(s, { type: "timeout" }), { source: "timeout" })).toBe(false);
+  });
+
+  test("schemat odrzuca śmieci z sieci", () => {
+    const ok = play(s, fit);
+    expect(game.moveSchema.safeParse(ok).success).toBe(true);
+    for (const id of [0, 77]) expect(game.moveSchema.safeParse({ ...ok, card: id }).success).toBe(true);
+    for (const id of [-1, 78, 1.5, "3", null, undefined]) {
+      expect(game.moveSchema.safeParse({ ...ok, card: id }).success).toBe(false);
+      rejects(s, A, { ...ok, card: id });
+    }
+    for (const bad of [null, {}, "draw", { ...ok, type: "steal" }, { ...ok, nonce: "1" }, { ...ok, turn: 0 }, { ...ok, turn: 1.5 }, { ...ok, subject: 3 }, { ...ok, target: 3 }, { ...ok, target: "x".repeat(200) }]) {
+      expect(game.moveSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      rejects(s, A, bad);
+    }
+  });
+
+  test("po końcu gry nikt nie może nic zrobić", () => {
+    const end = table({ [A]: [fit], [B]: [card("3", "matma"), ...fill(3)] });
+    const over = send(end, A, play(end, fit));
+    expect(game.waitingFor(over)).toEqual([]);
+    for (const player of [A, B]) {
+      for (const move of [play(over, card("3", "matma")), at(over, { type: "draw" }), at(over, { type: "pass" }), at(over, { type: "timeout" })]) {
+        rejects(over, player, move);
+        expect(game.validateMove(over, player, move, { source: "timeout" })).toBe(false);
+      }
+    }
+  });
+});
+
+const timeoutOf = (s: State, rng: Rng = createRng(1)) => game.timeoutMove!(s, turnOf(s), rng) as Move;
+const timeout = (s: State, rng: Rng = createRng(1)) => send(s, turnOf(s), timeoutOf(s, rng), rng, "timeout");
+
+describe("koniec gry", () => {
+  test.each(COUNTS)("%i graczy: pusta ręka wygrywa z każdego miejsca, reszta według liczby kart", (n) => {
+    const players = ALL.slice(0, n);
+    for (const winner of players) {
+      const id = card("2", "matma");
+      let s = table(Object.fromEntries(players.map((p, i) => [p, p === winner ? [id] : fill(i + 1, i * 5)])));
+      while (turnOf(s) !== winner) s = timeout(s);
+      const over = send(s, winner, play(s, id));
+      expect(over.phase).toBe("over");
+      const result = game.isOver(over)!;
+      expect(result.winner).toBe(winner);
+      expect(result.ranking![0]).toBe(winner);
+      const left = result.ranking!.map((p) => over.hands[p].length);
+      expect(left).toEqual([...left].sort((x, y) => x - y));
+      const places = game.places!(over);
+      for (const p of players) expect(places[p]).toBe(1 + players.filter((q) => over.hands[q].length < over.hands[p].length).length);
+    }
+  });
+
+  test.each(COUNTS)("%i graczy: partia kończy się po ostatniej turze limitu", (n) => {
+    const players = ALL.slice(0, n);
+    const hands = Object.fromEntries(players.map((p, i) => [p, fill(i + 2, i * 4)]));
+    const before = table(hands, { turn: turnLimit(n) - 1 });
+    const s = timeout(before);
+    expect(s.phase).toBe("play");
+    expect(s.turn).toBe(turnLimit(n));
+    const over = timeout(s);
+    expect(over.phase).toBe("over");
+    expect(game.isOver(over)).not.toBeNull();
+    expect(over.turn).toBe(turnLimit(n));
+  });
+
+  test("przy limicie wygrywa najmniej kart, a równe liczby dzielą miejsce", () => {
+    const s = table({ [A]: fill(3), [B]: fill(2, 3), [C]: fill(4, 5), [D]: fill(4, 9) }, { turn: turnLimit(4) });
+    const over = timeout(s);
+    expect(counts(over)).toEqual({ [A]: 4, [B]: 2, [C]: 4, [D]: 4 });
+    expect(game.isOver(over)).toMatchObject({ winner: B });
+    expect(game.places!(over)).toEqual({ [A]: 2, [B]: 1, [C]: 2, [D]: 2 });
+  });
+
+  test("wspólna najmniejsza liczba kart przy limicie: brak zwycięzcy", () => {
+    const s = table({ [A]: fill(1), [B]: fill(2, 1), [C]: fill(5, 3) }, { turn: turnLimit(3) });
+    const over = timeout(s);
+    expect(counts(over)).toEqual({ [A]: 2, [B]: 2, [C]: 5 });
+    expect(game.isOver(over)!.winner).toBeUndefined();
+    expect(game.isOver(over)!.ranking).toHaveLength(3);
+    expect(game.places!(over)).toEqual({ [A]: 1, [B]: 1, [C]: 3 });
+  });
+
+  test("dodatkowe zagranie w ostatniej turze to wciąż ta sama tura", () => {
+    const [termin, second] = [card("termin", "matma"), card("2", "matma")];
+    const s = table({ [A]: [termin, second, ...fill(1)], [B]: fill(3, 2) }, { turn: turnLimit(2) });
+    const extra = send(s, A, play(s, termin));
+    expect(extra.phase).toBe("extra");
+    expect(send(extra, A, play(extra, second)).phase).toBe("over");
+  });
+
+  test("pusta ręka w ostatniej turze wygrywa", () => {
+    const id = card("2", "matma");
+    const s = table({ [A]: [id], [B]: fill(3) }, { turn: turnLimit(2) });
+    expect(game.isOver(send(s, A, play(s, id)))!.winner).toBe(A);
+  });
+});
+
+/** Wszystkie liczby w widoku spod pól, które mogą nieść id karty. Liczniki i numer tury mają własne pola, więc sprawdzamy je osobno. */
+const PUBLIC_NUMBERS = ["nonce", "turn", "dir", "deck", "counts"];
+function cardIds(v: View): number[] {
+  const found: number[] = [];
+  const walk = (value: unknown) => {
+    if (typeof value === "number") found.push(value);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  const { event, ...rest } = v;
+  for (const [key, value] of Object.entries(rest)) if (!PUBLIC_NUMBERS.includes(key)) walk(value);
+  if (event) {
+    const { seq, drew, ...open } = event;
+    expect(typeof seq).toBe("number");
+    expect(Object.values(drew).every((n) => n > 0 && n <= MAX_HAND)).toBe(true);
+    walk(open);
+  }
+  return found;
+}
+
+/** Widok nikogo nie niesie karty innej niż własna ręka, wierzch stosu i zagrana karta z ostatniego zdarzenia. */
+function expectSecret(s: State) {
+  for (const viewer of [...s.players, OBSERVER, STRANGER]) {
+    const v = view(s, viewer);
+    const own = s.players.includes(viewer) ? s.hands[viewer] : [];
+    const allowed = new Set([...own, s.pile.at(-1)!]);
+    for (const id of cardIds(v)) expect(allowed.has(id), `${viewer || "obserwator"} w fazie ${s.phase} widzi kartę ${id}: ${JSON.stringify(v)}`).toBe(true);
+    expect(v.hand).toEqual(own);
+    expect(v.counts).toEqual(counts(s));
+    expect(v.deck).toBe(s.deck.length);
+    expect(v.hands).toBeNull();
+    for (const key of ["pile", "rng"]) expect(v).not.toHaveProperty(key);
+  }
+  expect(view(s, OBSERVER)).toEqual(view(s, STRANGER));
+}
+
+/** Każdy dozwolony ruch osoby z turą; kolejność losowa. */
+function legal(s: State): Move[] {
+  const me = turnOf(s);
+  const targets = [undefined, ...s.players];
+  const plays = s.hands[me].flatMap((id) => (CARDS[id].subject ? [play(s, id)] : SUBJECTS.flatMap((subject) => targets.map((target) => play(s, id, target ? { subject, target } : { subject })))));
+  return [...plays, at(s, { type: "draw" }), at(s, { type: "pass" })].filter((m) => game.validateMove(s, me, m));
+}
+
+describe("widoki", () => {
+  test("w każdej fazie losowych partii nie widać cudzych kart ani talii", () => {
+    const phases = new Set<string>();
+    for (const n of [2, 4, 6]) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const rng = createRng(seed);
+        let s = start(ALL.slice(0, n), seed);
+        for (let steps = 0; s.phase !== "over"; steps++) {
+          if (steps > 1000) throw new Error("partia się nie kończy");
+          phases.add(s.phase);
+          expectSecret(s);
+          expectWhole(s);
+          const moves = legal(s);
+          s = send(s, turnOf(s), moves[Math.floor(rng() * moves.length)], rng);
+        }
+      }
+    }
+    expect([...phases].sort()).toEqual(["drawn", "extra", "play"]);
+  });
+
+  test("dobraną kartę zna tylko dobierający, reszta widzi samo dobranie", () => {
+    const s = table({ [A]: fill(2), [B]: fill(3, 2) });
+    const d = send(s, A, at(s, { type: "draw" }));
+    expect(view(d, A).drawn).toBe(s.deck[0]);
+    expect(view(d, B).drawn).toBeNull();
+    expect(view(d, OBSERVER).drawn).toBeNull();
+    expect(view(d, B).event).toMatchObject({ player: A, action: "draw", drew: { [A]: 1 } });
+    expect(view(d, B).event).not.toHaveProperty("card");
+    expectSecret(d);
+  });
+
+  test("widok rywala jest taki sam, czy dobrana karta pasuje, czy nie", () => {
+    const hands = { [A]: fill(2), [B]: fill(3, 2) };
+    const after = (id: number) => {
+      const s = table(hands, { deck: [id, ...fill(3, 20)] });
+      return send(s, A, at(s, { type: "draw" }));
+    };
+    expect(view(after(card("2", "matma")), B)).toEqual(view(after(FILL[29]), B));
+  });
+
+  test("po zamianie każdy widzi tylko swoją nową rękę, a wszyscy parę zamiany", () => {
+    const id = card("przepisywanie");
+    const s = table({ [A]: [id, ...fill(3)], [B]: fill(2, 3), [C]: fill(4, 5) });
+    const next = send(s, A, play(s, id, { subject: "chemia", target: B }));
+    expectSecret(next);
+    expect(sorted(view(next, A).hand)).toEqual(sorted(fill(2, 3)));
+    expect(sorted(view(next, B).hand)).toEqual(sorted(fill(3)));
+    expect(view(next, C).event).toMatchObject({ player: A, action: "play", card: id, subject: "chemia", swap: [A, B] });
+  });
+
+  test("zdarzenie mówi, kto ile dobrał i kto stracił turę", () => {
+    const zdarzenie = (id: number, more: { subject?: Subject } = {}) => {
+      const s = table({ [A]: [id, ...fill(3)], [B]: fill(4, 3), [C]: fill(4, 7) });
+      return view(send(s, A, play(s, id, more)), OBSERVER).event;
+    };
+    expect(zdarzenie(card("kolokwium", "matma"))).toMatchObject({ player: A, action: "play", drew: { [B]: 2 } });
+    expect(zdarzenie(card("dziekanka", "matma"))).toMatchObject({ skipped: B, drew: {} });
+    expect(zdarzenie(card("sesja"), { subject: "polski" })).toMatchObject({ drew: { [B]: 1, [C]: 1 } });
+    expect(zdarzenie(card("warunek"), { subject: "polski" })).toMatchObject({ drew: { [A]: 1 } });
+  });
+
+  test("zdarzenie ma rosnący numer, więc ekran odróżnia dwa takie same", () => {
+    let s = start(TWO);
+    expect(view(s, A).event).toBeNull();
+    s = timeout(s);
+    const first = view(s, A).event!.seq;
+    s = timeout(s);
+    expect(view(s, A).event!.seq).toBeGreaterThan(first);
+  });
+
+  test("stan publiczny: wierzch, przedmiot, kierunek, faza, tura", () => {
+    const s = start(FOUR);
+    for (const viewer of [A, D, OBSERVER]) {
+      expect(view(s, viewer)).toMatchObject({ players: FOUR, nonce: s.nonce, phase: "play", turn: 1, dir: 1, current: A, top: s.pile[0], subject: s.subject });
+    }
+  });
+
+  test("po końcu widać wszystkie pozostałe ręce", () => {
+    const id = card("2", "matma");
+    const s = table({ [A]: [id], [B]: fill(3), [C]: fill(2, 3) });
+    const over = send(s, A, play(s, id));
+    for (const viewer of [A, B, OBSERVER]) expect(view(over, viewer).hands).toEqual(over.hands);
+    expect(view(over, OBSERVER)).not.toHaveProperty("pile");
+  });
+});
+
+describe("limit czasu", () => {
+  test("25 s na całą turę, klucz zmienia tylko tura", () => {
+    const [termin, second] = [card("termin", "matma"), card("2", "matma")];
+    const s = table({ [A]: [termin, second, ...fill(2)], [B]: fill(3, 2) });
+    const key = game.turn!(s);
+    expect(key.seconds).toBe(TURN_SECONDS);
+    const extra = send(s, A, play(s, termin));
+    expect(game.turn!(extra)).toEqual(key);
+    expect(game.turn!(send(s, A, at(s, { type: "draw" })))).toEqual(key);
+    expect(game.turn!(send(extra, A, play(extra, second))).key).not.toBe(key.key);
+    expect(game.turn!(start(TWO, 2)).key).not.toBe(game.turn!(start(TWO, 3)).key);
+  });
+
+  test("w play dobiera jedną i kończy turę", () => {
+    const s = table({ [A]: [card("2", "matma"), ...fill(2)], [B]: fill(3, 2) });
+    const next = timeout(s);
+    expect(counts(next)).toEqual({ [A]: 4, [B]: 3 });
+    expect(turnOf(next)).toBe(B);
+    expect(next.phase).toBe("play");
+    expectSecret(next);
+  });
+
+  test("w drawn zostawia dobraną kartę, w extra kończy bez dobierania", () => {
+    const [termin, second] = [card("termin", "matma"), card("2", "matma")];
+    const s = table({ [A]: [termin, second, ...fill(2)], [B]: fill(3, 2) });
+    for (const open of [send(s, A, at(s, { type: "draw" })), send(s, A, play(s, termin))]) {
+      const next = timeout(open);
+      expect(counts(next)).toEqual(counts(open));
+      expect(turnOf(next)).toBe(B);
+      expect(next.drawn).toBeNull();
+      expect(game.turn!(next).key).not.toBe(game.turn!(open).key);
+    }
+  });
+
+  test("w duecie po Dziekance ta sama osoba ma nową turę i nowy zegar", () => {
+    const id = card("dziekanka", "matma");
+    const s = table({ [A]: [id, ...fill(2)], [B]: fill(3, 2) });
+    const next = send(s, A, play(s, id));
+    expect(turnOf(next)).toBe(A);
+    expect(game.turn!(next).key).not.toBe(game.turn!(s).key);
+  });
+
+  test.each(COUNTS)("%i graczy: same timeouty zawsze zmieniają klucz i dochodzą do końca", (n) => {
+    const rng = createRng(n);
+    let s = start(ALL.slice(0, n), n);
+    let steps = 0;
+    while (s.phase !== "over") {
+      if (++steps > 200) throw new Error("partia się nie kończy");
+      const key = game.turn!(s).key;
+      s = timeout(s, rng);
+      if (s.phase !== "over") expect(game.turn!(s).key).not.toBe(key);
+      expectWhole(s);
+      for (const p of s.players) expect(s.hands[p].length).toBeLessThanOrEqual(MAX_HAND);
+    }
+    expect(steps).toBe(turnLimit(n));
+  });
+});

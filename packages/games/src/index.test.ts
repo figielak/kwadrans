@@ -5,6 +5,9 @@ import {
   MINI_GAME_IDS,
   PODROBKA_ANSWER_MAX,
   PODROBKA_ROUNDS,
+  POPRAWKA_CARDS,
+  POPRAWKA_MAX_HAND,
+  POPRAWKA_TURN_SECONDS,
   renameId,
   PODROBKA_SUMMARY_SECONDS,
   PODROBKA_VOTE_SECONDS,
@@ -36,11 +39,18 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
   },
+  // Sam timeoutMove tylko dobiera i kończy turę, więc nigdy nie zagra karty.
+  poprawka: (rng, state) => {
+    const { nonce, turn, current, players, hands } = state as { nonce: number; turn: number; current: string; players: string[]; hands: Record<string, number[]> };
+    const plays = hands[current].flatMap((card) => [{ card }, { card, subject: "matma" }, ...players.map((target) => ({ card, subject: "matma", target }))]);
+    const draw = { type: "draw", nonce, turn };
+    return [...(rng() < 0.3 ? [draw] : []), ...plays.map((play) => ({ type: "play", nonce, turn, ...play })), draw, { type: "pass", nonce, turn }];
+  },
 };
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(44);
+  expect(Object.keys(GAMES)).toHaveLength(45);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -214,6 +224,14 @@ describe("Podróbka w rejestrze", () => {
   });
 });
 
+test("Poprawka w rejestrze: gra główna 2-6 osób bez record, live i modes, stałe z przedrostkiem", () => {
+  const game = GAMES.poprawka;
+  expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["poprawka", "Poprawka", 2, 6]);
+  expect(MINI_GAME_IDS).not.toContain("poprawka");
+  for (const key of ["record", "live", "modes"]) expect(game).not.toHaveProperty(key);
+  expect([POPRAWKA_CARDS.length, POPRAWKA_MAX_HAND, POPRAWKA_TURN_SECONDS]).toEqual([78, 18, 25]);
+});
+
 test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMove sprawdzony w każdej)", () => {
   const expected: Record<string, string[]> = {
     "kampus-tour": ["pick", "roll", "card", "buy", "buyout", "build", "sell", "juwenalia"],
@@ -225,6 +243,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],
     minigolf: ["play", "reveal"],
+    poprawka: ["play", "drawn", "extra"],
   };
   for (const [id, phases] of Object.entries(expected)) expect([...visited[id]].sort(), id).toEqual([...phases].sort());
 });
