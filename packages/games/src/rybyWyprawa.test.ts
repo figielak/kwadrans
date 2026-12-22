@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { CASTS, createHaul, haulPhase, MAX_TICKS, replayHaul, type Size, SIZES, stepHaul, TICKS_PER_SECOND } from "./ryby.ts";
+import { createHaul, haulPhase, MAX_TICKS, replayHaul, type Size, SIZES, stepHaul, TICKS_PER_SECOND } from "./ryby.ts";
 import { coins, GEAR, haulFish, SPECIES, type SpeciesId, speciesOf, WATERS } from "./rybyGatunki.ts";
 import { act, type Action, actionSchema, newSave, type Outcome, publicSave, readSave, type Refusal, type Save } from "./rybyWyprawa.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
 // - zapis to zwykły JSON: wersja, monety, sprzęt, wyprawa albo null,
-// - wyprawa to 10 rzutów: wybór cienia, hol, monety od razu; strata nic nie daje i zużywa rzut,
+// - wyprawa trwa, dopóki gracz nie wróci na brzeg: wybór cienia, hol, monety od razu; strata nic nie daje i zaczyna następny rzut,
 // - ten sam wynik wysłany drugi raz dostaje pierwszą odpowiedź i nie płaci ponownie,
 // - wynik szybszy niż hol (tolerancja 1 s) jest odrzucany,
 // - pierwsza wyprawa profilu uczy: dwa rzuty z jedną małą rybą, najpierw bez szarpnięć, od trzeciego zwykły wybór,
@@ -62,7 +62,7 @@ const lose = (s: Save): Action => ({ type: "finish", haul: hookedOf(s).id, ticks
 
 describe("zapis", () => {
   test("nowy gracz ma zero monet, pierwszy poziom sprzętu i żadnej wyprawy", () => {
-    expect(newSave()).toMatchObject({ version: 1, coins: 0, gear: { rod: 1, float: 1, boat: 1, sonar: 1 }, trip: null });
+    expect(newSave()).toMatchObject({ version: 2, coins: 0, gear: { rod: 1, float: 1, boat: 1, sonar: 1 }, trip: null });
   });
 
   test("akcja nie zmienia poprzedniego zapisu, a każdy stan to zwykły JSON", () => {
@@ -88,7 +88,7 @@ describe("wczytanie zapisu", () => {
   });
 
   test("inna wersja zachowuje monety, sprzęt i numer holu, a traci tylko wyprawę", () => {
-    const old = { version: 0, coins: 777, gear: { rod: 3, float: 2, boat: 2 }, hauls: 41, trip: { water: "staw", rubbish: true } };
+    const old = { version: 1, coins: 777, gear: { rod: 3, float: 2, boat: 2 }, hauls: 41, trip: { water: "staw", rubbish: true } };
     expect(readSave(old)).toEqual({ ...newSave(), coins: 777, gear: { rod: 3, float: 2, boat: 2, sonar: 1 }, hauls: 41 });
   });
 
@@ -102,7 +102,7 @@ describe("wczytanie zapisu", () => {
 describe("wyprawa", () => {
   test("startuje z pierwszym rzutem i trzema cieniami", () => {
     const { trip } = started();
-    expect(trip).toMatchObject({ water: "staw", hooked: null, catches: [] });
+    expect(trip).toMatchObject({ water: "staw", hooked: null, casts: 0, landed: 0, row: 0, coins: 0, best: null });
     expect(trip?.shadows.map((f) => speciesOf(f.species).size)).toEqual([...SIZES]);
   });
 
@@ -123,7 +123,7 @@ describe("wyprawa", () => {
       const paid = coins(species, mm);
       expect(events).toEqual([{ type: "caught", species, mm, coins: paid }]);
       expect(after.coins).toBe(before.coins + paid);
-      expect(after.trip).toMatchObject({ hooked: null, catches: [{ species, mm, coins: paid }] });
+      expect(after.trip).toMatchObject({ hooked: null, casts: 1, landed: 1, row: 1, coins: paid, best: { species, mm, coins: paid } });
       expect(after.trip?.shadows).not.toEqual(before.trip?.shadows);
       checked++;
     }
@@ -135,21 +135,36 @@ describe("wyprawa", () => {
     const { save: after, events } = ok(before, lose(before));
     expect(events).toEqual([{ type: "lost", reason: "slack" }]);
     expect(after.coins).toBe(before.coins);
-    expect(after.trip).toMatchObject({ hooked: null, catches: [null] });
+    expect(after.trip).toMatchObject({ hooked: null, casts: 1, landed: 0, row: 0, coins: 0, best: null });
   });
 
-  test("po 10 rzutach wyprawa się kończy", () => {
+  test("wyprawa nie ma limitu rzutów, a jej zapis nie rośnie", () => {
     let s = started();
-    const all = [];
-    for (let cast = 1; cast <= CASTS; cast++) {
+    const sizes = [];
+    for (let cast = 1; cast <= 200; cast++) {
       s = ok(s, { type: "pick", size: SIZES[cast % 3] }, NOW, cast).save;
-      const result = ok(s, lose(s), NOW, cast);
-      s = result.save;
-      all.push(...result.events);
-      expect(s.trip === null, `rzut ${cast}`).toBe(cast === CASTS);
+      s = ok(s, lose(s), NOW, cast).save;
+      expect(s.trip?.casts).toBe(cast);
+      sizes.push(JSON.stringify({ ...s.trip, shadows: [] }).length);
     }
-    expect(all.filter((e) => e.type === "tripOver")).toHaveLength(1);
-    expect(refused(s, { type: "startTrip", water: "staw" })).toBeNull();
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(10);
+  });
+
+  test("wyprawa pamięta monety, serię i najcenniejszą rybę, a strata przerywa tylko serię", () => {
+    let s = started(3);
+    const paid: number[] = [];
+    for (let cast = 1; cast <= 8; cast++) {
+      s = ok(s, { type: "pick", size: "small" }, NOW, cast).save;
+      const { action, end } = haul(s);
+      const result = ok(s, action, end, cast + 50);
+      s = result.save;
+      for (const e of result.events) if (e.type === "caught") paid.push(e.coins);
+    }
+    expect(paid.length).toBeGreaterThan(3);
+    expect(s.trip).toMatchObject({ casts: 8, landed: paid.length, coins: paid.reduce((a, b) => a + b, 0), best: { coins: Math.max(...paid) } });
+    s = ok(s, { type: "pick", size: "small" }).save;
+    const after = ok(s, lose(s)).save;
+    expect(after.trip).toEqual({ ...s.trip, hooked: null, shadows: after.trip?.shadows, casts: 9, row: 0 });
   });
 
   test("wyprawę można przerwać także w trakcie holu, a monety zostają", () => {
@@ -166,16 +181,17 @@ describe("wyprawa", () => {
 });
 
 describe("nauka w pierwszej wyprawie", () => {
-  /** Rzuty pierwszej wyprawy nowego profilu; każdą rybę oddaje. */
+  const CASTS = 6;
+  /** Pierwsze rzuty nowego profilu; każdą rybę oddaje, a na końcu wraca na brzeg. */
   const firstTrip = (seed: number) => {
     let s = ok(newSave(), { type: "startTrip", water: "staw" }, NOW, seed).save;
     const casts = [];
-    while (s.trip) {
+    while (s.trip && casts.length < CASTS) {
       casts.push({ shadows: s.trip.shadows, lessons: publicSave(s, NONE).trip?.lessons });
       s = ok(s, { type: "pick", size: "small" }, NOW, seed + casts.length).save;
       s = ok(s, lose(s), NOW, seed + 100 * casts.length).save;
     }
-    return { casts, after: s };
+    return { casts, after: ok(s, { type: "leaveTrip" }).save };
   };
 
   test("dwa rzuty mają po jednej małej pospolitej rybie, pierwszą bez szarpnięć, a od trzeciego jest zwykły wybór", () => {
@@ -239,18 +255,15 @@ describe("wynik holu", () => {
     expect(ok(next, action, end)).toEqual({ save: next, events: first.events });
   });
 
-  test("ostatni wynik wyprawy też można powtórzyć, a starszego już nie", () => {
-    let s = started();
-    const actions: Action[] = [];
-    let last: Outcome | null = null;
-    for (let cast = 0; cast < CASTS; cast++) {
-      s = ok(s, { type: "pick", size: "small" }).save;
-      actions.push(lose(s));
-      last = ok(s, actions[cast]);
-      s = last.save;
-    }
-    expect(ok(s, actions[CASTS - 1])).toEqual({ save: s, events: last?.events });
-    expect(refused(s, actions[0])).toBe("phase");
+  test("wynik można powtórzyć także po powrocie na brzeg, a starszego już nie", () => {
+    let s = picked();
+    const old = lose(s);
+    s = ok(ok(s, old).save, { type: "pick", size: "small" }).save;
+    const last = lose(s);
+    const { save: settled, events } = ok(s, last);
+    const ashore = ok(settled, { type: "leaveTrip" }).save;
+    expect(ok(ashore, last)).toEqual({ save: ashore, events });
+    expect(refused(ashore, old)).toBe("phase");
   });
 
   test("numer holu nie powtarza się między wyprawami", () => {
@@ -374,11 +387,11 @@ describe("widok gracza", () => {
     }
   });
 
-  test("złowione ryby są jawne", () => {
-    const catches = [{ species: "karp" as const, mm: 500, coins: 33 }, null];
+  test("przebieg wyprawy jest jawny", () => {
+    const run = { casts: 7, landed: 5, row: 2, coins: 90, best: { species: "karp" as const, mm: 500, coins: 33 } };
     const s = started();
     if (!s.trip) throw new Error("Brak wyprawy");
-    expect(publicSave({ ...s, trip: { ...s.trip, catches } }, NONE).trip?.catches).toEqual(catches);
+    expect(publicSave({ ...s, trip: { ...s.trip, ...run } }, NONE).trip).toMatchObject(run);
   });
 });
 

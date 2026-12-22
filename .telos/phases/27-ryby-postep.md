@@ -29,6 +29,10 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   first answer and never pays twice.
 - 27:D-08 Trips are free and unlimited, 10 casts each. No energy, no daily limits, no real money, no paid random boxes.
 - 27:D-09 A changed save shape is migrated. Coins, gear and fish are never wiped; only an unfinished trip may be dropped.
+- 27:D-11 (2026-12-22, the user's wish after playing) A trip has no number of casts: the player picks a water, fishes as long as they like and goes back to the shore. Replaces the 10 casts of D-08.
+  The save keeps only totals of the trip (casts, landed, streak, coins, best fish), so it does not grow. Trips in 27-05 mean 10 casts; the pace per cast is unchanged.
+  Consequence for 28: „the best single trip” no longer compares players fairly; choose another weekly measure, for example a fixed number of casts or the longest fish.
+- 27:D-12 (2026-12-22, the user's wish) Shadows swim freely in one water; a tap selects one and shows what it is worth, „Zarzuć” casts.
 - Starting numbers, to be tuned in 27-05: water has 8 species: 4 common, 2 uncommon, 1 rare, 1 legendary, and a legendary bites in about
   1% of casts with the best float. Shadow size belongs to the species, swim is its temperament. Medals by length within the species:
   bronze from 60%, silver from 80%, gold from 95% of its range. Rod and float have 4 levels, the boat 3 (shore, rowing boat, motor boat).
@@ -160,6 +164,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   closing the page offline; without it the reopened page gives the fish up. Lessons are decided by the server (`trip.lessons`, a profile with no hauls yet).
   A bot played at 360×640 against a real server: offline for 5 s at the result, a reload in the middle of a haul, a lost answer and a page closed before sending. No fish or coins lost or doubled
   (only the reload during the haul costs the fish, D-07). Not checked on a phone.
+- 27-08: the user played on a computer: the haul feels balanced and it is clear why a fish is lost, so low tension stays as it is.
 - For 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.

@@ -207,7 +207,7 @@ describe("trwałość", () => {
     setSave(id, { version: 0, coins: 5000, gear: { rod: 2, float: 1, boat: 1 }, hauls: 1, trip: { old: true } });
     expect(ryby.state(id)).toMatchObject({ save: { coins: 5000, gear: { rod: 2, float: 1, boat: 1, sonar: 1 }, trip: null }, album: [{ count: 1 }] });
     expect(ok(ryby, id, { type: "buy", item: "float" })).toEqual([{ type: "bought", item: "float", level: 2 }]);
-    expect(saveOf(id)).toMatchObject({ version: 1, gear: { rod: 2, float: 2 } });
+    expect(saveOf(id)).toMatchObject({ version: 2, gear: { rod: 2, float: 2 } });
   });
 
   it("błąd w połowie nie zmienia niczego, a po nim ten sam wynik przechodzi", () => {
@@ -217,7 +217,7 @@ describe("trwałość", () => {
     db.exec("CREATE TRIGGER broken BEFORE INSERT ON ryby_fish BEGIN SELECT RAISE(ABORT, 'awaria'); END");
     expect(() => land(ryby, id)).toThrow("awaria");
     const save = saveOf(id);
-    expect(save).toMatchObject({ coins: 0, last: null, trip: { hooked: { id: 1 }, catches: [] } });
+    expect(save).toMatchObject({ coins: 0, last: null, trip: { hooked: { id: 1 }, casts: 0 } });
     expect(rows("ryby_fish")).toEqual([]);
     db.exec("DROP TRIGGER broken");
     expect(ok(ryby, id, { type: "finish", haul: 1, ticks: [0, 200, 225, 425, 450] }, T + 60_000)[0].type).toBe("caught");
