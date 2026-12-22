@@ -51,7 +51,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   possible, two steps nearly hopeless; a stronger rod than needed changes nothing. Length changes strength slightly (about ±10%).
   Keep only `+ - * /` in the simulation. Existing tests describe a matching rod and must pass with it unchanged.
   Accept: live stepping and `replayHaul` agree for every rod and class; `pnpm --filter @kwadrans/games exec vitest run src/ryby.test.ts` passes.
-- [ ] **27-04 Trip and shop as pure functions**
+- [x] **27-04 Trip and shop as pure functions**
   Tests first: `rybyWyprawa.test.ts`, then `rybyWyprawa.ts`. The save is plain JSON: version, coins, gear, trip or null.
   Actions: `startTrip(water)`, `pick(size)`, `finish(input)`, `buy(item)`, `leaveTrip()`; all randomness from `rng`, time passed in.
   Each returns the new save plus events (caught fish, coins) or a named refusal. `publicSave` hides species and length of shadows (D-03).
@@ -121,6 +121,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-03: bots rebuilt from the description in 26 (they land matching fish within 11 points of 26-04). Tightening is multiplied by 1.25 / 2.5 / 4 for 1 / 2 / 3 classes above the rod.
   Average bot, medium shadows calm / jerky / diver / stubborn: matching 91 / 86 / 97 / 94%, one class above 67 / 46 / 48 / 57%, two above 2 / 1 / 0 / 0%; big shadows one above 18 / 6 / 0 / 4%.
   The first version of the difficulty test used a player with no reaction time, who lands almost everything; it now reacts after 0.3 s.
+- 27-04: one entry point `act(save, action, rng, now)`. Every haul has a number that never repeats (`hauls`), and `last` keeps the answer of the last settled one, so a repeated
+  result works also after the trip ended. Only a landed fish waits for the clock: a loss pays nothing, so after a reload the client can give the haul up at once with `ticks: []`.
+  The shop is closed during a trip. `publicSave` hides the weight class the rod can carry, because it would tell a legendary fish from its common twin.
 - Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.
 - Assumed: after all gear is bought coins keep adding up; the sink is custom looks (34).
 - Assumed: the game is alone on the phone; rivals appear in 28. Until then the flex is only what a friend sees on your screen.
