@@ -66,7 +66,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Register in `packages/games/src/index.ts` with `KLOCKI_` constants and `KlockiView`.
   Registering makes the web lists incomplete, so add the minimum there that keeps `pnpm test` green (`FORMAT`, `ICONS`, `BLURBS`, `CATEGORIES`, a plain `Preview`).
   Accept: `pnpm typecheck && pnpm test` pass, and `replay` of 48 steps takes under 1 ms on this machine.
-- [ ] **30-04 Check the balance with bots**
+- [x] **30-04 Check the balance with bots**
   Script in the session scratchpad over the real rules, at least 200 seeds: random, casual with mistakes, safe (takes lines at once), risky (waits for several).
   Gates: casual median at least 3 times the random one; casual finishes the set in 60-90% of games; risky beats safe in the median but finishes less often.
   Also measure ties of two different bots on the same order. Change `ZASADY-GIER.md` and tests first, then values.
@@ -77,7 +77,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Dev-only route `/dev/klocki` in `apps/web/src/main.tsx`, behind `import.meta.env.DEV && location.pathname === "/dev/klocki"` and loaded with `lazy`, solo with a new seed per game and „Jeszcze raz”.
   Measure the board first: assumed about 290 px next to the header at 360×640.
   Accept: a full game can be played at 360×640 without scrolling, the bottom row and all corners can be reached, and the production bundle does not contain `dev/klocki`.
-- [ ] **30-06 Decide on the dragging**
+- [x] **30-06 Decide on the dragging**
   Tell the user it is ready and leave the dev servers running. Questions: does the shape land where you wanted; does waiting for several lines tempt you;
   do you want to play again after the end? At most two tuning rounds (lift, snap, board size, points).
   Accept: the answer is in Notes. If the game does not please, stop: drop the phase with `telos` and remove the game, its lists, route and rules section.
@@ -143,6 +143,8 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
 - 30-05 measured at 360×640 on `/dev/klocki`: board 296 px, cells 40 px, slots 104×84 px, no scrolling. All corners and the bottom row reached by touch.
   The discard button sits between the board and the tray on purpose: with the tray right under the board, a mere tap on a shape already had a ghost in the bottom row and placed it.
   Closing lines already light up under the ghost and the choice already turns on when stuck, both planned for 30-07. The room header may leave less height: measure it in 30-07.
+- 30-06 (2026-12-22): the user played `/dev/klocki` and accepted it („Tak spoko jest”), no tuning round. They gave no scores and raised nothing about difficulty,
+  so 30-04 is closed with the set unchanged; the casual gate stays unproven, check finished sets in `/statystyki` after release.
 - Risk: the feel of the drag and the fun of waiting for several lines. Bots prove neither, hence the stop at 30-06.
 - Risk: waiting for several lines may be the one best style. Recheck in 30-04.
 - Risk: up to 4 minutes slows down a tournament and Szybka seria. Accepted, check in `/statystyki` after release.

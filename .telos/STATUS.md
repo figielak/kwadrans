@@ -2,10 +2,10 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 30-ukladanie-klockow
-Task: 30-06
-Next: 30-06 Decide on the dragging
+Task: 30-07
+Next: 30-07 Finish the play screen
 Blockers: none
-Awaiting user: 30-06
+Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over
