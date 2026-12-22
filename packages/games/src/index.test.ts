@@ -10,6 +10,7 @@ import {
   PODROBKA_VOTE_SECONDS,
   PODROBKA_WRITE_SECONDS,
   ROOM_MESSAGES,
+  SOLO_GAME_IDS,
   soloState,
 } from "./index.ts";
 
@@ -71,12 +72,12 @@ describe("07-11: klasyfikacja live wszystkich mini-gier", () => {
     expect(GAMES[id]).not.toHaveProperty("live");
   });
 
-  test("tabela obejmuje dokładnie 32 mini-gry: 8 score, 5 survival, 13 round i 6 ciszy", () => {
-    expect([...Object.keys(expected), ...silence].sort()).toEqual([...MINI_GAME_IDS].sort());
+  test("tabela obejmuje wszystkie 32 gry solo: 8 score, 5 survival, 13 round i 6 ciszy", () => {
+    expect([...Object.keys(expected), ...silence].sort()).toEqual([...SOLO_GAME_IDS].sort());
     for (const [kind, count] of [["score", 8], ["survival", 5], ["round", 13]] as const) {
-      expect(MINI_GAME_IDS.filter((id) => GAMES[id].live?.kind === kind)).toHaveLength(count);
+      expect(SOLO_GAME_IDS.filter((id) => GAMES[id].live?.kind === kind)).toHaveLength(count);
     }
-    for (const id of MINI_GAME_IDS) {
+    for (const id of SOLO_GAME_IDS) {
       if (GAMES[id].live?.kind === "round") {
         expect(Number.isInteger(GAMES[id].live!.total)).toBe(true);
         expect(GAMES[id].live!.total).toBeGreaterThan(0);
@@ -269,7 +270,7 @@ const RECORDS: Record<string, { lower: boolean; good: unknown; bad: unknown; fie
   nozyczki: { lower: true, good: 10, bad: 200 },
 };
 
-test.each(MINI_GAME_IDS)("%s: rekord idzie w tę samą stronę co miejsca", (id) => {
+test.each(SOLO_GAME_IDS)("%s: rekord idzie w tę samą stronę co miejsca", (id) => {
   const game = GAMES[id];
   const fixture = RECORDS[id];
   expect(fixture, "każda mini-gra ma przypadek w RECORDS").toBeDefined();
@@ -292,7 +293,7 @@ test.each(MINI_GAME_IDS)("%s: rekord idzie w tę samą stronę co miejsca", (id)
 
 // Ekran gry i zapis historii pytają o wynik także przed jego oddaniem (partia w toku, partia przerwana).
 // Wyjątek wywracał cały ekran (czarny ekran w 1.7.0), więc brak wyniku to liczba nieskończona albo NaN, które serwer i klient pomijają.
-test.each(MINI_GAME_IDS)("%s: rekord bez oddanego wyniku to brak wyniku, nie wyjątek", (id) => {
+test.each(SOLO_GAME_IDS)("%s: rekord bez oddanego wyniku to brak wyniku, nie wyjątek", (id) => {
   const game = GAMES[id];
   const state = game.setup(["a", "b"], createRng(1));
   expect(Number.isFinite(game.record!.score(state, "a"))).toBe(false);
@@ -300,7 +301,7 @@ test.each(MINI_GAME_IDS)("%s: rekord bez oddanego wyniku to brak wyniku, nie wyj
 });
 
 // Rekordowa partia w rankingu: stan przycięty do jednego gracza pod kluczem "1", bez id sesji; wyzwanie zostaje, a wynik się nie zmienia.
-test.each(MINI_GAME_IDS)("%s: soloState zostawia jednego gracza i ten sam wynik", (id) => {
+test.each(SOLO_GAME_IDS)("%s: soloState zostawia jednego gracza i ten sam wynik", (id) => {
   const game = GAMES[id];
   const rng = createRng(3);
   let state = game.setup(["sesja-a", "sesja-b"], rng);
@@ -370,10 +371,17 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
 });
 
 describe("P4-034: jedna lista mini-gier i stałe z przedrostkiem gry", () => {
-  test("F4-017: MINI_GAME_IDS to 30 gier z dawnego ręcznego zbioru w Game.tsx (bez Państw-miast), Owocowy słoik i Klocki", () => {
+  test("F4-017: MINI_GAME_IDS to 30 gier z dawnego ręcznego zbioru w Game.tsx (bez Państw-miast) i Owocowy słoik", () => {
     expect([...MINI_GAME_IDS].sort()).toEqual(
-      ["tort", "zakupy", "zaslona", "nozyczki", "refleks", "simon", "stoper", "schulte", "sudoku", "stroop", "liczenie", "kolo", "kolor", "kropki", "rok", "srodek", "stoj", "sledzenie", "kubki", "wieza", "rytm", "inny", "obrot", "literowka", "mapa", "kat", "przytrzymaj", "balon", "w-pamieci", "dziesiatki", "sloik", "klocki"].sort(),
+      ["tort", "zakupy", "zaslona", "nozyczki", "refleks", "simon", "stoper", "schulte", "sudoku", "stroop", "liczenie", "kolo", "kolor", "kropki", "rok", "srodek", "stoj", "sledzenie", "kubki", "wieza", "rytm", "inny", "obrot", "literowka", "mapa", "kat", "przytrzymaj", "balon", "w-pamieci", "dziesiatki", "sloik"].sort(),
     );
+  });
+
+  test("gra dłuższa (`long`) jest do grania solo i ma rekord, ale nie jest mini-grą", () => {
+    expect(SOLO_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id))).toEqual(["klocki"]);
+    expect(GAMES.klocki).toMatchObject({ long: true, minPlayers: 1 });
+    expect(GAMES.klocki.record).toBeDefined();
+    for (const id of MINI_GAME_IDS) expect(GAMES[id].long, id).toBeUndefined();
   });
 
   test("F4-051: stałe Śledzenia mają przedrostek SLEDZENIE_", async () => {

@@ -13,6 +13,8 @@ import {
   SHAPES,
   SIZE,
   STAGES,
+  STARS,
+  stars,
   start,
   type State,
   type Step,
@@ -28,6 +30,7 @@ import {
 // - taca ma 3 miejsca, w zużyte wchodzi następny klocek z kolejki; jedno odrzucenie na partię za 0 pkt,
 // - koniec: zużyty zestaw albo nic się nie mieści i nie ma już odrzucenia; po końcu nie ma kroków,
 // - klient oddaje listę kroków [miejsce, x, y], serwer odtwarza ją całą i sam liczy wynik; jeden zły krok odrzuca listę,
+// - gwiazdki to stałe progi punktów (100, 200, 300, 420, 550), nie wpływają na ranking,
 // - ranking: więcej punktów wyżej, przy równych mniej pól na planszy; zwycięzca tylko przy 2+ graczach i bez remisu.
 
 const A = "ania";
@@ -335,6 +338,11 @@ describe("lista kroków", () => {
     expect(accepts(over, B, { type: "result", moves: [] })).toBe(false);
     expect(game.waitingFor(over)).toEqual([]);
   });
+});
+
+test("gwiazdki: próg wlicza się, pięć to maksimum", () => {
+  expect(STARS).toEqual([100, 200, 300, 420, 550]);
+  expect([0, 99, 100, 199, 200, 419, 420, 549, 550, 2000].map(stars)).toEqual([0, 0, 1, 1, 2, 3, 4, 4, 5, 5]);
 });
 
 describe("ranking", () => {
