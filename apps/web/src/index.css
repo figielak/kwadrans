@@ -68,9 +68,10 @@
   --color-paper-ink: #26180f;
   --color-paper-penalty: #b3203f;
 
-  /* Tor Minigolfa: murawa i woda. Ciemne, żeby piłki w kolorach graczy miały co najmniej 3:1. */
+  /* Tor Minigolfa: murawa, woda i piasek. Ciemne, żeby piłki w kolorach graczy miały co najmniej 3:1. */
   --color-grass: #2c4433;
   --color-water: #24506e;
+  --color-sand: #574a2c;
 
   /* Wykresy raportu /statystyki: trzy serie sprawdzone walidatorem palety (CVD i kontrast 3:1), także na tłach G `surface` i `bg` (20-13). */
   --color-series-1: #3987e5;
@@ -765,6 +766,23 @@ html {
 }
 .kapsle-out {
   animation: kapsle-out 0.35s ease-out both;
+}
+/* Minigolf: chwile na torze, opóźnienie z próbek serwera daje styl elementu. */
+.golf-splash {
+  opacity: 0;
+  animation: golf-splash 0.5s ease-out;
+}
+.golf-drop {
+  animation: golf-drop 0.25s ease-in;
+}
+/* Minigolf: plusk wody i pył piasku, koło rośnie i gaśnie. */
+@keyframes golf-splash {
+  from { transform: scale(0.3); opacity: 0.9; }
+  to { transform: scale(1); opacity: 0; }
+}
+/* Minigolf: piłka wpada do dołka i maleje. */
+@keyframes golf-drop {
+  from { transform: scale(1.35); }
 }
 /* Kapsle: strzałki wszystkich stoją chwilę przed ruchem i gasną. */
 @keyframes kapsle-aim {

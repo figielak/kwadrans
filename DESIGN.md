@@ -53,6 +53,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
 | `grass` | `#2c4433` | murawa toru w Minigolfie, tylko tło planszy |
 | `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
+| `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
 Papier (tylko gry karciane, patrz 3.4):
 

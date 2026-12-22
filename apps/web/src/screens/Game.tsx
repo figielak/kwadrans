@@ -79,12 +79,12 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   );
   // Chwile: poprzedni widok w refie, po zmianie gry w turnieju nie ma z czym porównać. Kampus Tour porównuje sam, po dojściu pionka.
   const [momentStore] = useState(createMomentStore);
-  // Po ważnej chwili przycisk reakcji sam podsuwa trzy emotki. Kampus Tour i Kapsle zgłaszają ją same, po swoim pokazie.
+  // Po ważnej chwili przycisk reakcji sam podsuwa trzy emotki. Kampus Tour, Kapsle i Minigolf zgłaszają ją same, po swoim pokazie.
   const [quickStore] = useState(createQuickStore);
   const suggest = () => quickStore.show(quickFor(def.id));
   const [kapsleReplay, setKapsleReplay] = useState(false);
   const [golfRolling, setGolfRolling] = useState(false);
-  // Kapsle: do końca powtórki kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
+  // Kapsle i Minigolf: do końca powtórki kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
   const scoreView = def.id === "kapsle" && kapsleReplay ? beforeRound(game.view as KapsleView) : def.id === "minigolf" && golfRolling ? beforeHole(game.view as MinigolfView) : game.view;
   const seenView = useRef<{ id: string; view: unknown } | null>(null);
   useEffect(() => {
@@ -753,6 +753,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             <Minigolf
               key={(game.view as MinigolfView).nonce}
               onRolling={setGolfRolling}
+              onHighlight={suggest}
               view={game.view as MinigolfView}
               me={me}
               players={view.players}
