@@ -108,7 +108,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Shop: four ladders (with the sonar, D-10) with the next level, price and plain effect („Udźwignie szczupaka”). Buying is one tap plus a confirmation.
   My rod, float, boat and sonar look different at every level, also in the haul scene; that is the flex, and phase 34 builds on it.
   Accept: every level visible in the haul at 360×640; buying survives a reload; too few coins shows how many are missing.
-- [ ] **27-12 Move to another device**
+- [x] **27-12 Move to another device**
   In the harbour „Przenieś postęp”: my code with copy, „Nowy kod”, and a field for a code. If this device already has progress, say plainly which
   profile stays and ask before switching; the old profile remains reachable by its own code, so show that code first.
   „Odłącz to urządzenie” shows the code first, then forgets this device; „Wyloguj pozostałe urządzenia” forgets the rest and shows the new code.
@@ -175,6 +175,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-11: `buy` carries the level and refuses any but the next one (`level`), so a purchase survives a lost answer (checked against a real server: one level, one payment, kept after a reload).
   `RybyPort.tsx` (harbour, shop, `Kit`), `rybySklep.ts` (texts), `rybySprzet.ts` (drawings, shared by haul, harbour and shop). The rod effects name only common fish. The float rides on the line during the haul.
   All 17 levels seen in the haul at 360×640 and listed on `/dev/ryby/gatunki`. Not checked on a phone.
+- 27-12: `RybyKod.tsx`, new calls in `rybyNet.ts`. Three browser contexts against a real server: a guest joins by code, a switch and a disconnect show the current code first (fetched right before the question),
+  a lost answer to `/link` is safe, the way back by code works. Found on the way: a disconnected device silently got an empty profile with the next trip. Now an unknown key gives 401 once and clears the cookie,
+  and the game explains it. The reminder comes once, 1.2 s after a purchase, from any gear if the player has not seen it. Not checked on a phone.
 - Done in 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
