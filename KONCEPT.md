@@ -96,15 +96,16 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |
 | Minigolf | `minigolf` | 2-6 | wszyscy naraz ten sam dołek własną piłką i we własnym tempie, piłki rywali widać na żywo; 9 dołków z 12, wygrywa najmniej uderzeń |
 | Państwa-miasta | `panstwa-miasta` | 2-6 | wszyscy piszą naraz, STOP, głosowanie; limit per faza (`turn()`) |
+| Owocowy słoik | `sloik` | 1-6 | te same 120 owoców, dwa jednakowe łączą się w większy, przepełniony słoik kończy grę; do 5 minut, także solo |
 | Klocki | `klocki` | 1-6 | układanka 7×7 na tych samych 48 klockach, pełne rzędy i kolumny znikają, kilka linii naraz daje dużo więcej; do 4 minut, także solo |
 | Poprawka | (do zrobienia) | 2-6 | gra karciana typu Uno, ukryte ręce, własne karty |
 
 ### 2.3 Mini-gry
 
-31 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
+30 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
 (wylosowane na serwerze), na końcu ranking. Wspólne reguły mini-gier są w sekcji 3 (Mini-gry i rekordy).
 
-**Dłuższa gra solo** (`long: true`, dziś tylko Klocki) ma instrukcję, wspólny start, rekordy i podgląd rywali jak mini-gra, ale trwa kilka minut, więc nią nie jest:
+**Dłuższa gra solo** (`long: true`, dziś Klocki i Owocowy słoik) ma instrukcję, wspólny start, rekordy i podgląd rywali jak mini-gra, ale trwa kilka minut, więc nią nie jest:
 stoi wśród gier głównych w lobby (z ekranem przed partią i kartą „Jak grać”) i jako osobny wiersz „Sam” na ekranie głównym, a nie wchodzi do listy mini-gier, Turnieju, Szybkiej serii,
 wyzwania dnia ani „Losowej gry”. Wszystko poniżej o mini-grach i rekordach poza tymi wyjątkami dotyczy też jej (`SOLO_GAME_IDS` w kodzie).
 

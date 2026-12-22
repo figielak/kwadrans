@@ -15,7 +15,7 @@ import {
 import { expect, test } from "vitest";
 import { HOW_TO_PLAY, type HowToPlay } from "./howToPlay.ts";
 
-const GAME_IDS = ["klocki", "podrobka", "licytacja", "kapsle", "minigolf", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
+const GAME_IDS = ["klocki", "sloik", "podrobka", "licytacja", "kapsle", "minigolf", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
 const CARDS = [...GAME_IDS, "kampus-tour"];
 const limit = (id: string) => (id === "kampus-tour" ? 1800 : 900);
 const text = (card: HowToPlay) => [card.goal, ...card.flow, ...card.scoring, ...card.watch].join(" ");

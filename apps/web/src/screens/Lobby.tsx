@@ -61,7 +61,7 @@ import { Duels } from "./Duels.tsx";
 import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
 
 /** Gry główne z planszą; reszta, także nowe, trafia do „Towarzyskich”. */
-const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "kapsle", "minigolf", "klocki"]);
+const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "kapsle", "minigolf", "klocki", "sloik"]);
 
 type MainGame = { name: string; minPlayers: number; maxPlayers: number };
 
@@ -607,6 +607,7 @@ export const BLURBS: Record<string, string> = {
   licytacja: "Wszyscy naraz licytują nagrodę zakrytą kartą, a równe karty się znoszą.",
   kapsle: "Strzelacie kapslami jednocześnie w pola z punktami, które co rundę się zmieniają.",
   minigolf: "Każdy trafia do tego samego dołka swoją piłką, wygrywa najmniej uderzeń.",
+  sloik: "Upuszczacie te same owoce, każdy do swojego słoika, a dwa jednakowe łączą się w większy.",
   klocki: "Układacie te same klocki, każdy na swojej planszy, a pełny rząd albo kolumna znika.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średni czas reakcji, falstart to 1000 ms.",
@@ -638,7 +639,6 @@ export const BLURBS: Record<string, string> = {
   dziesiatki: "Siatka liczb od 1 do 9. Dotykasz dwóch, które razem dają 10, a w ich miejsce wchodzą nowe. 30 s, liczą się pary.",
   "w-pamieci": "Liczba i kolejne działania migają po kolei, wyniku nie widać. Wpisujesz, ile wyszło. Ciąg jest coraz dłuższy, pierwsza pomyłka kończy grę.",
   balon: "Pompujesz balon stuknięciami, każde to punkt. Zgarniasz punkty, kiedy chcesz, ale pęknięty balon daje 0. 10 balonów, liczy się suma.",
-  sloik: "Upuszczasz owoce do słoika, a dwa jednakowe łączą się w większy. 120 owoców, liczą się punkty z połączeń, przepełniony słoik kończy grę.",
   wieza: "Klocek jeździ w poziomie, zatrzymujesz go nad poprzednim. To, co wystaje, zostaje ucięte. Liczy się wysokość wieży.",
 };
 

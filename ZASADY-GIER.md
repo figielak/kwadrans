@@ -49,7 +49,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Nożyczki | `nozyczki` | 1-6 | 60 s | mini-gra |
 | Sudoku | `sudoku` | 1-6 | 120 s | mini-gra |
 | Trzy kubki | `kubki` | 1-6 | 180 s | mini-gra |
-| Owocowy słoik | `sloik` | 1-6 | 360 s | mini-gra |
+| Owocowy słoik | `sloik` | 1-6 | 360 s | dłuższa gra solo, schemat mini-gry |
 | Klocki | `klocki` | 1-6 | 300 s | dłuższa gra solo, schemat mini-gry |
 
 Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały stare: Sekwencja = `simon`, Kolor liter = `stroop`,
@@ -375,6 +375,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Ruch klocka jest treścią gry, więc działa także przy `prefers-reduced-motion`.
 
 ### Owocowy słoik (`sloik`)
+- To nie jest mini-gra (`long`): trwa do 5 minut, więc nie wchodzi do Turnieju, Szybkiej serii, wyzwania dnia ani losowania. Rekordy, instrukcja, wspólny start i limit działają jak w mini-grach.
 - Gracz upuszcza owoce do słoika. Dwa jednakowe owoce, które się zetkną, łączą się w jeden większy, a połączenia mogą iść łańcuchem.
 - Kolejność owoców losuje serwer (`queue`), ta sama dla wszystkich: zawsze 120 sztuk, po 24 z pięciu najmniejszych rodzajów, tylko potasowane.
   Równy zestaw daje równą szansę na rekord. Gracz widzi owoc bieżący i następny.

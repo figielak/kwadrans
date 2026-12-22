@@ -1,4 +1,7 @@
 import {
+  SLOIK_MAX_TICKS,
+  SLOIK_QUEUE_LENGTH,
+  SLOIK_TICKS_PER_SECOND,
   KLOCKI_COUNT,
   KLOCKI_TRIAL_MS,
   KALAMBURY_HALF_SECONDS,
@@ -85,6 +88,16 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Równe karty się znoszą: nagrodę bierze najlepsza karta, której nikt nie powtórzył. Gdy takiej nie ma, nagroda przechodzi do następnej rundy.",
       "Zagrana karta przepada, także zniesiona. Ostatnia runda rozgrywa się sama, a po limicie czasu karta wybiera się losowo.",
     ],
+  },
+  sloik: {
+    goal: "Zdobądź jak najwięcej punktów, łącząc owoce w swoim słoiku.",
+    flow: [
+      `Przeciągasz palcem, żeby wycelować, i puszczasz owoc. Wszyscy dostają te same ${SLOIK_QUEUE_LENGTH} owoców w tej samej kolejności.`,
+      "Dwa jednakowe owoce, które się dotkną, łączą się w większy, od wiśni aż do arbuza. Jedno połączenie może uruchomić następne.",
+      `Całość trwa najwyżej ${SLOIK_MAX_TICKS / SLOIK_TICKS_PER_SECOND / 60} minut.`,
+    ],
+    scoring: ["Im większe owoce połączysz, tym więcej punktów. Dwa arbuzy dają 55 pkt i znikają.", "Przy równych punktach wygrywa większy największy owoc."],
+    watch: ["Owoc, który wystaje ponad brzeg dłużej niż 1,5 s, kończy grę. Punkty zostają.", "Trzymaj jednakowe owoce blisko siebie, a duże nisko."],
   },
   klocki: {
     goal: "Zdobądź jak najwięcej punktów z tych samych klocków, które dostają wszyscy.",
