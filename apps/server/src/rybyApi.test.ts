@@ -285,4 +285,19 @@ describe("kod przenosin", () => {
     expect((await phone.get()).json.nick).toBe("Ala");
     expect((await school.post("/link", { code: old })).status).toBe(404);
   });
+
+  it("odłączone urządzenie dowiaduje się o tym raz, zamiast po cichu dostać pusty profil", async () => {
+    for (const first of ["get", "act"] as const) {
+      const [phone, school] = [device(), device()];
+      await phone.act(START);
+      await school.post("/link", (await phone.get("/code")).json);
+      await phone.post("/unlink-others");
+      const res = first === "get" ? await school.get() : await school.act(START);
+      expect(res.status, first).toBe(401);
+      expect(res.set, first).toMatch(/Expires=Thu, 01 Jan 1970/);
+      // Potem jest zwykłym gościem i może zacząć od nowa.
+      expect(await school.get(), first).toMatchObject({ status: 200, json: null });
+      expect((await school.act(START, "Szkoła")).json.nick, first).toBe("Szkoła");
+    }
+  });
 });
