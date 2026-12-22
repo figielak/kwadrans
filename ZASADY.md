@@ -240,6 +240,8 @@ animacja tylko go dogania na ekranie.
   z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
   Tak samo prototyp „Na ryby” (`rybyDraw.ts`, czasy na górze `Ryby.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
   przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy.
+  Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
+  przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
@@ -376,10 +378,10 @@ animacja tylko go dogania na ekranie.
   | Zdarzenie | Wzór |
   |---|---|
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
-  | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji i własna woda w Minigolfie | 60 |
+  | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji, własna woda w Minigolfie i wpadka w Wyścigu kurczaków | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
-  | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób | 30 |
+  | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
@@ -388,7 +390,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

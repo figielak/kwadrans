@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.16.0",
+    date: "2026-12-22",
+    changes: [
+      "Nowa gra Wyścig kurczaków dla 2-6 osób: wszyscy biegną naraz tym samym torem i widzą się na żywo. Kurczak biegnie sam, a ty przytrzymujesz palec, żeby naładować skok, i puszczasz, żeby skoczyć",
+      "Rzeka, pływające kłody, płotki, młot i trampolina, a na końcu most, który wali się za plecami. Czyste lądowania i ziarno dają coraz większy zryw, a wpadka zabiera go w całości",
+      "Pięć gonitw, coraz trudniejszych. Punkt za każdego, kto był za tobą, a ostatnia gonitwa liczy się podwójnie",
+      "Nowa grupa w lobby: Zawody. To gry, w których wszyscy grają naraz i liczy się pokonanie innych: Kapsle, Minigolf i Wyścig kurczaków",
+      "Igrzyska: wszystkie Zawody po kolei w krótszych wersjach, ze wspólną tabelą i własnym rankingiem. Przy remisie na szczycie jest dogrywka",
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2026-12-22",
     changes: [

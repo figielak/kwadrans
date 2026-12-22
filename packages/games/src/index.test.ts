@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   createRng,
+  CUP_ID,
   GAMES,
   MINI_GAME_IDS,
   PODROBKA_ANSWER_MAX,
@@ -15,6 +16,7 @@ import {
   ROOM_MESSAGES,
   SOLO_GAME_IDS,
   soloState,
+  ZAWODY_IDS,
 } from "./index.ts";
 
 // Kontrakt wspólny dla każdej gry z rejestru, sprawdzany na losowych partiach granych ruchami po limicie czasu:
@@ -51,7 +53,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(46);
+  expect(Object.keys(GAMES)).toHaveLength(47);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -93,7 +95,11 @@ describe("07-11: klasyfikacja live wszystkich mini-gier", () => {
         expect(GAMES[id].live!.total).toBeGreaterThan(0);
       }
     }
-    for (const game of Object.values(GAMES).filter((g) => g.minPlayers > 1)) expect(game).not.toHaveProperty("live");
+  });
+
+  test("z gier głównych `live` ma tylko Wyścig kurczaków: położenie rywali na torze", () => {
+    expect(GAMES["wyscig-kurczakow"].live).toEqual({ kind: "position" });
+    for (const game of Object.values(GAMES).filter((g) => g.minPlayers > 1 && g.id !== "wyscig-kurczakow")) expect(game).not.toHaveProperty("live");
   });
 });
 
@@ -126,7 +132,8 @@ test("turniej: gospodarz ustawia długość, grę zaznacza każdy (jedna gra na 
 
 // Gra z trybami przechodzi kontrakt w każdym trybie.
 const CASES = Object.values(GAMES).flatMap((game) =>
-  (game.modes ?? [undefined]).map((mode) => ({ game, mode: mode?.id, name: mode ? `${game.name} (${mode.name})` : game.name })),
+  // Zawody mają też ukryty tryb skrócony: Igrzyska.
+  [...(game.modes ?? [undefined]), ...(ZAWODY_IDS.includes(game.id) ? [{ id: CUP_ID, name: "Igrzyska" }] : [])].map((mode) => ({ game, mode: mode?.id, name: mode ? `${game.name} (${mode.name})` : game.name })),
 );
 
 describe.each(CASES)("$name: kontrakt", ({ game, mode }) => {

@@ -1,5 +1,5 @@
-import { Check, Minus, Play, Plus, Prohibit } from "@phosphor-icons/react";
-import { GAMES, MIN_LENGTH, type RoomView } from "@kwadrans/games";
+import { Check, Medal, Minus, Play, Plus, Prohibit } from "@phosphor-icons/react";
+import { GAMES, KAPSLE_SHORT_ROUNDS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
 import { useState } from "react";
 import { BLURBS, ICONS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
 import { useDuelScores } from "./Duels.tsx";
@@ -87,6 +87,45 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
         </section>
       )}
 
+      <StartBar view={view} me={me} send={send} />
+    </Screen>
+  );
+}
+
+/** Co z danej gry wchodzi do Igrzysk. */
+const CUP_PARTS: Record<string, string> = { kapsle: `${KAPSLE_SHORT_ROUNDS} rundy`, minigolf: "3 dołki", "wyscig-kurczakow": `${WYSCIG_SHORT_HEATS} gonitwy` };
+
+/** Ekran Igrzysk przed startem: bez ustawień, tylko co będzie grane, gracze i start. */
+export function CupSetup({ view, me, dropped, send, onLeave }: Props) {
+  const isHost = view.hostId === me;
+  return (
+    <Screen dropped={dropped}>
+      <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
+      <section className="tile flex flex-col gap-2.5 p-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-13 shrink-0 place-items-center rounded-btn bg-accent-soft text-accent" aria-hidden>
+            <Medal size={28} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="screen-title">Igrzyska</h1>
+            <p className="font-mono text-xs text-fg-muted tabular-nums">2-6 os. · ok. 8 min</p>
+          </div>
+        </div>
+        <p className="text-sm leading-snug">Wszystkie Zawody w losowej kolejności. Punkt za każdego pokonanego rywala, a przy remisie na szczycie dogrywka.</p>
+        <ul className="flex flex-col gap-1.5">
+          {ZAWODY_IDS.map((id) => {
+            const GameIcon = ICONS[id] ?? Play;
+            return (
+              <li key={id} className="flex min-h-11 items-center gap-3 rounded-chip bg-raised px-3">
+                <GameIcon size={20} aria-hidden />
+                <span className="flex-1 font-semibold">{GAMES[id].name}</span>
+                <span className="text-sm text-fg-muted">{CUP_PARTS[id]}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <Players view={view} me={me} send={send} />
       <StartBar view={view} me={me} send={send} />
     </Screen>
   );

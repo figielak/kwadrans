@@ -12,7 +12,7 @@ export const VIBRATE = {
   beat: 30,
   /** Nowy rekord albo awans po mini-grze, raz na partię (robi to Game.tsx). */
   record: [30, 50, 30],
-  /** Moja piłka w dołku Minigolfa. */
+  /** Moja piłka w dołku Minigolfa, czyste lądowanie w Wyścigu kurczaków. */
   cup: 30,
   /** Klocki: klocek siada na planszy, znika linia, znika kilka linii naraz, nowa gwiazdka. */
   place: 8,
@@ -33,7 +33,7 @@ export const VIBRATE = {
  * (to tylko limit), więc decyzję liczymy z ról: rysujący od wyboru hasła, zgadujący od wejścia w rysowanie; połowy nie wolno zdradzić.
  */
 export function decisionKey(gameId: string, view: unknown, me: string, waitingFor: string[]): string | null {
-  const v = view as { phase?: string; round?: number; drawer?: string; players?: string[]; guessed?: string[]; nonce?: number; hole?: number; turn?: number };
+  const v = view as { phase?: string; round?: number; drawer?: string; players?: string[]; guessed?: string[]; nonce?: number; hole?: number; heat?: number; turn?: number };
   if (gameId === "kalambury" && (v.phase === "choose" || v.phase === "draw")) {
     if (me === v.drawer) return `pick:${v.round}`;
     return v.phase === "draw" && v.players?.includes(me) && !v.guessed?.includes(me) ? `guess:${v.round}` : null;
@@ -46,6 +46,7 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
   if (gameId === "licytacja" || gameId === "kapsle") return `${v.nonce}:${v.round}:${v.phase}`;
   // Poprawka: w duecie po Dziekance ta sama osoba ma nową turę; dobranie i dodatkowe zagranie to wciąż ta sama.
   if (gameId === "poprawka") return `${v.nonce}:${v.turn}`;
+  if (gameId === "wyscig-kurczakow") return `${v.nonce}:${v.heat}:${v.phase}`;
   // Minigolf: nowy dołek i odsłona; kolejne uderzenia na tym samym dołku to moje własne tempo.
   if (gameId === "minigolf") return `${v.nonce}:${v.hole}:${v.phase}`;
   return gameId === "panstwa-miasta" || gameId === "kalambury" ? `${v.phase}:${v.round}` : "turn";

@@ -59,6 +59,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   // Bez różnicy: zwycięzca ma zwykle zero kart, więc powtarzałaby tę samą liczbę.
   poprawka: { value: (n) => (n ? plural(n, "karta", "karty", "kart") : "bez kart"), gap: () => "" },
   kapsle: { value: points },
+  "wyscig-kurczakow": { value: points },
   minigolf: { value: (n) => plural(n, "uderzenie", "uderzenia", "uderzeń") },
   "panstwa-miasta": { value: points },
 };

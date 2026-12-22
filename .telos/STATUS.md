@@ -2,9 +2,9 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 31-przebudowa-interfejsu
-Task: none
-Next: after 29 is on master: merge master into faza/31-przebudowa-interfejsu, then 31-01
-Blockers: 31-01: waits until 29-wyscig-kurczakow is finished and merged to master
+Task: 31-01 [active]
+Next: 31-01 Take the before screenshots
+Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 

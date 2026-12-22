@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { type AuthContext, type Client, type ClientPrivate, CloseCode, connectClientToRoom, getMessageBytes, matchMaker, Protocol } from "@colyseus/core";
 import { WebSocketClient } from "@colyseus/ws-transport";
-import { GAMES, type KapsleView, type MinigolfView, PLAYER_COLORS, type KlockiView, type PoprawkaView, type SloikView, type RoomView } from "@kwadrans/games";
+import { GAMES, type KapsleView, type MinigolfView, PLAYER_COLORS, type KlockiView, type PoprawkaView, type SloikView, type RoomView, type WyscigView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Faza 13: pokoje przeżywają restart serwera. Restart to tutaj: zapis wszystkich pokoi (`saveRooms`), zamknięcie ich
@@ -235,6 +235,32 @@ describe("restart w trakcie partii", () => {
     expect(game(c1)).toEqual(revealed);
     await tick(12_000);
     expect(game(c1)).toMatchObject({ phase: "play", hole: 2, scores: revealed.scores });
+  });
+
+  test("Wyścig kurczaków: restart w biegu zostawia tor i oddany wynik, w tabeli nie liczy gonitwy drugi raz", async () => {
+    const { roomId, seats: [p1, p2] } = await open(2);
+    const game = (seat: Seat) => view(seat).game!.view as WyscigView;
+    send(p1, "pickGame", { gameId: "wyscig-kurczakow" });
+    send(p2, "ready", { ready: true });
+    send(p1, "start");
+    const stamp = { nonce: game(p1).nonce, heat: 1 };
+    send(p1, "move", { type: "result", input: [5, 20], ...stamp });
+    await tick(20_000);
+    expect(await restart([roomId], [p1, p2], 30_000)).toBe(1);
+    const b1 = await back(roomId, p1);
+    const b2 = await back(roomId, p2);
+    expect(game(b1)).toEqual(game(p1));
+    expect(game(b1).track).toEqual(game(p1).track);
+    expect(view(b1).game).toMatchObject({ msLeft: 35_000, waitingFor: [p2.sessionId] });
+    await tick(35_000);
+    const table = game(b1);
+    expect(table).toMatchObject({ phase: "reveal", heat: 1, total: { [p1.sessionId]: 1, [p2.sessionId]: 0 } });
+    expect(await restart([roomId], [b1, b2], 30_000)).toBe(1);
+    const c1 = await back(roomId, b1);
+    await back(roomId, b2);
+    expect(game(c1)).toEqual(table);
+    await tick(12_000);
+    expect(game(c1)).toMatchObject({ phase: "run", heat: 2, results: {}, total: table.total });
   });
 
   test("Owocowy słoik: restart w grze zostawia kolejkę i oddany wynik, a drugi gracz kończy po powrocie", async () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
+import { CUP_ID } from "./turniej.ts";
 import { HOLES } from "./minigolfHoles.ts";
 
 export const PLAY_SECONDS = 60;
@@ -283,9 +284,11 @@ export const minigolf: GameDefinition<State, Move> = {
   maxPlayers: 6,
   moveSchema,
 
-  setup: (players, rng) => {
+  setup: (players, rng, mode) => {
+    // W Igrzyskach po jednym dołku z każdej trudności.
+    const perLevel = mode === CUP_ID ? 1 : HOLES_PER_LEVEL;
     const holes = [1, 2, 3].flatMap((level) =>
-      shuffle(Object.values(HOLES).filter((h) => h.level === level).map((h) => h.id), rng).slice(0, HOLES_PER_LEVEL));
+      shuffle(Object.values(HOLES).filter((h) => h.level === level).map((h) => h.id), rng).slice(0, perLevel));
     return {
       players,
       nonce: Math.floor(rng() * 2 ** 32),

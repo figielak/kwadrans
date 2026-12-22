@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 /** D-03: dekoracja zgłaszana przez klienta. Nie trafia do `validateMove`, wyników ani bohatera. */
 export type LiveValues = Record<string, number>;
 
-type LiveKind = { live?: { kind: "score" | "round" | "survival"; total?: number } };
+type LiveKind = { live?: { kind: "score" | "round" | "survival" | "position"; total?: number } };
 type Progress = { done: number; total: number } | null;
 
 export interface LiveDot {
@@ -22,6 +22,8 @@ export function liveDots(def: LiveKind, room: { seats: string[]; game: { waiting
   return room.seats.map((id) => {
     const done = !room.game.waitingFor.includes(id);
     if (def.live?.kind === "score") return { id, score: live[id] ?? 0, done };
+    // Położenie na torze rysuje sama gra; kropka mówi tylko, kto skończył.
+    if (def.live?.kind === "position") return { id, done };
     if (def.live?.kind === "survival") return { id, round: live[id] ?? 0, out: done, done };
     // Gry z `progress` mają dokładniejszy postęp; pozostałe liczą ułamek z wartości na żywo.
     const progress = progressOf(id);
