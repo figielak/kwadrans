@@ -118,14 +118,15 @@ describe("rzut", () => {
   });
 
   test("lepszy spławik poprawia szanse, a legendarna bierze w około 1% rzutów z najlepszym", () => {
-    const odds = (water: Water, float: number, rarity: Rarity) =>
-      casts(water, gear({ float }), 20_000).filter((cast) => cast.some((fish) => speciesOf(fish.species).rarity === rarity)).length / 20_000;
     for (const water of WATERS) {
+      // Rzuty losowane raz na spławik: plany szarpnięć są drogie.
+      const drawn = FLOATS.map((float) => casts(water, gear({ float }), 8000).map((cast) => cast.map((fish) => speciesOf(fish.species).rarity)));
+      const odds = (float: number, rarity: Rarity) => drawn[float - 1].filter((cast) => cast.includes(rarity)).length / 8000;
       // Spławiki 3 i 5 niczego nie otwierają, więc muszą być odczuwalnie lepsze od poprzednich.
-      for (const float of [3, 5]) expect(odds(water, float, "uncommon")).toBeGreaterThan(odds(water, float - 1, "uncommon") * 1.1);
-      expect(odds(water, 5, "rare")).toBeGreaterThan(odds(water, 4, "rare") * 1.3);
-      for (const rarity of ["uncommon", "rare"] as const) expect(odds(water, 6, rarity)).toBeGreaterThan(odds(water, 5, rarity) * 0.9);
-      const legendary = odds(water, 6, "legendary");
+      for (const float of [3, 5]) expect(odds(float, "uncommon")).toBeGreaterThan(odds(float - 1, "uncommon") * 1.1);
+      expect(odds(5, "rare")).toBeGreaterThan(odds(4, "rare") * 1.3);
+      for (const rarity of ["uncommon", "rare"] as const) expect(odds(6, rarity)).toBeGreaterThan(odds(5, rarity) * 0.9);
+      const legendary = odds(6, "legendary");
       expect(legendary).toBeGreaterThan(0.005);
       expect(legendary).toBeLessThan(0.02);
     }
