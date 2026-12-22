@@ -1,6 +1,8 @@
 # History archive
 
 ## Log
+- 2026-11-06 decision 07-08: Test z ludźmi przed etapem 2 pominięty decyzją użytkownika; etap 2 bez punktu odniesienia, pierwszy test to 07-24
+- 2026-11-05 remove quick: Bezpośrednia zależność zod w apps/server psuje dołączanie do pokoju
 - 2026-11-05 remove quick: Osobne losowanie trudności na planszę zastąpione potasowanymi kompletami
 - 2026-11-05 remove quick: Losowy cel Stopera i losowe tempo Rytmu dawały nierówne szanse rekordów
 - 2026-11-05 remove 05: turn() w Narysuj koło odnawiał limit po próbie; usunięte w P4-022

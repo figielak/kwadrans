@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 30 closed: Klocki, long solo game for 1-6 players with rewards and stars; Owocowy słoik also left the mini games, version 1.15.0
 - 14 closed: Poprawka, main card game for 2-6 players with hidden hands, a table screen and card effects, version 1.14.0
 - 24 closed: Owocowy słoik, 10 kinds with a reachable watermelon, jar no longer restarts when a rival finishes
-- 25 closed: Minigolf, main game for 2-6 players with 9 of 12 holes and a shared replay, version 1.13.0
