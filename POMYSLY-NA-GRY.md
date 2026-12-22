@@ -92,16 +92,7 @@ przeszkody, śliskie powierzchnie, dziury i sprężyste bandy.
 
 ### Minigolf
 
-**2–6 graczy · 5–10 min lub 15–30 min**
-
-Celujesz przeciągnięciem palca. Wszyscy grają równocześnie, a wygrywa osoba, która ukończy trasę najmniejszą liczbą uderzeń.
-W trybie **Spokojnym** piłki przenikają przez siebie. W trybie **Chaos** cudze odbicie może wbić twoją piłkę do dołka
-albo wysłać ją prosto do wody.
-
-- **Krótka partia** obejmuje 9 losowanych dołków z wiatrakami, portalami, ruchomymi ścianami, piaskiem i przyspieszaczami.
-- **Wielki turniej minigolfa** prowadzi przez 18 dołków w ogrodzie, na pustyni, lodowcu, w fabryce, kosmosie i na wulkanie.
-  Co trzy dołki wybierasz ulepszenie, np. podgląd pierwszego odbicia, cofnięcie uderzenia, większą siłę,
-  jednorazowe przejście przez ścianę albo przyciąganie piłki do dołka.
+Zrobione: [zasady Minigolfa](ZASADY-GIER.md#15-minigolf-minigolf). Świadomie bez trybu Chaos (zderzenia piłek mają Kapsle), ulepszeń i turnieju na 18 dołków.
 
 ### Bombardowanie
 
