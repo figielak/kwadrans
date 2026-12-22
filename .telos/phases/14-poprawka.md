@@ -61,10 +61,10 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   Timeout in each phase passes `validateMove` and changes `turn().key`; 200 timeouts in a row reach the end.
   Add `poprawka` to `packages/games/src/index.test.ts` and an `EAGER` strategy to `packages/games/src/zapis.test.ts:17` (timeouts alone never play a card).
   Accept: red only because the game is missing. Commit `test(14-03)` before any rules code.
-- [ ] **14-04 Implement the deck and the effects**
+- [x] **14-04 Implement the deck and the effects**
   `packages/games/src/poprawka.ts`: card table as data, `fits`, drawing, reshuffle and effects as pure functions, using `shuffle` from `core.ts`.
   Accept: the tests of 14-02 pass or fail only on the missing `GameDefinition`; `pnpm run typecheck` passes.
-- [ ] **14-05 Implement and register the game**
+- [x] **14-05 Implement and register the game**
   `GameDefinition` with D-06 to D-09, `POPRAWKA_` constants and `PoprawkaView` exported from `packages/games/src/index.ts`, entry in `GAMES`.
   No `stateVersion`, the game is new. Do not change the tests to fit the code.
   Accept: `pnpm --filter @kwadrans/games test` passes, including `zapis.test.ts`.
@@ -128,3 +128,16 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   `howToPlay.ts`, `format.ts`, `header.ts`, `Changelog.tsx`; `apps/web/src/` `vibrate.ts`, `moments.ts`, `index.css`; `LobbyRoom.test.ts`; the documents.
 - Independent of phases 29 and 30. Take the section number, game counts and version from the files at the time of work.
 - `POMYSLY-NA-GRY.md` has the user's uncommitted changes: keep them and never stage them silently.
+- 14-06 over the real rules (4000 matches per row, all seats the planning bot; 2 players repeated with 100 000):
+
+  | Players | Turns p10 / p50 / p90 | Turn limit | No winner | Wins per seat in % | Largest hand p99 / max | Swaps |
+  |---|---|---|---|---|---|---|
+  | 2 | 15 / 25 / 51 | 0.8% | 0.2% | 52.7 47.2 | 11 / 16 | 0.43 |
+  | 3 | 23 / 36 / 59 | 0.9% | 0.4% | 34.0 33.8 31.8 | 11 / 15 | 0.81 |
+  | 4 | 20 / 35 / 61 | 0.9% | 0.3% | 26.1 23.4 25.1 25.1 | 10 / 16 | 0.84 |
+  | 5 | 25 / 44 / 72 | 3.5% | 1.6% | 20.6 17.9 20.4 19.6 19.9 | 11 / 14 | 1.19 |
+  | 6 | 32 / 54 / 90 | 10.6% | 5.2% | 14.7 15.7 15.1 16.9 15.7 16.8 | 11 / 14 | 1.66 |
+
+  With random bots 6 players reach the limit in 12.1%. One planning bot against random ones wins 61.9 / 43.5 / 32.3 / 25.7 / 22.2% for 2-6 players.
+  Limit and skill gates pass. The seat gate (under 5 points) passes for 3-6 players and for random bots, but fails for 2 planning bots: 5.5 points for the starting seat.
+  The plan has no knob for it and seats rotate on a rematch, so the rules stay as accepted; 14-06 stays open until the user decides.
