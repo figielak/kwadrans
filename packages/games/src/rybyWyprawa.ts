@@ -57,13 +57,13 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("startTrip"), water: z.enum(WATERS) }),
   z.object({ type: z.literal("pick"), size: z.enum(SIZES) }),
   z.object({ type: z.literal("finish"), haul: z.number().int(), ticks: z.array(z.number().int()).max(MAX_TICKS) }),
-  z.object({ type: z.literal("buy"), item: z.enum(["rod", "float", "boat", "sonar"]) }),
+  z.object({ type: z.literal("buy"), item: z.enum(["rod", "float", "boat", "sonar"]), level: z.number().int() }),
   z.object({ type: z.literal("leaveTrip") }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 
-/** `phase`: nie teraz, `water`: brak łódki, `input`: zepsuty zapis holu albo cień, którego nie ma, `early`: szybciej niż hol, `coins`: za mało monet, `max`: nie ma lepszego. */
-export type Refusal = "phase" | "water" | "input" | "early" | "coins" | "max";
+/** `phase`: nie teraz, `water`: brak łódki, `input`: zepsuty zapis holu albo cień, którego nie ma, `early`: szybciej niż hol, `coins`: za mało monet, `max`: nie ma lepszego, `level`: to nie jest następny poziom, na przykład powtórzony zakup. */
+export type Refusal = "phase" | "water" | "input" | "early" | "coins" | "max" | "level";
 export type Outcome = { save: Save; events: Event[] };
 type Result = Outcome | { refusal: Refusal };
 
@@ -141,9 +141,9 @@ function finish(save: Save, haul: number, ticks: number[], rng: Rng, now: number
   };
 }
 
-function buy(save: Save, item: GearItem): Result {
+function buy(save: Save, item: GearItem, level: number): Result {
   if (save.trip) return refuse("phase");
-  const level = save.gear[item] + 1;
+  if (level !== save.gear[item] + 1) return refuse("level");
   const price: number | undefined = GEAR[item][level - 1];
   if (price === undefined) return refuse("max");
   if (save.coins < price) return refuse("coins");
@@ -160,7 +160,7 @@ export function act(save: Save, action: Action, rng: Rng, now: number): Result {
     case "finish":
       return finish(save, action.haul, action.ticks, rng, now);
     case "buy":
-      return buy(save, action.item);
+      return buy(save, action.item, action.level);
     case "leaveTrip":
       return save.trip ? { save: { ...save, trip: null }, events: [] } : refuse("phase");
   }

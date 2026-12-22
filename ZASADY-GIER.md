@@ -1855,7 +1855,7 @@ Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmien
 
 ### Sprzęt
 
-Sprzęt otwiera, a nie wygrywa: nie zmienia losowania długości ani nie ułatwia holu ryby, do której wędka już pasuje. Kupuje się go po kolei, w porcie, poza wyprawą.
+Sprzęt otwiera, a nie wygrywa: nie zmienia losowania długości ani nie ułatwia holu ryby, do której wędka już pasuje. Kupuje się go po kolei, w porcie, poza wyprawą. Zakup podaje poziom, więc powtórzony po zerwanym połączeniu nie kupuje następnego.
 
 | Poziom | Wędka | Cena | Spławik | Cena | Łódka | Cena | Echosonda | Cena |
 |---|---|---|---|---|---|---|---|---|
