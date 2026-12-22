@@ -52,7 +52,6 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       fx.advance(dt);
       const open = (id: RybyWater) => isRybyWaterOpen(id, s.gear);
       const here = Math.max(0, 1 - Math.abs(goal - camera) * 1.6);
-      const shake = fx.shake(time * 1000);
       const t = sceneTime();
 
       if (shown !== s.water) {
@@ -61,13 +60,7 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
         next = time + 0.75;
       }
       c.save();
-      // Kadr jest minimalnie większy, żeby drgnięcie nie odsłoniło brzegu.
       sail = s.sailing ? Math.min(1, sail + dt / SAIL_MS) : 0;
-      const zoom = 1 + (Math.abs(shake.x) + Math.abs(shake.y) + Math.abs(shake.roll) * 200) * 0.006;
-      c.translate(width / 2 + shake.x, height / 2 + shake.y);
-      c.rotate(shake.roll);
-      c.scale(zoom, zoom);
-      c.translate(-width / 2, -height / 2);
       drawWaters(c, camera, view, t, open);
 
       // Cienie pod powierzchnią: tyle, że wiadomo, że coś tam pływa.
@@ -117,7 +110,7 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       // Mój sprzęt: łódź kołysze się z falą, wędka razem z nią.
       const swell = reducedMotion ? 0 : SWELL[s.water];
       const rock = s.gear.boat > 1 ? Math.sin(time * 1.25) * swell : 0;
-      const lift = rock * 2.2 + Math.sin(Math.PI * sail) * 14;
+      const lift = rock * 2.2;
       const { tip, float: rest, scale, slack } = restingTackle(view);
       const from = { x: tip.x, y: tip.y + lift };
       const fly = reducedMotion ? 1 : Math.min(1, time / CAST_S);
@@ -132,7 +125,6 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
         fx.ripples.push({ x: rest.x, y: rest.y + 4, r: 26, life: 1 });
       }
       const dip = landed && !reducedMotion ? Math.max(0, 1 - Math.abs(nibble - NIBBLE_EVERY_S + 0.16 - time) / 0.16) : 0;
-      if (s.sailing && sail > 0 && sail - dt / SAIL_MS <= 0) fx.burst("large", width * 0.5, height * 0.84);
       const float = { x: from.x + (rest.x - from.x) * easeOut(fly), y: from.y + (rest.y - from.y) * easeOut(fly) - Math.sin(Math.PI * fly) * height * 0.14 + bob + dip * 9 };
 
       c.strokeStyle = ink.text;

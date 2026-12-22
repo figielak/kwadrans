@@ -243,7 +243,7 @@ animacja tylko go dogania na ekranie.
   Tak samo „Na ryby” (cienie przy wyborze: `rybySwim.ts` i pętla klatek w `RybyWoda.tsx`, przy ograniczonym ruchu stoją; hol: `rybyDraw.ts`, wygląd i falowanie gatunków: `rybyLook.ts`, czasy na górze `RybyHol.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
   przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy. Odsłona złowionej ryby (`RybyOdslona.tsx`, czasy na górze pliku): zwykłe od razu, rzadka 1,4 s, legendarna 2,9 s (cień, błysk, kolory);
   pierwsze dotknięcie kończy pokaz (`useShow`), a przy `prefers-reduced-motion` pokazu nie ma i ryba stoi.
-  Port (`RybyWidok.tsx`, krajobrazy w `rybyKrajobraz.ts`) ma cztery stopnie efektów: tło w pętli, mały plusk po dotknięciu wody, wyskok złowionej już ryby co około 5 s i najmocniejsze „Wypłyń”.
+  Port (`RybyWidok.tsx`, krajobrazy w `rybyKrajobraz.ts`) ma tło w pętli, mały plusk po dotknięciu wody i wyskok złowionej już ryby co około 5 s; obraz nigdy tu nie drga. „Wypłyń” to sam spokojny najazd kamery, bez plusku.
   Port, wybór cienia, hol i odsłona mają wspólną kamerę (`rybyKamera.ts`) i obraz na cały ekran pod panelami: następna scena zaczyna od okna, linii wody i zbliżenia, na których skończyła poprzednia (dojazd 0,9 s), panele wjeżdżają i zjeżdżają (`PANEL`, 0,3 s), a wybrany cień płynie do spławika z miejsca wyboru.
   Zarobek z wyprawy dobiega po powrocie raz. Przy `prefers-reduced-motion` port to nieruchomy obraz, a „Wypłyń” działa od razu.
   Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
