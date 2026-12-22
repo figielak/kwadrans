@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CUP_ID } from "./turniej.ts";
 import { createRng, type Rng } from "./core.ts";
 import {
   AIM_SECONDS,
@@ -1140,4 +1141,17 @@ describe("zapis", () => {
       }
     }
   });
+});
+
+test("Igrzyska: cztery rundy zamiast ośmiu, zwykła partia bez zmian", () => {
+  const players = ["ania", "bartek"];
+  const rounds = (mode?: string) => {
+    const rng = createRng(3);
+    let state = kapsle.setup(players, rng, mode);
+    expect((kapsle.playerView(state, "") as { count: number }).count).toBe(mode ? 4 : 8);
+    while (state.phase !== "over") for (const p of kapsle.waitingFor(state)) state = kapsle.applyMove(state, p, kapsle.timeoutMove!(state, p, rng), rng);
+    return state.rounds.length;
+  };
+  expect(rounds(CUP_ID)).toBe(4);
+  expect(rounds()).toBe(8);
 });

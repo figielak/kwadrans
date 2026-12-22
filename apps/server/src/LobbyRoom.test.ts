@@ -1,5 +1,5 @@
 import { type AuthContext, type Client, CloseCode } from "@colyseus/core";
-import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, klockiDiscard, klockiFits, klockiIsEnded, klockiPlace, KLOCKI_SIZE, klockiStart, type KlockiStep, type KlockiView, type MinigolfView, type PodrobkaMove, type PodrobkaView, POPRAWKA_CARDS, poprawkaArrange, poprawkaFits, type PoprawkaMove, type PoprawkaView, type RoomView, type SloikView, type ZakupyView } from "@kwadrans/games";
+import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, klockiDiscard, klockiFits, klockiIsEnded, klockiPlace, KLOCKI_SIZE, klockiStart, type KlockiStep, type KlockiView, type MinigolfView, type PodrobkaMove, type PodrobkaView, POPRAWKA_CARDS, poprawkaArrange, poprawkaFits, type PoprawkaMove, type PoprawkaView, type RoomView, type SloikView, type WyscigView, type ZakupyView, ZAWODY_IDS } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Testy przed poprawką P4-027: prawdziwe handlery pokoju i walidator gry,
@@ -2369,5 +2369,121 @@ describe("Poprawka w pokoju", () => {
     const r = await open(2);
     await r.room.onLeave(r.clients[1], CloseCode.CONSENTED);
     expect(r.snapshot()).toMatchObject({ phase: "over", game: { result: { winner: "p1" }, places: null } });
+  });
+});
+
+describe("Wyścig kurczaków w pokoju", () => {
+  const view = (r: { snapshot: () => RoomView }) => r.snapshot().game!.view as WyscigView;
+
+  test("sześć wyników: liczy serwer, podrobiony czas nic nie daje, a po limicie brakujący mają odległość 0", async () => {
+    const r = await drawing(6, "wyscig-kurczakow");
+    const { nonce } = view(r);
+    r.send(0, "move", { type: "result", nonce, heat: 1, input: [0], finish: 1, x: 840_000 });
+    expect(view(r).results.p1).toEqual({ finish: null, x: 0, hits: 0 });
+    r.send(1, "move", { type: "pass", nonce, heat: 1 });
+    expect(view(r).results.p2).toBeUndefined();
+    vi.advanceTimersByTime(55_000);
+    expect(view(r)).toMatchObject({ phase: "reveal", heat: 1 });
+    expect(Object.keys(view(r).results)).toHaveLength(6);
+    vi.advanceTimersByTime(12_000);
+    expect(view(r)).toMatchObject({ phase: "run", heat: 2 });
+  });
+
+  test("najdłuższy zapis palca mieści się w limicie wiadomości 32 KB, a położenie na żywo idzie do pozostałych", async () => {
+    const r = await drawing(2, "wyscig-kurczakow");
+    const move = { type: "result", nonce: view(r).nonce, heat: 1, input: Array.from({ length: 800 }, (_, i) => 1900 + i) };
+    expect(JSON.stringify(move).length).toBeLessThan(32 * 1024);
+    vi.mocked(r.clients[1].send).mockClear();
+    r.send(0, "live", { value: 700 });
+    expect(r.clients[1].send).toHaveBeenCalledWith("live", { id: "p1", value: 700 });
+    r.send(0, "move", move);
+    expect(view(r).results.p1).toBeDefined();
+  });
+});
+
+describe("Igrzyska", () => {
+  async function cup(n = 2) {
+    const r = await openRoom(n);
+    r.send(0, "pickCup", {});
+    if (r.observer !== undefined) r.send(0, "toggleSeat", { id: r.clients[r.observer].sessionId });
+    for (let i = 1; i < n; i++) r.send(i, "ready", { ready: true });
+    return r;
+  }
+  /** Rozgrywa bieżącą grę samym zegarem. */
+  function playOut(r: { snapshot: () => RoomView }) {
+    const index = r.snapshot().tournament!.index;
+    for (let i = 0; i < 100 && r.snapshot().tournament!.index === index; i++) vi.advanceTimersByTime(5000);
+  }
+
+  test("wybiera i startuje tylko gospodarz, potrzeba dwóch osób i gotowości", async () => {
+    const r = await openRoom(2);
+    r.send(1, "pickCup", {});
+    expect(r.snapshot().tournament).toBeNull();
+    r.send(0, "pickCup", {});
+    expect(r.snapshot().tournament).toMatchObject({ cup: true, games: [] });
+    r.send(0, "start", {});
+    expect(r.snapshot().phase).toBe("lobby");
+    r.send(0, "toggleSeat", { id: "p2" });
+    r.send(0, "toggleSeat", { id: "p3" });
+    r.send(0, "start", {});
+    expect(r.snapshot().phase).toBe("lobby");
+  });
+
+  test("trzy Zawody w skróconej wersji jedna po drugiej, a po nich dogrywka przy remisie", async () => {
+    const r = await cup();
+    r.send(0, "start", {});
+    const { games } = r.snapshot().tournament!;
+    expect([...games].sort()).toEqual([...ZAWODY_IDS]);
+    const lengths: Record<string, number> = { kapsle: 4, minigolf: 3, "wyscig-kurczakow": 3 };
+    for (const id of games) {
+      expect(r.snapshot()).toMatchObject({ phase: "playing", gameId: id });
+      expect((r.snapshot().game!.view as { count: number }).count).toBe(lengths[id]);
+      playOut(r);
+      expect(r.snapshot().phase).toBe("over");
+      vi.advanceTimersByTime(15_000);
+    }
+    // Sam zegar daje same remisy.
+    expect(r.snapshot()).toMatchObject({ phase: "playing", tournament: { extra: true, games: { length: 4 } } });
+  });
+
+  test("ustawienia Turnieju nie ruszają Igrzysk, a przerwanie wraca na ich ekran", async () => {
+    const r = await cup();
+    r.send(1, "markGame", { id: "stoper", mark: "must" });
+    expect(r.snapshot().tournament!.config.must).toEqual([...ZAWODY_IDS]);
+    r.send(0, "start", {});
+    r.send(0, "stopGame", {});
+    expect(r.snapshot()).toMatchObject({ phase: "lobby", gameId: null, mode: null, tournament: { cup: true, games: [] } });
+    r.send(0, "pickTournament", { length: 5 });
+    expect(r.snapshot().tournament).toMatchObject({ config: { length: 5, must: [], skip: [] } });
+    expect(r.snapshot().tournament!.cup).toBeUndefined();
+  });
+
+  test("gdy zostanie jedna osoba, zamiast następnej gry jest lobby", async () => {
+    const r = await cup();
+    r.send(0, "toggleSeat", { id: "p3" });
+    r.send(0, "toggleSeat", { id: "p3" });
+    r.send(0, "start", {});
+    await r.room.onLeave(r.clients[1], CloseCode.CONSENTED);
+    expect(r.snapshot().phase).toBe("over");
+    vi.advanceTimersByTime(15_000);
+    expect(r.snapshot().phase).toBe("lobby");
+  });
+
+  test("zwycięzca trafia do rankingu Igrzysk, nie Turnieju, a historia zna rodzaj partii", async () => {
+    const wins = vi.spyOn(stats, "record");
+    const matches = vi.spyOn(stats, "recordMatch");
+    const r = await cup();
+    r.send(0, "start", {});
+    for (let i = 0; i < 3; i++) {
+      const v = r.snapshot().game!.view as { nonce: number };
+      // Jeden punkt przewagi wystarczy: pierwszy gracz biegnie, drugi nie robi nic.
+      if (r.snapshot().gameId === "wyscig-kurczakow") r.send(0, "move", { type: "result", nonce: v.nonce, heat: 1, input: [] });
+      playOut(r);
+      vi.advanceTimersByTime(15_000);
+    }
+    expect(r.snapshot().phase).toBe("over");
+    expect(wins).toHaveBeenCalledWith("igrzyska", ["p1", "p2"], "p1");
+    expect(wins).not.toHaveBeenCalledWith("turniej", expect.anything(), expect.anything());
+    expect(matches.mock.calls.every(([m]) => m.kind === "cup" && m.mode === "igrzyska")).toBe(true);
   });
 });
