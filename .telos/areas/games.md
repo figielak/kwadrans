@@ -12,6 +12,7 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - `packages/games/src/kapsle.ts` — `simulate` (server physics), `pointsAt`
 - `packages/games/src/minigolf.ts` — `roll`
+- `packages/games/src/klocki.ts` — `place`, `discard`, `replay`; the client plays with the same functions
 - `packages/games/src/profil.ts` — match-history, profile (`Duel`, `Profile.daily`) and report types
 - Patterns to copy: turn-based `piec-w-rzedzie.ts`; hidden state `statki.ts`; simultaneous phases with `turn()` `licytacja.ts`; mini game `stoper.ts`; shared quiz `quiz.ts`
 

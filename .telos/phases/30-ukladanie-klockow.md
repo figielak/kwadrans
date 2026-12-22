@@ -98,15 +98,15 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   `Preview` in CSS with a readable still frame (`previews.tsx`, `STILL_AT` if needed). End screen from state only: own final board large, others small with nick, shared `Scores`,
   working with `me=""` for the record match.
   Accept: `previews.test.tsx` and `record-state.test.tsx` cover the game; solo with one result fits at 360×640.
-- [ ] **30-10 Finish lists and documents**
+- [x] **30-10 Finish lists and documents**
   `FORMAT` (points, tie „zostało 7 pól”), `ICONS`, `BLURBS`, `CATEGORIES` in `MiniGames.tsx` (proposed Precyzja, check the grid), `apps/web/src/live.test.ts` and other tests that list mini games.
   Documents: `KONCEPT.md` §2.3 (count) and the `live` table, `ZASADY.md` §4 (the 40 px exception) and §5, `DESIGN.md` §6, `POMYSLY-NA-GRY.md`.
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **30-11 Check the room**
+- [x] **30-11 Check the room**
   `apps/server/src/LobbyRoom.test.ts`: six results in a row, a forged score field ignored, an illegal list rejected and a legal one accepted after it, timeout, restore during play,
   the daily attempt gives everyone one order, a tournament counts the places.
   Accept: no change to `LobbyRoom.ts`; the view with six results is under 32 KiB and its size is in Notes.
-- [ ] **30-12 Accept and prepare the release**
+- [x] **30-12 Accept and prepare the release**
   Checklist from `ZASADY.md` §6 in `/dev` at 360×640, driven by Playwright: solo, 2 players with an observer, 6 players. Refresh, hidden tab, timeout, walkover, tie, rematch, tournament,
   daily challenge, records. Look at screenshots of play, a double line, the discard choice and the end.
   One new entry in `Changelog.tsx` (next minor version after the newest) with its test. Update the area notes.
@@ -145,6 +145,13 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Closing lines already light up under the ghost and the choice already turns on when stuck, both planned for 30-07. The room header may leave less height: measure it in 30-07.
 - 30-06 (2026-12-22): the user played `/dev/klocki` and accepted it („Tak spoko jest”), no tuning round. They gave no scores and raised nothing about difficulty,
   so 30-04 is closed with the set unchanged; the casual gate stays unproven, check finished sets in `/statystyki` after release.
+- 30-07 the room header is up to 90 px taller than on the trial page, so points, discard and shapes left share one row between the board and the tray. Cells are 37 px, slots 104×74 px.
+- 30-08 whoever places all 48 shapes without a crossing has `left` fixed by the score, so equal play ties. Same bot twice on one order: full tie in 1.8% (casual) to 5.3% (safe, risky) of games.
+- 30-11 the view with six results is 2091 B. `LobbyRoom.ts` unchanged.
+- 30-12 checked in the browser at 360×640: solo, 2 players with an observer, 6 players, tie, rematch, walkover, time up, stuck, discard and its cancel, double line, records list, greyscale.
+  Tournament, daily order, server timeout and restore are covered by server tests only. Hidden tab was not tried on a phone.
+- 30-12 found, not fixed: after a refresh past the intro every mini game shows the instruction without a button (`introStage` returns `closed`), so the player ends with 0.
+  Reproduced in Tort (room, solo) and Owocowy słoik (room); older than this phase, belongs to the shared `Intro`.
 - Risk: the feel of the drag and the fun of waiting for several lines. Bots prove neither, hence the stop at 30-06.
 - Risk: waiting for several lines may be the one best style. Recheck in 30-04.
 - Risk: up to 4 minutes slows down a tournament and Szybka seria. Accepted, check in `/statystyki` after release.

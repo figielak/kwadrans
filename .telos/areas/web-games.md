@@ -2,7 +2,7 @@
 # web-games
 
 ## Purpose
-Per-game UI: main game boards, the 30 mini games, shared quiz and estimation screens, Kampus Tour summary.
+Per-game UI: main game boards, the 32 mini games, shared quiz and estimation screens, Kampus Tour summary.
 
 ## Entry points
 - `apps/web/src/games/MiniGame.tsx:47` — `MiniGame` picks the mini-game component by id; end screen also for the record match
@@ -28,6 +28,8 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 
 - Minigolf: `minigolfShow.ts` replays server samples.
 - Kapsle: `track` replays server samples with CSS `linear()`.
+
+- Klocki: `klockiDrag.ts` holds the finger → ghost geometry. The row between the board and the tray keeps a tap on a shape from placing it in the bottom row (30-05).
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.
