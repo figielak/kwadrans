@@ -57,6 +57,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
 Owocowy słoik rysuje się na Canvas 2D; kolory owoców i szkła są w `games/colors.ts` (`SLOIK_*`), a tekst i linie biorą tokeny z CSS.
+„Na ryby”: 24 gatunki opisuje `rybyLook.ts` (obrys, płetwy, wzór), kolory `RYBY_LOOKS` w `games/colors.ts`; ten sam model rysuje canvas i SVG (`RybyRyba.tsx`). Ryby z jednego łowiska mają różnić się także bez barw, a cień w wodzie jest wspólny. Wzornik: `/dev/ryby/gatunki` w `pnpm dev`.
 Tak samo Wyścig kurczaków: drewno, żelazo, trampolina i ziarno w `WYSCIG`, kurczak w kolorze gracza.
 
 Papier (tylko gry karciane, patrz 3.4):

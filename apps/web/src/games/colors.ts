@@ -51,13 +51,6 @@ export const KLOCKI_WOOD = "#d19a5b";
 /** Dolna krawędź pola klocka: ciemniejsze drewno, daje grubość bez cienia. */
 export const KLOCKI_WOOD_EDGE = "#9a6a38";
 
-/** Na ryby (prototyp): kolory ryby po wyciągnięciu, według temperamentu. W wodzie widać tylko cień. */
-export const RYBY_FISH = {
-  calm: { body: "#8fae5d", belly: "#e6dfae", fin: "#c9793f" },
-  jerky: { body: "#b9c7d1", belly: "#f2f5f3", fin: "#e0654f" },
-  diver: { body: "#6f8fc9", belly: "#d5e2f2", fin: "#4a63a3" },
-  stubborn: { body: "#c98a45", belly: "#f3d9a4", fin: "#8f5a2c" },
-} as const;
 /**
  * Na ryby: 24 gatunki. `back`, `side`, `belly` to grzbiet, bok i brzuch, `mark` pręgi albo cętki.
  * Ryby z jednego łowiska różnią się też jasnością i kształtem, więc da się je odróżnić bez barw.

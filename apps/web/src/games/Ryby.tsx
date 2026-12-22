@@ -6,13 +6,13 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
-import { RYBY_FISH } from "./colors.ts";
-import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
+import { CAUGHT_LENGTH, FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { LOST } from "./rybyFight.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { Hol, Water } from "./RybyHol.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
 import { type Answer, readPending, rybyNet, writePending } from "./rybyNet.ts";
+import { Ryba } from "./RybyRyba.tsx";
 import { isTrophy, lookOf, praise } from "./rybyShow.ts";
 import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 
@@ -81,18 +81,10 @@ function Outcome({ before, fish, event, distance, reloaded }: Result) {
 }
 
 function CaughtFish({ fish }: { fish: RybyCatch }) {
-  const { size, temperament } = rybySpecies(fish.species);
-  const colors = RYBY_FISH[temperament];
   return (
-    <svg viewBox="0 0 100 40" width={FISH_WIDTH[size] * 1.3} className={isTrophy(fish) ? "animate-[record-pop_0.6s_ease-out]" : ""} style={{ "--glow": "var(--color-success)" } as CSSProperties} aria-hidden>
-      <clipPath id="ryby-body">
-        <path d={FISH_BODY} />
-      </clipPath>
-      <path d={FISH_TAIL} fill={colors.fin} />
-      <path d={FISH_BODY} fill={colors.body} />
-      <ellipse cx="62" cy="36" rx="42" ry="12" fill={colors.belly} clipPath="url(#ryby-body)" />
-      <circle cx="85" cy="16" r="2.6" className="fill-bg" />
-    </svg>
+    <div className={`-my-3 ${isTrophy(fish) ? "animate-[record-pop_0.6s_ease-out]" : ""}`} style={{ "--glow": "var(--color-success)" } as CSSProperties}>
+      <Ryba id={fish.species} length={CAUGHT_LENGTH[rybySpecies(fish.species).size]} />
+    </div>
   );
 }
 
@@ -299,9 +291,9 @@ function Game() {
           waiting={phase.ended && (slow ? OFFLINE : phase.ended === "landed" ? "Ważenie…" : "Chwila…")}
           onResult={(ticks) => {
             writePending({ haul: phase.id, ticks });
-            answer.current = send({ type: "finish", haul: phase.id, ticks });
-            // Błąd obsłuży `onEnd`; tu tylko nie może zostać bez opieki.
-            answer.current.catch(() => {});
+            const sent = (answer.current = send({ type: "finish", haul: phase.id, ticks }));
+            // Błąd obsłuży `onEnd`; tu ryba po prostu zostaje cieniem.
+            return sent.then(({ events: [event] }) => (event?.type === "caught" ? event.species : null), () => null);
           }}
           onEnd={(distance) => {
             setPhase({ ...phase, ended: distance === 0 ? "landed" : "lost" });

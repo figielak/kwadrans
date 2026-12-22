@@ -1,8 +1,8 @@
-import type { RybyHaulFish } from "@kwadrans/games";
+import type { RybyHaulFish, RybySpeciesId } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
-import { drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
+import { CAUGHT_LENGTH, drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
 import { createFight, DANGER, distanceOf, type Fight, isHot, outcomeOf, phaseOf, react, stepFight, textOf } from "./rybyFight.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
 import { lessonText } from "./rybyNauka.ts";
@@ -70,8 +70,8 @@ type Props = {
   lesson: number | null;
   /** Zdanie po holu, gdy wynik jeszcze nie wrócił z serwera. */
   waiting: string | false;
-  /** Hol rozstrzygnięty: zapis dotknięć rusza na serwer, zanim ryba wyskoczy z wody. */
-  onResult: (ticks: number[]) => void;
+  /** Hol rozstrzygnięty: zapis dotknięć rusza na serwer, zanim ryba wyskoczy z wody. Oddaje gatunek z odpowiedzi serwera. */
+  onResult: (ticks: number[]) => Promise<RybySpeciesId | null>;
   /** Koniec lotu albo ucieczki; `distance` od 0 do 100. */
   onEnd: (distance: number) => void;
 };
@@ -113,6 +113,9 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
     let bubble = 0;
     let nibbled = 0;
     let splashed = false;
+    let alive = true;
+    /** Do odpowiedzi serwera wyciągnięta ryba jest cieniem. */
+    let species: RybySpeciesId | null = null;
     let from = { x: 0, y: 0 };
 
     let raf = requestAnimationFrame(function frame(now) {
@@ -146,7 +149,7 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
         }
         const result = outcomeOf(state);
         if (result) {
-          calls.current.onResult(state.ticks);
+          void calls.current.onResult(state.ticks).then((id) => alive && (species = id));
           fx.freeze(FREEZE_MS);
           if (result.landed) navigator.vibrate?.(VIBRATE.cup);
           else navigator.vibrate?.(VIBRATE.mistake);
@@ -215,11 +218,12 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
             x: from.x + (width / 2 - from.x) * easeOut(p),
             y: from.y + (height * 0.42 - from.y) * easeOut(p) - Math.sin(Math.PI * p) * height * 0.16,
             angle: turnTo(angle, 0, easeOut(p)) + Math.sin(p * Math.PI * 3) * 0.35 * (1 - p),
-            scale: scale + (1.3 - scale) * easeOut(p),
+            scale: scale + (CAUGHT_LENGTH[fish.size] / FISH_WIDTH[fish.size] - scale) * easeOut(p),
             wag: Math.sin(time * 34) * 0.6 * (1 - p),
             alpha: 1,
             size: fish.size,
-            lit: splashed ? fish.temperament : null,
+            air: splashed,
+            lit: splashed && species ? { species, pose: { phase: time * 24, amp: 0.4 + 1.2 * (1 - p), flap: Math.sin(time * 20) * (1 - p), gape: 0.3 + 0.7 * (1 - p) } } : null,
           };
         } else {
           const p = Math.min(1, over / ESCAPE_MS);
@@ -248,6 +252,7 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
       raf = requestAnimationFrame(frame);
     });
     return () => {
+      alive = false;
       cancelAnimationFrame(raf);
       resize.disconnect();
     };
