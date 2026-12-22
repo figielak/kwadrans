@@ -10,7 +10,7 @@ import { forYouNow, type ForYouReason } from "./forYou.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordList } from "./Records.tsx";
 import { calm, ease, useFlight, useShow } from "./motion.ts";
 import { GuestWish } from "./Wishes.tsx";
-import { PlayerDots, Screen, type Send, TopBar } from "./ui.tsx";
+import { PlayerDots, Screen, type Send, TopBar, useStuck } from "./ui.tsx";
 
 interface Props {
   view: RoomView;
@@ -112,6 +112,7 @@ interface GridProps {
 /** Kafle wszystkich mini-gier w kategoriach, z przyklejonymi skrótami i miejscem gracza w rekordach; w pokoju wybiera grę, na ekranie głównym od razu ją startuje. */
 export function MiniGameGrid({ records, nick, color, picked, hop, disabled, wishes, onPick }: GridProps) {
   const [section, setSection] = useState(SECTIONS[0][0]);
+  const bar = useStuck<HTMLElement>();
   useEffect(() => {
     const onScroll = () => {
       // Ostatnia kategoria bywa za krótka, żeby dojechać pod skróty, więc na końcu strony wygrywa ona.
@@ -125,7 +126,7 @@ export function MiniGameGrid({ records, nick, color, picked, hop, disabled, wish
 
   return (
     <>
-      <nav data-chips aria-label="Kategorie" className="sticky top-0 z-10 -mx-4 flex gap-1 bg-bg px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1">
+      <nav ref={bar} data-chips aria-label="Kategorie" className="top-bar -mx-4 flex gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1">
         {SECTIONS.map(([title]) => (
           <button
             key={title}

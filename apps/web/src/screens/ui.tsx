@@ -949,6 +949,18 @@ export function RoundTable({
   );
 }
 
+/** Ref dla `.top-bar`: znacznik `data-stuck`, dopóki pasek stoi przyklejony do góry okna. */
+export function useStuck<T extends HTMLElement>() {
+  const bar = useRef<T>(null);
+  useEffect(() => {
+    const check = () => bar.current?.toggleAttribute("data-stuck", scrollY > 0 && bar.current.getBoundingClientRect().top <= 0);
+    check();
+    addEventListener("scroll", check, { passive: true });
+    return () => removeEventListener("scroll", check);
+  }, []);
+  return bar;
+}
+
 /** Wysokość tacy trafia do `scroll-padding-bottom`, żeby fokus i pole w edycji nie chowały się pod nią (L-04). */
 function measureTray(tray: HTMLDivElement | null) {
   if (!tray) return;

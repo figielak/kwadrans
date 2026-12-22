@@ -190,6 +190,18 @@ html {
     color: var(--color-fg-muted);
   }
 
+  /* Pasek przyklejany do góry (`useStuck` w ui.tsx): w treści bez tła, żeby nie odcinał się od poświaty, a przyklejony zakrywa listę na całą szerokość okna. */
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .top-bar[data-stuck] {
+    background: var(--color-bg);
+    box-shadow: 0 0 0 100vmax var(--color-bg);
+    clip-path: inset(0 -100vmax);
+  }
+
   /* Taca: stały dół ekranu z akcjami (`StickyBar` w ui.tsx); treść przewija się nad nią. */
   .tray {
     position: sticky;

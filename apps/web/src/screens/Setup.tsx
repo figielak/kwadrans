@@ -9,7 +9,7 @@ import { MiniTile, SECTIONS } from "./MiniGames.tsx";
 import { calm, useFlight } from "./motion.ts";
 import { plural } from "./Records.tsx";
 import { GameScene } from "./scenes.tsx";
-import { Screen, type Send, TopBar } from "./ui.tsx";
+import { Screen, type Send, TopBar, useStuck } from "./ui.tsx";
 
 interface Props {
   view: RoomView;
@@ -161,6 +161,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
   const myColor = view.players.find((p) => p.id === me)?.color;
   const isHost = view.hostId === me;
   const [tool, setTool] = useState<"must" | "skip">("must");
+  const bar = useStuck<HTMLDivElement>();
   const { length, must, skip } = view.tournament!.config;
   const available = MINI_GAMES.length - skip.length;
   const random = length - must.length;
@@ -305,7 +306,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
               ),
           )}
       {/* Przyklejony, bo lista jest dłuższa niż ekran, a dotknięcie kafla zależy od tego wyboru. */}
-      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-2 bg-bg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+      <div ref={bar} className="top-bar -mx-4 flex items-center gap-2 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <span className="shrink-0 text-sm text-fg-muted">Dotknij, aby:</span>
         {(
           [
