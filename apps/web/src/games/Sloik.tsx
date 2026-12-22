@@ -86,7 +86,7 @@ function useCanvas(draw: (canvas: HTMLCanvasElement, c: CanvasRenderingContext2D
 
 function FruitIcon({ kind }: { kind: number }) {
   const ref = useCanvas((_, c) => drawIcon(c, kind), [kind]);
-  return <canvas ref={ref} className="-my-1 size-7.5" role="img" aria-label={formatTie("sloik", kind) ?? "wiśnia"} />;
+  return <canvas ref={ref} className="-my-1 size-7.5" role="img" aria-label={kind ? formatTie("sloik", kind) ?? undefined : "wiśnia"} />;
 }
 
 /** Słoik na koniec próby, z zapisanych położeń. */
@@ -100,8 +100,10 @@ interface Hud {
   used: number;
 }
 
-function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; color?: string; onScore: (score: number) => void; onRound?: Props["onRound"]; onEnd: (drops: SloikDrop[]) => void }) {
+function Play({ queue: received, color, onScore, onRound, onEnd }: { queue: number[]; color?: string; onScore: (score: number) => void; onRound?: Props["onRound"]; onEnd: (drops: SloikDrop[]) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Każda wiadomość z serwera (np. cudzy wynik) niesie nową kopię tej samej kolejki. Bez zapamiętania zaczynałaby słoik od nowa.
+  const [queue] = useState(received);
   const [hud, setHud] = useState<Hud>({ score: 0, used: 0 });
   const [ended, setEnded] = useState<string | null>(null);
   /** Palec: gdzie celuje i czy puścił, a zrzut czeka na odstęp. Pętla gry czyta to bez stanu Reacta. */
@@ -262,7 +264,7 @@ function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; colo
       resize.disconnect();
       calls.current.onRound?.(null);
     };
-  }, [queue, color]);
+  }, []);
 
   function aim(e: PointerEvent<HTMLElement>) {
     const box = canvasRef.current!.getBoundingClientRect();
@@ -325,7 +327,7 @@ export function Sloik({ view, me, players, ranking, onMove, onRound }: Props) {
     const main = done.includes(me) ? me : done[0];
     return (
       <>
-        {main && <FinalJar bodies={view.results[main].bodies} className="mx-auto h-[min(31dvh,18rem)]" />}
+        {main && <FinalJar bodies={view.results[main].bodies} className="mx-auto h-[clamp(9rem,calc(100dvh-29.75rem),18rem)]" />}
         <Scores rows={rows} />
         {done.length > 1 && (
           <ul className="grid grid-cols-3 gap-2">
