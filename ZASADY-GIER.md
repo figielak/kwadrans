@@ -1793,7 +1793,7 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 ### Wyprawa
 
 - Wyprawa to 10 rzutów na jednym łowisku. Jest darmowa, bez limitu dziennego i bez energii; można ją przerwać w każdej chwili.
-- W każdym rzucie pływają trzy cienie: mały, średni i duży. Cień zdradza tylko wielkość i sposób pływania (temperament). Gatunek i długość widać dopiero po wyciągnięciu.
+- W każdym rzucie pływają trzy cienie: mały, średni i duży. Cień zdradza tylko wielkość i sposób pływania (temperament). Gatunek i długość widać dopiero po wyciągnięciu; echosonda dodaje tylko, że tego gatunku nie ma jeszcze w albumie.
 - Gracz wybiera jeden cień. Po 1-3 s ryba bierze i zaczyna się hol. Dwa pozostałe cienie przepadają.
 - Wyciągnięta ryba od razu daje monety i wpis w albumie. Nie ma siatki ani sprzedawania.
 - Stracona ryba nic nie daje i zużywa rzut. Odświeżenie strony w trakcie holu to strata ryby.
@@ -1816,7 +1816,7 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 ### Gatunki
 
 Każde łowisko ma 4 gatunki pospolite, 2 niepospolite, 1 rzadki i 1 legendarny. Same pospolite mają już wszystkie trzy wielkości i cztery temperamenty,
-więc wybór cienia istnieje od pierwszej wyprawy. Legendarna ryba ma zawsze taki sam cień jak któraś pospolita z tego łowiska, więc nie da się jej rozpoznać przed holem.
+więc wybór cienia istnieje od pierwszej wyprawy. Legendarna ryba ma zawsze taki sam cień jak któraś pospolita z tego łowiska, więc bez echosondy nie da się jej rozpoznać przed holem.
 Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmienia.
 
 | Gatunek | `id` | Łowisko | Rzadkość | Cień | Temperament | Klasa | Długość (cm) | Monety |
@@ -1854,12 +1854,17 @@ Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmien
 
 Sprzęt otwiera, a nie wygrywa: nie zmienia losowania długości ani nie ułatwia holu ryby, do której wędka już pasuje. Kupuje się go po kolei, w porcie, poza wyprawą.
 
-| Poziom | Wędka | Cena | Spławik | Cena | Łódka | Cena |
-|---|---|---|---|---|---|---|
-| 1 | klasa 1 | na start | pospolite | na start | brzeg: Staw | na start |
-| 2 | klasa 2 | 450 | i niepospolite | 400 | wiosłowa: i Jezioro | 1200 |
-| 3 | klasa 3 | 2400 | i rzadkie | 2000 | motorowa: i Głębina | 5000 |
-| 4 | klasa 4 | 6000 | i legendarne | 5500 | | |
+| Poziom | Wędka | Cena | Spławik | Cena | Łódka | Cena | Echosonda | Cena |
+|---|---|---|---|---|---|---|---|---|
+| 1 | klasa 1 | na start | pospolite | na start | brzeg: Staw | na start | brak | na start |
+| 2 | klasa 2 | 450 | i niepospolite | 400 | wiosłowa: i Jezioro | 1200 | Staw | 2100 |
+| 3 | klasa 3 | 3800 | częściej niepospolite | 1300 | motorowa: i Głębina | 8500 | i Jezioro | 5000 |
+| 4 | klasa 4 | 11 500 | i rzadkie | 2900 | | | i Głębina | 13 000 |
+| 5 | | | częściej niepospolite i rzadkie | 6600 | | | | |
+| 6 | | | i legendarne | 14 500 | | | | |
+
+**Echosonda** zaznacza na swoich łowiskach cienie gatunków, których gracz nie ma jeszcze w albumie. Nie mówi, co to za gatunek, jak rzadki i jak długi.
+To jedyny sposób, żeby przed holem podejrzewać legendarną rybę.
 
 Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (resztę dzielą po równo pospolite tej wielkości):
 
@@ -1867,10 +1872,13 @@ Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (re
 |---|---|---|---|
 | 1 | 0 | 0 | 0 |
 | 2 | 12% | 0 | 0 |
-| 3 | 18% | 4% | 0 |
-| 4 | 24% | 7% | 0,8% |
+| 3 | 18% | 0 | 0 |
+| 4 | 18% | 4% | 0 |
+| 5 | 21% | 7% | 0 |
+| 6 | 24% | 7% | 0,8% |
 
 ### Balans
 
-Symulacja botów (faza 27, świeże ziarna): przeciętny gracz kupuje pierwszy sprzęt po 2-3 wyprawach, a cały po około 50. Dobry gracz zapełnia album
-po około 150 wyprawach, a gdy wie, pod jakim cieniem kryją się legendarne, po około 70. Słabemu graczowi zawsze największy cień nigdzie nie opłaca się najbardziej.
+Symulacja botów (faza 27, świeże ziarna): przeciętny gracz kupuje pierwszy sprzęt po 2-3 wyprawach, a cały (13 zakupów) po około 130, czyli po około 10 godzinach
+przy 10 s przerwy między rzutami. Między zakupami mija najwyżej około 18 wypraw. Dobry gracz ma cały sprzęt po około 90 wyprawach, a album po około 130.
+Znajomość cieni legendarnych ryb nie przyspiesza albumu, bo to samo daje echosonda. Słabemu graczowi zawsze największy cień nigdzie nie opłaca się najbardziej.

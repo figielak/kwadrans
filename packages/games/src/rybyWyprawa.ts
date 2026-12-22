@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Rng } from "./core.ts";
 import { between, CASTS, type HaulFish, type HaulStatus, isHaulInput, MAX_TICKS, replayHaul, type Size, SIZES, type Temperament, TICKS_PER_SECOND } from "./ryby.ts";
-import { coins, drawCast, GEAR, type Gear, type GearItem, haulFish, type HiddenFish, isOpen, type SpeciesId, speciesOf, type Water, WATERS } from "./rybyGatunki.ts";
+import { coins, drawCast, GEAR, type Gear, type GearItem, hasSonar, haulFish, type HiddenFish, isOpen, type SpeciesId, speciesOf, type Water, WATERS } from "./rybyGatunki.ts";
 
 // Wyprawa, sklep i zapis postępu w „Na ryby” jako czyste funkcje. Zasady: ZASADY-GIER.md §19.
 // Zapis trzyma serwer; gracz dostaje tylko `publicSave`.
@@ -44,7 +44,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("startTrip"), water: z.enum(WATERS) }),
   z.object({ type: z.literal("pick"), size: z.enum(SIZES) }),
   z.object({ type: z.literal("finish"), haul: z.number().int(), ticks: z.array(z.number().int()).max(MAX_TICKS) }),
-  z.object({ type: z.literal("buy"), item: z.enum(["rod", "float", "boat"]) }),
+  z.object({ type: z.literal("buy"), item: z.enum(["rod", "float", "boat", "sonar"]) }),
   z.object({ type: z.literal("leaveTrip") }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
@@ -54,7 +54,7 @@ export type Refusal = "phase" | "water" | "input" | "early" | "coins" | "max";
 export type Outcome = { save: Save; events: Event[] };
 type Result = Outcome | { refusal: Refusal };
 
-export const newSave = (): Save => ({ version: SAVE_VERSION, coins: 0, gear: { rod: 1, float: 1, boat: 1 }, trip: null, hauls: 0, last: null });
+export const newSave = (): Save => ({ version: SAVE_VERSION, coins: 0, gear: { rod: 1, float: 1, boat: 1, sonar: 1 }, trip: null, hauls: 0, last: null });
 
 const refuse = (refusal: Refusal): Result => ({ refusal });
 const hookedFish = ({ shadows }: Trip, { size }: Hooked) => shadows[SIZES.indexOf(size)];
@@ -130,7 +130,8 @@ export type PublicSave = {
   gear: Gear;
   trip: {
     water: Water;
-    shadows: { size: Size; temperament: Temperament }[];
+    /** `unseen`: gatunku nie ma w albumie; pole jest tylko na łowisku z echosondą. */
+    shadows: { size: Size; temperament: Temperament; unseen?: boolean }[];
     hooked: { id: number; size: Size; waitMs: number } | null;
     /** Liczby holu ryby na haczyku. */
     fish: HaulFish | null;
@@ -138,13 +139,13 @@ export type PublicSave = {
   } | null;
 };
 
-/** Widok gracza: cienie bez gatunku i długości, liczby holu dopiero po wyborze. */
-export function publicSave({ coins, gear, trip }: Save): PublicSave {
+/** Widok gracza: cienie bez gatunku i długości, liczby holu dopiero po wyborze. `album`: gatunki, które gracz już złowił. */
+export function publicSave({ coins, gear, trip }: Save, album: ReadonlySet<SpeciesId>): PublicSave {
   if (!trip) return { coins, gear, trip: null };
   const { water, hooked, catches } = trip;
   const shadows = trip.shadows.map(({ species }) => {
     const { size, temperament } = speciesOf(species);
-    return { size, temperament };
+    return hasSonar(water, gear) ? { size, temperament, unseen: !album.has(species) } : { size, temperament };
   });
   if (!hooked) return { coins, gear, trip: { water, shadows, hooked: null, fish: null, catches } };
   const fish = haulFish(hookedFish(trip, hooked));

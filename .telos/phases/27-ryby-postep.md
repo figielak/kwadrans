@@ -31,6 +31,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - Starting numbers, to be tuned in 27-05: water has 8 species: 4 common, 2 uncommon, 1 rare, 1 legendary, and a legendary bites in about
   1% of casts with the best float. Shadow size belongs to the species, swim is its temperament. Medals by length within the species:
   bronze from 60%, silver from 80%, gold from 95% of its range. Rod and float have 4 levels, the boat 3 (shore, rowing boat, motor boat).
+- 27:D-10 (2026-12-22, the user's choice) All gear takes about 10 hours, with more gear instead of only higher prices: the float has 6 levels (3 and 5 only improve odds)
+  and a new sonar has 4 (none, then one more water each). The sonar marks shadows of species missing from the album, nothing else: a deliberate exception to D-03.
+  Replaces the gear counts and the 40-60 trips of 27-05. Rejected: higher prices alone, which left three gaps of about 30 trips in a row.
 
 ## Tasks
 - [x] **27-01 Write down the rules and the catalogue**
@@ -96,8 +99,8 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Accept: screenshots at 360×640 of each reveal and of an empty, partial and full album; reduced motion stands still.
 - [ ] **27-11 Harbour and shop**
   Start screen of the game: choose a water (closed ones name the boat they need), coins, album progress „7/24”, one filled button „Wypłyń”.
-  Shop: three ladders with the next level, price and plain effect („Udźwignie szczupaka”). Buying is one tap plus a confirmation.
-  My rod, float and boat look different at every level, also in the haul scene; that is the flex, and phase 34 builds on it.
+  Shop: four ladders (with the sonar, D-10) with the next level, price and plain effect („Udźwignie szczupaka”). Buying is one tap plus a confirmation.
+  My rod, float, boat and sonar look different at every level, also in the haul scene; that is the flex, and phase 34 builds on it.
   Accept: every level visible in the haul at 360×640; buying survives a reload; too few coins shows how many are missing.
 - [ ] **27-12 Move to another device**
   In the harbour „Przenieś postęp”: my code with copy, „Nowy kod”, and a field for a code. If this device already has progress, say plainly which
@@ -139,6 +142,11 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 
 - 27-05: a good player who knows which shadow hides each legendary fish fills the album in 68 trips (51-117). Friends will tell each other, so expect something between.
   The average bot needs about 205 trips; 2 of 60 did not finish in 500, because the bot stays on one water until its album is full.
+- 27-05 after D-10, fresh seeds 71 and 72, 40 players each (weak 16), 10 s between casts. This replaces the pace in the table above.
+  Average: purchases after 3, 5, 11, 14, 20, 27, 37, 47, 61, 79, 96, 112, 130 trips; all gear 129-130 trips (123-133), 9.7-9.8 h; album 177-183 (152-240).
+  Good: all gear 92 trips, 8.7 h; album 127-131 (104-184), and 129 when the player knows the legendary shadows, so hints no longer matter. All 24 species reached.
+  Weak: all gear 202 trips, 13.4 h; no full album in 250 trips. The hours depend on the real pace of a trip: check it after 27-08.
+- For 27-06 and 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
 - 27-05: the shares were compared with the same bots without the length effect (1500 fish per look). Against the table of 26-04 the rebuilt good bot lands big jerky fish
   less often (71% now, 78% without length, 91% there): most of it is the bot, since the haul constants did not change. Judge miecznik by hand in 27-08.
 - Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.

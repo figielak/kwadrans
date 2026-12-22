@@ -6,16 +6,16 @@ import { type HaulFish, type Jerk, jerkPlan, type Size, SIZES, type Temperament 
 /** W kolejności łódek: łowisko o indeksie i otwiera łódka poziomu i + 1. */
 export const WATERS = ["staw", "jezioro", "glebina"] as const;
 export type Water = (typeof WATERS)[number];
-/** W kolejności spławików: rzadkość o indeksie i bierze od spławika poziomu i + 1. */
 export const RARITIES = ["common", "uncommon", "rare", "legendary"] as const;
 export type Rarity = (typeof RARITIES)[number];
 export type Medal = "bronze" | "silver" | "gold";
 
 /** Ceny kolejnych poziomów; pierwszy ma każdy od początku. */
 export const GEAR = {
-  rod: [0, 450, 2400, 6000],
-  float: [0, 400, 2000, 5500],
-  boat: [0, 1200, 5000],
+  rod: [0, 450, 3800, 11500],
+  float: [0, 400, 1300, 2900, 6600, 14500],
+  boat: [0, 1200, 8500],
+  sonar: [0, 2100, 5000, 13000],
 } as const satisfies Record<string, readonly number[]>;
 export type GearItem = keyof typeof GEAR;
 /** Posiadane poziomy, od 1. */
@@ -23,9 +23,9 @@ export type Gear = Record<GearItem, number>;
 
 /** Szansa gatunku w rzucie, wśród cieni jego wielkości, dla kolejnych spławików. Resztę dzielą po równo pospolite. */
 const ODDS: Record<Exclude<Rarity, "common">, readonly number[]> = {
-  uncommon: [0, 0.12, 0.18, 0.24],
-  rare: [0, 0, 0.04, 0.07],
-  legendary: [0, 0, 0, 0.008],
+  uncommon: [0, 0.12, 0.18, 0.18, 0.21, 0.24],
+  rare: [0, 0, 0, 0.04, 0.07, 0.07],
+  legendary: [0, 0, 0, 0, 0, 0.008],
 };
 
 /** `weight`: klasa, czyli poziom wędki, która udźwignie rybę. `mm` i `coins`: zakresy od najkrótszej do najdłuższej. */
@@ -86,6 +86,8 @@ export function speciesOf(id: SpeciesId): Species {
 export type HiddenFish = { species: SpeciesId; mm: number; jerks: Jerk[] };
 
 export const isOpen = (water: Water, gear: Gear) => WATERS.indexOf(water) < gear.boat;
+/** Poziom 1 to brak echosondy, każdy następny obejmuje kolejne łowisko. */
+export const hasSonar = (water: Water, gear: Gear) => WATERS.indexOf(water) < gear.sonar - 1;
 
 function drawSpecies(water: Water, size: Size, float: number, rng: Rng): Species {
   const pool = SPECIES.filter((s) => s.water === water && s.size === size);
