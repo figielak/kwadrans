@@ -1,0 +1,95 @@
+# 26-ryby-prototyp
+
+## Goal
+Find out whether catching fish in „Na ryby” is fun on its own, before building saves, album or rankings.
+One dev-only screen: pick one of three fish shadows, hold to reel, release when the fish jerks. A trip is 10 casts.
+Later phases, only after a "go": 27-ryby-postep (saved progress), 28-ryby-rywalizacja (rankings).
+
+## Done when
+At `/dev/ryby` on 360×640 a full 10-cast trip can be played, the simulation in Notes shows that no single shadow size wins
+at every skill level, and the user's decision (go on, rework, drop) is recorded in HISTORY.
+
+## Decisions
+- 26:D-01 Dev-only: the route exists only under `import.meta.env.DEV`. Not in `GAMES`, no tile, no server code, no changelog,
+  no version bump. A dropped prototype must cost one commit to remove.
+- 26:D-02 The rules are pure functions in `packages/games/src/ryby.ts`, fixed 1/60 s ticks, only `+ - * /` and `Math.sqrt`
+  in the simulation, no `Math.random` or `Date.now`. Reason: in 27 the server replays the haul from the input, as `replay` in
+  `sloik.ts:450` does. The input of a haul is a list of ticks at which hold and release alternate, starting with a hold.
+- 26:D-03 The size is decided before the haul: a shadow is small, medium or big and pays points for size within its species
+  (small 10-40, medium 35-70, big 65-100). A lost fish pays 0 and uses up the cast. This is the main choice of the game.
+- 26:D-04 No money, shop, bait, line, species album or weather here. Fish have only a temperament and a size.
+- 26:D-05 Every jerk is announced on screen 24 ticks (0.4 s) ahead. Vibration only supports it, since iPhones do not vibrate
+  from a web page. The reason for a lost fish is always named.
+- Starting values, all named constants, to be tuned in 26-04: tension 0-100; hold raises it and brings the fish closer,
+  release lowers it and lets the fish swim away. Tension at 100 for 36 ticks in a row snaps the line. Tension at 0 for 120 ticks
+  in a row frees the fish. Distance 0 lands it. A haul is cut off as escaped after 60 s. Aim: small about 10 s, big up to 35 s.
+- Temperaments: `calm` (steady, rare weak jerks), `jerky` (frequent short jerks), `diver` (rare long dives that pull distance back),
+  `stubborn` (slow, high base tension, few jerks). Size scales strength and distance, not the length of the warning.
+
+## Tasks
+- [ ] **26-01 Write the haul tests**
+  New `packages/games/src/ryby.test.ts`, committed alone before any implementation (`AGENTS.md`, TDD).
+  API to test: `createTrip(rng)` returns 10 casts, each with three shadows (one per size) holding temperament, points and a fixed jerk plan;
+  `createHaul(fish)`, `stepHaul(haul, holding)`, `replayHaul(fish, input)`; a haul ends as `landed`, `snapped`, `slack` or `timeout`.
+  Cover: point ranges of D-03; all four temperaments appear in every trip; same `rng` seed gives the same trip;
+  constant hold snaps the line on a big fish; never holding ends in `slack`; every jerk has its 24-tick warning, jerks never overlap;
+  live stepping and `replayHaul` give identical state; malformed input (not ascending, negative, non-integer, past the cap) is rejected by `isHaulInput`.
+  Accept: `pnpm --filter @kwadrans/games exec vitest run src/ryby.test.ts` fails only because `ryby.ts` is missing.
+- [ ] **26-02 Implement the haul**
+  New `packages/games/src/ryby.ts` with the API from 26-01 and the constants from Decisions. Use `createRng` and `shuffle` from `core.ts`.
+  The jerk plan is drawn once in `createTrip`, so a haul needs no `rng`. Export from `packages/games/src/index.ts` with names
+  that carry `Ryby`, like the `sloik` exports there; do not add it to `GAMES`.
+  Leave `core.ts` and the `GameDefinition` contract alone. Do not change the tests to fit the code.
+  Accept: the test file from 26-01 passes, `pnpm run typecheck` passes.
+- [ ] **26-03 Simulate skill and balance**
+  Throwaway script in the session scratchpad, not in the repo. Bots react to a warning after a delay with a random spread:
+  weak (about 450 ms, misses some warnings), average (300 ms), good (200 ms). Each plays at least 500 trips per strategy:
+  always small, always medium, always big, and mixed (big unless `stubborn` or `jerky`).
+  Record per bot and strategy: mean points per trip, share landed per size and temperament, median haul length, reasons for losing.
+  Accept: a table in Notes; the weak bot scores best with small or medium, the good bot with big or mixed; no temperament is landed
+  by the good bot less than half the time; median haul lengths fit the aim in Decisions.
+- [ ] **26-04 Tune the constants**
+  Change only constants in `ryby.ts` until 26-03 passes, then rerun the final values on fresh seeds.
+  If a test fails because the rule itself was wrong, fix the test first in its own commit and say why.
+  Accept: 26-03 criteria met on fresh seeds, final values listed in Notes, `pnpm run test` passes.
+- [ ] **26-05 Dev route and trip screen**
+  New `apps/web/src/games/Ryby.tsx`; route `/dev/ryby` in `apps/web/src/main.tsx`, guarded like `/dev`, loaded with `lazy` so that
+  the production bundle does not contain it. Seed from `?seed=`, otherwise a new one per trip, shown small in the corner for bug reports.
+  Flow: water with three moving shadows → tap one → short wait of 1-3 s and a bite → haul → result → next cast; after 10 a summary
+  with total points, the biggest fish and „Jeszcze raz”. Shadows differ by size, and each temperament swims in its own way.
+  In this task the haul may be plain bars; the look comes in 26-06. Polish texts, tokens only, targets of at least 48 px (`ZASADY.md` §4-5).
+  Accept: a trip can be finished at 360×640 without scrolling; `pnpm run build` passes and `grep -r "dev/ryby" apps/web/dist` finds nothing.
+- [ ] **26-06 Make the haul feel good**
+  Draw the scene on Canvas 2D: water, line, rod bending with tension, fish getting closer. Fixed tick loop with an accumulator like
+  `apps/web/src/games/Sloik.tsx:225-255`. The whole scene is the hold area: pointer capture, release on `pointercancel` and when the tab hides,
+  no text selection or context menu on a long press.
+  One tension bar with a clear danger zone that also reads without colour. The warning: the fish turns and the line shakes, plus a short vibration
+  through `apps/web/src/vibrate.ts`. Landing: splash and the points. Respect `prefers-reduced-motion`; the warning must stay visible there.
+  Loss texts: „Żyłka pękła: trzymałeś przy szarpnięciu” must be reworded without gender, e.g. „Żyłka pękła. Puść, gdy ryba szarpie”
+  and „Ryba się zerwała. Żyłka była za luźna”.
+  Accept: Playwright at 360×640 lands one fish and loses one in each way; screenshots reviewed; p95 frame work under 8 ms at 4x CPU throttling.
+- [ ] **26-07 Teach it in the first three casts**
+  For the first trip on a device only (`hintOnce` in `apps/web/src/net.ts:97`): cast 1 offers a small `calm` fish with „Trzymaj, żeby zwijać”,
+  cast 2 a small `jerky` one with „Puść, gdy ryba szarpie” at the first warning, cast 3 shows the free choice with
+  „Większy cień to więcej punktów i trudniejszy hol”. No separate instruction screen. `?nauka` forces it again for testing.
+  Accept: with cleared storage the hints appear once in that order; the second trip has none.
+- [ ] **26-08 Hand over for the decision**
+  Run `pnpm run typecheck`, `pnpm run test`, `pnpm run build`. Give the user the address for a phone in the same Wi-Fi
+  (`pnpm --filter web dev --host`, then `/dev/ryby`) and leave the dev servers running.
+  Ask after about 20 fish: do you want another one, is picking a shadow a real choice, does a lost fish feel fair?
+  Record the answer with `telos history add`. Go: keep the code for 27. Rework: new tasks here, at most two rounds. Drop: remove
+  `ryby.ts`, its test, `Ryby.tsx`, the route and exports, and mark 27 and 28 as dropped.
+  Accept: the decision is in HISTORY and ROADMAP matches it.
+
+## Notes
+- Assumed: the rules stay in this file and the tests until the decision; `ZASADY-GIER.md` and `KONCEPT.md` get „Na ryby” in 27,
+  because the catalogue lists only games that players can open.
+- Assumed: the user judges the prototype alone; no trial with other people is planned.
+- For 27: device key plus transfer code as the owner (the nick is only a label), server draws the fish and replays the haul,
+  a reload during a haul counts as an escape, saves are migrated and never wiped, own contract instead of `GameDefinition`.
+  Species, bait, line, waters and medals come there.
+- For 28: the weekly ranking counts the best single trip on the water of the week, which is open to everyone.
+- Risk: the haul may feel like Przytrzymaj or Balon. The difference has to come from the fish fighting back and the choice of shadow.
+- Risk: bots do not measure fun. 26-03 only rules out a broken balance.
+- Risk: long press on iOS can open the text or image menu; check it on a real iPhone if one is at hand.
+- `POMYSLY-NA-GRY.md` has the user's uncommitted changes; do not stage it.
