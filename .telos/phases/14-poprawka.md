@@ -74,7 +74,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   Gates: limit reached in under 15% at 6 players, seat spread under 5 points, planning bot clearly ahead of random.
   If the limit is reached too often: first remove one Sesja, then deal 4 cards at 6 players. Change `ZASADY-GIER.md` and the test first.
   Accept: a table in Notes and all gates met.
-- [ ] **14-07 Build the table and the hand**
+- [x] **14-07 Build the table and the hand**
   `apps/web/src/games/Poprawka.tsx`, following `Licytacja.tsx`. Pile, picked subject, direction and deck count at the top; the hand in the tray (`StickyBar`),
   6 columns of about 49.7 × 52 px, 3 rows at 18 cards, sorted by subject and symbol. Cards that do not fit are dimmed (`paper-dim`).
   Tap lifts the card in the player's colour, a second button plays it: „Zagraj”, „Dobierz”, „Zostaw”. The draft is keyed by `nonce:turn:phase`.
@@ -84,22 +84,22 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   They replace the button row, 48 px each: four subjects, then for Przepisywanie the players with fewer cards, with nick, colour and count. A step back is possible
   until the move is sent. When nobody has fewer cards, skip the target and say why. Controls are hook-free functions tested without a DOM, as in `Licytacja.test.tsx`.
   Accept: tests cover the draft for every card without a subject; a card cannot be sent without its choice.
-- [ ] **14-09 Show what happened**
+- [x] **14-09 Show what happened**
   One line for the last event („{nick}: Kolokwium, Ola dobiera 2”), hand counts on the header dots (`SCORE_ON_DOTS`, `Game.tsx:64`), a marker and „ostatnia karta” at one card.
   Reuse `stone-pop` for a played card; a draw and a swap get a movement that never delays the next move. Being hit by Kolokwium, Sesja or a swap uses `harm`,
   my turn the existing key in `apps/web/src/vibrate.ts`. Reaction hints in `apps/web/src/moments.ts` for a swap. No gendered forms in the texts.
   Accept: with reduced motion the line and the counts still tell everything; `animations.test.ts` and `vibrate.test.ts` pass.
-- [ ] **14-10 Finish lists, end screen and documents**
+- [x] **14-10 Finish lists, end screen and documents**
   `MAIN_SCORE` and `format.ts` for cards left: first check that `heroResult` (`apps/web/src/screens/results.ts:49`) can show a lower-is-better value with a gap,
   otherwise show the count without the gap. End screen: remaining hands under „Szczegóły”. `ICONS`, `BLURBS`, the full card in `howToPlay.ts` with all seven effects,
   `header.ts`, and the tests that list games (`howToPlay`, `header`, `lists`, `tables`, `moments`).
   Documents: `KONCEPT.md` §1 and §2.2 (no longer „do zrobienia”), `ZASADY.md` §3 (25 s), `DESIGN.md` for the subject marks, `README.md`, `POMYSLY-NA-GRY.md`.
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **14-11 Check the room**
+- [x] **14-11 Check the room**
   `apps/server/src/LobbyRoom.test.ts` and `LobbyRoom.restore.test.ts`: no hidden card id in any real message to a rival or observer, the clock over a whole turn with
   Termin zerowy, timeouts to the end, restart in `drawn`, takeover by nick keeps the hand (`renameId`), walkover, rematch with a new deal.
   Accept: no change to `LobbyRoom.ts`; the largest view is under 32 KiB and its size is in Notes.
-- [ ] **14-12 Accept and prepare the release**
+- [x] **14-12 Accept and prepare the release**
   Checklist from `ZASADY.md` §6 in `/dev` at 360×640: 2 players, then 6 with an observer, full matches driven by Playwright. Refresh in `drawn`, timeout, swap, reshuffle,
   the limit, rematch, a rival leaving. Look at screenshots of play, both pickers, 18 cards and the end, also in greyscale.
   One new entry in `Changelog.tsx` (next minor version after the newest) with its test. Update the area notes.
@@ -141,3 +141,10 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   With random bots 6 players reach the limit in 12.1%. One planning bot against random ones wins 61.9 / 43.5 / 32.3 / 25.7 / 22.2% for 2-6 players.
   Limit and skill gates pass. The seat gate (under 5 points) passes for 3-6 players and for random bots, but fails for 2 planning bots: 5.5 points for the starting seat.
   The plan has no knob for it and seats rotate on a rematch, so the rules stay as accepted; 14-06 stays open until the user decides.
+- 14-07: the turn ends by itself after Termin zerowy when nothing fits, as D-02 says; it tells the table that no card fitted. A pass after Termin zerowy is „Koniec tury”.
+- 14-09: a rival's Kolokwium always arrives with my turn, so the `turn` vibration would cut `harm` short; `harmedNow` in `vibrate.ts` lets the harm win (all games).
+- 14-10: `heroResult` shows lower-is-better gaps, but the winner has zero cards, so the gap would repeat the count; it is hidden through `FORMAT.gap`.
+- 14-11: no change to `LobbyRoom.ts`. Largest room message in the tested matches: 1.0 KiB with 2 players, 1.6 KiB with 6.
+- 14-12: Playwright at 360×640 through the real screens: 2 players with an observer, 6 players (reshuffle, 4 swaps, 82 turns), 2 hoarding players up to the 90-turn limit (a tie),
+  refresh in `drawn`, timeout in `drawn` and `play`, rematch with a rotated start, a rival leaving, reduced motion, 18 cards with a last-card mark. No page errors, no horizontal or vertical scroll.
+  A timeout in `extra`, a restart in `drawn` and a takeover by nick are covered by room tests, not in the browser. With 6 players the observer is covered by `viewFor` (the room holds 6).

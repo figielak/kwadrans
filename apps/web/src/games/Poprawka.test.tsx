@@ -132,7 +132,10 @@ describe("dobranie i dodatkowe zagranie", () => {
     expect(bar.labels).toEqual(["Koniec tury", "Zagraj"]);
     bar.press(/Koniec tury/);
     apply(extra, A, bar.onMove.mock.calls[0][0]);
-    expect(actions(table({ [A]: fill(18), [B]: fill(2, 18) }), A).labels[0]).toBe("Koniec tury");
+    const full = table({ [A]: fill(18), [B]: fill(2, 18) });
+    expect(actions(full, A).labels[0]).toBe("Koniec tury");
+    expect(hint(view(full, A), A, {}, nick)).toBe("Nic nie pasuje, a ręka jest pełna");
+    expect(hint(view(table({ [A]: [card("2", "matma"), ...fill(17)], [B]: fill(2, 17) }), A), A, {}, nick)).toBe("Wybierz kartę albo zakończ turę");
   });
 });
 
@@ -201,7 +204,6 @@ describe("ręka i stół", () => {
   test("obserwator widzi stół bez ręki i akcji, a nikt nie widzi dobranej karty rywala", () => {
     const s = draw(table({ [A]: fill(2), [B]: fill(3, 2) }));
     const html = board(s, "");
-    expect(html).toContain("Oglądasz grę.");
     expect(html).toContain("Ania dobiera 1");
     expect(html).not.toMatch(/Twoja ręka|Dobierz|Zagraj/);
     expect(board(s, B)).not.toContain(`aria-label="${cardName(s.drawn!)}`);

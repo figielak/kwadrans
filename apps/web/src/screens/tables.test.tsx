@@ -401,6 +401,11 @@ describe("równoczesność w nagłówku (11-06)", () => {
     expect(isSimultaneous("kapsle", { phase: "over" })).toBe(false);
   });
 
+  test("Poprawka: gra po kolei w każdej fazie, liczba kart stoi przy kropkach", () => {
+    for (const phase of ["play", "drawn", "extra", "over"]) expect(isSimultaneous("poprawka", { phase }), phase).toBe(false);
+    expect(readFileSync(new URL("./Game.tsx", import.meta.url), "utf8")).toMatch(/const SCORE_ON_DOTS = new Set\(\[[^\]]*"poprawka"/);
+  });
+
   test("Licytacja: wybór i odsłona są równoczesne, koniec nie", () => {
     for (const phase of ["choose", "reveal"]) expect(isSimultaneous("licytacja", { phase }), phase).toBe(true);
     expect(isSimultaneous("licytacja", { phase: "over" })).toBe(false);

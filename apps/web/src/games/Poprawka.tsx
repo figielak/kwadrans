@@ -1,4 +1,4 @@
-import { ArrowClockwise, ArrowCounterClockwise, ArrowLeft, ArrowsClockwise, Atom, Bed, BookOpen, CardsThree, Check, Exam, Flask, type Icon, Lightning, MathOperations, SealWarning, Student, Swap } from "@phosphor-icons/react";
+import { ArrowClockwise, ArrowCounterClockwise, ArrowLeft, ArrowsClockwise, Asterisk, Atom, Bed, BookOpen, Check, Exam, Flask, type Icon, Lightning, MathOperations, SealWarning, Student, Swap } from "@phosphor-icons/react";
 import {
   type LobbyPlayer,
   POPRAWKA_CARDS,
@@ -127,7 +127,9 @@ export function hint(view: PoprawkaView, me: string, draft: Draft, nick: Nick): 
   if (card === null) {
     if (view.phase === "drawn") return "Dobrana karta nie pasuje";
     if (view.phase === "extra") return "Zagraj jeszcze jedną kartę";
-    return fitting.length ? "Wybierz kartę albo dobierz" : view.hand.length >= POPRAWKA_MAX_HAND ? "Nic nie pasuje, a ręka jest pełna" : "Nic nie pasuje, dobierz kartę";
+    const full = view.hand.length >= POPRAWKA_MAX_HAND;
+    if (fitting.length) return full ? "Wybierz kartę albo zakończ turę" : "Wybierz kartę albo dobierz";
+    return full ? "Nic nie pasuje, a ręka jest pełna" : "Nic nie pasuje, dobierz kartę";
   }
   const { symbol, subject } = POPRAWKA_CARDS[card];
   const next = nick(nextPlayer(view));
@@ -160,7 +162,7 @@ function Face({ id, big = false }: { id: number; big?: boolean }) {
             {mark.letter}
           </>
         ) : (
-          <CardsThree size={big ? 22 : 15} weight="bold" />
+          <Asterisk size={big ? 22 : 15} weight="bold" />
         )}
       </span>
       {effect ? <effect.Icon size={big ? 40 : 23} weight="fill" /> : <span className={`font-mono leading-none font-semibold tabular-nums ${big ? "text-4xl" : "text-lg"}`}>{grade(symbol)}</span>}
@@ -169,19 +171,19 @@ function Face({ id, big = false }: { id: number; big?: boolean }) {
   );
 }
 
-/** Stos z wierzchnią kartą; obok to, co musi pasować, kierunek i talia. */
-function Table({ view, nick, fresh }: { view: PoprawkaView; nick: Nick; fresh: boolean }) {
+/** Stos z wierzchnią kartą; obok to, co musi pasować, kierunek i talia. `small`: ręka w trzech rzędach, stos oddaje jej miejsce. */
+function Table({ view, nick, fresh, small }: { view: PoprawkaView; nick: Nick; fresh: boolean; small: boolean }) {
   const { name, Icon } = SUBJECT[view.subject];
   const Turn = view.dir === 1 ? ArrowClockwise : ArrowCounterClockwise;
   const symbol = POPRAWKA_CARDS[view.top].symbol;
   return (
-    <div className="flex items-center gap-5 px-1 py-2">
+    <div className={`flex items-center gap-5 px-1 ${small ? "" : "py-2"}`}>
       <div
         key={view.top}
         data-top={view.top}
         role="img"
         aria-label={`Na stosie: ${cardName(view.top)}`}
-        className={`paper-card flex h-31 w-24 shrink-0 items-center justify-center ${fresh ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
+        className={`paper-card flex ${small ? "h-24" : "h-31"} w-24 shrink-0 items-center justify-center ${fresh ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
       >
         <Face id={view.top} big />
       </div>
@@ -389,12 +391,12 @@ export function PoprawkaBoard({ view, me, players, onMove, places, draft, onDraf
 
   if (view.phase === "over") return <Final view={view} players={players} me={me} nick={nick} places={places} />;
 
+  const small = view.hand.length > 12;
   const last = view.players.filter((id) => view.counts[id] === 1);
   return (
     <div className="flex flex-1 flex-col gap-3">
-      {!seated && <p className="text-sm text-fg-muted">Oglądasz grę.</p>}
-      <Table view={view} nick={nick} fresh={pile.isNew(view.top)} />
-      <p className="min-h-10 text-sm leading-5" role="status" data-event>
+      <Table view={view} nick={nick} fresh={pile.isNew(view.top)} small={small} />
+      <p className={`${small ? "min-h-5" : "min-h-10"} text-sm leading-5`} role="status" data-event>
         {view.event ? eventText(view.event, nick, view.players.length === 2) : "Dołóż kartę z tym samym przedmiotem albo symbolem."}
       </p>
       {last.length > 0 && (

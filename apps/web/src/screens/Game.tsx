@@ -540,7 +540,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 // Przy 5-6 kropkach na 360 px pasek nie mieści się obok nich: z min. szerokością przechodzi do własnego wiersza zamiast kurczyć się do kropki.
                 <div className={compact ? "min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
-                    key={def.id === "kapsle" || def.id === "minigolf" ? def.turn?.(game.view).key : undefined}
+                    key={def.id === "kapsle" || def.id === "minigolf" || def.id === "poprawka" ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
                     calm={(def.id === "kapsle" || def.id === "minigolf") && (game.view as { phase?: string }).phase === "reveal"}
                     total={round ? QUIZ_DURATION_MS / 1000 : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
