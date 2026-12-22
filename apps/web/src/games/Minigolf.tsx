@@ -313,7 +313,7 @@ function Aim({ course, at, shot, color }: { course: MinigolfCourse; at: Minigolf
 function Board({ course, handlers, children }: { course: MinigolfCourse; handlers?: ReturnType<typeof aimHandlers>; children: ReactNode }) {
   return (
     <svg viewBox={`${-PAD} ${-PAD} ${MINIGOLF_COURSE_WIDTH + 2 * PAD} ${MINIGOLF_COURSE_HEIGHT + 2 * PAD}`} aria-label={`Dołek ${course.name}`}
-      className={`mx-auto block w-full max-w-[var(--board-limit)] select-none transition-[max-width] duration-180 ${handlers ? "touch-none cursor-crosshair" : ""}`} {...handlers}>
+      className={`mx-auto block w-full max-w-[var(--board-limit)] select-none ${handlers ? "touch-none cursor-crosshair" : ""}`} {...handlers}>
       <Ground course={course} />
       {children}
     </svg>
