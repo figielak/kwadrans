@@ -1,5 +1,7 @@
-import { type Rng, shuffle } from "./core.ts";
-import { type Course, cycleOf, FINAL, isClosed, logAt, SECTIONS, type Track } from "./wyscigTrack.ts";
+import { z } from "zod";
+import { type GameDefinition, type PlayerId, rankPlaces, rankResults, type Rng, shuffle } from "./core.ts";
+import { CUP_ID } from "./turniej.ts";
+import { type Course, courseOf, cycleOf, FINAL, isClosed, logAt, SECTIONS, type Track } from "./wyscigTrack.ts";
 
 export const TICKS_PER_SECOND = 60;
 /** Gonitwa: 45 s. */
@@ -188,3 +190,131 @@ export const isRunInput = (input: unknown): input is number[] =>
   Array.isArray(input) &&
   input.length <= MAX_CHANGES &&
   input.every((t, i) => Number.isInteger(t) && t < RUN_TICKS && t > (i ? input[i - 1] : -1));
+
+// ---------- Partia ----------
+
+export const HEATS = 5;
+/** Gonitwy w Igrzyskach, na torach z gonitwy 1, 3 i 5. */
+export const SHORT_HEATS = 3;
+/** 3 s odliczania, 45 s biegu i zapas na dojście wyniku. */
+export const RUN_SECONDS = 55;
+export const REVEAL_SECONDS = 12;
+
+const stamp = { nonce: z.number().int().min(0).max(2 ** 32 - 1), heat: z.number().int().min(1).max(HEATS) };
+const moveSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("result"), input: z.array(z.number().int()).max(MAX_CHANGES), ...stamp }),
+  z.object({ type: z.literal("pass"), ...stamp }),
+  z.object({ type: z.literal("next"), ...stamp }),
+]);
+export type Move = z.infer<typeof moveSchema>;
+
+/** Wynik jednej gonitwy: czas mety w tyknięciach albo null i miejsce, w którym stoi. */
+export type Result = Pick<Run, "finish" | "x" | "hits">;
+
+export interface State {
+  players: PlayerId[];
+  nonce: number;
+  phase: "run" | "reveal" | "over";
+  /** Liczba gonitw w partii i numer bieżącej, od 1. */
+  heats: number;
+  heat: number;
+  track: Track;
+  /** Wyniki bieżącej gonitwy; w odsłonie komplet. */
+  results: Record<PlayerId, Result>;
+  /** Wyniki poprzednich gonitw. */
+  log: Record<PlayerId, Result>[];
+  ready: PlayerId[];
+}
+
+export type View = Omit<State, "heats"> & {
+  count: number;
+  /** Punkty za kolejne skończone gonitwy i ich suma. */
+  points: Record<PlayerId, number>[];
+  total: Record<PlayerId, number>;
+};
+
+/** Kto dobiegł, według czasu; za nimi reszta według odległości. */
+const compareRuns = (a: Result, b: Result) => (a.finish ?? RUN_TICKS + 1) - (b.finish ?? RUN_TICKS + 1) || b.x - a.x;
+
+/** Skończone gonitwy: poprzednie i bieżąca, gdy trwa jej odsłona. */
+const finished = (state: State) => (state.phase === "reveal" ? [...state.log, state.results] : state.log);
+
+const pointsOf = (state: State) =>
+  finished(state).map((results, i) => {
+    const places = rankPlaces(state.players, results, compareRuns);
+    const worth = i + 1 === state.heats ? 2 : 1;
+    return Object.fromEntries(state.players.map((p) => [p, worth * state.players.filter((q) => places[q] > places[p]).length]));
+  });
+
+const sumOf = (players: PlayerId[], points: Record<PlayerId, number>[]) => Object.fromEntries(players.map((p) => [p, points.reduce((sum, heat) => sum + heat[p], 0)]));
+
+function standing(state: State): Record<PlayerId, { points: number; ticks: number }> {
+  const total = sumOf(state.players, pointsOf(state));
+  const ticks = (p: PlayerId) => finished(state).reduce((sum, heat) => sum + (heat[p].finish ?? RUN_TICKS), 0);
+  return Object.fromEntries(state.players.map((p) => [p, { points: total[p], ticks: ticks(p) }]));
+}
+type Total = { points: number; ticks: number };
+const compareTotals = (a: Total, b: Total) => b.points - a.points || a.ticks - b.ticks;
+
+/** Skrócona partia przeskakuje co drugi tor, żeby też skończyć na najtrudniejszym. */
+const levelOf = (heat: number, heats: number) => (heats === SHORT_HEATS ? 2 * heat - 1 : heat);
+
+/** Położenie na żywo jako jedna liczba kanału `live`: gonitwa i połówki jednostki. */
+const LIVE_SPAN = 2000;
+export const liveValue = (heat: number, x: number) => (heat - 1) * LIVE_SPAN + Math.min(LIVE_SPAN - 1, Math.max(0, Math.round(x / 500)));
+export const livePosition = (value: number) => ({ heat: Math.floor(value / LIVE_SPAN) + 1, x: (value % LIVE_SPAN) * 500 });
+
+// ponytail: bieg liczy telefon, a tor jest jawny, więc bot mógłby policzyć idealny zapis palca; serwer pilnuje tylko, żeby wynik z niego wynikał.
+export const wyscigKurczakow: GameDefinition<State, Move> = {
+  id: "wyscig-kurczakow",
+  name: "Wyścig kurczaków",
+  minPlayers: 2,
+  maxPlayers: 6,
+  live: { kind: "position" },
+  moveSchema,
+
+  setup: (players, rng, mode) => {
+    const heats = mode === CUP_ID ? SHORT_HEATS : HEATS;
+    return { players, nonce: Math.floor(rng() * 2 ** 32), phase: "run", heats, heat: 1, track: createTrack(rng, levelOf(1, heats)), results: {}, log: [], ready: [] };
+  },
+
+  validateMove: (state, player, move, context) => {
+    if (!state.players.includes(player) || !moveSchema.safeParse(move).success) return false;
+    if (move.nonce !== state.nonce || move.heat !== state.heat) return false;
+    if (move.type === "next") return state.phase === "reveal" && !state.ready.includes(player);
+    if (state.phase !== "run" || Object.hasOwn(state.results, player)) return false;
+    return move.type === "pass" ? context?.source === "timeout" : isRunInput(move.input);
+  },
+
+  applyMove: (state, player, move, rng) => {
+    if (move.type === "next") {
+      const ready = state.players.filter((p) => p === player || state.ready.includes(p));
+      if (ready.length < state.players.length) return { ...state, ready };
+      const log = [...state.log, state.results];
+      if (state.heat === state.heats) return { ...state, phase: "over", log, ready: [] };
+      const heat = state.heat + 1;
+      return { ...state, phase: "run", heat, track: createTrack(rng, levelOf(heat, state.heats)), results: {}, log, ready: [] };
+    }
+    const { finish, x, hits } = move.type === "result" ? replayRun(courseOf(state.track), move.input) : { finish: null, x: 0, hits: 0 };
+    const results = { ...state.results, [player]: { finish, x, hits } };
+    return { ...state, results, phase: Object.keys(results).length === state.players.length ? "reveal" : "run" };
+  },
+
+  playerView: (state): View => {
+    const { heats, ...rest } = state;
+    const points = pointsOf(state);
+    return { ...rest, count: heats, points, total: sumOf(state.players, points) };
+  },
+
+  isOver: (state) => (state.phase === "over" ? rankResults(state.players, standing(state), compareTotals) : null),
+  places: (state) => rankPlaces(state.players, standing(state), compareTotals),
+  waitingFor: (state) => {
+    if (state.phase === "run") return state.players.filter((p) => !Object.hasOwn(state.results, p));
+    return state.phase === "reveal" ? state.players.filter((p) => !state.ready.includes(p)) : [];
+  },
+  turn: (state) => ({
+    key: `${state.nonce}:${state.heat}:${state.phase}`,
+    seconds: state.phase === "run" ? RUN_SECONDS : state.phase === "reveal" ? REVEAL_SECONDS : 0,
+  }),
+  timeoutMove: (state) => ({ type: state.phase === "run" ? "pass" : "next", nonce: state.nonce, heat: state.heat }),
+};

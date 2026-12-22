@@ -1,7 +1,7 @@
 // Kształty historii partii, profilu gracza i raportu gier: zapisuje i liczy je serwer (`apps/server/src/history.ts`), pokazuje web.
 
-/** Gdzie toczyła się partia: pokój solo z ekranu głównego, zwykły pokój, turniej z ustawieniami albo szybka seria. */
-export type MatchKind = "solo" | "room" | "tournament" | "quick";
+/** Gdzie toczyła się partia: pokój solo z ekranu głównego, zwykły pokój, turniej z ustawieniami, szybka seria albo Igrzyska. */
+export type MatchKind = "solo" | "room" | "tournament" | "quick" | "cup";
 /** Skąd wzięła się partia. Solo: miejsce na ekranie głównym, z którego gracz ją uruchomił. */
 export type MatchSource = "host" | "vote" | "rematch" | "tournament" | "list" | "random" | "daily" | "records" | "import";
 export const SOLO_SOURCES = ["list", "random", "daily", "records"] as const satisfies MatchSource[];
