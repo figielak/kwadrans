@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 32 closed: rewarding shared moments on platform screens, part of version 1.17.0
 - 31 closed: platform screens rebuilt (picking a game, lobby, vote, results, home, records, profile, evening), version 1.17.0
 - 30 closed: Klocki, long solo game for 1-6 players with rewards and stars; Owocowy słoik also left the mini games, version 1.15.0
-- 14 closed: Poprawka, main card game for 2-6 players with hidden hands, a table screen and card effects, version 1.14.0
