@@ -27,7 +27,7 @@ export const MAX_DISTANCE = 100;
 
 const START_TENSION = 30;
 /** Spadek napięcia na tick po puszczeniu. */
-const LOOSEN = 1.1;
+const LOOSEN = 2.1;
 /** O tyle ryba odpływa na tick po puszczeniu. */
 const SWIM = 0.03;
 /** Pierwsze szarpnięcie najwcześniej po tylu tickach. */
@@ -45,10 +45,10 @@ const BODY: Record<Size, { distance: number; strength: number }> = {
  * `gap` i `ticks`: zakres przerwy między szarpnięciami (z zapowiedzią) i długości szarpnięcia.
  */
 const NATURE: Record<Temperament, { tighten: number; reel: number; pull: number; flee: number; gap: readonly [number, number]; ticks: readonly [number, number] }> = {
-  calm: { tighten: 0.4, reel: 0.13, pull: 0.7, flee: 0.02, gap: [200, 320], ticks: [30, 45] },
-  jerky: { tighten: 0.4, reel: 0.14, pull: 1.6, flee: 0.03, gap: [70, 150], ticks: [18, 30] },
-  diver: { tighten: 0.4, reel: 0.14, pull: 1.1, flee: 0.12, gap: [220, 340], ticks: [60, 90] },
-  stubborn: { tighten: 0.65, reel: 0.12, pull: 0.8, flee: 0.02, gap: [260, 400], ticks: [30, 45] },
+  calm: { tighten: 0.32, reel: 0.1, pull: 4.2, flee: 0.025, gap: [340, 420], ticks: [39, 53] },
+  jerky: { tighten: 0.26, reel: 0.14, pull: 5.1, flee: 0.035, gap: [120, 180], ticks: [36, 48] },
+  diver: { tighten: 0.28, reel: 0.11, pull: 2.5, flee: 0.08, gap: [340, 420], ticks: [66, 90] },
+  stubborn: { tighten: 0.7, reel: 0.12, pull: 3, flee: 0.015, gap: [360, 450], ticks: [52, 68] },
 };
 
 /** Szarpnięcie od ticku `at` przez `ticks` ticków. */
