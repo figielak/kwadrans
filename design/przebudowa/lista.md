@@ -6,7 +6,7 @@ Kolumna „Źródła” mówi, skąd punkt pochodzi: **C + X** to zgodna ocena d
 
 ## Decyzje użytkownika
 
-Punkty, w których audyty się różnią albo zmiana wykracza poza plan. Do czasu decyzji obowiązuje propozycja.
+Punkty, w których audyty się różniły albo zmiana wykraczała poza plan. **22.12.2026 użytkownik przyjął wszystkie sześć propozycji** z ostatniej kolumny.
 
 | Nr | Pytanie | Za jednym | Za drugim | Propozycja |
 |---|---|---|---|---|

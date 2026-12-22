@@ -40,7 +40,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   b) Then `mobile-native` and `accessibility` on the same screens, `index.css` and `apps/web/index.html` into `audyt-dotyk.md`,
   separating what the code proves from what needs a real phone.
   Accept: both files exist, no code changed.
-- [ ] **31-04 Merge the audits into one list** (Claude; `find-animation-opportunities`; needs 02, 03)
+- [x] **31-04 Merge the audits into one list** (Claude; `find-animation-opportunities`; needs 02, 03)
   Check each finding in code and on the screenshot. Sort into agreed, single, disputed, rejected with a reason; disputed ones go to the user with both arguments.
   Add moments worth animating. Write `design/przebudowa/lista.md`, numbered, by screen and weight, each item assigned to a task 07-14.
   Accept: every finding has an outcome; the user has decided the disputed ones.
