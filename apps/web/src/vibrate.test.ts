@@ -31,6 +31,10 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(new RegExp(`\\| wspólny śmiech[^|]*\\| \\[${VIBRATE.laugh.join(", ")}\\] \\|`));
   });
 
+  test("trafienie w Minigolfie ma wiersz w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| moja piłka w dołku Minigolfa[^|]*\\| ${VIBRATE.cup} \\|`));
+  });
+
   test("gry wibrują tylko wzorami z VIBRATE", () => {
     for (const file of files(src)) expect(readFileSync(file, "utf8"), file).not.toMatch(/navigator\.vibrate\?\.\((?!VIBRATE\.)/);
   });

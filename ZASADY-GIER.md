@@ -1523,12 +1523,13 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 - Pion, mieści się na 360×640: „Dołek 1/9” z nazwą, tor, własna piłka w kolorze gracza. W trakcie gry nie ma tacy, więc tor jest większy; taca z „Dalej” pojawia się w odsłonie.
 - Piłka toczy się w prawdziwym czasie według próbek serwera; dopiero potem można celować dalej. Odświeżenie pokazuje stojącą piłkę bez powtórki.
-- **Rywale na żywo**: cudze piłki toczą się w chwili uderzenia, także podczas mojego ruchu, lekko przezroczyste i pod moją. Liczba uderzeń i znak ukończenia
+- **Rywale na żywo**: cudze piłki toczą się w chwili uderzenia, także podczas mojego ruchu, lekko przezroczyste i pod moją.
+  Na starcie stoją wokół mojej, żeby było widać każdą. Liczba uderzeń i znak ukończenia
   zmieniają się dopiero, gdy piłka stanie. Trafienie rywala ogłasza `Moment` („Ola: w dołku za 2”).
 - **Prawie**: piłka, która minęła dołek najwyżej o 6,5 j. od jego środka, daje „O włos!”, a gdy przejechała nad samym dołkiem, „Za mocno!”. To tylko obraz, wynik się nie zmienia.
 - **Odsłona**: zaczyna się, gdy staną wszystkie piłki. Pokazuje tory wszystkich, kto wygrał dołek (najmniej uderzeń, remis bez zwycięzcy) i co z prowadzeniem w całej partii.
   Przycisk „Dalej”, po ostatnim „Wyniki”.
 - **Wiatrak**: zamknięte przejście to różowa belka, a skrzydło zasłania je dokładnie przez ten czas. Po puszczeniu wiatrak czeka na odpowiedź serwera i rusza razem z piłką.
   Gdy gracz skończył i w odsłonie wiatrak stoi blady. Każdy uderza w innej chwili, więc piłka rywala może przejechać przez belkę zamkniętą u mnie.
-- Własna woda wibruje jak pomyłka, a własne trafienie krótko (`cup`), za pierwszym razem jak rekord. Trafienie sypie konfetti w kolorze gracza, za pierwszym razem większe, u rywala małe.
+- Własna woda wibruje jak pomyłka, a własne trafienie krótko (`cup`). Trafienie sypie konfetti w kolorze gracza, za pierwszym razem większe, u rywala małe.
   Uderzona piłka ściska się i ciągnie smugę, najmocniejsze odbicie własnej piłki raz drga torem, reszta to pierścienie odbić, plusk i pył.
