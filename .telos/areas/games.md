@@ -2,7 +2,7 @@
 # games
 
 ## Purpose
-Game rules as pure functions: contract, `GAMES` registry, every game, room messages, tournament, evening, history types.
+Game rules as pure functions, registry, room messages, tournament, evening, history types.
 
 ## Entry points
 - `packages/games/src/core.ts:14` — `GameDefinition` contract; helpers below it (`createRng`, `ranked`, `standing`, `soloState`, `dailyGame`, `renameId`, `withSum`)
@@ -20,7 +20,7 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 - `playerView` hides secrets; the observer gets the view for `""`.
 - `id` never changes. Renamed in UI, old ids kept: Sekwencja `simon`, Kolor liter `stroop`, Odcień `kolor`, Gomoku `piec-w-rzedzie`.
 - A changed state shape of an existing game bumps its `stateVersion`.
-- `MINI_GAME_IDS` (games with `minPlayers: 1`) is the only mini-game list.
+- `MINI_GAME_IDS` = `minPlayers: 1` without `long`: tournament, daily, random. `SOLO_GAME_IDS` adds `long` games: records, solo rooms.
 - Rule change: `ZASADY-GIER.md` and test first; a main game also updates `howToPlay.ts`.
 
 ## Decisions
