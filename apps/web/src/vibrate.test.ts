@@ -31,6 +31,10 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(new RegExp(`\\| wybór gry[^|]*\\| ${VIBRATE.pick} \\|`));
   });
 
+  test("„Losuj” ma wiersz w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| „Losuj”[^|]*\\| ${VIBRATE.hop} i ${VIBRATE.drawn} \\|`));
+  });
+
   test("wspólny śmiech ma wiersz w ZASADY §5", () => {
     expect(rules).toMatch(new RegExp(`\\| wspólny śmiech[^|]*\\| \\[${VIBRATE.laugh.join(", ")}\\] \\|`));
   });

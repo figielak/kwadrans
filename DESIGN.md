@@ -128,8 +128,11 @@ Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem p
 Nowy gracz wjeżdża krótką animacją. Pod rzędem pigułka pojedynku `surface` („Ty : Ola 7:4”, kropki w kolorach, wynik mono).
 Gry to siatka 3×2 kafli `surface` 92 px: ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
 Taca: „Start” z obrysem i wypełniona „Szybka seria”.
-Lista mini-gier: kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu; wybrany ma wewnętrzny obrys 2 px w moim kolorze i jako jedyny się animuje.
-Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 48 px, nazwa, opis w jednej linii (ucięty, cały jest na instrukcji), linia rekordu mono 11 px i „Losuj” obok.
+Lista mini-gier: „Dla was teraz” to jeden rząd trzech kafli z powodem (11 px, do dwóch linii), najwyżej jedna trzecia ekranu; trójka zmienia się dopiero po partii albo ze składem. Pod nim przyklejone skróty kategorii (48 px, bieżąca na `raised`).
+Kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu, w dolnej linii miejsce gracza (pierwsze z koroną `gold`) albo „Bez wyniku”; wybrany ma wewnętrzny obrys 2 px i ptaszka w moim kolorze i jako jedyny się animuje.
+Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 96 px, na który leci miniatura z kafla, nazwa 18 px, zadanie w kilku słowach (`TASKS`, bez ucięcia), rekord stołu albo gry i „Losuj” obok „Zagraj”.
+„Losuj” to krótka ruletka: obrys `fg` 3 px skacze po widocznych kaflach, reszta ma krycie 50%, taca mówi „Losuję…”.
+Gość widzi kartę wybranej gry: nazwa, podgląd 192 px z podpisem „Podgląd”, opis i pod nią rekordy, z pierwszym wynikiem nad tacą.
 Taca rośnie po wyborze, więc dotknięty kafel, który by przykryła, przewija się nad nią.
 Ekran gry głównej (`Setup.tsx`): opis w jednym zdaniu 14 px (reszta w zwiniętym „Jak grać”), pod nim gracze tym samym rzędem awatarów co w lobby, niżej tryby jednym rzędem nazw
 (przy czterech dwa na dwa, bez trybu zapisanego zaznaczony domyślny) i pod nimi opis tylko wybranego. Bilans pojedynku w tej grze stoi pod awatarem rywala (mono 11 px, „5:1”), bez osobnej pigułki.

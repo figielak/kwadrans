@@ -70,7 +70,11 @@ export function useTrail(name: string | undefined) {
     const grow = new ResizeObserver(() => waiting && place());
     grow.observe(document.body);
     // Gracz sam ruszył dalej (dotyk, kółko, klawisz, fokus gdzie indziej): od tej chwili ekran już nie skacze.
-    const stop = () => (waiting = false);
+    const stop = () => {
+      // Przewinięcie w trakcie czekania nie było zapisywane, więc miejsce bierzemy z ekranu.
+      if (waiting) spot.y = scrollY;
+      waiting = false;
+    };
     const timer = setTimeout(() => {
       if (!waiting) return;
       place();

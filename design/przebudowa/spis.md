@@ -66,6 +66,7 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | `mini-04-gosc-przeglada.png` + `-cale` | gość przegląda, bez wyboru gospodarza | 1998 px |
 | `mini-05-gosc-wybrana.png` + `-cale` | gość, gospodarz wybrał grę | 819 px |
 | `mini-06-gosc-gotowy.png` + `-cale` | gość gotowy | 819 px |
+| `mini-07-losowanie.png` | gospodarz, w trakcie „Losuj” (tylko w zestawie po zmianach) | |
 
 ## Co nowego
 

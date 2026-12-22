@@ -254,10 +254,10 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   gdy gospodarz wybierze grę. Mini-gry mają zasady narzucone z góry, bez trybów.
   Kafel mini-gry pokazuje nieruchomą pierwszą klatkę jej podglądu (`Preview`, ta sama co na ekranie instrukcji), animuje się tylko wybrany; gra z nieczytelną klatką zostaje przy ikonie.
   Tożsamości gry nie niesie kolor (kolor znaczy gracza). W pokoju z 2+ osobami nad listą stoi „Dla was teraz”: do 3 gier z powodem, w kolejności
-  „Nowa dla …” (ktoś obecny nie ma w niej wyniku), „… prowadzi o …” (mała różnica między dwiema obecnymi osobami), „Jeszcze nie dziś” (spoza `evening.played`);
-  bez bieżącej gry i bez powtórek, liczone u klienta. Dotknięcie działa jak kafel. Gość widzi kartę wybranej gry: duży animowany podgląd, opis, rekord stołu i pojedynek w tej grze.
-  U gospodarza wybrana gra trafia do tacy nad „Zagraj”, krótko, bo taca przykrywa listę: mały podgląd, nazwa, opis w jednej linii i linia rekordu;
-  dotknięty kafel, który taca by zasłoniła, przewija się tak, żeby stał nad nią (wylosowany przez „Losuj” idzie na środek ekranu).
+  „Ola · bez wyniku” (ktoś obecny nie ma w niej wyniku), „Ola prowadzi · 1 para” (mała różnica między dwiema obecnymi osobami), „Dziś nie grane” (spoza `evening.played`);
+  bez gry sprzed chwili i bez powtórek, liczone u klienta. Trójka zmienia się dopiero po partii albo ze składem pokoju. Nad siatką stoją skróty do kategorii. Dotknięcie działa jak kafel. Gość widzi kartę wybranej gry: duży animowany podgląd, opis, rekord stołu i pojedynek w tej grze.
+  U gospodarza wybrana gra trafia do tacy nad „Zagraj”, krótko, bo taca przykrywa listę: podgląd, na który leci miniatura z kafla, nazwa, zadanie w kilku słowach i rekord stołu (albo gry);
+  dotknięty kafel, który taca by zasłoniła, przewija się tak, żeby stał nad nią (wylosowany przez „Losuj” idzie na środek ekranu). „Losuj” wysyła wybór od razu, a u gospodarza obrys przez około sekundę skacze po kaflach; dotknięcie kończy pokaz.
 - **Rekord stołu**: najlepszy wynik wszech czasów spośród osób obecnych w pokoju (po `nickKey`), z wierszy `/api/records`, liczony u klienta (`tableRecord` w core.ts).
   Po partii stoi pod panelem rekordów, w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
 - **Pojedynki**: bilans dwóch osób (`nickKey`) w ukończonych partiach 2+ osób, kto był wyżej, na tych samych regułach co bilans w profilu

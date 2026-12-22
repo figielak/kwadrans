@@ -30,7 +30,8 @@ const pack = (v) => {
 const list = [];
 /** Scenariusze przerwane błędem; skrypty kończą się wtedy kodem 1. */
 export const failed = [];
-let browser, nextPort = 2610;
+// PORT0: inny zakres portów, gdy dwa skrypty idą naraz.
+let browser, nextPort = Number(process.env.PORT0 ?? 2610);
 
 export async function world(name, fn) {
   if (only && !only.includes(name)) return;
@@ -139,6 +140,7 @@ const worlds = {
     const bots = [await w.bot("Ola", code)];
     await w.shot(p, "lobby-02-dwie", "Lobby", "gospodarz, 2 osoby, pojedynek", 1200);
     await p.tap2("Mini-gry"); await w.shot(p, "mini-01-nic", "Lista mini-gier", "gospodarz, nic niewybrane, „Dla was teraz”", 1200);
+    await p.tap2("Losuj grę"); await sleep(450); await p.screenshot({ path: `${OUT}/mini-07-losowanie.png` }); await sleep(1600); await p.evaluate(() => scrollTo(0, 0)); await sleep(200);
     await p.locator('[data-game="refleks"]').click(); await w.shot(p, "mini-02-wybrana", "Lista mini-gier", "gospodarz, wybrana gra w tacy, gość niegotowy", 1200);
     readyAll(bots); await w.shot(p, "mini-03-zagraj", "Lista mini-gier", "gospodarz, gość gotowy, „Zagraj”");
     await p.tap2("Rekordy wszystkich"); await w.shot(p, "rekordy-04-z-pokoju", "Rekordy", "otwarte z pokoju przez gospodarza");

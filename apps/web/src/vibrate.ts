@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 export const VIBRATE = {
   /** Dotknięcie kafla wybiera grę (lobby i lista mini-gier). */
   pick: 12,
+  /** „Losuj” na liście mini-gier: skok obrysu i wylosowana gra. */
+  hop: 8,
+  drawn: 30,
   /** Moja nowa decyzja (robi to Game.tsx). */
   turn: 40,
   /** Rzeczywisty błąd; legalne pudło i zignorowany ruch nie wibrują. */

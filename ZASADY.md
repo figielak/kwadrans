@@ -246,6 +246,7 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
+  tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s);
   bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
   zegary pokazu oddaje się w `start`, więc przerwany albo odmontowany pokaz niczego już nie zmienia.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
@@ -292,7 +293,7 @@ animacja tylko go dogania na ekranie.
   | `ryby-diver` | Na ryby (prototyp): cień nurkującej ryby co chwilę schodzi w głąb i blednie | `8s` |
   | `ryby-stubborn` | Na ryby (prototyp): cień upartej ryby prawie stoi i się kołysze | `7s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
-  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie) | `0.35s` |
+  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Nowy rekord!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
@@ -323,6 +324,7 @@ animacja tylko go dogania na ekranie.
   | naciśnięcie przycisku i kafla: skala 0,96 w dół i powrót (kafel z lekkim odbiciem) | 100 ms i 180 ms |
   | lot miniatury z kafla do miejsca wyboru (`useFlight`), nowy wybór go przerywa | 260 ms i 180 ms osiadania |
   | krok pionka po planszy | 180-220 ms na pole |
+  | „Losuj”: dziewięć skoków obrysu po widocznych kaflach, coraz wolniej; wybór idzie do serwera od razu, dotknięcie kończy pokaz, przy ograniczonym ruchu go nie ma | około 1,1 s |
   | pojawienie się elementu lub karty | 350 ms, `ease-out` |
   | rzut kośćmi | 700 ms |
   | pływająca liczba | 1,6 s |
@@ -388,6 +390,7 @@ animacja tylko go dogania na ekranie.
   | Zdarzenie | Wzór |
   |---|---|
   | wybór gry: dotknięcie kafla w lobby i na liście mini-gier, także życzenie gościa | 12 |
+  | „Losuj” na liście mini-gier: każdy skok obrysu i wylosowana gra | 8 i 30 |
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji, własna woda w Minigolfie i wpadka w Wyścigu kurczaków | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |

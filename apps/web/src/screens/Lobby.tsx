@@ -433,7 +433,8 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
 
 /** Dolny pasek: start u gospodarza, gotowość u gościa z miejscem, informacja u oglądających. */
 /** `note` to linia nad przyciskiem w tym samym pasku (podsumowanie Turnieju); `aside` stoi obok akcji (ponowne losowanie mini-gry). */
-export function StartBar({ view, me, send, note, aside }: { view: RoomView; me: string; send: Send; note?: ReactNode; aside?: ReactNode }) {
+/** `busy`: trwa pokaz „Losuj”, więc zamiast akcji stoi podpis; `idle` zastępuje cały pasek, gdy nic nie wybrano. */
+export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: string; idle?: ReactNode; view: RoomView; me: string; send: Send; note?: ReactNode; aside?: ReactNode }) {
   const isHost = view.hostId === me;
   const def = picked(view);
   const hostNick = view.players.find((p) => p.id === view.hostId)?.nick ?? "gospodarz";
@@ -451,8 +452,10 @@ export function StartBar({ view, me, send, note, aside }: { view: RoomView; me: 
           ? `Czekamy na gotowość (${guests.length - unready.length}/${guests.length})`
           : null;
 
-  const action =
-    isHost && !startBlocker ? (
+  if (idle) return <StickyBar className="mt-auto">{idle}</StickyBar>;
+  const action = busy ? (
+      <TrayNote>{busy}</TrayNote>
+    ) : isHost && !startBlocker ? (
       <button type="button" className="btn btn-primary w-full" onClick={() => send("start")}>
         <Play size={20} weight="fill" aria-hidden />
         <span className="truncate">Zagraj: {def!.name}</span>
@@ -686,6 +689,40 @@ export const BLURBS: Record<string, string> = {
   "w-pamieci": "Liczba i kolejne działania migają po kolei, wyniku nie widać. Wpisujesz, ile wyszło. Ciąg jest coraz dłuższy, pierwsza pomyłka kończy grę.",
   balon: "Pompujesz balon stuknięciami, każde to punkt. Zgarniasz punkty, kiedy chcesz, ale pęknięty balon daje 0. 10 balonów, liczy się suma.",
   wieza: "Klocek jeździ w poziomie, zatrzymujesz go nad poprzednim. To, co wystaje, zostaje ucięte. Liczy się wysokość wieży.",
+};
+
+/** Mini-gra w kilku słowach do tacy gospodarza: jedna linia bez ucięcia na 360 px, cały opis jest na instrukcji. */
+export const TASKS: Record<string, string> = {
+  refleks: "Reaguj na 12 zmian koloru",
+  simon: "Powtórz ciąg czterech pól",
+  stoper: "Zatrzymaj równo po 10 s",
+  sudoku: "Uzupełnij planszę 4×4",
+  schulte: "Znajdź po kolei od 1 do 25",
+  stroop: "Wskaż kolor liter, nie słowo",
+  liczenie: "Licz szybko przez 30 s",
+  kolo: "Narysuj idealne koło",
+  kolor: "Odtwórz 5 kolorów z pamięci",
+  kropki: "Oszacuj, ile kropek mignęło",
+  rok: "Umieść 10 wydarzeń w czasie",
+  srodek: "Traf w środek odcinka",
+  stoj: "Dotykaj zielonych pól",
+  kubki: "Pilnuj kubka z kulką",
+  sledzenie: "Śledź trzy kulki naraz",
+  rytm: "Utrzymaj tempo metronomu",
+  inny: "Znajdź symbol, który odstaje",
+  literowka: "Znajdź słowo z błędem",
+  obrot: "Obrót czy lustro?",
+  mapa: "Wskaż miasta na mapie",
+  kat: "Oszacuj miarę kąta",
+  przytrzymaj: "Trzymaj palec równie długo",
+  nozyczki: "Przetnij kształt na pół",
+  tort: "Podziel tort po równo",
+  zaslona: "Wyczuj, gdzie jest kulka",
+  zakupy: "Zapamiętaj listę zakupów",
+  dziesiatki: "Łącz pary dające 10",
+  "w-pamieci": "Licz w pamięci coraz dłużej",
+  balon: "Pompuj, zanim pęknie",
+  wieza: "Układaj klocki równo",
 };
 
 /** Nazwy kolorów z PLAYER_COLORS (ta sama kolejność), dla czytników ekranu. */

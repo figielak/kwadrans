@@ -4,7 +4,7 @@ import { createCup, GAMES, isMainGame, MINI_GAME_IDS, nickKey, PLAYER_COLORS, ty
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { BLURBS, ICONS, Lobby, Players, wishDots } from "./Lobby.tsx";
+import { BLURBS, ICONS, Lobby, Players, TASKS, wishDots } from "./Lobby.tsx";
 import { MiniGameGrid, SECTIONS } from "./MiniGames.tsx";
 import { CupSetup, Setup, TournamentSetup } from "./Setup.tsx";
 
@@ -169,9 +169,18 @@ test("mini-gry: każda gra stoi w dokładnie jednej grupie", () => {
   expect([...ids].sort()).toEqual([...MINI_GAME_IDS].sort());
 });
 
-test("mini-gry: kafel ma podpis tylko przy rozegranej grze", () => {
-  const html = renderToStaticMarkup(createElement(MiniGameGrid, { records: {}, nick: "Ola", onPick: () => {} }));
-  expect(html).not.toContain("nie grane");
+test("31-08: kafel mówi „Bez wyniku” dopiero, gdy znamy nick i rekordy, a pierwsze miejsce ma koronę", () => {
+  const grid = (props: object) => renderToStaticMarkup(createElement(MiniGameGrid, { records: {}, nick: "Ola", onPick: () => {}, ...props }));
+  expect(grid({}).match(/Bez wyniku/g)).toHaveLength(MINI_GAME_IDS.length);
+  expect(grid({ nick: null })).not.toContain("Bez wyniku");
+  expect(grid({ records: undefined })).not.toContain("Bez wyniku");
+  expect(grid({})).not.toContain("text-gold");
+  expect(grid({ records: { stoper: [{ nick: "Ola", best: 5, tie: null, played: 1 }] } }).match(/text-gold/g)).toHaveLength(1);
+});
+
+test("31-08: każda mini-gra ma krótkie zadanie do tacy", () => {
+  expect(Object.keys(TASKS).sort()).toEqual([...MINI_GAME_IDS].sort());
+  for (const [id, task] of Object.entries(TASKS)) expect(task.length, id).toBeLessThanOrEqual(28);
 });
 
 test("turniej: dotknięcie gry ustawia przełącznik zamiast liczenia dotknięć", () => {

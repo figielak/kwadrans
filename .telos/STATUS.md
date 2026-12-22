@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 31-przebudowa-interfejsu
 Task: 31-08 [active]
-Next: 31-08 Rebuild the mini game list
+Next: 31-08 Codex reviews the mini game list, the user looks at it on a phone, then 31-09
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
