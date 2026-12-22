@@ -59,7 +59,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   with total points, the biggest fish and „Jeszcze raz”. Shadows differ by size, and each temperament swims in its own way.
   In this task the haul may be plain bars; the look comes in 26-06. Polish texts, tokens only, targets of at least 48 px (`ZASADY.md` §4-5).
   Accept: a trip can be finished at 360×640 without scrolling; `pnpm run build` passes and `grep -r "dev/ryby" apps/web/dist` finds nothing.
-- [ ] **26-06 Make the haul feel good**
+- [x] **26-06 Make the haul feel good**
   Draw the scene on Canvas 2D: water, line, rod bending with tension, fish getting closer. Fixed tick loop with an accumulator like
   `apps/web/src/games/Sloik.tsx:225-255`. The whole scene is the hold area: pointer capture, release on `pointercancel` and when the tab hides,
   no text selection or context menu on a long press.
@@ -131,3 +131,6 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
 - A jerk shorter than `SNAP_TICKS` (36) can never snap the line on its own, so `jerky` starts at 36 ticks.
 - Watch in 26-08: low tension is always the safer way to play, since reeling is equally fast at any tension. Constants cannot fix that.
   If hauls feel too cautious, let the reel speed grow with tension (a rule change: test first, then tune again).
+- 26-06, after the user's first try ("too little dopamine"): feedback in three tiers (nibble and dodge, bite and jerk, landing and snap), a „Unik ×N” streak
+  for releasing in time, a shadow that turns into a coloured fish, points that count up, and one line of praise (`rybyShow.ts`). Effects never touch the simulation.
+  Frame work p95 1 ms at 4x CPU throttling in headless Chromium. Not checked on a real phone.
