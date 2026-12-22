@@ -69,7 +69,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   for the weak bot; a matching rod keeps the landed shares of 26-04 within 10 points.
   Change only numbers in `rybyGatunki.ts`, then update `ZASADY-GIER.md`.
   Accept: a table in Notes with all targets met on fresh seeds.
-- [ ] **27-06 Save in SQLite**
+- [x] **27-06 Save in SQLite**
   New `apps/server/src/ryby.ts` with `openRyby(db, transaction)`, opened from `stats.ts` next to `openHistory` (`stats.ts:110`).
   Tables: `ryby_profiles` (id, nick, code, save JSON, created, seen), `ryby_keys` (hash, profile, created), `ryby_fish` (D-06), with indexes on owner and species.
   Create tables with `IF NOT EXISTS`; do not touch `user_version`, version 3 imports history. Every action is one transaction: save and fish together.
@@ -146,7 +146,11 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Average: purchases after 3, 5, 11, 14, 20, 27, 37, 47, 61, 79, 96, 112, 130 trips; all gear 129-130 trips (123-133), 9.7-9.8 h; album 177-183 (152-240).
   Good: all gear 92 trips, 8.7 h; album 127-131 (104-184), and 129 when the player knows the legendary shadows, so hints no longer matter. All 24 species reached.
   Weak: all gear 202 trips, 13.4 h; no full album in 250 trips. The hours depend on the real pace of a trip: check it after 27-08.
-- For 27-06 and 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
+- 27-06: `openStats(path).ryby` has `create`, `find`, `link`, `code`, `renewCode`, `state`, `act`. The key and the code come from `node:crypto`, and so does the randomness of
+  fish: a 32-bit seed could be guessed from a few casts. A repeated result is recognised by the unchanged save object, so it adds no second fish.
+  A save of another version keeps coins, gear and the haul number (`readSave`); a broken one throws and is never overwritten. When the shape changes, bump `SAVE_VERSION`.
+- For 27-07: `nick` is set only by `create`; the API has to decide when a changed nick reaches the profile. `act` throws on a broken save: answer 500, do not create a new profile.
+- For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
 - 27-05: the shares were compared with the same bots without the length effect (1500 fish per look). Against the table of 26-04 the rebuilt good bot lands big jerky fish
   less often (71% now, 78% without length, 91% there): most of it is the bot, since the haul constants did not change. Judge miecznik by hand in 27-08.
 - Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.

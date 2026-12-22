@@ -13,6 +13,8 @@ const WAIT_MS = [1000, 3000] as const;
 const EARLY_MS = 1000;
 
 export type Catch = { species: SpeciesId; mm: number; coins: number };
+/** Gatunek w albumie: ile sztuk, najdłuższa i kiedy pierwsza. */
+export type AlbumEntry = { species: SpeciesId; count: number; mm: number; firstAt: number };
 export type Event =
   | ({ type: "caught" } & Catch)
   | { type: "lost"; reason: Exclude<HaulStatus, "fighting" | "landed"> }
@@ -55,6 +57,18 @@ export type Outcome = { save: Save; events: Event[] };
 type Result = Outcome | { refusal: Refusal };
 
 export const newSave = (): Save => ({ version: SAVE_VERSION, coins: 0, gear: { rod: 1, float: 1, boat: 1, sonar: 1 }, trip: null, hauls: 0, last: null });
+
+/**
+ * Zapis odczytany z bazy. Inna wersja zachowuje monety, sprzęt i numer holu, a traci tylko niedokończoną wyprawę.
+ * Zepsuty zapis rzuca: lepszy błąd niż po cichu wyzerowany postęp.
+ */
+export function readSave(value: unknown): Save {
+  const old = value as Partial<Save> | null;
+  if (!old || !Number.isInteger(old.coins) || !Number.isInteger(old.hauls) || !old.gear) throw new Error("Zepsuty zapis Na ryby");
+  if (old.version === SAVE_VERSION) return old as Save;
+  const fresh = newSave();
+  return { ...fresh, coins: old.coins as number, gear: { ...fresh.gear, ...old.gear }, hauls: old.hauls as number };
+}
 
 const refuse = (refusal: Refusal): Result => ({ refusal });
 const hookedFish = ({ shadows }: Trip, { size }: Hooked) => shadows[SIZES.indexOf(size)];

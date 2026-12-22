@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { nickKey, type RecordOrder, type RecordRow } from "@kwadrans/games";
 import { localDay, median, openHistory } from "./history.ts";
+import { openRyby } from "./ryby.ts";
 
 const TOP = 10;
 
@@ -111,6 +112,7 @@ export function openStats(path: string) {
 
   return {
     ...history,
+    ryby: openRyby(db, transaction),
 
     record(gameId: string, nicks: string[], winner: string) {
       const at = Date.now();
