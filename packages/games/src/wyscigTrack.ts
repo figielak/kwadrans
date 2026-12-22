@@ -1,83 +1,150 @@
 // Przeszkody i budowa toru Wyścigu kurczaków jako zwykłe dane. Odległości w tysięcznych jednostki, czas w tyknięciach (ZASADY-GIER.md §16).
+// `back` to miejsce powrotu po wpadce.
 
-/** Strefa z cyklem: zamknięta, gdy (tyknięcie + offset) mod cycle < closed. Trafiony ląduje środkiem w `at - knock`. `kind` mówi ekranowi, co narysować. */
-export interface Zone {
-  kind: "hammer" | "gate" | "road" | "bigHammer" | "bigGate" | "highway";
+export interface Water {
+  from: number;
+  to: number;
+  back: number;
+  /** Przerwa w moście: rysuje się jak dziura, działa jak woda. */
+  gap?: boolean;
+}
+export interface Log {
+  at: number;
+  half: number;
+  sway: number;
+  cycle: number;
+  offset: number;
+}
+export interface Fence {
+  at: number;
+  depth: number;
+  back: number;
+}
+export interface Hammer {
   at: number;
   depth: number;
   cycle: number;
   closed: number;
-  knock: number;
   offset: number;
+  back: number;
 }
-
-export interface Ground {
-  kind: "belt" | "puddle";
+export interface Pad {
+  at: number;
+  half: number;
+}
+export interface Bridge {
   from: number;
   to: number;
+  back: number;
 }
 
 /** Tor gotowy do biegu, policzony z `Track`. */
 export interface Course {
   length: number;
-  zones: Zone[];
-  grounds: Ground[];
+  waters: Water[];
+  logs: Log[];
+  fences: Fence[];
+  hammers: Hammer[];
+  pads: Pad[];
+  grains: number[];
+  bridge: Bridge | null;
 }
 
-/** Tor w stanie gry: same identyfikatory i przesunięcia, finał ostatni. */
+/** Tor w stanie gry; most jest ostatni. */
 export interface Track {
-  sections: { id: string; offset: number }[];
-}
-
-interface Section {
-  name: string;
-  zones: Zone[];
-  grounds?: Ground[];
+  sections: { id: string; level: number; offset: number }[];
 }
 
 const UNIT = 1000;
-export const SECTION = 130 * UNIT;
 export const START = 30 * UNIT;
+export const SECTION = 130 * UNIT;
+export const FINAL = "most";
+const FINAL_LENGTH = 160 * UNIT;
+export const LEVELS = 3;
 
-/** Wartości jak w tabeli zasad, w jednostkach; `shift` to przesunięcie względem odcinka. */
-const zone = (kind: Zone["kind"], at: number, depth: number, cycle: number, closed: number, knock: number, shift = 0): Zone => ({
-  kind, at: at * UNIT, depth: depth * UNIT, cycle, closed, knock: knock * UNIT, offset: shift,
-});
-const ground = (kind: Ground["kind"], from: number, to: number): Ground => ({ kind, from: from * UNIT, to: to * UNIT });
+interface Section {
+  cycle: number;
+  build(level: number, offset: number): Partial<Course>;
+}
 
+const CYCLE = { log: 240, hammer: 120 };
+
+/** Liczby jak w tabeli zasad, w jednostkach; na tysięczne zamienia je `courseOf`. */
 export const SECTIONS: Record<string, Section> = {
-  mlot: { name: "Młot", zones: [zone("hammer", 70, 10, 130, 52, 15)] },
-  "dwa-mloty": { name: "Dwa młoty", zones: [zone("hammer", 45, 8, 110, 40, 14), zone("hammer", 90, 8, 110, 40, 14, 55)] },
-  bramka: { name: "Bramka", zones: [zone("gate", 70, 6, 150, 75, 12)] },
-  ulica: { name: "Ulica", zones: [zone("road", 60, 12, 110, 34, 17)] },
-  dwupasmowka: { name: "Dwupasmówka", zones: [zone("road", 45, 12, 120, 38, 17), zone("road", 90, 12, 110, 34, 15, 30)] },
-  tasmociag: { name: "Taśmociąg", zones: [zone("gate", 100, 6, 150, 75, 12)], grounds: [ground("belt", 30, 80)] },
-  kaluza: { name: "Kałuża", zones: [zone("hammer", 64, 10, 130, 52, 32)], grounds: [ground("puddle", 35, 60)] },
+  rzeka: {
+    cycle: 1,
+    build: (l) => ({ waters: [{ from: 40, to: 40 + [16, 20, 24][l], back: 24 }, { from: 90, to: 90 + [18, 22, 26][l], back: 76 }], grains: [88] }),
+  },
+  klody: {
+    cycle: CYCLE.log,
+    build: (l, offset) => {
+      const log = { half: [8, 7, 6][l], sway: [3, 5, 7][l], cycle: CYCLE.log };
+      return { waters: [{ from: 35, to: 105, back: 20 }], logs: [{ ...log, at: 54, offset }, { ...log, at: 82, offset: offset + 80 }] };
+    },
+  },
+  plotki: {
+    cycle: 1,
+    build: (l) => {
+      const step = [24, 20, 18][l];
+      return { fences: Array.from({ length: 3 + l }, (_, i) => ({ at: 34 + i * step, depth: 2, back: 22 + i * step })), grains: [34 + step + 9] };
+    },
+  },
+  mlot: {
+    cycle: CYCLE.hammer,
+    build: (l, offset) => ({
+      hammers: (l ? [45, 90] : [70]).map((at, i) => ({ at, depth: 10, cycle: CYCLE.hammer, closed: [60, 70, 78][l], offset: offset + 60 * i, back: at - 15 })),
+    }),
+  },
+  trampolina: {
+    cycle: 1,
+    build: (l) => ({ pads: [{ at: 46, half: [6, 5, 4][l] }], waters: [{ from: 60, to: 108, back: 24 }] }),
+  },
+  [FINAL]: {
+    cycle: 1,
+    build: (l) => {
+      const gaps = [[13, 17, 21], [14, 19, 24], [15, 21, 27]][l];
+      const waters: Water[] = [];
+      let at = 40;
+      for (const gap of gaps) {
+        waters.push({ from: at, to: at + gap, back: 10, gap: true });
+        at += gap + 16;
+      }
+      const last = waters[waters.length - 1];
+      return { waters, grains: [last.from - 2], bridge: { from: 20, to: last.to, back: 10 } };
+    },
+  },
 };
 
-export const FINALS: Record<string, Section> = {
-  "wielki-mlot": { name: "Wielki młot", zones: [zone("bigHammer", 100, 12, 190, 128, 85)] },
-  brama: { name: "Brama", zones: [zone("bigGate", 100, 8, 190, 130, 85)] },
-  autostrada: { name: "Autostrada", zones: [zone("highway", 90, 10, 180, 106, 80), zone("highway", 102, 10, 180, 106, 80, 160)] },
-};
+export const cycleOf = (id: string) => SECTIONS[id].cycle;
 
-/** Odcinki od trzeciej gonitwy. */
-export const HARD_SECTIONS = ["dwupasmowka", "tasmociag"];
-
-const sectionOf = (id: string) => SECTIONS[id] ?? FINALS[id];
-
-export const isClosed = (zone: Zone, tick: number) => (tick + zone.offset) % zone.cycle < zone.closed;
-
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-/** Wspólny cykl wszystkich stref odcinka. */
-export const cycleOf = (id: string) => sectionOf(id).zones.reduce((all, { cycle }) => (all * cycle) / gcd(all, cycle), 1);
+/** Pola, które są odległościami; reszta to tyknięcia. */
+const DISTANCES = new Set(["from", "to", "back", "at", "half", "sway", "depth"]);
+const place = <T extends object>(o: T, shift: number): T =>
+  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, DISTANCES.has(k) ? v * UNIT + (k === "half" || k === "sway" || k === "depth" ? 0 : shift) : v])) as T;
 
 /** Liczy tor z zapisu w stanie. */
 export function courseOf({ sections }: Track, start = START): Course {
-  const from = (i: number) => start + i * SECTION;
-  return {
-    length: from(sections.length),
-    zones: sections.flatMap(({ id, offset }, i) => sectionOf(id).zones.map((z) => ({ ...z, at: z.at + from(i), offset: z.offset + offset }))),
-    grounds: sections.flatMap(({ id }, i) => (sectionOf(id).grounds ?? []).map((g) => ({ ...g, from: g.from + from(i), to: g.to + from(i) }))),
-  };
+  const course: Course = { length: start, waters: [], logs: [], fences: [], hammers: [], pads: [], grains: [], bridge: null };
+  for (const { id, level, offset } of sections) {
+    const part = SECTIONS[id].build(level, offset);
+    const from = course.length;
+    for (const w of part.waters ?? []) course.waters.push(place(w, from));
+    for (const l of part.logs ?? []) course.logs.push(place(l, from));
+    for (const f of part.fences ?? []) course.fences.push(place(f, from));
+    for (const h of part.hammers ?? []) course.hammers.push(place(h, from));
+    for (const p of part.pads ?? []) course.pads.push(place(p, from));
+    for (const g of part.grains ?? []) course.grains.push(g * UNIT + from);
+    if (part.bridge) course.bridge = place(part.bridge, from);
+    course.length += id === FINAL ? FINAL_LENGTH : SECTION;
+  }
+  return course;
+}
+
+export const isClosed = (h: Hammer, tick: number) => (tick + h.offset) % h.cycle < h.closed;
+
+/** Środek kłody w tyknięciu: równo tam i z powrotem. */
+export function logAt(log: Log, tick: number): number {
+  const half = log.cycle / 2;
+  const phase = (tick + log.offset) % log.cycle;
+  return log.at - log.sway + Math.floor((2 * log.sway * (phase < half ? phase : log.cycle - phase)) / half);
 }

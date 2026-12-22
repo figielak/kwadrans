@@ -4,23 +4,24 @@ import {
   createWyscigTrack,
   PLAYER_COLORS,
   replayWyscigRun,
-  shuffle,
   stepWyscigRun,
-  WYSCIG_FINALS,
+  WYSCIG_MAX_STREAK,
   WYSCIG_RUN_TICKS,
   WYSCIG_STUN,
   WYSCIG_TICKS_PER_SECOND,
   type WyscigCourse,
   wyscigCourseOf,
-  type WyscigZone,
+  type WyscigHitKind,
+  wyscigJumpLength,
 } from "@kwadrans/games";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { decimal, Screen, StickyBar, TimePill } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { fitCanvas } from "./sloikDraw.ts";
 import { botTrace, LEVELS } from "./wyscigBots.ts";
-import { type Chicken, drawScene, type Feather, themeOf } from "./wyscigDraw.ts";
-import { closeCall, FLY_TICKS, newTrace, poseAt, record, type Trace } from "./wyscigShow.ts";
+import { WYSCIG as K } from "./colors.ts";
+import { type Chicken, drawScene, type Particle, themeOf } from "./wyscigDraw.ts";
+import { FLY_TICKS, newTrace, placesAt, poseAt, record, type Trace } from "./wyscigShow.ts";
 
 // Bieg Wyścigu kurczaków z botami, tylko pod /dev/kurczaki w trybie dev (faza 29, do decyzji w 29-06).
 
@@ -31,15 +32,21 @@ const COUNT_TICKS = 3 * WYSCIG_TICKS_PER_SECOND;
 /** Tyle widać siebie za metą, zanim pojawi się wynik. */
 const DONE_MS = 1100;
 const LABEL_MS = 900;
-const FEATHER_MS = 900;
-const FEATHERS = 14;
-const JOLT_MS = 200;
+const PARTICLE_MS = 700;
+const MAX_PARTICLES = 140;
+/** Drgnięcie obrazu gaśnie w tyle ms, przybliżenie po czystym lądowaniu też. */
+const JOLT_MS = 320;
+const PUNCH_MS = 220;
+/** Wpadka zatrzymuje obraz na tyle tyknięć. Bieg i palec idą dalej, a obraz potem dogania. */
+const FREEZE_TICKS = 5;
+/** Tyle j. przewagi trzeba, żeby wyprzedzenie się liczyło; mniejsze różnice migałyby. */
+const PASS = 3;
 const HEATS = 5;
 
 const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Co mnie trafiło, jednym słowem. */
-const HIT_WORD: Record<WyscigZone["kind"], string> = { hammer: "Młot!", gate: "Bramka!", road: "Auto!", bigHammer: "Wielki młot!", bigGate: "Brama!", highway: "Ciężarówka!" };
+const HIT_WORD: Record<WyscigHitKind, string> = { water: "Plusk!", fence: "Płotek!", hammer: "Młot!", bridge: "W przepaść!" };
+const cleanWord = (streak: number) => (streak >= WYSCIG_MAX_STREAK ? "Pełny zryw!" : streak > 1 ? `Czysto! ×${streak}` : "Czysto!");
 
 /** Tory rywali; mój jest pośrodku. */
 const LANES = [-2.7, -1.85, -1, 1, 1.85];
@@ -67,7 +74,10 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const finger = useRef<number | null>(null);
   const hold = useRef(false);
+  /** Stuknięcie krótsze niż klatka też ma być skokiem. */
+  const tapped = useRef(false);
   const [left, setLeft] = useState(COUNT_TICKS / WYSCIG_TICKS_PER_SECOND + WYSCIG_RUN_TICKS / WYSCIG_TICKS_PER_SECOND);
+  const [hud, setHud] = useState({ place: 1, streak: 0 });
   const [ended, setEnded] = useState<string | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -83,7 +93,7 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
       if (e.code !== "Space") return;
       e.preventDefault();
       if (e.type === "keyup") release();
-      else if (!e.repeat && finger.current === null) hold.current = true;
+      else if (!e.repeat && finger.current === null) hold.current = tapped.current = true;
     };
     const hidden = () => document.hidden && release();
     window.addEventListener("keydown", space);
@@ -110,7 +120,7 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
     const run = createWyscigRun(course);
     const me = newTrace();
     const input: number[] = [];
-    const finalAt = Math.min(...course.zones.filter((z) => z.kind === "bigHammer" || z.kind === "bigGate" || z.kind === "highway").map((z) => z.at)) / 1000 - 60;
+    const finalAt = course.bridge!.from / 1000;
     let applied = false;
     /** Zegar świata w tyknięciach: od -180 przez odliczanie, biegnie także po mojej mecie. */
     let clock = -COUNT_TICKS;
@@ -121,10 +131,33 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
     let dim = 0;
     let raf = 0;
     let after: ReturnType<typeof setTimeout> | undefined;
-    let feathers: (Feather & { vx: number; vy: number; spin: number })[] = [];
-    /** `x: null` jedzie przed moim kurczakiem. */
-    let labels: { text: string; x: number | null; at: number }[] = [];
+    let particles: (Particle & { vx: number; vy: number; spin: number })[] = [];
+    /** `x: null` jedzie przed moim kurczakiem, `lead` ustala, o ile. */
+    let labels: { text: string; x: number | null; lead: number; size: number; at: number }[] = [];
     let joltAt = -JOLT_MS;
+    let punchAt = -PUNCH_MS;
+    /** O ile tyknięć obraz jest za biegiem po zatrzymaniu. */
+    let lag = 0;
+    let freeze = 0;
+    let shownHud = { place: 1, streak: 0 };
+    let warned = false;
+    const everyone = [...bots, me];
+    const ahead = bots.map(() => false);
+    const rivalHits = bots.map(() => 0);
+
+    /** Rozbryzg z jednego miejsca; `lane` w jednostkach od środka toru. */
+    function burst(count: number, x: number, y: number, color: string, speed: number, size = 1) {
+      if (reducedMotion) return;
+      for (let i = 0; i < count && particles.length < MAX_PARTICLES; i++) {
+        const a = (i / count) * Math.PI * 2 + y;
+        const v = speed * (0.6 + ((i * 7) % 5) * 0.16);
+        particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, angle: a, spin: i % 2 ? 5 : -5, life: 1, color, size });
+      }
+    }
+    const say = (now: number, text: string, x: number | null, size = 8, lead = 13) => {
+      labels = labels.filter((l) => l.lead !== lead || l.x !== null || x !== null);
+      labels.push({ text, x, lead, size, at: now });
+    };
 
     function finish() {
       over = true;
@@ -135,39 +168,83 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
       after = setTimeout(() => done.current(me), DONE_MS);
     }
 
+    /** Odstęp torów w jednostkach, jak w `drawChicken`. */
+    const laneWidth = () => ((canvas!.width * 0.84 * 0.155) / canvas!.height) * 130;
+
     function tick(now: number) {
       clock++;
       if (clock <= 0 || over) return;
-      if (hold.current !== applied) {
-        applied = hold.current;
+      // Stuknięcie, które zaczęło się i skończyło między tyknięciami, trwa jedno.
+      const wanted = hold.current || tapped.current;
+      tapped.current = false;
+      if (wanted !== applied) {
+        applied = wanted;
         input.push(run.tick);
       }
       const before = run.x;
+      const front = run.front;
       stepWyscigRun(run, applied);
       record(me, run, before);
-      const hit = me.hits.at(-1);
-      if (hit?.tick === run.tick) {
+      const at = run.x / 1000;
+      const e = run.event;
+      if (e?.type === "hit") {
         navigator.vibrate?.(VIBRATE.mistake);
-        const zone = course.zones.find((z) => z.at - z.knock === hit.to)!;
-        labels.push({ text: HIT_WORD[zone.kind], x: before / 1000 + 12, at: now });
+        const fell = e.kind === "bridge" && front !== null && before <= front + 1000;
+        say(now, fell ? "Most runął!" : HIT_WORD[e.kind], before / 1000 + 12);
+        burst(e.kind === "water" ? 26 : 16, 0, before / 1000, e.kind === "water" ? K.foam : ME, 26);
+        if (e.kind === "water") burst(8, 0, before / 1000, ME, 16);
         if (!reducedMotion) {
           joltAt = now;
-          for (let i = 0; i < FEATHERS; i++) {
-            const a = (i / FEATHERS) * Math.PI * 2;
-            const speed = 14 + ((i * 7) % 5) * 5;
-            feathers.push({ x: 0, y: before / 1000, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, angle: a, spin: i % 2 ? 5 : -5, life: 1, color: ME });
-          }
+          freeze = FREEZE_TICKS;
         }
-      } else if (closeCall(course.zones, before, run.x, run.tick - 1)) labels.push({ text: "Na styk!", x: null, at: now });
+      } else if (e?.type === "clean" || (e?.type === "bounce" && e.clean)) {
+        navigator.vibrate?.(VIBRATE.cup);
+        say(now, e.type === "bounce" ? "W sam środek!" : cleanWord(run.streak), null, 7 + run.streak * 0.5);
+        burst(8 + run.streak * 3, 0, at, run.streak >= WYSCIG_MAX_STREAK ? K.grain : theme.success, 18 + run.streak * 3, 0.9);
+        if (!reducedMotion) punchAt = now;
+      } else if (e?.type === "land" || e?.type === "bounce") burst(7, 0, at - 1.5, theme.fg, 9, 0.7);
+      else if (e?.type === "grain") {
+        burst(14, 0, at, K.grain, 20, 0.9);
+        say(now, "Ziarno!", null, 6.5);
+      } else if (e?.type === "jump") burst(5, 0, at - 2, theme.fg, 7, 0.6);
+      if (!warned && run.front !== null) {
+        warned = true;
+        say(now, "Most się wali!", null, 9, 60);
+      }
+
+      // Wpadki rywali też widać, ale skromniej.
+      bots.forEach((b, i) => {
+        const hit = b.hits[rivalHits[i]];
+        if (hit?.tick !== clock) return;
+        rivalHits[i]++;
+        if (Math.abs(hit.from / 1000 - at) < 100) burst(8, LANES[i] * laneWidth(), hit.from / 1000, hit.kind === "water" ? K.foam : BOTS[i].color, 14, 0.8);
+      });
+      const passed: string[] = [];
+      bots.forEach((b, i) => {
+        const gap = (run.x - b.xs[Math.min(b.xs.length - 1, clock)]) / 1000;
+        if (gap > PASS && !ahead[i]) {
+          ahead[i] = true;
+          // Tuż po starcie wszyscy mijają się w tłumie.
+          if (clock > 90) passed.push(BOTS[i].nick);
+        } else if (gap < -PASS) ahead[i] = false;
+      });
+      if (passed.length) say(now, passed.length > 1 ? `${passed.length} naraz za tobą!` : `${passed[0]} za tobą!`, null, 6.5, 60);
+      if (clock % 6 === 0 || e) {
+        const next = { place: placesAt(everyone, clock).at(-1)!, streak: run.streak };
+        if (next.place !== shownHud.place || next.streak !== shownHud.streak) {
+          shownHud = next;
+          setHud(next);
+        }
+      }
       if (run.finish !== null || run.tick >= WYSCIG_RUN_TICKS) finish();
     }
 
     /** Kurczak w chwili `time`; otrzepuje się po locie do końca ogłuszenia. */
-    function chicken(trace: Trace, time: number, lane: number, color: string, mine: boolean): Chicken {
+    function chicken(trace: Trace, time: number, lane: number, who: { nick: string; color: string }, mine: boolean): Chicken {
       const pose = poseAt(trace, time);
       const hit = trace.hits.findLast((h) => h.tick <= time);
       const shaking = hit && !reducedMotion ? 1 - (time - hit.tick - FLY_TICKS) / (WYSCIG_STUN - FLY_TICKS) : 0;
-      return { x: pose.x / 1000, v: pose.v, fly: pose.fly, lane, color, me: mine, shake: shaking > 0 && shaking <= 1 ? shaking : 0 };
+      return { ...who, ...pose, x: pose.x / 1000, height: pose.height / 1000, lane, me: mine, shake: shaking > 0 && shaking <= 1 ? shaking : 0, time };
     }
 
     raf = requestAnimationFrame(function frame(now) {
@@ -178,34 +255,45 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
         rest -= TICK;
         tick(now);
       }
+      // Zatrzymanie po wpadce: obraz stoi, a potem dogania bieg.
+      const passedTicks = dt / TICK;
+      if (freeze > 0) {
+        lag += passedTicks;
+        freeze -= passedTicks;
+      } else lag = Math.max(0, lag - passedTicks * 0.35);
       // Rysujemy o tyknięcie wstecz, płynnie między dwoma policzonymi.
-      const time = clock - 1 + rest / TICK;
-      const mine = chicken(me, time, 0, ME, true);
-      for (const p of feathers) {
+      const time = clock - 1 + rest / TICK - lag;
+      const mine = chicken(me, time, 0, { nick: "Ty", color: ME }, true);
+      for (const p of particles) {
         p.x += (p.vx * dt) / 1000;
         p.y += (p.vy * dt) / 1000;
-        p.vx *= 0.96;
-        p.vy *= 0.96;
+        p.vx *= 0.95;
+        p.vy *= 0.95;
         p.angle += (p.spin * dt) / 1000;
-        p.life -= dt / FEATHER_MS;
+        p.life -= dt / PARTICLE_MS;
       }
-      feathers = feathers.filter((p) => p.life > 0);
+      particles = particles.filter((p) => p.life > 0);
       labels = labels.filter((l) => now - l.at < LABEL_MS);
       dim += ((mine.x > finalAt && !over ? 1 : 0) - dim) * Math.min(1, dt / 250);
-      const jolt = (now - joltAt) / JOLT_MS;
+      const trauma = Math.max(0, 1 - (now - joltAt) / JOLT_MS) ** 2;
+      const punch = Math.max(0, 1 - (now - punchAt) / PUNCH_MS);
       if (canvas.width && canvas.height) {
         drawScene(
           canvas,
           c,
           {
             course,
-            // Położenie po tyknięciu t pasuje do strefy z tyknięcia t, stąd jedno wstecz.
+            // Położenie po tyknięciu t pasuje do przeszkód z tyknięcia t, stąd jedno wstecz.
             time: time - 1,
             camera: mine.x,
-            chickens: [...bots.map((b, i) => chicken(b, time, LANES[i], BOTS[i].color, false)), mine],
-            feathers,
-            labels: labels.map((l) => ({ text: l.text, x: l.x ?? mine.x + 12, life: 1 - (now - l.at) / LABEL_MS })),
-            jolt: jolt < 1 ? Math.sin(jolt * Math.PI * 3) * (1 - jolt) * 1.2 : 0,
+            chickens: [...bots.map((b, i) => chicken(b, time, LANES[i], BOTS[i], false)), mine],
+            particles,
+            labels: labels.map((l) => ({ text: l.text, x: l.x ?? mine.x + l.lead, size: l.size, life: 1 - (now - l.at) / LABEL_MS })),
+            target: mine.charge > 0 ? mine.x + wyscigJumpLength(mine.charge) / 1000 : null,
+            eaten: run.eaten,
+            front: run.front,
+            jolt: { x: Math.sin(now / 13) * trauma * 1.6, y: Math.sin(now / 17) * trauma * 2 },
+            zoom: 1 + 0.035 * punch * punch,
             dim,
             finalAt,
           },
@@ -231,31 +319,45 @@ function Run({ course, bots, onDone }: { course: WyscigCourse; bots: Trace[]; on
   const drop = (e: PointerEvent) => finger.current === e.pointerId && release();
   return (
     <>
-      <div className="absolute top-6 right-4">
+      <div className="absolute top-6 right-4 flex items-center gap-3">
+        {count <= 0 && (
+          <p key={hud.place} className="animate-[stone-pop_0.35s_ease-out] font-mono text-xl font-bold tabular-nums" aria-label={`${hud.place}. miejsce`}>
+            {hud.place}.
+          </p>
+        )}
         <TimePill seconds={Math.min(total, left)} />
       </div>
       <div
         className="relative min-h-0 grow touch-none overflow-hidden rounded-tile select-none [-webkit-touch-callout:none]"
         role="application"
-        aria-label="Tor: przytrzymaj, żeby biec, puść, żeby stanąć"
+        aria-label="Tor: przytrzymaj, żeby naładować skok, puść, żeby skoczyć"
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
           if (finger.current !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           finger.current = e.pointerId;
-          hold.current = true;
+          hold.current = tapped.current = true;
         }}
         onPointerUp={drop}
         onPointerCancel={drop}
         onLostPointerCapture={drop}
       >
         <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden />
+        <div className="pointer-events-none absolute top-3 left-3 flex gap-1 rounded-full bg-bg/80 p-1.5" role="img" aria-label={`Zryw: ${hud.streak} z ${WYSCIG_MAX_STREAK}`}>
+          {Array.from({ length: WYSCIG_MAX_STREAK }, (_, i) => (
+            <span
+              key={`${i}:${i < hud.streak}`}
+              className={`h-2.5 w-5 rounded-full ${i < hud.streak ? "animate-[stone-pop_0.35s_ease-out]" : "bg-raised"}`}
+              style={i < hud.streak ? { backgroundColor: ME } : undefined}
+            />
+          ))}
+        </div>
         {count > 0 && (
           <div className="pointer-events-none absolute inset-x-0 top-[22%] text-center" role="status">
             <p key={count} className="intro-count font-mono text-7xl font-bold tabular-nums">
               {count}
             </p>
-            <p className="mx-auto mt-4 w-fit rounded-full bg-bg px-4 py-2 font-bold">Trzymaj: biegnie. Puść: staje</p>
+            <p className="mx-auto mt-4 w-fit rounded-full bg-bg px-4 py-2 font-bold">Trzymaj: ładujesz. Puść: skok</p>
           </div>
         )}
         {ended && (
@@ -278,8 +380,7 @@ export function WyscigKurczakow() {
   const heat = (game % HEATS) + 1;
   const { course, bots } = useMemo(() => {
     const rng = createRng(seed + game);
-    const final = shuffle(Object.keys(WYSCIG_FINALS), createRng(seed + Math.floor(game / 3)))[game % 3];
-    const course = wyscigCourseOf(createWyscigTrack(rng, heat, final));
+    const course = wyscigCourseOf(createWyscigTrack(rng, heat));
     return { course, bots: BOTS.map((b) => botTrace(course, b.level, rng)) };
   }, [seed, game]);
 
@@ -313,7 +414,7 @@ export function WyscigKurczakow() {
               ))}
             </ol>
             <p className="text-fg-muted">
-              Trafienia: <span className="font-mono tabular-nums">{result.hits.length}</span>
+              Wpadki: <span className="font-mono tabular-nums">{result.hits.length}</span>, najlepszy zryw: <span className="font-mono tabular-nums">{Math.max(...result.streaks)}</span>
             </p>
           </section>
         ) : (

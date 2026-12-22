@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 29-wyscig-kurczakow
 Task: 29-06
-Next: 29-06 user judges the movement at /dev/kurczaki, then 29-07
+Next: 29-06 user judges charged jumps at /dev/kurczaki (tuning round 1 of 2), then 29-07
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
