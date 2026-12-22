@@ -54,7 +54,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Add the table row and section “Klocki (`klocki`)” among the mini games in `ZASADY-GIER.md`, modelled on “Owocowy słoik” (`ZASADY-GIER.md:376`): board, set, tray, discard, placement order,
   points, end, ranking, move format, time model. Add the game to the list of games scored by the server.
   Accept: worked examples for a row and a column at once, a refill into the same slot, being stuck with and without the discard, and a tie by `left`.
-- [ ] **30-02 Write the failing tests**
+- [x] **30-02 Write the failing tests**
   `packages/games/src/klocki.test.ts`, header with the Polish checklist. The set: 48 shapes, 180 cells, stage sums 51, 58 and 71, the same content for every seed, a different order.
   `fits` at all edges, clearing of 1, 2 and 3 lines and a crossing, points, refill order independent of choices, one discard, stuck with the discard left is not the end, no step after the end.
   Rejected lists: bad or empty slot, second discard, half discard `[0, -1, 2]`, fraction, 49 steps, overlap, second result, stranger; after a rejection a legal list still passes.

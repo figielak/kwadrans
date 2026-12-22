@@ -40,7 +40,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(44);
+  expect(Object.keys(GAMES)).toHaveLength(45);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -52,7 +52,7 @@ describe("07-11: klasyfikacja live wszystkich mini-gier", () => {
   const expected = {
     liczenie: { kind: "score" }, stroop: { kind: "score" }, inny: { kind: "score" },
     obrot: { kind: "score" }, literowka: { kind: "score" }, dziesiatki: { kind: "score" },
-    sloik: { kind: "score" },
+    sloik: { kind: "score" }, klocki: { kind: "score" },
     simon: { kind: "survival" }, "w-pamieci": { kind: "survival" }, sledzenie: { kind: "survival" },
     kubki: { kind: "survival" }, wieza: { kind: "survival" },
     kropki: { kind: "round", total: 10 }, kat: { kind: "round", total: 10 }, rok: { kind: "round", total: 10 },
@@ -71,9 +71,9 @@ describe("07-11: klasyfikacja live wszystkich mini-gier", () => {
     expect(GAMES[id]).not.toHaveProperty("live");
   });
 
-  test("tabela obejmuje dokładnie 31 mini-gier: 7 score, 5 survival, 13 round i 6 ciszy", () => {
+  test("tabela obejmuje dokładnie 32 mini-gry: 8 score, 5 survival, 13 round i 6 ciszy", () => {
     expect([...Object.keys(expected), ...silence].sort()).toEqual([...MINI_GAME_IDS].sort());
-    for (const [kind, count] of [["score", 7], ["survival", 5], ["round", 13]] as const) {
+    for (const [kind, count] of [["score", 8], ["survival", 5], ["round", 13]] as const) {
       expect(MINI_GAME_IDS.filter((id) => GAMES[id].live?.kind === kind)).toHaveLength(count);
     }
     for (const id of MINI_GAME_IDS) {
@@ -246,6 +246,7 @@ const RECORDS: Record<string, { lower: boolean; good: unknown; bad: unknown; fie
   sledzenie: { lower: false, good: { rounds: 5, hits: 0 }, bad: { rounds: 3, hits: 2 }, tied: [{ rounds: 4, hits: 2 }, { rounds: 4, hits: 1 }] },
   wieza: { lower: false, good: { height: 10, width: 0.2 }, bad: { height: 5, width: 0.5 }, tied: [{ height: 7, width: 0.5 }, { height: 7, width: 0.25 }] },
   sloik: { lower: false, good: { score: 900, top: 7, used: 120, bodies: [] }, bad: { score: 500, top: 9, used: 80, bodies: [] }, tied: [{ score: 700, top: 8, used: 90, bodies: [] }, { score: 700, top: 7, used: 120, bodies: [] }] },
+  klocki: { lower: false, good: { score: 500, left: 20 }, bad: { score: 400, left: 0 }, tied: [{ score: 450, left: 7 }, { score: 450, left: 12 }] },
   "w-pamieci": { lower: false, good: { rounds: 5, diff: 9 }, bad: { rounds: 3, diff: 1 }, tied: [{ rounds: 4, diff: 1 }, { rounds: 4, diff: 6 }] },
   balon: { lower: false, good: { score: 90, popped: 3 }, bad: { score: 40, popped: 0 }, tied: [{ score: 60, popped: 1 }, { score: 60, popped: 4 }] },
   zakupy: { lower: false, good: { score: 9, hits: 9, wrong: 0, ms: 30_000 }, bad: { score: 6, hits: 8, wrong: 2, ms: 5000 }, tied: [{ score: 7, hits: 7, wrong: 0, ms: 8000 }, { score: 7, hits: 8, wrong: 1, ms: 12_000 }] },
@@ -369,9 +370,9 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
 });
 
 describe("P4-034: jedna lista mini-gier i stałe z przedrostkiem gry", () => {
-  test("F4-017: MINI_GAME_IDS to 30 gier z dawnego ręcznego zbioru w Game.tsx (bez Państw-miast) i Owocowy słoik", () => {
+  test("F4-017: MINI_GAME_IDS to 30 gier z dawnego ręcznego zbioru w Game.tsx (bez Państw-miast), Owocowy słoik i Klocki", () => {
     expect([...MINI_GAME_IDS].sort()).toEqual(
-      ["tort", "zakupy", "zaslona", "nozyczki", "refleks", "simon", "stoper", "schulte", "sudoku", "stroop", "liczenie", "kolo", "kolor", "kropki", "rok", "srodek", "stoj", "sledzenie", "kubki", "wieza", "rytm", "inny", "obrot", "literowka", "mapa", "kat", "przytrzymaj", "balon", "w-pamieci", "dziesiatki", "sloik"].sort(),
+      ["tort", "zakupy", "zaslona", "nozyczki", "refleks", "simon", "stoper", "schulte", "sudoku", "stroop", "liczenie", "kolo", "kolor", "kropki", "rok", "srodek", "stoj", "sledzenie", "kubki", "wieza", "rytm", "inny", "obrot", "literowka", "mapa", "kat", "przytrzymaj", "balon", "w-pamieci", "dziesiatki", "sloik", "klocki"].sort(),
     );
   });
 
