@@ -10,7 +10,8 @@ At `/dev/ryby` on 360×640 a full 10-cast trip can be played, the simulation in 
 at every skill level, and the user's decision (go on, rework, drop) is recorded in HISTORY.
 
 ## Decisions
-- 26:D-01 Dev-only: the route exists only under `import.meta.env.DEV`. Not in `GAMES`, no tile, no server code, no changelog,
+- 26:D-01 (changed 2026-12-22 on the user's request: `/dev/ryby` also works in production as a hidden, unlinked, noindex page, so that friends can test it)
+  Originally dev-only: the route exists only under `import.meta.env.DEV`. Not in `GAMES`, no tile, no server code, no changelog,
   no version bump. A dropped prototype must cost one commit to remove.
 - 26:D-02 The rules are pure functions in `packages/games/src/ryby.ts`, fixed 1/60 s ticks, only `+ - * /` and `Math.sqrt`
   in the simulation, no `Math.random` or `Date.now`. Reason: in 27 the server replays the haul from the input, as `replay` in

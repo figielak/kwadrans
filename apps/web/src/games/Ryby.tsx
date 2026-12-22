@@ -9,7 +9,7 @@ import { Hol, Water } from "./RybyHol.tsx";
 import type { MechanicId } from "./rybyMechaniki.ts";
 import { type Catch, isTrophy, praise } from "./rybyShow.ts";
 
-// Prototyp „Na ryby” (faza 26), tylko pod /dev/ryby w trybie dev.
+// Prototyp „Na ryby” (faza 26), ukryta strona /dev/ryby: poza `GAMES`, bez zapisu wyników.
 
 /** Tyle dobiegają punkty złowionej ryby. */
 const COUNT_MS = 500;
@@ -226,7 +226,7 @@ const Action = ({ onClick, children }: { onClick: () => void; children: string }
 const MODES: { id: MechanicId; name: string; hint: string; icon: typeof HandTap }[] = [
   { id: "zaciecie", name: "Zacięcie", hint: "Stukaj, gdy wskazówka jest w zielonym polu. Seria ciągnie mocniej.", icon: HandTap },
   { id: "przeciaganie", name: "Przeciąganie", hint: "Pole ucieka na boki. Trzymaj na nim palec, żeby ładować zryw.", icon: ArrowsHorizontal },
-  { id: "trzymanie", name: "Trzymanie", hint: "Dotychczasowy hol, do porównania.", icon: HandGrabbing },
+  { id: "trzymanie", name: "Trzymanie", hint: "Trzymaj, żeby zwijać. Puść, gdy ryba szarpie.", icon: HandGrabbing },
 ];
 
 /** `?gra=` otwiera od razu wybraną mechanikę. */
@@ -246,6 +246,7 @@ export function Ryby() {
       </header>
       {mode === null ? (
         <section className="flex flex-col gap-2">
+          <p className="mb-1 text-fg-muted">Wersja próbna. Zagraj w każdą i powiedz, która wciąga najbardziej.</p>
           {MODES.map(({ id, name, hint, icon: Icon }) => (
             <button key={id} type="button" className="tile flex min-h-24 items-center gap-4 p-4 text-left" onClick={() => setMode(id)}>
               <Icon size={32} className="shrink-0 text-accent" aria-hidden />
