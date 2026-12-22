@@ -265,7 +265,21 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const album = state?.album ?? [];
   const note = slow ? OFFLINE : null;
 
-  if (view === "album") return <RybyAlbum album={album} onBack={() => onView("game")} />;
+  if (view === "album")
+    return (
+      <RybyAlbum
+        album={album}
+        gear={gear}
+        onBack={() => onView("game")}
+        onShop={() => onView("shop")}
+        onSail={(water) => {
+          setPicked(water);
+          setPurse(coins);
+          onView("game");
+          void act({ type: "startTrip", water });
+        }}
+      />
+    );
   if (view === "move")
     return (
       <RybyKod

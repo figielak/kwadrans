@@ -32,15 +32,20 @@ export function Film({ draw, still = false, at = 0, className, label }: { draw: 
     resize.observe(canvas);
     fitCanvas(canvas);
     let raf = 0;
+    // Długi ekran ma kilka obrazów naraz: te przewinięte poza okno nie rysują się wcale.
+    let seen = true;
+    const watch = new IntersectionObserver((entries) => void (seen = entries[entries.length - 1].isIntersecting));
+    watch.observe(canvas);
     if (still) paint(start, at);
     else
       raf = requestAnimationFrame(function frame(now) {
-        paint(now, Math.max(0, now - start) / 1000);
+        if (seen) paint(now, Math.max(0, now - start) / 1000);
         raf = requestAnimationFrame(frame);
       });
     return () => {
       cancelAnimationFrame(raf);
       resize.disconnect();
+      watch.disconnect();
     };
   }, [draw, still, at]);
   return <canvas ref={ref} className={className} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} />;

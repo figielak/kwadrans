@@ -409,6 +409,7 @@ animacja tylko go dogania na ekranie.
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: kupiony sprzęt | 30 |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie | [30, 50, 30, 50, 60] |
+  | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
