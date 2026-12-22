@@ -75,8 +75,8 @@ const server = new Server({
       res.set("Access-Control-Allow-Origin", "*").json({ ...stats.report(Object.keys(GAMES), since), insights: stats.insights(since) });
     });
     app.use(express.static(webDist));
-    // Ukryta strona raportu to ten sam frontend; bez linku z aplikacji i bez indeksowania.
-    app.get("/statystyki", (_req, res) => {
+    // Ukryte strony (raport i prototyp „Na ryby”) to ten sam frontend; bez linku z aplikacji i bez indeksowania.
+    app.get(["/statystyki", "/dev/ryby"], (_req, res) => {
       res.set("X-Robots-Tag", "noindex").sendFile(`${webDist}/index.html`);
     });
   },

@@ -50,3 +50,13 @@ export const SLOIK_GLOW = ["#fff3dcb3", "#fff3dc00"] as const;
 export const KLOCKI_WOOD = "#d19a5b";
 /** Dolna krawędź pola klocka: ciemniejsze drewno, daje grubość bez cienia. */
 export const KLOCKI_WOOD_EDGE = "#9a6a38";
+
+/** Na ryby (prototyp): kolory ryby po wyciągnięciu, według temperamentu. W wodzie widać tylko cień. */
+export const RYBY_FISH = {
+  calm: { body: "#8fae5d", belly: "#e6dfae", fin: "#c9793f" },
+  jerky: { body: "#b9c7d1", belly: "#f2f5f3", fin: "#e0654f" },
+  diver: { body: "#6f8fc9", belly: "#d5e2f2", fin: "#4a63a3" },
+  stubborn: { body: "#c98a45", belly: "#f3d9a4", fin: "#8f5a2c" },
+} as const;
+/** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
+export const RYBY_WATER = { deep: "rgb(0 0 0 / 0.38)", shore: "rgb(255 255 255 / 0.05)", wave: "rgb(255 255 255 / 0.09)" } as const;

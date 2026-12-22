@@ -52,6 +52,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
 | `grass` | `#2c4433` | murawa toru w Minigolfie, tylko tło planszy |
+| `felt` | `#213a31` | sukno stołu w Poprawce, tylko tło planszy |
 | `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
@@ -64,6 +65,7 @@ Papier (tylko gry karciane, patrz 3.4):
 | `paper` | `#efe2c8` + delikatny szum | lico karty: nagroda, karty w ręce, odsłonięte karty |
 | `paper-edge` | `#b49c74` | grubość karty (cień 3 px pod spodem) i wewnętrzna ramka karty nagrody |
 | `paper-ink` | `#26180f` | tekst na karcie (13,4:1) |
+| `paper-matma`, `paper-fizyka`, `paper-chemia`, `paper-polski` | `#123a78`, `#5b1f73`, `#0f4a2c`, `#74300c` | tusz przedmiotu na karcie Poprawki (co najmniej 7:1), tylko pomoc obok ikony i litery |
 | `paper-penalty` | `#b3203f` | wartość i ramka ujemnej nagrody (5,1:1), zawsze z ikoną i słowem „Kara” |
 
 Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`, bez zmian): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
@@ -141,7 +143,7 @@ obrys `warning` i tekst `warning-text`.
 W partii gry głównej nagłówek mówi jedno: „Twój ruch” w moim kolorze, „Ruch: Ola”, a gdy wszyscy działają naraz, u mnie „Twój wybór” albo nazwę fazy
 („Ustaw statki”, „Głosowanie”, „Odsłona”), a po moim wyborze krótko „Jeszcze 5 osób”; kto, mówią kropki. Ikony („?”, wyjście, reakcje) zawsze stoją w pierwszej linii, status zawija się obok nich.
 Pod planszą nie ma zdania o tym, kto ma ruch („Ola się zastanawia…”); w tym miejscu najwyżej ostatni ruch rywala.
-Gra z wynikiem liczonym w trakcie (Kropki i kreski, Licytacja) pokazuje go na odznace kropki gracza zamiast osobnego rzędu wyników.
+Gra z wynikiem liczonym w trakcie (Kropki i kreski, Licytacja, Poprawka) pokazuje go na odznace kropki gracza zamiast osobnego rzędu wyników.
 Statystyki to trzy osobne kafle `surface` 14 px (podpis 11 px `fg-muted`, liczba mono 18 px), błędy z ikoną X w `warning-text`.
 Postęp rywali to jedna wyciszona linia nad polem gry (kropki w kolorach, liczby mono), postęp gracza to pasek 8 px w jego kolorze pod polem gry.
 Pola Schultego są płaskie (`raised`, 56 px); znalezione stają się puste z obrysem `line` i liczbą `fg-subtle`, pomyłka to krótkie drżenie i `warning-soft`.
@@ -159,7 +161,15 @@ wygrana karta ma pierścień i poświatę w kolorze zwycięzcy.
 „Gotowe” i „Dalej” między rundami są wypełnione kolorem gracza (akcja w partii). Po zatwierdzeniu karty taca mówi tylko „Zatwierdzone: 11” (na kogo czekamy, mówi nagłówek),
 a po własnym „Dalej” notka `WaitingNote`: „Czekamy na: Zuza” albo przy kilku osobach „Czekamy na 5 osób”, w jednej linii i bez wypełnienia.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory); plansze i gry na czas zostają płaskie.
+Poprawka: na karcie u góry stoi przedmiot, zawsze ikona i litera (M, F, C, P), pod nim ocena albo ikona efektu; karta bez przedmiotu ma gwiazdkę. Tusz przedmiotu jest ciemny i tylko pomaga,
+bo kolor na platformie znaczy gracza, więc karta musi być tak samo czytelna w skali szarości. Ręka to 6 kolumn po 52 px, do trzech rzędów; niepasujące karty są przyciemnione.
+Stół to owalne sukno (`felt`) z rantem `line`: rywale siedzą dookoła od mojej lewej zgodnie z zegarem, każdy z wachlarzem zakrytych kart w swoim kolorze, nickiem i liczbą.
+Na środku talia i rozrzucony stos, wokół strzałki kierunku w kolorze osoby z turą. Stół bierze całe wolne miejsce nad tacą, od 136 px (ręka w trzech rzędach) wzwyż.
+Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje pieczątkę, loty i drgnięcie trafionego miejsca, a ostatnia karta wypełnia ekran. Pasujące karty w ręce wystają o 4 px.
+Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
+Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
+
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka); plansze i gry na czas zostają płaskie.
 
 ### 3.5 Wynik po partii
 

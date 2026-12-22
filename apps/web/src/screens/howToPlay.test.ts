@@ -11,11 +11,12 @@ import {
   PODROBKA_ROUNDS,
   PODROBKA_VOTE_SECONDS,
   PODROBKA_WRITE_SECONDS,
+  POPRAWKA_TURN_SECONDS,
 } from "@kwadrans/games";
 import { expect, test } from "vitest";
 import { HOW_TO_PLAY, type HowToPlay } from "./howToPlay.ts";
 
-const GAME_IDS = ["klocki", "sloik", "podrobka", "licytacja", "kapsle", "minigolf", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
+const GAME_IDS = ["klocki", "sloik", "podrobka", "poprawka", "licytacja", "kapsle", "minigolf", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
 const CARDS = [...GAME_IDS, "kampus-tour"];
 const limit = (id: string) => (id === "kampus-tour" ? 1800 : 900);
 const text = (card: HowToPlay) => [card.goal, ...card.flow, ...card.scoring, ...card.watch].join(" ");
@@ -52,6 +53,12 @@ test("liczby rund i limitów pochodzą ze stałych gier", () => {
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_ROUNDS));
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_WRITE_SECONDS));
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_VOTE_SECONDS));
+});
+
+test("Poprawka nazywa wszystkie siedem kart z efektem i limit tury", () => {
+  const card = text(HOW_TO_PLAY.poprawka!);
+  for (const name of ["Kolokwium", "Dziekanka", "Zmiana planu", "Termin zerowy", "Warunek", "Przepisywanie", "Sesja"]) expect(card).toContain(name);
+  expect(card).toContain(`${POPRAWKA_TURN_SECONDS} s`);
 });
 
 test("Chińczyk opisuje tryb Szybki, Statki trafienie z kolejnym strzałem, Labirynt wybór kroku albo ścianki", () => {

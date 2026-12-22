@@ -22,6 +22,11 @@ import {
   PODROBKA_ROUNDS,
   PODROBKA_VOTE_SECONDS,
   PODROBKA_WRITE_SECONDS,
+  POPRAWKA_HAND_BIG,
+  POPRAWKA_HAND_SMALL,
+  POPRAWKA_KOLOKWIUM_DRAW,
+  POPRAWKA_MIN_TURNS,
+  POPRAWKA_TURN_SECONDS,
 } from "@kwadrans/games";
 
 /** Karta „Jak grać”: cel, przebieg, punktacja i nieoczywiste pułapki. Treść dla gracza, nie kopia ZASADY-GIER.md. */
@@ -75,6 +80,17 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Podróbka jest wykryta tylko wtedy, gdy ma samodzielnie najwięcej głosów i co najmniej 2. Remis na prowadzeniu oznacza ucieczkę.",
       "Broń odpowiedzi, nie cytuj swojego pytania. Brak odpowiedzi od kogokolwiek anuluje rundę: wszyscy dostają 0.",
     ],
+  },
+  poprawka: {
+    goal: "Pozbądź się wszystkich kart przed innymi.",
+    flow: [
+      `Dostajesz ${POPRAWKA_HAND_SMALL} kart, a przy 4-6 osobach ${POPRAWKA_HAND_BIG}. Zagraj kartę z tym samym przedmiotem albo symbolem co na stosie lub dobierz jedną.`,
+      `Dobraną kartę możesz od razu zagrać. Na turę masz ${POPRAWKA_TURN_SECONDS} s, potem dobierasz i kończysz.`,
+      `Kolokwium: następna osoba dobiera ${POPRAWKA_KOLOKWIUM_DRAW}. Dziekanka: traci turę. Zmiana planu: gracie w drugą stronę. Termin zerowy: grasz jeszcze raz.`,
+      "Pasują zawsze i zmieniają przedmiot: Warunek (dobierasz 1), Sesja (reszta dobiera po 1), Przepisywanie (zamieniasz się ręką z kimś, kto ma mniej kart).",
+    ],
+    scoring: [`Wygrywa pusta ręka. Po około ${POPRAWKA_MIN_TURNS} turach wygrywa najmniej kart, a remis na szczycie to brak zwycięzcy.`],
+    watch: ["Warunek nie może być ostatnią kartą, bo zaraz po nim dobierasz.", "Przy 2 osobach Zmiana planu zabiera rywalowi turę."],
   },
   licytacja: {
     goal: `Zbierz najwięcej punktów z nagród w ${LICYTACJA_ROUNDS} rundach.`,

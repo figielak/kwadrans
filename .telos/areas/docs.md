@@ -1,4 +1,4 @@
-<!-- telos-area: commit 1edfb7f1fc74089978ca2182f4aa936db79c2d57 · 2026-12-21 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/ -->
+<!-- telos-area: commit 254610e9c10ee55d4ce4063d5adfcb05f1dc7fdc · 2026-12-22 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -9,6 +9,7 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `ZASADY-GIER.md` — exact rules: table at the top, one section per game
 - `ZASADY.md` — §1 before a new game, §2 tests, §3 rule consistency, §4 look, §5 animations and vibration, §6 wiring and acceptance
 - `DESIGN.md` — visual style; `README.md` — dev and deploy
+- `POMYSLY-NA-GRY.md` — game ideas; a finished one becomes a short „Zrobione” link. `.agents/skills/` and `skills-lock.json` — installed agent skills
 - `.claude/memory/` — hosting, Kampus Tour economy, dev-server habit
 
 ## Invariants

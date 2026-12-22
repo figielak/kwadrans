@@ -120,7 +120,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
 - **Kara za pomyłkę w grach na czas** to blokada 1 s albo doliczony czas, nigdy koniec partii (inaczej losowe klepanie wygrywa albo jedna pomyłka psuje zabawę).
 - **Wspólne funkcje z `core.ts`** zamiast własnych: `shuffle`, `rankResults`, `ranked`, `average`, `byHitsThenAverage`.
   Dwie gry o tej samej mechanice dzielą moduł (jak `quiz.ts` dla Kolorów i Liczenia).
-- **Limity tury**: 60 s na ruch w grach po kolei; w mini-grze limit `L >= max(1,2 * T, T + 10 s)`.
+- **Limity tury**: 60 s na ruch w grach po kolei (wyjątek: Poprawka, 25 s na całą turę, bo przy 6 osobach czeka się na pięć innych; Szybki Chińczyk 20 s); w mini-grze limit `L >= max(1,2 * T, T + 10 s)`.
   Mini-gra ma jeden termin od końca instrukcji (ostatni „Start” albo 15 s); żaden ruch, także rywala, go nie odnawia.
   Zapas wynosi więc co najmniej 20% czasu `T` i co najmniej 10 s. Model `T` zapisujemy jawnie:
   suma czasów stałych (wstęp po starcie, pokazy, odsłony, pauzy) + czas decyzji wolnego, uczciwego gracza + czas sieci.
@@ -152,7 +152,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   czekając na kilka osób w zwiniętym nagłówku krótko „Jeszcze 5 osób” z `waitingTitle`, a kto, mówią kropki; ikony zostają w pierwszej linii), pasek czasu w kolorze gracza z ruchem, lista graczy z liczbą wygranych partii (puchar i podpis „wygrane” przed liczbą; po partii z bohaterem pigułek nie ma, bo powtarzałyby jego wiersze),
   w aktywnej partii zamiast pigułek rząd kropek przy liczniku (`GameDots` w ui.tsx): inicjał z `initials`,
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
-  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach oraz Licytacji w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
+  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach, Licytacji i Poprawce (liczba kart) w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
   „Oglądasz”, komunikat o rozłączeniu, przyciski „Rewanż” i „Inna gra” obok siebie oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
@@ -238,6 +238,8 @@ animacja tylko go dogania na ekranie.
 - **Mechanizm**: keyframes w `index.css` z komentarzem, do czego służą, użyte przez `animate-[nazwa_czas_easing]`.
   Wyjątek: Owocowy słoik rysuje na Canvas 2D (`sloikDraw.ts`), więc jego efekty (ściśnięcie, krople soku, „+N”, drgnięcie słoika) liczy pętla klatek
   z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
+  Tak samo prototyp „Na ryby” (`rybyDraw.ts`, czasy na górze `Ryby.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
+  przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
@@ -256,6 +258,16 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
+  | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
+  | `poprawka-wave` | Poprawka: uderzenie karty rozchodzi się po suknie kołem w kolorze grającego, przy karcie z efektem dalej | `0.5s` |
+  | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
+  | `poprawka-draw` | Poprawka: nowa karta wpada do mojej ręki znad stołu | `0.45s` |
+  | `poprawka-stamp` | Poprawka: pieczątka skutku („+2”, pauza, zamiana, „×2”) wbija się i gaśnie | `1.4s` |
+  | `poprawka-hit` | Poprawka: miejsce osoby trafionej cudzą kartą drga, nie ekran | `0.4s` |
+  | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
+  | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
+  | `poprawka-slam` | Poprawka: ostatnia karta spada na środek ekranu | `0.45s` |
+  | `poprawka-confetti` | Poprawka: konfetti w kolorze zwycięzcy spod ostatniej karty | `1.2s` |
   | `golf-splash` | Minigolf: plusk wody i pył piasku, koło rośnie i gaśnie | `0.5s` |
   | `golf-drop` | Minigolf: piłka wpada do dołka i maleje | `0.25s` |
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
@@ -265,6 +277,10 @@ animacja tylko go dogania na ekranie.
   | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu | `0.2s` |
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
+  | `ryby-calm` | Na ryby (prototyp): cień spokojnej ryby płynie równo tam i z powrotem | `10s` |
+  | `ryby-jerky` | Na ryby (prototyp): cień płochliwej ryby płynie zrywami | `5s` |
+  | `ryby-diver` | Na ryby (prototyp): cień nurkującej ryby co chwilę schodzi w głąb i blednie | `8s` |
+  | `ryby-stubborn` | Na ryby (prototyp): cień upartej ryby prawie stoi i się kołysze | `7s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie) | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
@@ -325,6 +341,7 @@ animacja tylko go dogania na ekranie.
   Kapsle: obie osie interpoluje CSS `linear()` w chwilach z powtórki serwera. Zegar pokazuje wypadnięcia i kończy powtórkę.
   Zderzenia, ich siłę i drgnięcia stołu liczy z tej samej powtórki `kapsleShow.ts`, a w czasie ustawia je `animation-delay`. Wybity przez rywala dostaje raz `harm`.
   „Pomiń powtórkę” pokazuje ostatnią klatkę bez wysyłania „Dalej”. Po powrocie lub przy ograniczonym ruchu od razu widać wynik rundy.
+  Poprawka: loty, pieczątki i serię liczy `poprawkaShow.ts` z ostatniego jawnego zdarzenia; następne zdarzenie zastępuje pokaz, a przyciski działają od razu.
   Odsłona wyników tak samo: dotknięcie gdziekolwiek stawia od razu wszystkie wiersze i tytuł, przyciski działają od początku, a odświeżenie w `over` pokazuje całość bez pokazu.
   Wyjątek: Statki po pudle trzymają stary układ plansz przez 1,2 s (`SWAP_MS`), zanim plansze się zamienią i pojawi się
   przycisk strzału; bez tego broniący nie widział, gdzie padł strzał.
@@ -360,17 +377,20 @@ animacja tylko go dogania na ekranie.
   |---|---|
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji i własna woda w Minigolfie | 60 |
-  | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, STOP w Państwach-miastach | [60, 40, 60] |
+  | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |
+  | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
+  | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
+  Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.
   Podróbka: każda nowa faza (odpowiedź, głos, odsłona) to jedna zwykła wibracja `turn`; nietrafiony głos i wykrycie Podróbki nie mają `mistake` ani `harm`.
   Za zasłoną: dotknięcie przed zniknięciem kulki jest po prostu ignorowane, bez shake i tekstu (zasady gry, nie pomyłka).

@@ -1,4 +1,4 @@
-<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
+<!-- telos-area: commit 254610e9c10ee55d4ce4063d5adfcb05f1dc7fdc · 2026-12-22 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
 # web-shell
 
 ## Purpose
@@ -8,18 +8,20 @@ channel, moments and reactions, vibration and timing probes.
 ## Entry points
 - `apps/web/src/main.tsx:12` — routes: `/dev` (dev only), `/statystyki`, otherwise `App`
 - `apps/web/src/App.tsx:16` — `App`: screen state, last room view for the evening summary
-- `apps/web/src/net.ts:39` `fetchDaily(nick?)` (type `Daily`), `:45` `fetchDuels`
-- `apps/web/src/net.ts:127-219` — `watchRoom`, `watchLive`, `watchReact`, `createRoom`, `joinRoom`, `resumeRoom`, error texts
+- `apps/web/src/net.ts:39` `fetchDaily(nick?)`, `:45` `fetchDuels`
+- `apps/web/src/net.ts:144` — `watchRoom`, `watchLive`, `watchReact`, `createRoom`, `joinRoom`, `resumeRoom`, error texts
 - `apps/web/src/resume.ts:18` — `resume` after a reload (`RESUME_TRIES`, `RESUME_WAIT_MS`)
 - `apps/web/src/Dev.tsx:7` — `/dev?n=4`: frames `/?dev=N`, each with its own token and nick
 - `apps/web/src/live.ts`, `apps/web/src/moments.ts` — `live` throttle and store; moments and reactions
-- `apps/web/src/net.ts:97` `hintOnce`; `apps/web/src/vibrate.ts:14` `VIBRATE.record`, `:22` `decisionKey` (one vibration per new decision, key per game), `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
+- `apps/web/src/net.ts:97` `hintOnce`; `apps/web/src/vibrate.ts:14` `VIBRATE.record`, `:28` `decisionKey` (one vibration per new decision, key per game), `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
 
 ## Invariants
 - A reloaded page waits for the server up to 2 minutes and never drops the session token.
 - `live` is a decorative client number; it never touches rules, results or records.
 
 ## Decisions
+- `harmedNow` (`apps/web/src/vibrate.ts:49`): harm arriving with my turn wins, because a new `vibrate` cuts the old pattern (14).
+- A second worktree has its own ports (README).
 - PWA is a manifest and icons only, without a service worker.
 - Fonts are local woff2 files in `apps/web/public/fonts/` (Bricolage Grotesque, Martian Mono, OFL texts beside them); no font packages (20).
 
@@ -27,10 +29,10 @@ channel, moments and reactions, vibration and timing probes.
 - Service worker — the game needs the server anyway.
 
 ## Pitfalls
-- Disconnected test seats keep a room 10 minutes and count against `ROOMS_PER_IP`; leave via "Zakończ grę" → "Wyjdź z pokoju". Spoofing `cf-connecting-ip` in Playwright breaks CORS (21-10).
+- Disconnected test seats keep a room 10 minutes and count against `ROOMS_PER_IP`, also after a restart, because rooms are restored; use a fresh `DB_PATH` per run or leave via "Zakończ grę" → "Wyjdź z pokoju". Spoofing `cf-connecting-ip` in Playwright breaks CORS (21-10).
 - `/?kod=` fills the fields and waits for "Dołącz".
-- A full room answers "Ten pokój jest już pełny" before the takeover by nick, so a player who lost the token cannot return by code (found in 18-06, not fixed).
+- A full room answers "Ten pokój jest już pełny" before the takeover by nick, so a player who lost the token cannot return by code (not fixed).
 - Playwright tabs share `localStorage`: the second player enters via `http://127.0.0.1:5173` (other origin), Vite with `--host`.
 - Leave the dev servers (:2567, :5173) running after work; the user tests by hand.
-- `touch apps/server/src/index.ts` restarts the watch server, rooms survive; Playwright `routeWebSocket` crashes with Colyseus.
-- Separate test server: `pnpm --filter web build`, then `PORT=2568 DB_PATH=<scratch> node src/index.ts` in `apps/server`. Never `pkill -f` with your own pattern.
+- `touch apps/server/src/index.ts` restarts the watch server, rooms survive.
+- Never `pkill -f` with your own pattern.
