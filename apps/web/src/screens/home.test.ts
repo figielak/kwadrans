@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dailyStatus, homeGoals } from "./home.ts";
+import { dailyStatus, goalText, homeGoals } from "./home.ts";
 
 const row = (nick: string, best: number) => ({ nick, best, tie: null, played: 1 });
 
@@ -34,16 +34,21 @@ describe("21-07: cele na ekranie głównym", () => {
   });
 });
 
+test("31-12: cel mówi, kto prowadzi albo goni, bez odmiany nicku", () => {
+  expect(goalText("chase", "Kuba")).toBe("Prowadzi Kuba");
+  expect(goalText("defend", "Igor")).toBe("Goni cię Igor");
+});
+
 describe("21-07: jedna linia stanu wyzwania dnia", () => {
   const daily = (rows: ReturnType<typeof row>[]) => ({ gameId: "stoper", rows, me: null });
 
-  test("niezagrane: wspólny układ", () => {
-    expect(dailyStatus(daily([row("Ola", 85)]), "Ala")).toBe("Jeden wspólny układ dla wszystkich");
-    expect(dailyStatus(daily([]), "")).toBe("Jeden wspólny układ dla wszystkich");
+  test("bez wyniku: zasada", () => {
+    expect(dailyStatus(daily([row("Ola", 85)]), "Ala")).toBe("Liczy się pierwsza próba");
+    expect(dailyStatus(daily([]), "")).toBe("Liczy się pierwsza próba");
   });
 
   test("zagrane: miejsce dziś", () => {
-    expect(dailyStatus(daily([row("Ola", 85), row("Ewa", 200), row("Ala", 300)]), "ala")).toBe("3. z 3 dziś");
-    expect(dailyStatus(daily([row("Ala", 85)]), "Ala")).toBe("1. z 1 dziś");
+    expect(dailyStatus(daily([row("Ola", 85), row("Ewa", 200), row("Ala", 300)]), "ala")).toBe("Dziś 3. z 3 · Zagraj trening");
+    expect(dailyStatus(daily([row("Ala", 85)]), "Ala")).toBe("Dziś 1. z 1 · Zagraj trening");
   });
 });

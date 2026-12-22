@@ -42,7 +42,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `line-2` | `#5a4738` | obrys przycisku drugorzędnego |
 | `fg` | `#f5ece2` | tekst (14,1:1 na `surface`) |
 | `fg-muted` | `#bfae9e` | opisy, podpisy, ikony pomocnicze (7,7:1 na `surface`, 6,7:1 na `raised`) |
-| `fg-subtle` | `#8a7766` | tylko nieistotne detale: separatory „·”, znalezione liczby (3,9:1, poniżej progu tekstu) |
+| `fg-subtle` | `#8a7766` | obrys pustego pola tekstowego i kodu; poza tym tylko nieistotne detale: separatory „·”, znalezione liczby (3,9:1, poniżej progu tekstu) |
 | `accent` | `#ff9e80` | główna akcja platformy, focus, znak aplikacji, linki, seria dni, odliczanie 3-2-1 (8,2:1 na `surface`) |
 | `accent-ink` | `#2b120a` | tekst na akcencie (8,8:1) |
 | `accent-soft` | akcent 12% | tło serii dni, ikony gry na ekranie gry, podświetlenie w podglądzie |
@@ -111,11 +111,12 @@ Te ekrany najlepiej oddają styl. Nowy ekran powinien wyglądać jak ich rodzeń
 ### 3.1 Ekran główny i taca
 
 Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym rogu) i „kwadrans” małymi literami, po prawej okrągły awatar gracza.
-Na górze wiersze „Wróć do …” (ikona historii, kod mono, separator `line` pod spodem), gdy są żywe pokoje; potem „Ze znajomymi”: podpis „Masz kod od znajomych?” i cztery pola kodu 60 px
-w `surface` (wypełnione przechodzi w `raised`, aktywne ma wewnętrzny obrys 2 px w akcencie). Ostatni znak dołącza od razu. Pod nimi „Sam”.
+Na górze kafle „Wróć do …” (`raised`, ikona historii w akcencie, kod mono i gra 700, pod spodem osoby i czas), gdy są żywe pokoje; obok komunikatu nad nimi podpis „Dostępne pokoje”. Potem „Ze znajomymi”, w tej samej linii podpis „Masz kod od znajomych?”, i cztery pola kodu 56 px:
+puste w `surface` z obrysem 1,5 px `fg-subtle` (granicę pola widać przed dotknięciem), wypełnione w `raised`, zaznaczone w `accent-soft`, aktywne z wewnętrznym obrysem 2 px w akcencie. Ostatni znak dołącza od razu. Błąd znika przy pierwszej zmianie, a obok niego stoi „Wyczyść”. Pod nimi „Sam”.
 Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
-„Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), podpis, nazwa 20 px i trójkąt „Zagraj” w akcencie, pod spodem jedna linia stanu i pigułka serii (`accent` na `accent-soft`).
-Cele pod kaflem: wiersz z ikoną gry, nazwą i „mój wynik → cel” (mój wynik `fg-muted`, cel pogrubiony, mono) w pierwszej linii, „Do pobicia: nick” albo „Do obrony: nick” w drugiej, chevron. Pod nimi „Losowa gra” i link „Wszystkie mini-gry (30)” w akcencie.
+„Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), obok podpis z pigułką serii (`accent` na `accent-soft`), nazwa 20 px z trójkątem „Zagraj” w akcencie i jedna linia stanu.
+Cele pod kaflem: wiersz z ikoną gry, nazwą 600 i „ty 18 traf.” w pierwszej linii, zdaniem „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%” w drugiej (ucina się najwyżej nick), chevron. Bez strzałki między wynikami: przy obronie wyglądała jak pogorszenie.
+Pod nimi cztery małe kafle `surface` w dwóch kolumnach: „Losowa gra”, „Wszystkie mini-gry 30”, Owocowy słoik i Klocki. U stałego gracza całość mieści się nad tacą na 360×640.
 Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 
 Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.

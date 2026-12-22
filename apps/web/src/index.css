@@ -418,7 +418,8 @@ html {
   .field {
     width: 100%;
     min-height: 54px;
-    border: 1.5px solid var(--color-line-2);
+    /* Jaśniejszy niż obrys przycisku: puste pole musi być widać przed dotknięciem (3:1 do tła). */
+    border: 1.5px solid var(--color-fg-subtle);
     border-radius: var(--radius-btn);
     background: var(--color-surface);
     padding: 0 14px;

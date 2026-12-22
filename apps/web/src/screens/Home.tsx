@@ -1,14 +1,14 @@
-import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
+import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, GridFour, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
 import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
 import { Profile } from "./Profile.tsx";
-import { formatBest, Records } from "./Records.tsx";
+import { formatBest, plural, Records } from "./Records.tsx";
 import { Screen, StickyBar } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
-import { dailyStatus, homeGoals } from "./home.ts";
+import { dailyStatus, goalText, homeGoals } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
 
@@ -44,6 +44,16 @@ const Problem = ({ id, children }: { id?: string; children: string }) => (
 
 type Busy = "create" | "join" | "solo" | null;
 type SoloFrom = Parameters<typeof createRoom>[2];
+/** Akcja wybrana bez nicku: czeka na jego wpisanie i rusza sama (L-51). */
+type Wanted = { action: Exclude<Busy, null>; arg: string; from?: SoloFrom };
+const WANTED: Record<Wanted["action"], { what: (arg: string) => string; button: string }> = {
+  solo: { what: (id) => `zagrać: ${GAMES[id]?.name ?? "gra"}`, button: "Zagraj" },
+  create: { what: () => "utworzyć pokój", button: "Utwórz" },
+  join: { what: (code) => `dołączyć do ${code}`, button: "Dołącz" },
+};
+
+/** Mały kafel drugiego planu: ikona albo podgląd i nazwa, która może się zawinąć. */
+const SMALL_TILE = "flex min-h-13 min-w-0 items-center gap-2 rounded-btn bg-surface px-2 py-1.5 text-left text-sm leading-tight font-bold press disabled:opacity-40";
 
 export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) => void; notice?: string }) {
   const [nick, setNick] = useState(savedNick);
@@ -57,6 +67,11 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   // Pokój zamknięty po drodze to informacja o tym, co się stało, a nie błąd wpisanego kodu; znika przy następnej próbie.
   const [notice, setNotice] = useState(closedNotice);
   const [soloError, setSoloError] = useState("");
+  const [createError, setCreateError] = useState("");
+  const [wanted, setWanted] = useState<Wanted | null>(null);
+  const nickField = useRef<HTMLInputElement>(null);
+  /** Cały kod zaznaczony: komórki to pokazują, bo prawdziwe pole jest przezroczyste. */
+  const [picked, setPicked] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [screen, setScreen] = useState<"records" | "all" | "profile" | null>(null);
   const [recent, setRecent] = useState(recentRooms);
@@ -76,6 +91,10 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     if (codeFromUrl()) document.getElementById("room-code")?.focus();
   }, []);
 
+  useEffect(() => {
+    if (wanted) nickField.current?.focus();
+  }, [wanted]);
+
   function checkNick() {
     const clean = cleanNick(nick);
     setNickError(clean ? "" : `Wpisz nick (do ${NICK_MAX} znaków).`);
@@ -85,11 +104,22 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
 
   /** `arg`: kod pokoju przy dołączaniu, id mini-gry przy grze solo. */
   async function go(action: Exclude<Busy, null>, arg = code, from?: SoloFrom) {
-    const clean = checkNick();
+    const clean = cleanNick(nick);
     setRoomError("");
     setSoloError("");
+    setCreateError("");
+    setNickError("");
     setNotice(undefined);
-    if (!clean) return;
+    if (!clean) {
+      // Pole nicku jest na ekranie głównym, także gdy wybór padł na liście gier albo w rekordach.
+      setScreen(null);
+      setEditing(true);
+      return setWanted({ action, arg, from });
+    }
+    setWanted(null);
+    saveNick(clean);
+    setNick(clean);
+    setEditing(false);
     setBusy(action);
     try {
       onRoom(action === "join" ? await joinRoom(arg, clean) : await createRoom(clean, action === "solo" ? arg : undefined, from));
@@ -101,10 +131,21 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
         forgetRecent(arg);
         setRecent(recentRooms());
       }
-      (action === "solo" ? setSoloError : setRoomError)(text);
+      ({ solo: setSoloError, join: setRoomError, create: setCreateError })[action](text);
       setScreen(null);
       setBusy(null);
     }
+  }
+  /** Nowa treść pola kodu: błąd dotyczył poprzedniej, więc znika (L-54). Ostatni znak dołącza od razu; kod z linku czeka na przycisk. */
+  function enterCode(text: string) {
+    const next = onlyCodeChars(text);
+    setCode(next);
+    setPicked(false);
+    if (next !== code) {
+      setRoomError("");
+      if (wanted?.action === "join") setWanted(null);
+    }
+    if (next.length === ROOM_CODE_LENGTH && next !== code && !busy) go("join", next);
   }
   const play = (gameId: string, from: SoloFrom = "list") => go("solo", gameId, from);
 
@@ -113,6 +154,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   if (screen === "profile" && me) {
     const editNick = () => {
       setScreen(null);
+      setWanted(null);
       setEditing(true);
     };
     return <Profile nick={me} me={me} onBack={() => setScreen(null)} onEditNick={editNick} changelog />;
@@ -149,34 +191,34 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       <h2 id="solo" className="section-title">
         Sam
       </h2>
-      {/* Bohater ekranu: nieruchoma klatka podglądu gry (jak na kaflach mini-gier), nazwa i jedna linia stanu; seria od 2 dni. */}
+      {/* Bohater ekranu: nieruchoma klatka podglądu gry (jak na kaflach mini-gier), nazwa i zasada albo miejsce dziś; seria od 2 dni. */}
       {daily && (
         <button
           type="button"
-          className="tile flex w-full flex-col gap-2 bg-raised p-3 text-left press disabled:opacity-40"
+          className="tile flex w-full items-center gap-3 bg-raised p-2.5 text-left press disabled:opacity-40"
           disabled={!!busy}
           onClick={() => play(daily.gameId, "daily")}
         >
-          <span className="flex w-full items-center gap-3">
-            {PREVIEWS[daily.gameId] ? <GamePreview id={daily.gameId} still className="w-24 shrink-0" /> : <DailyIcon size={32} className="shrink-0" aria-hidden />}
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-              <span className="label truncate">Wyzwanie dnia</span>
-              <span className="truncate text-xl font-bold">{GAMES[daily.gameId].name}</span>
+          {PREVIEWS[daily.gameId] ? <GamePreview id={daily.gameId} still className="w-24 shrink-0" /> : <DailyIcon size={32} className="shrink-0" aria-hidden />}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+            <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span className="label">Wyzwanie dnia</span>
+              {streak && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-accent">
+                  <Fire size={12} weight="fill" aria-hidden />
+                  {streak}
+                </span>
+              )}
             </span>
-            <Play size={22} weight="fill" className="shrink-0 text-accent" aria-label="Zagraj" />
-          </span>
-          <span className="flex w-full items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-sm text-fg-muted">{busy === "solo" ? "Uruchamianie…" : dailyStatus(daily, me ?? "")}</span>
-            {streak && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent first-letter:uppercase">
-                <Fire size={14} weight="fill" aria-hidden />
-                {streak}
-              </span>
-            )}
+            <span className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 text-xl leading-tight font-bold">{GAMES[daily.gameId].name}</span>
+              <Play size={22} weight="fill" className="shrink-0 text-accent" aria-hidden />
+            </span>
+            <span className="text-sm leading-tight text-fg-muted">{busy === "solo" ? "Uruchamianie…" : dailyStatus(daily, me ?? "")}</span>
           </span>
         </button>
       )}
-      {/* Cele: gra, „mój wynik → cel” i kto nim jest; dotknięcie od razu startuje grę. */}
+      {/* Cele: gra i mój wynik, pod spodem zdanie o rywalu z jego wynikiem; dotknięcie od razu startuje grę. */}
       {goals.length > 0 && (
         <ul className="flex flex-col">
           {goals.map(({ id, kind, own, target, who }) => {
@@ -185,16 +227,17 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
               <li key={id} className="border-b border-line">
                 <button type="button" className="flex min-h-12 w-full items-center gap-2.5 text-left" disabled={!!busy} onClick={() => play(id, "records")}>
                   <GoalIcon size={18} className="shrink-0 text-fg-muted" aria-hidden />
-                  {/* Wartości w pierwszej linii, obok nazwy: druga linia ma całą szerokość na nick celu. */}
-                  <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-tight">
+                  <span className="flex min-w-0 flex-1 flex-col py-1 leading-tight">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate">{GAMES[id].name}</span>
-                      <span className="shrink-0 font-mono text-[13px] tabular-nums">
-                        <span className="text-fg-muted">{formatBest(id, own)}</span> → <span className="font-bold">{formatBest(id, target)}</span>
+                      <span className="truncate font-semibold">{GAMES[id].name}</span>
+                      <span className="shrink-0 text-sm text-fg-muted">
+                        ty <span className="font-mono text-[13px] text-fg tabular-nums">{formatBest(id, own)}</span>
                       </span>
                     </span>
-                    <span className="truncate text-sm text-fg-muted">
-                      {kind === "chase" ? "Do pobicia" : "Do obrony"}: {who}
+                    {/* Ucina się najwyżej nick, nigdy wynik. */}
+                    <span className="flex text-sm text-fg-muted">
+                      <span className="truncate">{goalText(kind, who)}</span>
+                      <span className="shrink-0 whitespace-pre"> · <span className="font-mono text-[13px] tabular-nums">{formatBest(id, target)}</span></span>
                     </span>
                   </span>
                   <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
@@ -204,64 +247,69 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           })}
         </ul>
       )}
+      {/* Reszta gier dla jednej osoby: cztery małe kafle, żeby dłuższe gry nie chowały się pod tacą. */}
       <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className="flex min-h-13 items-center justify-center gap-2 rounded-btn bg-surface px-2 font-semibold press disabled:opacity-40"
-          disabled={!!busy}
-          onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}
-        >
-          <Shuffle size={20} className="shrink-0" aria-hidden />
+        <button type="button" className={SMALL_TILE} disabled={!!busy} onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}>
+          <Shuffle size={22} className="mx-1 shrink-0" aria-hidden />
           Losowa gra
         </button>
-        {/* Link, nie przycisk: nie proponuje drugiej czynności, tylko prowadzi do listy; tekst może się zawinąć przy dużej czcionce. */}
-        <button type="button" data-spot="wszystkie" className="flex min-h-12 items-center justify-center px-1 text-center text-sm leading-tight font-bold text-accent disabled:opacity-40" disabled={!!busy} onClick={() => setScreen("all")}>
-          <span>
-            Wszystkie mini-gry (<span className="font-mono text-[13px] tabular-nums">{MINI_GAME_IDS.length}</span>)
+        <button type="button" data-spot="wszystkie" className={SMALL_TILE} disabled={!!busy} onClick={() => setScreen("all")}>
+          <GridFour size={22} className="mx-1 shrink-0" aria-hidden />
+          <span className="min-w-0">
+            Wszystkie mini-gry <span className="font-mono text-xs font-normal text-fg-muted tabular-nums">{MINI_GAME_IDS.length}</span>
           </span>
         </button>
+        {/* Dłuższych gier solo nie ma na liście mini-gier ani w losowaniu. */}
+        {SOLO_GAME_IDS.filter((id) => GAMES[id].long).map((id) => (
+          <button key={id} type="button" className={SMALL_TILE} disabled={!!busy} onClick={() => play(id)}>
+            <GamePreview id={id} still on="surface" scale={0.35} className="w-14 shrink-0" />
+            <span className="flex min-w-0 flex-col">
+              {GAMES[id].name}
+              <span className="text-xs font-normal text-fg-muted">kilka minut</span>
+            </span>
+          </button>
+        ))}
       </div>
-      {/* Dłuższe gry solo stoją osobno: nie ma ich na liście mini-gier ani w losowaniu. */}
-      {SOLO_GAME_IDS.filter((id) => GAMES[id].long).map((id) => (
-        <button key={id} type="button" className="flex min-h-14 items-center gap-3 rounded-btn bg-surface p-2 text-left press disabled:opacity-40" disabled={!!busy} onClick={() => play(id)}>
-          <GamePreview id={id} still on="surface" scale={0.4} className="w-16 shrink-0" />
-          <span className="flex min-w-0 flex-1 flex-col leading-tight">
-            <span className="truncate font-bold">{GAMES[id].name}</span>
-            <span className="truncate text-sm text-fg-muted">Dłuższa gra, kilka minut</span>
-          </span>
-          <Play size={20} weight="fill" className="mr-2 shrink-0 text-fg-muted" aria-hidden />
-        </button>
-      ))}
-      <Problem>{soloError}</Problem>
+      {soloError && <Problem>{soloError}</Problem>}
     </section>
   );
 
   // Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma.
   const returning = back.length > 0 && (
-    <ul key="returning" aria-label="Wróć do pokoju" className="flex flex-col">
-      {back.map((r) => (
-        <li key={r.code} className="border-b border-line">
-          <button type="button" className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left disabled:opacity-40" disabled={!!busy} onClick={() => go("join", r.code)}>
-            <ClockCounterClockwise size={18} className="shrink-0 text-fg-muted" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">
-              Wróć do <b className="font-mono text-[13px] tabular-nums">{r.code}</b>
-              <span className="text-fg-muted">
-                {" · "}
-                {(r.gameId && GAMES[r.gameId]?.name) || "Lobby"} · {alive[r.code]} os. · {ago(r.at)}
+    <section key="returning" className="flex flex-col gap-2">
+      {/* Obok komunikatu o wyrzuceniu lista musi powiedzieć, że to osobny wybór (L-55). */}
+      {notice && <h2 className="label">Dostępne pokoje</h2>}
+      <ul aria-label="Wróć do pokoju" className="flex flex-col gap-2">
+        {back.map((r) => (
+          <li key={r.code}>
+            <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-btn bg-raised px-3 py-2 text-left press disabled:opacity-40" disabled={!!busy} onClick={() => go("join", r.code)}>
+              <ClockCounterClockwise size={22} className="shrink-0 text-accent" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="font-bold">
+                  Wróć do <span className="font-mono text-[15px] tabular-nums">{r.code}</span> · {(r.gameId && GAMES[r.gameId]?.name) || "Lobby"}
+                </span>
+                <span className="truncate text-sm text-fg-muted">
+                  {plural(alive[r.code], "osoba", "osoby", "osób")} w pokoju · {ago(r.at)}
+                </span>
               </span>
-            </span>
-            <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
-          </button>
-        </li>
-      ))}
+              <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
+            </button>
+          </li>
+        ))}
       </ul>
+    </section>
   );
 
   const friends = (
     <section key="friends" aria-labelledby="friends" className="flex flex-col gap-2">
-      <h2 id="friends" className="section-title">
-        Ze znajomymi
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="friends" className="section-title">
+          Ze znajomymi
+        </h2>
+        <label htmlFor="room-code" className="label">
+          Masz kod od znajomych?
+        </label>
+      </div>
       <form
         id="join-form"
         className="flex flex-col gap-2"
@@ -270,9 +318,6 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           if (full) go("join");
         }}
       >
-        <label htmlFor="room-code" className="label">
-          Masz kod od znajomych?
-        </label>
         <div className="relative grid grid-cols-4 gap-2">
           {/* Jedno prawdziwe pole nad komórkami: wklejanie linku, klawiatura i czytniki działają jak w zwykłym polu. */}
           <input
@@ -288,34 +333,50 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
             aria-invalid={!!roomError}
             aria-describedby="room-error"
             onSelect={(e) => {
-              // Pola nie widać, więc kursor zostaje na końcu: dotknięcie komórki nie może wstawiać znaku w środek kodu.
-              const end = e.currentTarget.value.length;
-              if (e.currentTarget.selectionStart !== end) e.currentTarget.setSelectionRange(end, end);
+              // Pola nie widać, więc sam kursor zostaje na końcu: dotknięcie komórki nie może wstawiać znaku w środek kodu. Zaznaczenie zostaje, żeby dało się zastąpić cały kod.
+              const { selectionStart: from, selectionEnd: to, value } = e.currentTarget;
+              if (from === to && to !== value.length) e.currentTarget.setSelectionRange(value.length, value.length);
+              setPicked(from !== to);
             }}
-            onChange={(e) => {
-              const next = onlyCodeChars(e.target.value);
-              setCode(next);
-              // Ostatni znak kodu dołącza od razu; kod z linku czeka na przycisk.
-              if (next.length === ROOM_CODE_LENGTH && next !== code && !busy) go("join", next);
+            onBlur={() => setPicked(false)}
+            onPaste={(e) => {
+              // Wklejony kod albo link zastępuje to, co było, zamiast dopisać się za czwartym znakiem.
+              const text = e.clipboardData.getData("text");
+              if (!onlyCodeChars(text)) return;
+              e.preventDefault();
+              enterCode(text);
             }}
+            onChange={(e) => enterCode(e.target.value)}
           />
           {Array.from({ length: ROOM_CODE_LENGTH }, (_, i) => (
             <span
               key={i}
               aria-hidden
-              className={`flex h-15 min-w-0 items-center justify-center rounded-btn font-mono text-[26px] font-bold tabular-nums ${code[i] ? "bg-raised" : "bg-surface"} ${
-                roomError
-                  ? "ring-2 ring-warning ring-inset"
-                  : i === Math.min(code.length, ROOM_CODE_LENGTH - 1)
-                    ? "peer-focus:ring-2 peer-focus:ring-accent peer-focus:ring-inset"
-                    : ""
-              }`}
+              className={`flex h-14 min-w-0 items-center justify-center rounded-btn font-mono text-[26px] font-bold tabular-nums ${picked && code[i] ? "bg-accent-soft" : code[i] ? "bg-raised" : "bg-surface"} ${
+                roomError ? "ring-2 ring-warning ring-inset" : code[i] ? "" : "ring-[1.5px] ring-fg-subtle ring-inset"
+              } ${i === Math.min(code.length, ROOM_CODE_LENGTH - 1) ? "peer-focus:ring-2 peer-focus:ring-accent peer-focus:ring-inset" : ""}`}
             >
               {code[i] ?? <span className="text-fg-subtle">·</span>}
             </span>
           ))}
         </div>
-        <Problem id="room-error">{roomError}</Problem>
+        {roomError && (
+          <div className="flex items-center justify-between gap-2">
+            <Problem id="room-error">{roomError}</Problem>
+            {code && (
+              <button
+                type="button"
+                className="min-h-12 shrink-0 px-3 text-sm font-semibold"
+                onClick={() => {
+                  enterCode("");
+                  document.getElementById("room-code")?.focus();
+                }}
+              >
+                Wyczyść
+              </button>
+            )}
+          </div>
+        )}
       </form>
     </section>
   );
@@ -341,6 +402,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
             e.preventDefault();
             const clean = checkNick();
             if (!clean) return;
+            if (wanted) return void go(wanted.action, wanted.arg, wanted.from);
             saveNick(clean);
             setNick(clean);
             setEditing(false);
@@ -349,10 +411,11 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           }}
         >
           <label htmlFor="nick" className="label">
-            Nick
+            {wanted ? `Wpisz nick, żeby ${WANTED[wanted.action].what(wanted.arg)}` : "Nick"}
           </label>
           <div className="flex gap-2">
             <input
+              ref={nickField}
               id="nick"
               className="field"
               value={nick}
@@ -361,10 +424,13 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
               enterKeyHint="done"
               aria-invalid={!!nickError}
               aria-describedby="nick-error"
-              onChange={(e) => setNick(e.target.value)}
+              onChange={(e) => {
+                setNick(e.target.value);
+                setNickError("");
+              }}
             />
             <button type="submit" className="btn btn-ghost shrink-0">
-              Zapisz
+              {wanted ? WANTED[wanted.action].button : "Zapisz"}
             </button>
           </div>
           <Problem id="nick-error">{nickError}</Problem>
@@ -388,7 +454,12 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       {[returning, friends, solo]}
 
       {/* Taca: „Rekordy” wąsko z obrysem, jedna wypełniona akcja: „Utwórz pokój”, a z pełnym kodem „Dołącz” (wtedy „Utwórz pokój” to obrys). */}
-      <StickyBar className="mt-auto">
+      <StickyBar className="mt-auto flex-wrap">
+        {createError && (
+          <div className="basis-full">
+            <Problem>{createError}</Problem>
+          </div>
+        )}
         <button type="button" className="btn btn-ghost w-16 shrink-0 flex-col gap-px p-0 text-[11px]" aria-label="Rekordy i rankingi" disabled={!!busy} onClick={() => setScreen("records")}>
           <Trophy size={20} aria-hidden />
           <span aria-hidden>Rekordy</span>

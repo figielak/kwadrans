@@ -27,6 +27,9 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | `home-07-zywy-pokoj.png` + `-cale` | żywy pokój, „Wróć do …” | 837 px |
 | `home-08-po-wyzwaniu.png` + `-cale` | wyzwanie dnia już zagrane | 770 px |
 | `home-09-wyrzucony.png` + `-cale` | komunikat po wyrzuceniu z pokoju | 903 px |
+| `home-10-bez-nicku.png` | gra wybrana bez nicku, pole czeka na nick (`skrypt/start.mjs`) | |
+| `home-11-blad-kodu.png` | zły kod z „Wyczyść” (`skrypt/start.mjs`) | |
+| `home-12-powrot-dlugi.png` | „Wróć do …” z najdłuższą nazwą gry (`skrypt/start.mjs`) | |
 
 ## Wszystkie mini-gry
 

@@ -40,8 +40,11 @@ export function homeGoals({ records, me, skip }: { records: Record<string, Recor
   ];
 }
 
-/** Jedna linia stanu wyzwania: przed grą „wspólny układ”, po grze miejsce w dzisiejszym rankingu. */
+/** Zdanie o rywalu przy celu; wynik stoi obok, więc bez strzałki, która przy obronie wyglądała jak pogorszenie (L-52). */
+export const goalText = (kind: HomeGoal["kind"], who: string) => (kind === "chase" ? `Prowadzi ${who}` : `Goni cię ${who}`);
+
+/** Stan wyzwania: bez wyniku sama zasada (próba mogła być porzucona, więc jej nie obiecujemy), potem miejsce dziś i trening (L-53). */
 export function dailyStatus(daily: Daily, me: string): string {
   const today = me ? standing(daily.rows, me, GAMES[daily.gameId].record!) : null;
-  return today ? `${today.place}. z ${today.of} dziś` : "Jeden wspólny układ dla wszystkich";
+  return today ? `Dziś ${today.place}. z ${today.of} · Zagraj trening` : "Liczy się pierwsza próba";
 }

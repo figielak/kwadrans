@@ -68,7 +68,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - [x] **31-11 Rebuild the results** (Claude; `choreograph`, `game-feel`; needs 10)
   `ResultHero` (`ui.tsx:519`), `RecordPanel` (`Records.tsx:91`), `EveningTable` (`ui.tsx:18`), `OverActions` and `NextActions` (`Game.tsx:934`, `:1026`), Kampus summary if it shares them.
   Keep 21-22: every number once, one goal line, reveal at most about 2 s and skippable, `record-pop` once, nothing repeats after a reload. Accept: common screen criteria.
-- [ ] **31-12 Rebuild the home screen** (Claude; `redesign-existing-projects`, `animate`; needs 11)
+- [x] **31-12 Rebuild the home screen** (Claude; `redesign-existing-projects`, `animate`; needs 11)
   `Home.tsx:49`. Keep the order and rules of `KONCEPT.md` §1: „Wróć do”, code, „Sam”, daily challenge, goals, one filled button. Changing that order needs the user's yes first.
   Accept: common screen criteria.
 - [ ] **31-13 Rebuild records** (Claude; `redesign-existing-projects`; needs 12)
@@ -107,3 +107,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-11 result: L-36..L-50 done. Series final uses `seriesHero`, between games `seriesLine`, record marks `BADGE_TEXT` (`results.ts`). Goal texts avoid inflecting nicks („Przed Twoim rekordem: Igor, 41 ms różnicy”) instead of L-39's „od Igora”.
   „Rewanż” is on the right like in solo; the rival's request stands inside it. No player dots after a match. `useStage` in Kampus Tour now observes the document size: the scene was measured in a one-frame wide window and ran off the screen.
   Checks: `design/przebudowa/skrypt/wyniki.mjs` (about 25 s, exits 1 on failure).
+- 31-12 result: L-51..L-57 done, order of the home screen unchanged. `wanted` in `Home.tsx` holds the action picked without a nick (game, room, joining, also from Records) and runs it after the nick.
+  The daily line is shorter than L-53 („Liczy się pierwsza próba”) to stay in one line. `.field` got a lighter border for every text field, games included.
+  Checks: `design/przebudowa/skrypt/start.mjs` (exits 1 on failure).
