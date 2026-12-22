@@ -103,7 +103,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Rare and legendary fish get a longer show; the first tap ends it. Album: three waters, 24 cards, silhouettes for missing ones,
   my longest fish, medal, number caught; a missing card says where it lives, not how to get it.
   Accept: screenshots at 360×640 of each reveal and of an empty, partial and full album; reduced motion stands still.
-- [ ] **27-11 Harbour and shop**
+- [x] **27-11 Harbour and shop**
   Start screen of the game: choose a water (closed ones name the boat they need), coins, album progress „7/24”, one filled button „Wypłyń”.
   Shop: four ladders (with the sonar, D-10) with the next level, price and plain effect („Udźwignie szczupaka”). Buying is one tap plus a confirmation.
   My rod, float, boat and sonar look different at every level, also in the haul scene; that is the flex, and phase 34 builds on it.
@@ -172,7 +172,10 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-10: `RybyOdslona.tsx` (reveal), `RybyAlbum.tsx`, `albumNews` in `rybyShow.ts`. A legendary fish leaps as a dark shape of its species and gets colours only in the reveal. The album line is computed from the
   album after the catch, so it also works after a lost answer. Missing cards hide the name and rarity. Checked at 360×640 with mocked server answers: 7 fish, three show frames, empty/partial/full album,
   first tap ends the show without pressing „Dalej”, reduced motion stands still. Not checked on a phone. The album opens from the shore; keep the entry when 27-11 builds the harbour.
-- For 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
+- 27-11: `buy` carries the level and refuses any but the next one (`level`), so a purchase survives a lost answer (checked against a real server: one level, one payment, kept after a reload).
+  `RybyPort.tsx` (harbour, shop, `Kit`), `rybySklep.ts` (texts), `rybySprzet.ts` (drawings, shared by haul, harbour and shop). The rod effects name only common fish. The float rides on the line during the haul.
+  All 17 levels seen in the haul at 360×640 and listed on `/dev/ryby/gatunki`. Not checked on a phone.
+- Done in 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
 - 27-05: the shares were compared with the same bots without the length effect (1500 fish per look). Against the table of 26-04 the rebuilt good bot lands big jerky fish
