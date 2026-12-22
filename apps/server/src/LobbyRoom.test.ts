@@ -1,5 +1,5 @@
 import { type AuthContext, type Client, CloseCode } from "@colyseus/core";
-import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, type MinigolfView, type PodrobkaMove, type PodrobkaView, type RoomView, type ZakupyView } from "@kwadrans/games";
+import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, type MinigolfView, type PodrobkaMove, type PodrobkaView, type RoomView, type SloikView, type ZakupyView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Testy przed poprawką P4-027: prawdziwe handlery pokoju i walidator gry,
@@ -2158,5 +2158,43 @@ describe("Minigolf w pokoju", () => {
     expect(view(r).phase).toBe("reveal");
     const size = Buffer.byteLength(JSON.stringify(r.snapshot()));
     expect(size, `${size} B`).toBeLessThan(32 * 1024);
+  });
+});
+
+describe("Owocowy słoik w pokoju", () => {
+  type GameRoom = Awaited<ReturnType<typeof drawing>>;
+  const view = (r: GameRoom, i = 0) => r.snapshot(i).game!.view as SloikView;
+  /** Każdy owoc pośrodku co 100 ticków; `shift` w dziesiątych jednostki odróżnia graczy. */
+  const drops = (r: GameRoom, shift = 0) => view(r).queue.map((_, k): [number, number] => [500 + shift, k * 100]);
+
+  test("sześć wyników pod rząd: wynik liczy serwer, podany przez klienta nic nie znaczy, a wiadomości mieszczą się w 32 KiB", async () => {
+    const r = await drawing(6, "sloik");
+    const { seats } = r.snapshot();
+    for (let i = 0; i < 6; i++) {
+      const move = { type: "result", drops: drops(r, i * 40 - 100), score: 99_999, top: 9 };
+      expect(Buffer.byteLength(JSON.stringify(move))).toBeLessThan(4 * 1024);
+      r.send(i, "move", move);
+      if (i < 5) expect(r.snapshot().phase).toBe("playing");
+    }
+    const over = r.snapshot();
+    expect(over.phase).toBe("over");
+    for (const id of seats) {
+      expect(view(r).results[id].score).toBeGreaterThan(0);
+      expect(view(r).results[id].score).toBeLessThan(5000);
+    }
+    const best = Math.max(...seats.map((id) => view(r).results[id].score));
+    expect(view(r).results[over.game!.result!.ranking![0]].score).toBe(best);
+    expect(Buffer.byteLength(JSON.stringify(over))).toBeLessThan(32 * 1024);
+  });
+
+  test("limit 360 s: kto nie oddał wyniku, dostaje zero, a oddany zostaje", async () => {
+    const r = await drawing(2, "sloik");
+    r.send(0, "move", { type: "result", drops: drops(r) });
+    vi.advanceTimersByTime(359_999);
+    expect(r.snapshot().phase).toBe("playing");
+    vi.advanceTimersByTime(1);
+    expect(r.snapshot().phase).toBe("over");
+    expect(view(r).results.p2).toEqual({ score: 0, top: 0, used: 0, bodies: [] });
+    expect(r.snapshot().game!.result!.winner).toBe("p1");
   });
 });
