@@ -1,4 +1,4 @@
-<!-- telos-area: commit a7e2679496d10ae0dec9e43f7e91941dbfa46dcc · 2026-12-22 · paths: apps/web/src/screens/ -->
+<!-- telos-area: commit 31097a20d591db45cfa06fb1c0dea50317c9f9c6 · 2026-12-22 · paths: apps/web/src/screens/ -->
 # web-screens
 
 ## Purpose
@@ -6,11 +6,11 @@ Platform screens: Home, Lobby, Setup, game shell, mini games, Records, Profile, 
 Changelog, How to play, and shared UI pieces.
 
 ## Entry points
-- `apps/web/src/screens/Game.tsx`: `:51` `MAIN_SCORE` (result per main game, also hero rows), `:75` `SCORE_ON_DOTS`, `:881` `SIMULTANEOUS`, `:888` `isSimultaneous` (Statki placing, Kapsle aim and reveal too), `:969` `OverActions`, `:1062` `NextActions`
+- `apps/web/src/screens/Game.tsx`: `:51` `MAIN_SCORE` (result per main game, also hero rows), `:75` `SCORE_ON_DOTS`, `:884` `SIMULTANEOUS`, `:891` `isSimultaneous`, `:972` `OverActions`, `:1065` `NextActions`
 - `apps/web/src/screens/header.ts` — `myPhaseTitle`, `waitingTitle`
-- `apps/web/src/screens/Lobby.tsx:663` `ICONS`, `:769` `TASKS` (short tray lines), `:718` `BLURBS` (main games: one sentence, 22-10)
+- `apps/web/src/screens/Lobby.tsx:670` `ICONS`, `:776` `TASKS`, `:725` `BLURBS` (main games: one sentence, 22-10)
 - `apps/web/src/screens/howToPlay.ts:38` — `HOW_TO_PLAY` cards
-- `apps/web/src/screens/ui.tsx` — `Screen`, `StickyBar`, `Sheet`, `ResultHero`, `ScoreTable`, `RoundTable`, `Intro`, `WaitingNote` (`:1101`)
+- `apps/web/src/screens/ui.tsx` — `Screen`, `StickyBar`, `Sheet`, `ResultHero`, `ScoreTable`, `RoundTable`, `Intro`, `WaitingNote` (`:1105`)
 - `apps/web/src/screens/MiniGames.tsx:68` `MiniTile`, `:113` `MiniGameGrid`, `:192` `ForYou`; `apps/web/src/screens/forYou.ts:24` `forYouNow`
 - `apps/web/src/screens/results.ts:184` `resultModel`, `:234` `eveningLine`, `:247` `revealStep`, `:162` `keepUnits`, `:92` `seriesHero`; `apps/web/src/screens/home.ts:20` `homeGoals`; `apps/web/src/screens/format.ts:19` `FORMAT`
 - Shared base (31) in `apps/web/src/screens/`: `trail.ts` `useTrail` (scroll and focus on return), `motion.ts` `useFlight`, `useShow`, `share.tsx` `useShare`, `radios.ts` `onRadioKeys`, `scenes.tsx` `GameScene`
@@ -25,6 +25,7 @@ Changelog, How to play, and shared UI pieces.
 
 - Rebuild (31): the pick goes to the server on tap and the show only catches up; guest wishes stand in the host tray, so tiles never move under a finger; Records tabs are named by result type, because Klocki and Owocowy słoik have records but are main games.
 - Goal texts avoid inflecting nicks („Przed twoim rekordem: Igor, …”).
+- `Confetti.tsx` only for the series and evening champion; `revealDelay` adds 0.3 s before the winner (32).
 - `FORMAT.gap` returning "" hides the hero gap (Poprawka: the winner has zero cards) (14).
 
 ## Rejected

@@ -198,6 +198,7 @@ Panel rekordu (`surface`, 16 px): podpis „Rekordy wszech czasów”, w solo po
 „Awans z 4. miejsca” (na prowadzenie: „Awans na 1. miejsce, przed: Ola”), „Przed twoim rekordem: Ola, 1,4 s różnicy” ze strzałką, „Twój rekord prowadzi, … przewagi” z koroną `gold`, „Do twojego rekordu zabrakło …”; własny postęp w moim kolorze.
 Liczba nie odrywa się od jednostki (twarda spacja, `keepUnits`). Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze; lider widzi siebie i osobę tuż za sobą), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
 Nagroda za nowy rekord, awans i pierwszy wynik obok innych: linia celu i mój wynik podbijają się raz (`record-pop`, 0,6 s, poświata w moim kolorze) z wibracją `[30, 50, 30]`; bez dźwięku i konfetti.
+Odsłona w 3+ osoby: przed zwycięzcą 0,3 s ciszy, potem jego wiersz wpada z większym rozmachem (`winner-in`). Konfetti jest tylko na końcu Turnieju, Igrzysk i wieczoru, żeby finał był większy niż jedna partia.
 Dodatki pokoju: rekord stołu i przy dwóch osobach „Pojedynki w tej grze”, pod nimi karta wieczoru; przy większej liczbie osób pojedynki są w „Szczegółach”. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą. Oglądający gość nie ma akcji, więc taca ma notkę „Oglądasz. Gracze decydują, co dalej”.
 Taca: „Inna gra” z obrysem i wypełniony „Rewanż” obok siebie, pod nimi małe „Do lobby” bez obrysu (48 px). Prośba rywala stoi w „Rewanżu” („Ola chce”), więc taca nie rośnie. Małe „Zakończ turniej” pyta o potwierdzenie. Solo: „Wyjdź” i „Jeszcze raz”.
 
@@ -207,7 +208,7 @@ Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu ni
 
 Ekran do udostępnienia. Medal: kwadrat 56 px w kolorze mistrza z trofeum, podpis „Mistrz wieczoru”, imię 40 px w kolorze mistrza, linia mono „9 partii · 2 h 14 min”.
 Tabela to podium: słupki w kolorach graczy rosnące od dołu, punkty mono nad słupkiem, nick pod nim, a pod całością podpis „Dotknij słupka, żeby zobaczyć profil”. Od siedmiu osób (ktoś wyszedł, ktoś doszedł) to lista wierszy 48 px z poziomym słupkiem.
-Odsłona: słupki rosną od ostatniego miejsca co 120 ms, a medal i imię mistrza wskakują na końcu (całość do 1,4 s). To samo CSS, więc niczego nie blokuje; po powrocie z profilu się nie powtarza.
+Odsłona: słupki rosną od ostatniego miejsca co 120 ms, słupek mistrza sprężynuje, medal wbija się z błyskiem i jednym konfetti w jego kolorze, a imię wskakuje (medal i imię stoją do 1,6 s, potem opada konfetti). To samo CSS, więc niczego nie blokuje; po powrocie z profilu się nie powtarza.
 Tytuły wieczoru są po osobie, jeden kafel `surface` na zdobywcę: ikona w kwadracie 44 px w jego kolorze, podpis z tytułem i nickiem, najciekawszy wyczyn 700 („Strata 3 pkt odrobiona”), a pozostałe tytuły jedną linią 12 px. Kolejność: powrót, seria, zwycięstwa.
 Długi nick mistrza łamie się w środku słowa; przy ponad trzech współliderach imiona mają 28 px.
 Taca: „Na start” z obrysem i wypełnione „Udostępnij”.

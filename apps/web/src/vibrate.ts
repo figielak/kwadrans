@@ -7,6 +7,11 @@ export const VIBRATE = {
   /** „Losuj” na liście mini-gier: skok obrysu i wylosowana gra. */
   hop: 8,
   drawn: 30,
+  /** Zgłoszona gotowość (mój dotyk) i komplet gotowych u gospodarza. */
+  ready: 20,
+  /** Wspólne odliczanie mini-gry: 3, 2, 1 i start, w każdym telefonie naraz. */
+  count: 10,
+  go: 40,
   /** Moja nowa decyzja (robi to Game.tsx). */
   turn: 40,
   /** Rzeczywisty błąd; legalne pudło i zignorowany ruch nie wibrują. */

@@ -1,6 +1,6 @@
 import { createRng, GAMES, SOLO_GAME_IDS, type Tournament } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { bestRound, eveningLine, heroResult, kampusReason, keepUnits, resultModel, revealOrder, revealStep, seriesHero, seriesLine, shouldReveal } from "./results.ts";
+import { bestRound, eveningLine, heroResult, kampusReason, keepUnits, resultModel, revealDelay, revealOrder, revealStep, seriesHero, seriesLine, shouldReveal } from "./results.ts";
 
 const NICKS: Record<string, string> = { a: "Ala", b: "Bob", c: "Cyd" };
 const base = { places: null, seats: ["a", "b", "c"], me: "x", nick: (id: string) => NICKS[id] ?? "Gracz" };
@@ -435,6 +435,14 @@ describe("eveningLine", () => {
 
   test("wszyscy po zero: nie ma czego mówić", () => {
     expect(eveningLine(evening(2, row("ala", 0), row("bob", 0)), "ala")).toBeNull();
+  });
+});
+
+describe("revealDelay", () => {
+  test("cisza tylko przed zwycięzcą, cała odsłona do około 2 s", () => {
+    expect(revealDelay(3, 1)).toBe(600);
+    expect(revealDelay(3, 2)).toBe(900);
+    for (const n of [3, 4, 5, 6]) expect(Array.from({ length: n - 1 }, (_, i) => revealDelay(n, i + 1)).reduce((a, b) => a + b)).toBeLessThanOrEqual(2000);
   });
 });
 

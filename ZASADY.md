@@ -281,7 +281,7 @@ animacja tylko go dogania na ekranie.
   | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
   | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
   | `poprawka-slam` | Poprawka: ostatnia karta spada na środek ekranu | `0.45s` |
-  | `poprawka-confetti` | Poprawka: konfetti w kolorze zwycięzcy spod ostatniej karty | `1.2s` |
+  | `poprawka-confetti` | konfetti w kolorze zwycięzcy, raz: Poprawka spod ostatniej karty, mistrz Turnieju i Igrzysk przy tytule, mistrz wieczoru spod medalu (`Confetti.tsx`); przy `prefers-reduced-motion` na ekranach platformy go nie ma | `1.2s` |
   | `golf-splash` | Minigolf: plusk wody i pył piasku, koło rośnie i gaśnie | `0.5s` |
   | `golf-drop` | Minigolf: piłka wpada do dołka i maleje | `0.25s` |
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
@@ -311,9 +311,12 @@ animacja tylko go dogania na ekranie.
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
-  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję | `0.35s` |
-  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki) | `0.3s` |
-  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu mistrz wskakuje przez `stone-pop` | `0.6s` |
+  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; awatar gościa, gdy zgłasza gotowość | `0.35s` |
+  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju po błędzie | `0.3s` |
+  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
+  | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |
+  | `medal-slam` | medal mistrza wieczoru wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
+  | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy | `0.45s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 
@@ -395,6 +398,8 @@ animacja tylko go dogania na ekranie.
   |---|---|
   | wybór gry: dotknięcie kafla w lobby i na liście mini-gier, także życzenie gościa i głos na grę | 12 |
   | „Losuj” na liście mini-gier: każdy skok obrysu i wylosowana gra | 8 i 30 |
+  | gotowość: moje zgłoszenie (gość na ekranie gry, „Gotowy” w instrukcji) i komplet gotowych u gospodarza | 20 |
+  | wspólne odliczanie mini-gry u grających: 3, 2, 1 i start | 10 i 40 |
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji, własna woda w Minigolfie i wpadka w Wyścigu kurczaków | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |
@@ -403,7 +408,7 @@ animacja tylko go dogania na ekranie.
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
-  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej albo całej serii u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
+  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |

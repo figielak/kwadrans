@@ -35,6 +35,11 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(new RegExp(`\\| „Losuj”[^|]*\\| ${VIBRATE.hop} i ${VIBRATE.drawn} \\|`));
   });
 
+  test("gotowość i odliczanie mają wiersze w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| gotowość[^|]*\\| ${VIBRATE.ready} \\|`));
+    expect(rules).toMatch(new RegExp(`\\| wspólne odliczanie[^|]*\\| ${VIBRATE.count} i ${VIBRATE.go} \\|`));
+  });
+
   test("wspólny śmiech ma wiersz w ZASADY §5", () => {
     expect(rules).toMatch(new RegExp(`\\| wspólny śmiech[^|]*\\| \\[${VIBRATE.laugh.join(", ")}\\] \\|`));
   });
@@ -264,9 +269,9 @@ describe("Licytacja: klucz decyzji (18-05)", () => {
 const code = (list: string[]) => list.map((f) => readFileSync(f, "utf8")).join("\n");
 
 describe("21-05: wibracja nagrody", () => {
-  test("raz na partię z ekranu wyniku, nie z gier", () => {
+  test("raz na partię z ekranu wyniku i raz u mistrza wieczoru (32), nie z gier", () => {
     const game = read("screens/Game.tsx");
     expect(game).toContain("navigator.vibrate?.(VIBRATE.record)");
-    expect(code(files(src).filter((f) => !f.endsWith("screens/Game.tsx")))).not.toContain("VIBRATE.record");
+    expect(code(files(src).filter((f) => !/screens\/(Game|Evening)\.tsx$/.test(f)))).not.toContain("VIBRATE.record");
   });
 });
