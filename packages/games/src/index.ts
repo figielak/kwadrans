@@ -213,6 +213,7 @@ export {
   type HaulStatus as RybyHaulStatus,
   isHaulInput as isRybyHaulInput,
   MAX_DISTANCE as RYBY_MAX_DISTANCE,
+  POINTS as RYBY_POINTS,
   replayHaul as replayRybyHaul,
   type Size as RybySize,
   stepHaul as stepRybyHaul,

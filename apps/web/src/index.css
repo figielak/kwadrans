@@ -837,3 +837,35 @@ html {
 @keyframes kapsle-out {
   to { transform: translate(var(--out-x), var(--out-y)) scale(0.8); opacity: 0; }
 }
+
+/* Na ryby (prototyp, faza 26): sposób pływania cienia zdradza temperament ryby, szerokość toru to `cqw` przycisku. Spokojna: równo tam i z powrotem. */
+@keyframes ryby-calm {
+  0%, 100% { transform: translateX(8cqw); }
+  49% { transform: translateX(calc(92cqw - 100%)); }
+  51% { transform: translateX(calc(92cqw - 100%)) scaleX(-1); }
+  99% { transform: translateX(8cqw) scaleX(-1); }
+}
+/* Na ryby: zrywami, z postojami. */
+@keyframes ryby-jerky {
+  0%, 12% { transform: translateX(4cqw); }
+  18%, 28% { transform: translateX(calc(50cqw - 50%)); }
+  34%, 47% { transform: translateX(calc(96cqw - 100%)); }
+  49%, 60% { transform: translateX(calc(96cqw - 100%)) scaleX(-1); }
+  66%, 78% { transform: translateX(calc(40cqw - 50%)) scaleX(-1); }
+  84%, 98% { transform: translateX(4cqw) scaleX(-1); }
+  100% { transform: translateX(4cqw); }
+}
+/* Na ryby: co chwilę schodzi w głąb i blednie. */
+@keyframes ryby-diver {
+  0%, 100% { transform: translateX(8cqw); opacity: 1; }
+  25% { transform: translate(calc(50cqw - 50%), 12px) scale(0.7); opacity: 0.35; }
+  49% { transform: translateX(calc(92cqw - 100%)); opacity: 1; }
+  51% { transform: translateX(calc(92cqw - 100%)) scaleX(-1); opacity: 1; }
+  75% { transform: translate(calc(50cqw - 50%), 12px) scale(-0.7, 0.7); opacity: 0.35; }
+  99% { transform: translateX(8cqw) scaleX(-1); opacity: 1; }
+}
+/* Na ryby: prawie stoi i lekko się kołysze. */
+@keyframes ryby-stubborn {
+  0%, 100% { transform: translateX(calc(46cqw - 50%)) rotate(-3deg); }
+  50% { transform: translateX(calc(54cqw - 50%)) rotate(3deg); }
+}
