@@ -198,7 +198,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   pierwszych miejsc (także remisowych; nieobecność przerywa serię), największy powrót. Powrót to największa strata punktowa
   do ówczesnego lidera, odrobiona przez końcowego lidera tabeli; przy remisie w tabeli bierzemy wszystkich współliderów.
   Brak zwycięstw, pierwszych miejsc albo straty pomija odpowiedni tytuł. Remis o tytuł rozstrzyga kolejność tabeli.
-  Punkty wieczoru widać przy wynikach po drugiej partii (`EveningTable`, zwięzła, nie większa od bohatera) i po dotknięciu kropek;
+  Punkty wieczoru widać przy wynikach po drugiej partii (`EveningTable`, jedna karta z linią o mnie, nie większa od bohatera), a w trakcie partii po dotknięciu kropek;
   odznaka na kropce to właśnie te punkty (w turnieju dalej punkty turnieju), `scores` bez zmian.
   `RoomView.evening` niesie tylko liczbę partii, unikalne id rozegranych gier, gotową tabelę i tytuły; historia nie idzie przez sieć.
   Liczba wpisów widoku nie rośnie od kolejnych partii tych samych osób i gier. Dotychczasowe `scores` i ranking wygranych pozostają.
@@ -260,10 +260,10 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   U gospodarza wybrana gra trafia do tacy nad „Zagraj”, krótko, bo taca przykrywa listę: podgląd, na który leci miniatura z kafla, nazwa, zadanie w kilku słowach i rekord stołu (albo gry);
   dotknięty kafel, który taca by zasłoniła, przewija się tak, żeby stał nad nią (wylosowany przez „Losuj” idzie na środek ekranu). „Losuj” wysyła wybór od razu, a u gospodarza obrys przez około sekundę skacze po kaflach; dotknięcie kończy pokaz.
 - **Rekord stołu**: najlepszy wynik wszech czasów spośród osób obecnych w pokoju (po `nickKey`), z wierszy `/api/records`, liczony u klienta (`tableRecord` w core.ts).
-  Po partii stoi pod panelem rekordów, w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
+  Po partii stoi pod panelem rekordów, przy dwóch osobach w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
 - **Pojedynki**: bilans dwóch osób (`nickKey`) w ukończonych partiach 2+ osób, kto był wyżej, na tych samych regułach co bilans w profilu
   (remis miejsc bez punktu, bez solo i partii nieukończonych; wyniki sprzed historii też się liczą), opcjonalnie zawężony do jednej gry (`/api/duels?n=…&n=…&game=…`, do 6 nicków).
-  Lobby pokazuje bilans „7:4” pod awatarem każdego obecnego, z którym gracz ma historię, z podpisem „Pojedynki · ty pierwszy”; po partii i na ekranie gry
+  Lobby pokazuje bilans „7:4” pod awatarem każdego obecnego, z którym gracz ma historię, z podpisem „Pojedynki · ty pierwszy”; po partii (przy 3+ osobach w „Szczegółach”) i na ekranie gry
   głównej bilans w tej grze; w pokoju to sam tekst (profil otwiera się z rankingów i podsumowania wieczoru).
 - Turniej ma ekran ustawień (`TournamentSetup` w `Setup.tsx`): `pickTournament` (gospodarz) ustawia liczbę gier, `markGame` (każdy) zaznacza jedną grę; obie kasują gotowość gości.
   Dobór gier jest zwinięty („Zestaw gier”), po rozwinięciu widać listy „Na pewno” i „Wykluczone” z autorami. Gość, któremu zmiana gry, trybu albo zestawu skasowała gotowość, dostaje w tacy „Wybór się zmienił, potwierdź jeszcze raz”.
@@ -316,7 +316,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 - **Rekordy**: po każdej skończonej mini-grze (także solo i w turnieju) serwer zapisuje wynik każdego gracza jako jedną liczbę
   (`record` w `GameDefinition`: `score` i kierunek `lower`) oraz, jeśli gra rozstrzyga remisy drugim kryterium, także je (`tie`: średnia reakcji
   w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, pola zostałe na planszy w Klockach, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
-  potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: plakietka „Nowy rekord!” albo „Pierwszy wynik”,
+  potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: oznaczenie „Rekord gry!”, „Twój rekord” albo „Pierwszy wynik” raz, w pokoju przy moim wierszu wyniku,
   jedna linia celu wybrana w kolejności nowy rekord lub pierwszy wynik, awans, ile brakuje do osoby wyżej (lider: przewaga), ile zabrakło do własnego rekordu, wyrównany rekord,
   i krótki ranking: ja, osoba tuż wyżej i lider, a lider widzi siebie i osobę tuż za sobą (awans na prowadzenie mówi, kogo wyprzedził); pełna lista jest na ekranie „Rekordy”. Liczba z bohatera wyniku nie powtarza się w celu, a wynik partii ma jedną jednostkę, tę z `FORMAT`;
   nowy rekord, awans i pierwszy wynik obok innych to chwila nagrody: `record-pop` i `VIBRATE.record`, raz na partię), lista po wybraniu gry i linia „Rekord: …” na ekranie instrukcji, oraz ekran „Rekordy” (`Records.tsx`, z ekranu głównego i z listy mini-gier):

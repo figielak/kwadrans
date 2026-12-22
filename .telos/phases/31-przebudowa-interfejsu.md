@@ -65,7 +65,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - [x] **31-10 Rebuild the lobby and the vote** (Claude; `choreograph`; needs 09)
   `Lobby.tsx` (`Lobby:90`, `CupTile:177`, `PlayerRow:204`, `StartBar:424`, `Tile:526`, `GameTile:546`, `Code:718`): code, people joining, colour, wishes, game tiles, „Szybka seria”, kicking.
   Vote: `VoteCards` (`ui.tsx:62`), used by `OverActions` (`Game.tsx:934`); the winning card gets its moment without adding wait. Accept: common screen criteria.
-- [ ] **31-11 Rebuild the results** (Claude; `choreograph`, `game-feel`; needs 10)
+- [x] **31-11 Rebuild the results** (Claude; `choreograph`, `game-feel`; needs 10)
   `ResultHero` (`ui.tsx:519`), `RecordPanel` (`Records.tsx:91`), `EveningTable` (`ui.tsx:18`), `OverActions` and `NextActions` (`Game.tsx:934`, `:1026`), Kampus summary if it shares them.
   Keep 21-22: every number once, one goal line, reveal at most about 2 s and skippable, `record-pop` once, nothing repeats after a reload. Accept: common screen criteria.
 - [ ] **31-12 Rebuild the home screen** (Claude; `redesign-existing-projects`, `animate`; needs 11)
@@ -104,3 +104,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-10 result: L-27..L-35 done. Host's wishes (L-31) went to the tray instead of the top of the list: visible while scrolling and a new wish does not move tiles under a finger.
   `screens/Vote.tsx` is the full-screen vote; `VoteCards` in `ui.tsx` stays only for the landscape Kampus Tour panel. `carry`/`arrive` and `showWinner` in `motion.ts` cross screens.
   Checks: `design/przebudowa/skrypt/baza.mjs` (behaviour), `naglowek.mjs` (touch areas of the match header); web build first; both exit 1 on failure.
+- 31-11 result: L-36..L-50 done. Series final uses `seriesHero`, between games `seriesLine`, record marks `BADGE_TEXT` (`results.ts`). Goal texts avoid inflecting nicks („Przed Twoim rekordem: Igor, 41 ms różnicy”) instead of L-39's „od Igora”.
+  „Rewanż” is on the right like in solo; the rival's request stands inside it. No player dots after a match. `useStage` in Kampus Tour now observes the document size: the scene was measured in a one-frame wide window and ran off the screen.
+  Checks: `design/przebudowa/skrypt/wyniki.mjs` (about 25 s, exits 1 on failure).

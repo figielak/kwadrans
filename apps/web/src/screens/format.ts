@@ -53,6 +53,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   memory: { value: (n) => plural(n, "para", "pary", "par") },
   chinczyk: { value: (n) => `${n} w domu`, gap: (n) => plural(n, "pionek", "pionki", "pionków") },
   "kropki-i-kreski": { value: (n) => plural(n, "kwadrat", "kwadraty", "kwadratów") },
+  "kampus-tour": { value: (n) => `${n} zł` },
   kalambury: { value: points },
   podrobka: { value: points },
   licytacja: { value: points },

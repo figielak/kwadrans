@@ -49,7 +49,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `warning` | `#ff4d6d` | pasek i ramka ostrzeżenia (ostatnie sekundy), zawsze z ikoną albo tekstem |
 | `warning-text` | `#ff8399` | tekst i ikona ostrzeżenia, pomyłka, „znoszą się” (7,0:1 na `surface`) |
 | `warning-soft` | `warning` 14% | tło pigułki czasu w ostatnich sekundach i błędnie dotkniętego pola |
-| `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
+| `success` | `#7ee0c3` | gotowość, „Rekord gry!” (10,5:1) |
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
 | `grass` | `#2c4433` | murawa toru w Minigolfie i Wyścigu kurczaków, tylko tło planszy |
 | `felt` | `#213a31` | sukno stołu w Poprawce, tylko tło planszy |
@@ -188,15 +188,17 @@ Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wyni
 (miejsce mono `fg-muted`, kropka, nick, wynik); mój wiersz ma wewnętrzny obrys w moim kolorze. Nick jest w jednej linii (ucięty, pełny w `title`), „(ty)” nie znika,
 a w wierszu zwycięzcy, który to ja, „(ty)” nie ma, bo tytuł mówi „Wygrywasz!”.
 Kolejność od góry: bohater, panel rekordu, dodatki pokoju, taca. Po partii z bohaterem pigułek graczy w nagłówku nie ma: wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera.
-Odsłona wierszy idzie co 0,6 s, ale cała trwa najwyżej około 2 s, więc przy 6 osobach zwycięzcę widać szybko.
-Gra główna: pod bohaterem jedna linia wieczoru 14 px, 600 od drugiej partii („Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”, „Remis na prowadzeniu wieczoru”), tabela wieczoru niżej.
+Druga linia mojego wiersza, 12 px: oznaczenie rekordu z ikoną iskry po lewej (`success`, na wierszu zwycięzcy `bg`) i „Do miejsca wyżej · 50 ms” po prawej; u innych pod wynikiem sama strzałka z liczbą.
+Odsłona: miejsca stoją od razu jako puste pola `surface` z numerem, w miejscu tytułu „Wyniki · 2 z 6” w `fg-muted`; wiersz wchodzi co 0,6 s, ale całość trwa najwyżej około 2 s, więc przy 6 osobach zwycięzcę widać szybko.
+Finał Turnieju i Igrzysk ma ten sam wygląd: w wierszach punkty serii, pod nimi liczba wygranych gier.
+Wieczór: jedna karta, w niej nad tabelą linia o mnie 14 px, 600 od drugiej partii („Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”, „Remis na prowadzeniu wieczoru”).
 Zwycięzca, który widział koniec partii, dostaje po odsłonie chwilę nagrody: wynik w jego wierszu podbija się (`record-pop`) z wibracją `[30, 50, 30]`, raz; odświeżenie jej nie powtarza. Solo nie ma bohatera z wierszy: jest ekran końcowy gry pod jej nazwą (zamiast „Koniec”), a każda liczba pada raz, w jednostce rekordu.
-Panel rekordu (`surface`, 16 px): podpis „Rekordy · gra”, po prawej plakietka „Nowy rekord!” albo „Pierwszy wynik” obrysowana `success`. Pod nim jedna linia celu 18 px, 600:
-„Awans z 4. miejsca” (na prowadzenie: „Awans na 1. miejsce, przed: Ola”), „Wyżej: Ola, brakuje 1,4 s” ze strzałką, „Prowadzisz, przewaga …” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
+Panel rekordu (`surface`, 16 px): podpis „Rekordy wszech czasów”, w solo po prawej plakietka „Rekord gry!”, „Twój rekord” albo „Pierwszy wynik” obrysowana `success` (w pokoju stoi przy moim wierszu, więc panel jej nie powtarza). Pod nim jedna linia celu 18 px, 600:
+„Awans z 4. miejsca” (na prowadzenie: „Awans na 1. miejsce, przed: Ola”), „Przed Twoim rekordem: Ola, 1,4 s różnicy” ze strzałką, „Twój rekord prowadzi, … przewagi” z koroną `gold`, „Do Twojego rekordu zabrakło …”; własny postęp w moim kolorze.
 Liczba nie odrywa się od jednostki (twarda spacja, `keepUnits`). Pod linią krótki ranking: ja, osoba tuż wyżej i lider (najwyżej trzy wiersze; lider widzi siebie i osobę tuż za sobą), mój wiersz mówi „ten wynik”, gdy to ta partia. Pełna lista jest na ekranie „Rekordy”.
 Nagroda za nowy rekord, awans i pierwszy wynik obok innych: linia celu i mój wynik podbijają się raz (`record-pop`, 0,6 s, poświata w moim kolorze) z wibracją `[30, 50, 30]`; bez dźwięku i konfetti.
-Dodatki pokoju: rekord stołu i pojedynek w jednym wyciszonym wierszu, pod nim tabela wieczoru. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą. Oglądający gość nie ma akcji, więc taca ma notkę „Oglądasz. Gracze decydują, co dalej”.
-Taca ma dwa rzędy: „Inna gra” i „Do lobby” z obrysem, pod nimi wypełniony „Rewanż” na całą szerokość. Solo: „Wyjdź” i „Jeszcze raz”.
+Dodatki pokoju: rekord stołu i przy dwóch osobach „Pojedynki w tej grze”, pod nimi karta wieczoru; przy większej liczbie osób pojedynki są w „Szczegółach”. Emotki otwiera przycisk w nagłówku, nie stoją nad tacą. Oglądający gość nie ma akcji, więc taca ma notkę „Oglądasz. Gracze decydują, co dalej”.
+Taca: „Inna gra” z obrysem i wypełniony „Rewanż” obok siebie, pod nimi małe „Do lobby” bez obrysu (48 px). Prośba rywala stoi w „Rewanżu” („Ola chce”), więc taca nie rośnie. Małe „Zakończ turniej” pyta o potwierdzenie. Solo: „Wyjdź” i „Jeszcze raz”.
 
 Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu nie konkuruje z nim kolorem.
 
@@ -232,7 +234,7 @@ Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, j
 | ostatnie sekundy | `warning-soft`, obrys `warning`, ikona i tekst `warning-text`; pasek czasu w `warning` | pigułka czasu, pasek wyboru karty |
 | pomyłka | krótkie drżenie, tło `warning-soft`, licznik błędów z ikoną X | pole Schultego |
 | znalezione / zużyte | puste pole z obrysem `line` i liczbą `fg-subtle`; zagrana karta jako wgłębienie | Schulte, ręka Licytacji |
-| nowy rekord | plakietka z obrysem `success` i ikoną iskry, wjeżdża raz | panel rekordu |
+| nowy rekord | ikona iskry i „Rekord gry!” albo „Twój rekord” w `success`; w panelu solo plakietka z obrysem | mój wiersz bohatera, panel rekordu |
 | lider | korona `fill` w `gold` | rekordy, lista mini-gier, instrukcja |
 | wolne miejsce | przerywany obrys `line-2`, ikona `fg-muted` | „Zaproś” |
 | komunikat | toast `raised` u góry ekranu, 2 s, jeden naraz | „Skopiowano link do pokoju” |

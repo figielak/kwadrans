@@ -42,6 +42,7 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | `intro-02-pokoj.png` | pokój, 15 s, nikt niegotowy | 640 px |
 | `intro-03-czekam.png` | pokój, ja gotowy, czekam na resztę | 640 px |
 | `intro-04-turniej.png` + `-cale` | kolejna gra turnieju, 3 osoby | 666 px |
+| `intro-05-szesc.png` | pokój, 6 osób z długimi nickami (`skrypt/wyniki.mjs`) | |
 
 ## Lobby
 
@@ -134,6 +135,7 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | `wynik-06-pokoj-przegrana.png` + `-cale` | pokój 2 os., przegrana, tabela wieczoru | 886 px |
 | `wynik-08-szesc-odslona.png` + `-cale` | 6 osób, w trakcie odsłony | 1002 px |
 | `wynik-09-szesc.png` + `-cale` | 6 osób, po odsłonie | 1002 px |
+| `wynik-14-dwie-prosby.png` | 6 osób, dwie prośby o rewanż (`skrypt/wyniki.mjs`) | |
 
 ## Wynik gry głównej
 
@@ -148,12 +150,16 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 |---|---|---|
 | `wynik-11-miedzy-grami.png` + `-cale` | między grami, 3 osoby | 1019 px |
 | `wynik-12-turniej-koniec.png` + `-cale` | koniec turnieju, 3 osoby | 1043 px |
+| `wynik-15-zakoncz-turniej.png` | potwierdzenie „Zakończ turniej” (`skrypt/wyniki.mjs`) | |
+| `wynik-16-final-rekord.png` | wygrany turniej, po odsłonie (`skrypt/wyniki.mjs`) | |
+| `wynik-17-final-szczegoly.png` | finał z rozwiniętą ostatnią grą (`skrypt/wyniki.mjs`) | |
 
 ## Podsumowanie Kampus Tour
 
 | Plik | Stan | Wysokość treści |
 |---|---|---|
 | `wynik-13-kampus.png` | 2 osoby | 640 px |
+| `wynik-18-kampus-walkower.png` | walkower, widz w pokoju (`skrypt/wyniki.mjs`) | |
 
 ## Czego nie ma i dlaczego
 

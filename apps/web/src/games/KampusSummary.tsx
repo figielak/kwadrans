@@ -13,8 +13,12 @@ interface Props {
   /** Majątek końcowy (jak w rankingu): ostatni punkt wykresu. */
   finalWealth: (id: string) => number;
   actions: ReactNode;
+  /** Karty głosowania potrzebują całej szerokości, więc akcje schodzą wtedy pod treść. */
+  voting?: boolean;
   /** Miejsca graczy pod tytułem (wiersze `ResultHero`). */
   hero: ReactNode;
+  /** Dlaczego partia się skończyła, jedna linia pod tytułem. */
+  reason?: string | null;
   /** Linia o wieczorze pod miejscami, jak w wyniku innych gier (22-04). */
   evening?: string | null;
   /** Podbicie tytułu u zwycięzcy (T03). */
@@ -23,7 +27,7 @@ interface Props {
 }
 
 /** Podsumowanie partii: wykres majątku po rundach i kilka ciekawostek. */
-export function KampusSummary({ title, winner, stats, players, nick, color, finalWealth, actions, hero, evening, pop = false, onClose }: Props) {
+export function KampusSummary({ title, winner, stats, players, nick, color, finalWealth, actions, voting = false, hero, reason, evening, pop = false, onClose }: Props) {
   // Ostatni punkt: majątek końcowy, chyba że koniec rundy już go zapisał (koniec po limicie rund).
   const series = players.map((id) => {
     const history = stats.wealth[id] ?? [];
@@ -46,12 +50,13 @@ export function KampusSummary({ title, winner, stats, players, nick, color, fina
       <div
         role="dialog"
         aria-label="Podsumowanie partii"
-        className="flex max-h-[calc(100%-1rem)] w-[36rem] animate-[card-in_0.35s_ease-out] flex-col gap-2 overflow-hidden rounded-sheet bg-surface p-4"
+        className={`flex max-h-[calc(100%-1rem)] w-[36rem] animate-[card-in_0.35s_ease-out] gap-3 overflow-hidden rounded-sheet bg-surface p-4 ${voting ? "flex-col" : ""}`}
       >
-        <h2 className={`text-center text-lg font-semibold ${pop ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`} style={winner ? { color: color(winner) } : undefined}>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto">
+        <h2 className={`text-xl font-extrabold tracking-[-0.02em] ${pop ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`} style={winner ? { color: color(winner) } : undefined}>
           {title}
         </h2>
-        <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+        {reason && <p className="-mt-1.5 text-sm text-fg-muted">{reason}</p>}
           {hero}
           {evening && <p className="text-sm font-semibold">{evening}</p>}
           <div className="flex gap-4">
@@ -85,7 +90,8 @@ export function KampusSummary({ title, winner, stats, players, nick, color, fina
             </dl>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        {/* Akcje w kolumnie z boku: poziome okno ma mało wysokości, a wykres jej potrzebuje (L-48). */}
+        <div className={`flex shrink-0 gap-2 ${voting ? "flex-wrap" : "w-40 flex-col justify-end overflow-y-auto"}`}>
           {actions}
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Plansza

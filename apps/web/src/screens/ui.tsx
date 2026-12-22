@@ -1,7 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ArrowLeft, CaretDown, CaretRight, Check, HandTap, Hourglass, ShareNetwork, SignOut, Smiley, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowUp, CaretDown, CaretRight, Check, HandTap, Hourglass, ShareNetwork, SignOut, Smiley, Sparkle, Star, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
 import { REACTIONS, type RoomView } from "@kwadrans/games";
-import { createContext, type CSSProperties, Fragment, type MouseEvent, type ReactNode, type Ref, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, type CSSProperties, type MouseEvent, type ReactNode, type Ref, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, QuickStore, ReactionStore } from "../moments.ts";
@@ -9,15 +9,15 @@ import { VIBRATE } from "../vibrate.ts";
 import { roomLink, useShare } from "./share.tsx";
 import { useTrail } from "./trail.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
-import { bestRound, type Hero, revealOrder, revealStep } from "./results.ts";
+import { BADGE_TEXT, bestRound, type Hero, type RecordBadge, revealOrder, revealStep } from "./results.ts";
 import { plural } from "./format.ts";
 
 /**
  * Tabela wieczoru: punkty za wszystkie partie w pokoju. Tylko przy 2+ grach, zwięzła (jeden wiersz na osobę, bez tytułów),
  * żeby przy wynikach nie była większa od bohatera. Remis dzieli miejsce; kto wyszedł, zostaje i jest przygaszony.
  */
-/** `onNick` (podsumowanie wieczoru): wiersz otwiera profil gracza. */
-export function EveningTable({ evening, present, meKey, onNick }: { evening: RoomView["evening"]; present: string[]; meKey: string; onNick?: (nick: string) => void }) {
+/** `line`: moja sytuacja jednym zdaniem nad tabelą (po partii). `onNick` (podsumowanie wieczoru): wiersz otwiera profil gracza. */
+export function EveningTable({ evening, present, meKey, line, onNick }: { evening: RoomView["evening"]; present: string[]; meKey: string; line?: string | null; onNick?: (nick: string) => void }) {
   if (evening.games < 2 || evening.table.length === 0) return null;
   const places = evening.table.map((r) => 1 + evening.table.filter((o) => o.points > r.points).length);
   return (
@@ -26,6 +26,7 @@ export function EveningTable({ evening, present, meKey, onNick }: { evening: Roo
         Wieczór · {evening.games} {evening.games % 10 >= 2 && evening.games % 10 <= 4 && (evening.games < 12 || evening.games > 14) ? "gry" : "gier"}
         <span>pkt</span>
       </h2>
+      {line && <p className="mb-1.5 font-semibold">{line}</p>}
       <ol className="flex flex-col gap-0.5 text-sm">
         {evening.table.map((r, i) => (
           <li key={r.key} className={present.includes(r.key) ? "" : "text-fg-muted"}>
@@ -529,11 +530,11 @@ export function Moment({ store, color }: { store: MomentStore; color: (id: strin
 export const HeroSlot = createContext<HTMLElement | null>(null);
 
 /**
- * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: wiersze od ostatniego co 0,6 s (razem najwyżej około 2 s, `revealStep`), tytuł na końcu;
+ * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: miejsca widać od razu jako puste pola, wiersze wchodzą w nie od ostatniego co 0,6 s (razem najwyżej około 2 s, `revealStep`), tytuł na końcu;
  * dotknięcie gdziekolwiek kończy pokaz, a przyciski działają przez cały czas. `rowsOnly`: same wiersze pod cudzym tytułem (Kampus Tour).
  */
-/** `pop`: chwila nagrody (nowy rekord, awans): mój wynik w wierszu dostaje `record-pop` w moim kolorze. */
-export function ResultHero({ hero, winner, me, nick, color, reveal = false, rowsOnly = false, onDone, slot, pop = false }: {
+/** `pop`: chwila nagrody (nowy rekord, awans): mój wynik w wierszu dostaje `record-pop` w moim kolorze. `badge`: rekord przy moim nicku. */
+export function ResultHero({ hero, winner, me, nick, color, reveal = false, rowsOnly = false, onDone, slot, pop = false, badge = null }: {
   hero: Hero;
   winner?: string;
   me: string;
@@ -544,6 +545,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   onDone?: () => void;
   slot?: Ref<HTMLDivElement>;
   pop?: boolean;
+  badge?: RecordBadge | null;
 }) {
   const count = hero.rows.length;
   const animated = reveal && !rowsOnly;
@@ -573,32 +575,73 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
     <ol className={`flex flex-col overflow-x-clip ${rowsOnly ? "gap-1 text-sm" : "gap-1"}`}>
       {hero.rows.map((r) => {
         // DESIGN §3.5: zwycięzca to wielki wiersz w swoim kolorze (tekst `bg`), mój wiersz ma obrys w moim kolorze.
-        const win = !rowsOnly && r.id === winner;
-        const mine = !rowsOnly && !win && r.id === me;
+        // W trakcie odsłony czekające miejsce to puste pole z samym numerem, a wiersz wchodzi w nie bez przesuwania reszty (L-40).
+        const seen = visible.has(r.id);
+        const big = !rowsOnly && r.id === winner;
+        const win = big && seen;
+        const mine = !rowsOnly && !win && seen && r.id === me;
+        const muted = win ? "" : "text-fg-muted";
+        const wide = r.id === me && !!r.gap;
+        // Nick w jednej linii (pełny w `title`), „(ty)” zostaje widoczne; u zwycięzcy, który to ja, „(ty)” powtarzałoby „Wygrywasz!” (22-12).
+        const name = (
+          <span className={`flex min-w-0 items-baseline ${wide ? "flex-1" : ""} ${r.place === 1 && !win ? "font-semibold" : ""}`}>
+            <span className="min-w-0 truncate" title={nick(r.id)}>{nick(r.id)}</span>
+            {r.id === me && !win && <span className="shrink-0 font-normal whitespace-pre text-fg-muted"> (ty)</span>}
+          </span>
+        );
+        const score = r.score && (
+          <span
+            className={`shrink-0 font-mono tabular-nums ${win ? "text-xl" : r.place === 1 ? "font-semibold" : ""} ${pop && titleShown && r.id === me ? "inline-block animate-[record-pop_0.6s_ease-out]" : ""}`}
+            style={{ "--glow": color(r.id) } as CSSProperties}
+          >
+            {r.score}
+          </span>
+        );
+        const mark = badge && titleShown && r.id === me && (
+          <span className={`flex shrink-0 items-center gap-1 text-xs font-bold ${win ? "" : "text-success"}`}>
+            <Sparkle size={12} weight="fill" className="shrink-0" aria-hidden />
+            {BADGE_TEXT[badge]}
+          </span>
+        );
+        // Druga linia tylko po prawej: numer i kropka trzymają się linii nicku. Puste pole stoi jak inne, żeby nie zdradzić mojego miejsca.
+        const lined = seen && wide && !mark && !rowsOnly;
+        const under = r.gap ? <Gap text={r.gap.replace(/^o /, "")} mine={r.id === me} /> : r.note && <span className={`text-xs font-normal ${muted}`}>{r.note}</span>;
         return (
           <li
             key={r.id}
-            className={`flex items-center ${rowsOnly ? "gap-3" : win ? "min-h-16 gap-2.5 rounded-tile px-3.5 text-xl font-extrabold text-bg" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${visible.has(r.id) ? (rowPop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
+            className={`flex items-center ${rowsOnly ? "gap-3" : big ? "min-h-16 gap-2.5 rounded-tile px-3.5" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${win ? "text-xl font-extrabold text-bg" : ""} ${seen ? "" : "bg-surface"}`}
             style={win ? { backgroundColor: color(r.id) } : mine ? { boxShadow: `inset 0 0 0 1.5px ${color(r.id)}` } : undefined}
           >
-            <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "" : "text-fg-muted"}`}>{r.place}.</span>
-            {!win && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />}
-            {/* Nick w jednej linii (pełny w `title`), „(ty)” zostaje widoczne; u zwycięzcy, który to ja, „(ty)” powtarzałoby „Wygrywasz!” (22-12). */}
-            <span className={`flex min-w-0 flex-1 items-baseline ${r.place === 1 && !win ? "font-semibold" : ""}`}>
-              <span className="min-w-0 truncate" title={nick(r.id)}>{nick(r.id)}</span>
-              {r.id === me && !win && <span className="shrink-0 font-normal whitespace-pre text-fg-muted"> (ty)</span>}
-            </span>
-            {r.score && (
-              <span className="flex shrink-0 flex-col items-end font-mono tabular-nums">
-                <span
-                  className={`${win ? "text-xl" : r.place === 1 ? "font-semibold" : ""} ${pop && titleShown && r.id === me ? "inline-block animate-[record-pop_0.6s_ease-out]" : ""}`}
-                  style={{ "--glow": color(r.id) } as CSSProperties}
-                >
-                  {r.score}
+            <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "" : "text-[13px] font-normal"} ${lined ? "mt-1 self-start" : ""} ${muted}`}>{r.place}.</span>
+            <span data-row className={`flex min-w-0 flex-1 items-center gap-2.5 ${seen ? (rowPop ? "animate-[row-in_0.22s_var(--ease-settle)]" : "") : "invisible"}`}>
+              {!win && <span className={`size-2.5 shrink-0 rounded-full ${lined ? "mt-1.75 self-start" : ""}`} style={{ backgroundColor: color(r.id) }} aria-hidden />}
+              {wide ? (
+                // Druga linia ma całą szerokość wiersza, więc długa różnica nie ucina nicku.
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-baseline gap-2">
+                    {name}
+                    {score}
+                  </span>
+                  <span className="flex items-center justify-between gap-2 text-xs">
+                    {mark}
+                    {under}
+                  </span>
                 </span>
-                {r.gap && <span className={`text-xs font-normal ${win ? "" : "text-fg-muted"}`}>{r.gap}</span>}
-              </span>
-            )}
+              ) : (
+                <>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    {name}
+                    {mark}
+                  </span>
+                  {score && (
+                    <span className="flex shrink-0 flex-col items-end">
+                      {score}
+                      {under}
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
           </li>
         );
       })}
@@ -608,16 +651,35 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
 
   return (
     <section aria-label="Wynik partii" className="flex flex-col gap-3">
-      {/* Największy tekst po partii; podbicie tylko u zwycięzcy, jak dotąd w nagłówku. */}
-      <h1
-        className={`origin-left px-1 text-3xl font-extrabold tracking-[-0.03em] break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
-        style={winner ? { color: color(winner) } : undefined}
-      >
-        {hero.title}
-      </h1>
+      {/* Największy tekst po partii; podbicie tylko u zwycięzcy, jak dotąd w nagłówku. W trakcie odsłony w jego miejscu stoi spokojny podpis. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        <h1
+          className={`origin-left px-1 text-3xl font-extrabold tracking-[-0.03em] break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
+          style={winner ? { color: color(winner) } : undefined}
+        >
+          {hero.title}
+        </h1>
+        {!titleShown && (
+          <p className="px-1 text-3xl font-extrabold tracking-[-0.03em] text-fg-muted">
+            Wyniki · <span className="font-mono text-2xl tabular-nums">{shown}</span> z <span className="font-mono text-2xl tabular-nums">{count}</span>
+          </p>
+        )}
+      </div>
       {list}
       {slot && <div ref={slot} className={`px-1 text-sm text-fg-muted empty:hidden ${titleShown ? "" : "invisible"}`} />}
     </section>
+  );
+}
+
+/** Różnica do osoby wyżej: u mnie nazwana, bo przy kilku miejscach sama liczba nie mówi, do kogo (L-45). */
+function Gap({ text, mine }: { text: string; mine: boolean }) {
+  if (mine) return <span className="ml-auto min-w-0 truncate font-normal text-fg-muted">Do miejsca wyżej · {text}</span>;
+  return (
+    <span className="flex items-center gap-1 font-mono text-xs font-normal text-fg-muted tabular-nums">
+      <ArrowUp size={11} weight="bold" aria-hidden />
+      <span className="sr-only">Do miejsca wyżej: </span>
+      {text}
+    </span>
   );
 }
 
@@ -626,7 +688,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
  * `<details>` tylko po partii przemontowałby grę w chwili końca i zgubił wibrację szkody z ostatniego ruchu.
  */
 /** `pop`: chwila nagrody w solo, gdzie bohaterem jest pierwszy element ekranu gry (kafel wyniku), w kolorze `glow`. */
-export function ResultDetails({ collapsible, children, pop = false, glow }: { collapsible: boolean; children: ReactNode; pop?: boolean; glow?: string }) {
+export function ResultDetails({ collapsible, label = "Szczegóły", children, pop = false, glow }: { collapsible: boolean; label?: string; children: ReactNode; pop?: boolean; glow?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!collapsible) setOpen(false);
@@ -636,7 +698,7 @@ export function ResultDetails({ collapsible, children, pop = false, glow }: { co
       {collapsible && (
         <button type="button" className="tap -ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" aria-expanded={open} onClick={() => setOpen(!open)}>
           <CaretDown size={16} weight="bold" className={`transition-transform duration-180 ${open ? "rotate-180" : ""}`} aria-hidden />
-          Szczegóły
+          {label}
         </button>
       )}
       <div
@@ -697,6 +759,37 @@ export function ScoreTable({
   /** Szczegół pod tabelą, np. wykres reakcji w Refleksie. */
   children?: ReactNode;
 }) {
+  // Jeden grający: jedna duża liczba bez nicku i miejsca, reszta kolumn drobną linią, a wykres i objaśnienie zwinięte (L-41).
+  const only = rows.length === 1 ? rows[0].cells : null;
+  if (only) {
+    const [main, ...rest] = only;
+    const after = heads.slice(main.span ?? 1);
+    return (
+      <section className="tile flex flex-col items-center gap-1 p-5">
+        <span className="label">{heads[0]}</span>
+        <span className={main.muted ? "text-2xl font-semibold text-fg-muted" : "font-mono text-5xl leading-tight font-semibold tabular-nums"}>{main.value}</span>
+        {rest.length > 0 && (
+          <p className="flex flex-wrap justify-center gap-x-3 text-sm text-fg-muted">
+            {rest.map((c, i) => (
+              <span key={i}>
+                {after[i]}: <span className={`font-mono tabular-nums ${c.warn ? "text-warning-text" : "text-fg"}`}>{c.value}</span>
+              </span>
+            ))}
+          </p>
+        )}
+        {(children || note) && (
+          <details className="group w-full">
+            <summary className="tap flex min-h-12 cursor-pointer list-none items-center justify-center gap-1.5 text-sm text-fg-muted [&::-webkit-details-marker]:hidden">
+              <CaretDown size={16} weight="bold" className="transition-transform duration-180 group-open:rotate-180" aria-hidden />
+              {children ? "Przebieg" : "Jak liczony jest wynik"}
+            </summary>
+            {children}
+            {note && <p className="text-sm text-fg-muted">{note}</p>}
+          </details>
+        )}
+      </section>
+    );
+  }
   return (
     <section className="tile flex flex-col gap-3 p-4">
       <table className="w-full border-separate border-spacing-y-1 whitespace-nowrap tabular-nums">
@@ -838,7 +931,7 @@ export function bestRoundLine({ rows, heads, labels, unit, shortUnit, format, be
 
 /**
  * Tabela rund po mini-grze „na oko”: rundy w kolumnach, gracze w wierszach, w komórce błąd rundy (mniej lepiej).
- * Jedyny najmniejszy błąd w rundzie ma tło w kolorze gracza; przy remisie albo jednym graczu nikt.
+ * Jedyny najmniejszy błąd w rundzie ma gwiazdkę i tło w kolorze gracza; przy remisie albo jednym graczu nikt.
  */
 export function RoundTable({
   heads,
@@ -892,25 +985,30 @@ export function RoundTable({
   return (
     <section className="tile flex flex-col gap-2 p-3">
       {line && slot && createPortal(<p>{line}</p>, slot)}
-      <div className="grid gap-1 text-center font-mono text-xs tabular-nums" style={{ gridTemplateColumns: `repeat(${heads.length}, minmax(0, 1fr))` }}>
-        {heads.map((head, i) => (
-          <span key={i} className="text-fg-muted">
-            {head}
-          </span>
-        ))}
+      {/* Role tabeli na siatce: czytnik wiąże liczbę z graczem i rundą, a wiersze (`contents`) nie zmieniają układu (L-49). */}
+      <div role="table" aria-label="Wyniki rund" className="grid gap-1 text-center font-mono text-xs tabular-nums" style={{ gridTemplateColumns: `repeat(${heads.length}, minmax(0, 1fr))` }}>
+        <div role="row" className="contents">
+          <span role="columnheader" className="sr-only">Gracz</span>
+          {heads.map((head, i) => (
+            <span key={i} role="columnheader" className="text-fg-muted">
+              {typeof head === "number" && <span className="sr-only">Runda </span>}
+              {head}
+            </span>
+          ))}
+        </div>
         {goal && (
-          <>
-            <span className="col-span-full text-left font-sans text-sm text-fg-muted">{goal.label}</span>
+          <div role="row" className="contents">
+            <span role="rowheader" className="col-span-full text-left font-sans text-sm text-fg-muted">{goal.label}</span>
             {goal.values.map((v, i) => (
-              <span key={i} className="rounded-card border border-line py-1 text-fg-muted">
+              <span key={i} role="cell" className="rounded-card border border-line py-1 text-fg-muted">
                 {v}
               </span>
             ))}
-          </>
+          </div>
         )}
         {rows.map((r) => (
-          <Fragment key={r.id}>
-            <span className="col-span-full mt-1 flex items-center gap-2 text-left font-sans text-sm">
+          <div key={r.id} role="row" className="contents">
+            <span role="rowheader" className="col-span-full mt-1 flex items-center gap-2 text-left font-sans text-sm">
               <span className="size-2 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
               {r.nick}
               {r.me && <span className="text-fg-muted">(ty)</span>}
@@ -922,26 +1020,33 @@ export function RoundTable({
             </span>
             {r.errors.map((d, i) => {
               const own = tone?.(d, i);
+              const top = bestIn(i) === r.id;
               return (
                 <span
-                  role="img"
+                  role="cell"
                   key={i}
                   aria-label={own?.label}
-                  className={`rounded-card border py-1 ${own ? own.className : `${grade(d, perfect, close).text} ${d <= perfect ? "font-semibold" : ""}`} ${bestIn(i) === r.id ? "" : "border-line"}`}
-                  style={bestIn(i) === r.id ? { borderColor: r.color, backgroundColor: `color-mix(in srgb, ${r.color} 28%, transparent)` } : undefined}
+                  className={`relative rounded-card border py-1 ${own ? own.className : `${grade(d, perfect, close).text} ${d <= perfect ? "font-semibold" : ""}`} ${top ? "" : "border-line"}`}
+                  style={top ? { borderColor: r.color, backgroundColor: `color-mix(in srgb, ${r.color} 28%, transparent)` } : undefined}
                 >
                   {format(d, i, r.id)}
+                  {top && (
+                    <>
+                      <Star size={10} weight="fill" className="absolute -top-1 -right-0.5" color={r.color} aria-hidden />
+                      <span className="sr-only">, najlepszy w rundzie</span>
+                    </>
+                  )}
                 </span>
               );
             })}
-          </Fragment>
+          </div>
         ))}
       </div>
       {children}
       <p className="text-xs text-fg-muted">
         {caption ?? (
           <>
-            Błąd w każdej rundzie ({unit}){played.length > 1 && "; tło w kolorze gracza ma najlepszy w rundzie"}. {legend ?? `Zielony: do ${perfect}%, czerwony: ponad ${close}%.`}
+            Błąd w każdej rundzie ({unit}){played.length > 1 && "; gwiazdka: najlepszy w rundzie"}. {legend ?? `Zielony: do ${perfect}%, czerwony: ponad ${close}%.`}
           </>
         )}
       </p>
@@ -1018,7 +1123,7 @@ export const IntroContext = createContext<{
   myColor: string;
   others: { id: string; nick: string; color: string; began: boolean }[];
   begin: () => void;
-  /** Rekord gry do pobicia, jedna linia pod przyciskiem „Start”. */
+  /** Rekord gry do pobicia, jedna linia pod punktami instrukcji. */
   record?: string;
 } | null>(null);
 
@@ -1068,68 +1173,92 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
   }, [live, room?.game.skipIntro]);
 
   const seconds = secondsLeft({ deadline, now, receivedAt });
+  const group = !!room && room.others.length > 0;
+  const people = !room ? [] : [...room.others, ...(room.seated ? [{ id: room.me, nick: room.myNick, color: room.myColor, began: room.game.began.includes(room.me) }] : [])];
+  // Pełny pokój: lista osób zajmuje do trzech linii, więc podgląd oddaje im miejsce (L-43).
+  const crowd = people.length > 4;
+  const readyCount = people.filter((p) => p.began).length;
   return (
-    <section className="my-auto flex flex-col gap-3.5">
-      <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-preview bg-surface" aria-hidden>
-        {preview}
-        {stage === "countdown" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-bg/85">
-            <span key={seconds} className="intro-count font-mono text-6xl font-bold text-accent tabular-nums">
-              {seconds}
-            </span>
+    <>
+      {/* W pokoju treść trzyma się góry: lista gotowości rośnie i maleje pod nią, więc nic nie skacze. */}
+      <section className={`flex flex-col ${crowd ? "mb-auto gap-1" : group ? "mb-auto gap-2" : "my-auto gap-3.5"}`}>
+        <div className={`relative overflow-hidden rounded-preview bg-surface ${crowd ? "h-20" : group ? "h-24" : "h-32"}`} aria-hidden>
+          {/* Podglądy gier są rysowane na 128 px wysokości; niższa ramka je pomniejsza, zamiast przycinać. */}
+          <div className="relative flex h-32 items-center justify-center overflow-hidden" style={group ? { zoom: crowd ? 0.625 : 0.75 } : undefined}>
+            {preview}
           </div>
-        )}
-      </div>
-      <ul className="flex flex-col">
-        {(
-          [
-            [Timer, time],
-            [HandTap, task],
-            [Trophy, score],
-          ] as const
-        ).map(([PointIcon, text], i) => (
-          <li key={i} className="flex min-h-13 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-chip bg-raised" aria-hidden>
-              <PointIcon size={20} />
-            </span>
-            <span>{text}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-col gap-1">
-        {stage === "reads" && (
-          <button type="button" className="btn btn-primary w-full" onClick={ready}>
-            {room && room.others.length > 0 ? "Gotowy" : "Start"}
-          </button>
-        )}
-        {stage === "ready" && <p className="text-center text-fg-muted">Czekamy na pozostałych</p>}
-        {stage === "countdown" && (
-          <p className="text-center text-fg-muted" role="status">
-            Start za {seconds}
-          </p>
-        )}
-        {(stage === "reads" || stage === "watching") && deadline !== null && room && room.others.length > 0 && (
-          <p className="text-center text-sm text-fg-muted tabular-nums">Start automatycznie za {seconds} s</p>
-        )}
-        {room?.record && <p className="text-center text-sm text-fg-muted tabular-nums">{room.record}</p>}
-      </div>
-      {room && room.others.length > 0 && (
-        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-fg-muted" role="status">
-          {room.others.map((p) => (
-            <li key={p.id} className="flex items-center gap-2">
-              <span className="size-2 rounded-full" style={{ backgroundColor: p.color }} aria-hidden />
-              {p.nick} {p.began ? "gotowy" : "czyta zasady"}
+          {stage === "countdown" && (
+            <div className="absolute inset-0 flex items-center justify-center bg-bg/85">
+              <span key={seconds} className="intro-count font-mono text-6xl font-bold text-accent tabular-nums">
+                {seconds}
+              </span>
+            </div>
+          )}
+        </div>
+        <ul className="flex flex-col">
+          {(
+            [
+              [Timer, time],
+              [HandTap, task],
+              [Trophy, score],
+            ] as const
+          ).map(([PointIcon, text], i) => (
+            <li key={i} className="flex min-h-13 items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-chip bg-raised" aria-hidden>
+                <PointIcon size={20} />
+              </span>
+              <span>{text}</span>
             </li>
           ))}
-          {room.seated && (
-            <li className="flex items-center gap-2">
-              <span className="size-2 rounded-full" style={{ backgroundColor: room.myColor }} aria-hidden />
-              {room.myNick} {room.game.began.includes(room.me) ? "gotowy" : "czyta zasady"}
+        </ul>
+        {room?.record && <p className={`text-sm text-fg-muted tabular-nums ${group ? "" : "text-center"}`}>{room.record}</p>}
+        {group && (
+          <div className="flex flex-col gap-1 text-sm">
+            <Readers label="Gotowi" people={people.filter((p) => p.began)} />
+            <Readers label="Czytają" people={people.filter((p) => !p.began)} />
+            <p className="sr-only" role="status">
+              Gotowych {readyCount} z {people.length}
+            </p>
+          </div>
+        )}
+      </section>
+      {/* Akcja i czekanie mają tę samą wysokość, a termin startu zostaje także po „Gotowy”. */}
+      <StickyBar className="mt-auto flex-col">
+        {stage === "reads" ? (
+          <button type="button" className="btn btn-primary w-full" onClick={ready}>
+            {group ? "Gotowy" : "Start"}
+          </button>
+        ) : (
+          <TrayNote>{stage === "countdown" ? <>Start za <b className="tabular-nums">{seconds}</b></> : stage === "watching" ? "Gracze czytają zasady" : "Czekamy na pozostałych"}</TrayNote>
+        )}
+        {group && deadline !== null && (
+          <p className={`text-sm text-fg-muted tabular-nums ${stage === "countdown" ? "invisible" : ""}`} role="timer">
+            Start najpóźniej za {seconds} s
+          </p>
+        )}
+      </StickyBar>
+    </>
+  );
+}
+
+/** Osoby na ekranie instrukcji w jednej z dwóch grup; pusta grupa zostawia wiersz, żeby lista nie skakała. */
+function Readers({ label, people }: { label: string; people: { id: string; nick: string; color: string }[] }) {
+  return (
+    <div className="flex gap-2">
+      <span className="w-14 shrink-0 text-fg-muted">{label}</span>
+      {people.length === 0 ? (
+        <span className="text-fg-muted">nikt</span>
+      ) : (
+        <ul className="flex min-w-0 flex-wrap gap-x-3">
+          {people.map((p) => (
+            <li key={p.id} className="flex max-w-28 min-w-0 items-center gap-1.5">
+              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden />
+              <span className="min-w-0 truncate" title={p.nick}>{p.nick}</span>
             </li>
-          )}
+          ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
 

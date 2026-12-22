@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
-import { type GoalKind, keepUnits, resultModel } from "./results.ts";
+import { BADGE_TEXT, type GoalKind, keepUnits, resultModel } from "./results.ts";
 import { Profile } from "./Profile.tsx";
 import { formatBest, formatGap, formatRecord, formatTie, plural, type Score } from "./format.ts";
 import { Screen } from "./ui.tsx";
@@ -88,34 +88,37 @@ interface PanelProps {
   color?: string;
   /** Wynik z tej partii (z drugim kryterium); brak u obserwatora. */
   score?: Score;
+  /** Oznaczenie rekordu stoi już przy moim wierszu w bohaterze, więc panel go nie powtarza. */
+  badged?: boolean;
+  /** Trwa odsłona wyników i panelu jeszcze nie widać: nagroda czeka na jej koniec. */
+  hidden?: boolean;
 }
 
 /** Cele o własnym postępie stoją w kolorze gracza; brak do kogoś albo do rekordu zwykłym tekstem. */
 const OWN_PROGRESS: GoalKind[] = ["new", "first", "promo", "equal"];
 
 /** Po partii: jeden cel (rekord, awans, ile brakuje) i krótki ranking: ja, osoba wyżej i lider. Pełna lista jest na ekranie „Rekordy”. */
-export function RecordPanel({ gameId, before, after, nick, color, score }: PanelProps) {
-  const { goal, rows, celebrate } = resultModel({ before, after, nick, order: orderOf(gameId), score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) });
-  const badge = goal?.kind === "new" ? "Nowy rekord!" : goal?.kind === "first" ? "Pierwszy wynik" : null;
+export function RecordPanel({ gameId, before, after, nick, color, score, badged = false, hidden = false }: PanelProps) {
+  const { badge, goal, rows, celebrate } = resultModel({ before, after, nick, order: orderOf(gameId), score, format: (s) => formatRecord(gameId, s), gap: (g) => formatGap(gameId, g) });
 
   return (
     <section className="tile flex flex-col gap-3 p-4" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="label">Rekordy · {GAMES[gameId].name}</h2>
-        {badge && (
+        <h2 className="label">Rekordy wszech czasów</h2>
+        {badge && !badged && (
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success ring-[1.5px] ring-success ring-inset ${goal?.kind === "new" ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success ring-[1.5px] ring-success ring-inset ${badge === "game" ? "animate-[set-glow_0.9s_ease-in-out_4]" : ""}`}
             style={{ "--glow": "var(--color-success)" } as CSSProperties}
           >
             <Sparkle size={14} weight="fill" aria-hidden />
-            {badge}
+            {BADGE_TEXT[badge]}
           </span>
         )}
       </div>
 
       {goal && (
         <p
-          className={`flex origin-left items-start gap-2 text-lg leading-snug font-semibold ${celebrate ? "animate-[record-pop_0.6s_ease-out]" : ""}`}
+          className={`flex origin-left items-start gap-2 text-lg leading-snug font-semibold ${celebrate && !hidden ? "animate-[record-pop_0.6s_ease-out]" : ""}`}
           style={{ ...(OWN_PROGRESS.includes(goal.kind) && { color }), "--glow": color } as CSSProperties}
         >
           {goal.kind === "lead" && <Crown size={22} weight="fill" className="mt-0.5 shrink-0 text-gold" aria-hidden />}

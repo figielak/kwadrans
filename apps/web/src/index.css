@@ -487,7 +487,7 @@ html {
   }
 }
 
-/* Świeże osiągnięcie, 0,9 s × 4: komplet grupy w Kampus Tour (pola pulsują kolorem gracza z --glow), „Nowy rekord!” w panelu rekordu. */
+/* Świeże osiągnięcie, 0,9 s × 4: komplet grupy w Kampus Tour (pola pulsują kolorem gracza z --glow), „Rekord gry!” w panelu rekordu. */
 @keyframes set-glow {
   0%,
   100% {
@@ -511,10 +511,18 @@ html {
 }
 
 /* Coś pojawia się na planszy: kamień w Gomoku, strzał w Statkach, ścianka w Labiryncie, odkryta karta Memory, znacznik Mapy, działanie W pamięci,
- * nowa wygrana na pigułce i plakietce gracza, wiersz odsłony wyników. */
+ * nowa wygrana na pigułce i plakietce gracza. */
 @keyframes stone-pop {
   from {
     transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem. */
+@keyframes row-in {
+  from {
+    transform: translateY(8px);
     opacity: 0;
   }
 }

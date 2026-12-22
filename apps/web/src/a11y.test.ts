@@ -46,7 +46,7 @@ describe("platforma", () => {
 
   test("kropka gracza na ekranie instrukcji to ozdoba", () => {
     const code = read("screens/ui.tsx");
-    const list = code.slice(code.indexOf("room.others.map"), code.indexOf('"czyta zasady"'));
+    const list = code.slice(code.indexOf("function Readers("), code.indexOf("Klucze zastane przy montażu"));
     expect(list).toContain("aria-hidden");
   });
 });
