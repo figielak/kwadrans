@@ -1,4 +1,4 @@
-<!-- telos-area: commit faf58dfd677e109dd827ed7877002ca00ec41a8d · 2026-12-22 · paths: apps/web/src/index.css, apps/web/src/a11y.test.ts, apps/web/src/animations.test.ts, apps/web/src/tokens.test.ts, apps/web/src/words.test.ts, apps/web/src/states.test.ts, apps/web/src/hierarchy.test.ts, apps/web/src/descriptions.test.ts, apps/web/src/style-guard.test.ts, apps/web/src/games/colors.ts, apps/web/src/fresh.test.ts, apps/web/src/numbers.test.ts -->
+<!-- telos-area: commit a7e2679496d10ae0dec9e43f7e91941dbfa46dcc · 2026-12-22 · paths: apps/web/src/index.css, apps/web/src/a11y.test.ts, apps/web/src/animations.test.ts, apps/web/src/tokens.test.ts, apps/web/src/words.test.ts, apps/web/src/states.test.ts, apps/web/src/hierarchy.test.ts, apps/web/src/descriptions.test.ts, apps/web/src/style-guard.test.ts, apps/web/src/games/colors.ts, apps/web/src/fresh.test.ts, apps/web/src/numbers.test.ts -->
 # web-style
 
 ## Purpose
@@ -11,7 +11,6 @@ Design tokens, classes and keyframes in `index.css`, plus the consistency tests 
   `a11y.test.ts`, `states.test.ts`, `hierarchy.test.ts`, `fresh.test.ts`, `descriptions.test.ts` in `apps/web/src/`
 
 ## Invariants
-- Dark theme only, colours from tokens, Polish texts without em-dashes, player colour for own actions, touch targets ≥ 48 px.
 - The style-guard exception list stays empty (20-13); content colours only in `games/colors.ts`.
 
 ## Decisions
@@ -19,17 +18,17 @@ Design tokens, classes and keyframes in `index.css`, plus the consistency tests 
 - Local OFL fonts: Bricolage Grotesque for words, Martian Mono for numbers (1-2 px smaller, `tabular-nums`).
 - Statki swaps boards with a plain timer (`SWAP_MS`); the `::view-transition-group(statki-*)` rules were removed because the fly-over overlapped the boards (22-06).
 - Radii named by role (`--radius-sheet … --radius-oval`); exceptions in `DESIGN.md` §6.
-- Tone, not outline; shadows only on paper cards (Licytacja, Memory, Poprawka) and the Kampus 2.5D table (`.kampus-table`, `.kampus-pawn`, `.kampus-halo`).
-- `record-pop` (`apps/web/src/index.css:591`, 0.6 s, glow in the player colour) is the only reward keyframe; it sits in `ZASADY.md` §5 with `VIBRATE.record` (21-05). Since 22 it also rewards the winner of a main game, once, after the reveal.
+- `record-pop` (`apps/web/src/index.css:730`, 0.6 s, glow in the player colour) is the only reward keyframe; it sits in `ZASADY.md` §5 with `VIBRATE.record` (21-05). Since 22 it also rewards the winner of a main game, once, after the reveal.
+- Rebuild (31): curves `--ease-settle|travel|spring`, `.press` for every tappable tile, `.taps`/`.tap` for buttons without a background, hover only for a mouse, `--tray` keeps focus above the tray.
 - Chart colours `--color-series-*` validated on `surface` and `bg` (worst CVD ΔE 9.4).
 
 ## Rejected
 - Light theme.
 
 ## Pitfalls
+- Entry keyframes that scale up (`title-pop`, `stone-pop`) reach past the screen; `#root` has `overflow-x: clip`. Not `hidden`: it would break sticky bars (31).
 - `cqh` is 0 inside a `container-type: size` element stretched by flex in Chromium; put the container on an inner `absolute inset-0` layer (`.card-table`, 14).
-- `.still` (`apps/web/src/index.css:716`) freezes frame 0; `.still-at` (`:724`) uses a negative delay for games whose frame 0 is empty.
+- `.still` (`apps/web/src/index.css:855`) freezes frame 0; `.still-at` (`:863`) uses a negative delay for games whose frame 0 is empty.
 - A new keyframe or duration must be added to the table in `ZASADY.md` §5, or `animations.test.ts` fails (05-35).
 - A semi-transparent background disappears on a grid; use `color-mix` with the field background.
 - Martian Mono is wide: numbers need `whitespace-nowrap` and column padding (20-13).
-- `border-transparent` on a child of `divide-*` also hides its divider; colour only the side you need (`border-l-transparent`).

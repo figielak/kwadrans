@@ -75,7 +75,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   `Records.tsx` (`GameCard:205`, `Target:271`, `Records:310`, `Wins:453`) with the top match view. Readability first, little motion. Accept: common screen criteria.
 - [x] **31-14 Rebuild the profile and the evening summary** (Claude; `redesign-existing-projects`; needs 13)
   `Profile.tsx`, `Evening.tsx`, and `Changelog.tsx` only for shared parts. Accept: common screen criteria.
-- [ ] **31-15 Check everything and close the documents** (Claude; `playwright-cli`; needs 14)
+- [x] **31-15 Check everything and close the documents** (Claude; `playwright-cli`; needs 14)
   Full "after" set by `spis.md`; compare screens with each other: buttons, trays, spacing, motion. Walk home → room → pick → match → result → vote → evening, then again with reduced motion.
   Remove unused code and keyframes; update `DESIGN.md`, `KONCEPT.md` and one `CHANGELOG` entry with the next free minor version (`Changelog.test.tsx` moves with it).
   Accept: Done when is met and the user accepted the set. No push.
@@ -116,6 +116,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-14 result: L-64..L-72 done. `titleBlocks` and `podiumDelays` in `evening.ts`, `highlight` in `profile.ts`, shared `ShowAll` in `Records.tsx`. Every `CHANGELOG` entry has a `title`; the entry of 31-15 needs one too.
   The reveal of the evening is CSS only, so it blocks nothing instead of being skippable; `EveningTable` lost its unused `onNick`.
   Checks: `design/przebudowa/skrypt/wieczor.mjs` (exits 1 on failure).
-- 31-15 result: everything is done except the user's acceptance of the "after" set, so the box stays open. Before/after sheets: `design/przebudowa/zrzuty/porownanie/` (ignored by git). Version 1.17.0.
+- 31-15 result: the user accepted the whole "after" set on 2026-12-22. Before/after sheets: `design/przebudowa/zrzuty/porownanie/` (ignored by git). Version 1.17.0.
   New check `design/przebudowa/skrypt/sciezka.mjs` walks the whole evening with normal and reduced motion. It found that `title-pop` and `stone-pop` widened the page to 426-442 px for a moment; `#root` now clips sideways.
   `shoot.mjs` exits 1 on failure and keeps Schulte and Sudoku out of its tournament: they take an unfinished result only from the server clock. Not checked, needs a phone: D-29, D-30, D-31, D-33.

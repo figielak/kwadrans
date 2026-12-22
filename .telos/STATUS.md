@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 31-przebudowa-interfejsu
-Task: 31-14 [active]
-Next: 31-15 the user accepts the before/after sheets, then /telos:close
+Phase: none
+Task: none
+Next: /telos:plan
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 31 closed: platform screens rebuilt (picking a game, lobby, vote, results, home, records, profile, evening), version 1.17.0
 - 30 closed: Klocki, long solo game for 1-6 players with rewards and stars; Owocowy słoik also left the mini games, version 1.15.0
 - 14 closed: Poprawka, main card game for 2-6 players with hidden hands, a table screen and card effects, version 1.14.0
-- 24 closed: Owocowy słoik, 10 kinds with a reachable watermelon, jar no longer restarts when a rival finishes

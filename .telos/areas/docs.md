@@ -1,4 +1,4 @@
-<!-- telos-area: commit faf58dfd677e109dd827ed7877002ca00ec41a8d · 2026-12-22 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, POMYSLY-NA-GRY.md, skills-lock.json -->
+<!-- telos-area: commit faf58dfd677e109dd827ed7877002ca00ec41a8d · 2026-12-22 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -10,6 +10,7 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `ZASADY.md` — §1 before a new game, §2 tests, §3 rule consistency, §4 look, §5 animations and vibration, §6 wiring and acceptance
 - `DESIGN.md` — visual style; `README.md` — dev and deploy
 - `POMYSLY-NA-GRY.md` — game ideas; a finished one becomes a short „Zrobione” link. `.agents/skills/` and `skills-lock.json` — installed agent skills
+- `design/przebudowa/` — interface rebuild (31): audits, `lista.md` (accepted changes), `spis.md` (screen states), `skrypt/` (screenshots and behaviour checks); `zrzuty/` is not in git
 - `.claude/memory/` — hosting, Kampus Tour economy, dev-server habit
 
 ## Invariants
@@ -29,4 +30,5 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - Game drafts in `plany/` — rules live only in `ZASADY-GIER.md`.
 
 ## Pitfalls
+- `design/przebudowa/skrypt/*.mjs` test the built client, so run `pnpm --filter web build` first; two scripts at once need different `PORT0`. Screenshots show only the state after animations.
 - Old code maps and drafts can be outdated; the documents win.
