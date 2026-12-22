@@ -38,6 +38,9 @@ const MAX_PUSH = 80;
 const SLACK = 0.03;
 const MARGIN = 1;
 const MAX_SPEED = 600;
+/** Rosnący owoc wyciska sąsiadów jak pestki. Grawitacja działa tylko w dół, więc szybki ruch w górę to zawsze taki wystrzał. */
+const MAX_UP = 40;
+const MAX_SIDE = 80;
 const MERGE_DISTANCE = 0.15;
 const GROWTH = 60;
 const SQUEEZE = 0.05;
@@ -353,6 +356,8 @@ function finish(jar: Jar): boolean {
       vx[i] *= keep;
       vy[i] *= keep;
     }
+    vy[i] = Math.min(MAX_UP, vy[i]);
+    vx[i] = Math.max(-MAX_SIDE, Math.min(MAX_SIDE, vx[i]));
     const v2 = vx[i] * vx[i] + vy[i] * vy[i];
     if (v2 > MAX_SPEED * MAX_SPEED) {
       const f = MAX_SPEED / Math.sqrt(v2);
