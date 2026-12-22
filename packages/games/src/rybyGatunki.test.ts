@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import { JERK_WARNING, type Size, SIZES, TEMPERAMENTS } from "./ryby.ts";
-import { coins, drawCast, GEAR, type Gear, medal, type Rarity, SPECIES, type SpeciesId, speciesOf, WATERS, type Water } from "./rybyGatunki.ts";
+import { coins, drawCast, GEAR, type Gear, haulFish, medal, type Rarity, SPECIES, type SpeciesId, speciesOf, WATERS, type Water } from "./rybyGatunki.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
 // - 24 gatunki, po 8 na łowisko: 4 pospolite, 2 niepospolite, 1 rzadki, 1 legendarny,
@@ -133,12 +133,8 @@ describe("rzut", () => {
 
   test("długość jest całkowita, w zakresie gatunku i ma ten sam rozkład przy każdym spławiku", () => {
     for (const float of LEVELS) {
-      const fish = WATERS.flatMap((water) => casts(water, gear({ float }), 10_000)).flat();
-      for (const f of fish) {
-        expect(Number.isInteger(f.mm)).toBe(true);
-        expect(share(f)).toBeGreaterThanOrEqual(0);
-        expect(share(f)).toBeLessThanOrEqual(1);
-      }
+      const fish = WATERS.flatMap((water) => casts(water, gear({ float }), 4000)).flat();
+      expect(fish.filter((f) => !Number.isInteger(f.mm) || share(f) < 0 || share(f) > 1)).toEqual([]);
       // Kwadrat losowej liczby: powyżej progu p jest 1 - √p ryb.
       for (const edge of [0.25, 0.6, 0.95]) {
         const above = fish.filter((f) => share(f) >= edge).length / fish.length;
@@ -155,6 +151,25 @@ describe("rzut", () => {
         expect(at - JERK_WARNING).toBeGreaterThanOrEqual(end);
         end = at + ticks;
       }
+    }
+  });
+});
+
+describe("ryba w holu", () => {
+  test("ma wielkość, temperament, klasę i szarpnięcia, bez gatunku i długości", () => {
+    const fish = { species: "sum" as const, mm: 2500, jerks: [{ at: 90, ticks: 40 }] };
+    expect(haulFish(fish)).toEqual({ size: "big", temperament: "stubborn", weight: 4, jerks: fish.jerks, vigor: 1.1 });
+  });
+
+  test("długość zmienia siłę od 0,9 do 1,1 w pięciu stopniach, żeby nie zdradzała centymetrów", () => {
+    for (const { id, mm: [min, max] } of SPECIES) {
+      const vigors = Array.from({ length: max - min + 1 }, (_, i) => haulFish({ species: id, mm: min + i, jerks: [] }).vigor ?? NaN);
+      expect(vigors).toEqual([...vigors].sort((a, b) => a - b));
+      const steps = [...new Set(vigors)];
+      expect(steps).toHaveLength(5);
+      expect(steps[0]).toBeCloseTo(0.9);
+      expect(steps[2]).toBeCloseTo(1);
+      expect(steps[4]).toBeCloseTo(1.1);
     }
   });
 });

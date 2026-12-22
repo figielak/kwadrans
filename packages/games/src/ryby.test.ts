@@ -6,6 +6,7 @@ import {
   createTrip,
   type Fish,
   type Haul,
+  type HaulFish,
   haulPhase,
   isHaulInput,
   JERK_WARNING,
@@ -25,8 +26,10 @@ import {
 // - trzymanie napina żyłkę i przyciąga rybę, puszczenie luzuje i pozwala jej odpłynąć,
 // - napięcie 100 przez 36 ticków z rzędu zrywa żyłkę, napięcie 0 przez 120 ticków z rzędu uwalnia rybę, po 60 s ryba ucieka,
 // - każde szarpnięcie jest zapowiedziane 24 ticki wcześniej,
+// - ryba o klasę cięższa niż wędka jest trudna, o dwie prawie beznadziejna, a mocniejsza wędka niczego nie ułatwia,
 // - zapis holu to rosnące ticki, w których trzymanie i puszczenie się zmieniają, od trzymania; odtworzenie daje ten sam stan.
 
+const RODS = [1, 2, 3, 4];
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
 const trip = (seed: number) => createTrip(createRng(seed));
 const allFish = (seeds = SEEDS) => seeds.flatMap((seed) => trip(seed).flat());
@@ -34,8 +37,8 @@ const allFish = (seeds = SEEDS) => seeds.flatMap((seed) => trip(seed).flat());
 const quiet = (over: Partial<Fish> = {}): Fish => ({ size: "medium", temperament: "calm", points: 50, jerks: [], ...over });
 
 /** Hol na żywo: `decide` mówi co tick, czy trzymać. Zwraca stan i zapis zmian. */
-function play(fish: Fish, decide: (haul: Haul) => boolean) {
-  let haul = createHaul(fish);
+function play(fish: HaulFish, decide: (haul: Haul) => boolean, rod?: number) {
+  let haul = createHaul(fish, rod);
   let holding = false;
   const input: number[] = [];
   while (haul.status === "fighting") {
@@ -202,6 +205,67 @@ describe("hol", () => {
       landed.add(`${fish.size} ${fish.temperament}`);
     }
     expect(landed.size).toBe(SIZES.length * TEMPERAMENTS.length);
+  });
+});
+
+describe("wędka i ciężka ryba", () => {
+  // Ryba bez klasy pasuje do każdej wędki; klasa ponad wędkę szybciej napina żyłkę.
+  const heavy = (weight: number, over: Partial<Fish> = {}) => ({ ...quiet(over), weight });
+  const landed = (over: number) => {
+    const fish = allFish(SEEDS.slice(0, 40));
+    return fish.filter((f) => play({ ...f, weight: 1 + over }, careful, 1).haul.status === "landed").length / fish.length;
+  };
+
+  test("wędka pasująca albo mocniejsza niczego nie zmienia", () => {
+    for (const fish of allFish([1, 2])) {
+      const { haul, input } = play(fish, careful);
+      for (const weight of RODS) {
+        for (const rod of RODS.filter((r) => r >= weight)) {
+          const { fish: _, ...rest } = replayHaul({ ...fish, weight }, input, rod);
+          expect(haul, `klasa ${weight}, wędka ${rod}`).toMatchObject(rest);
+        }
+      }
+    }
+  });
+
+  test("każda klasa ponad wędkę napina żyłkę szybciej, w spokoju i przy szarpnięciu", () => {
+    for (const jerks of [[], [{ at: 0, ticks: 30 }]]) {
+      const tension = [1, 2, 3].map((weight) => stepHaul(createHaul(heavy(weight, { jerks }), 1), true).tension);
+      expect(tension[1]).toBeGreaterThan(tension[0]);
+      expect(tension[2]).toBeGreaterThan(tension[1]);
+    }
+  });
+
+  test("klasa nie zmienia odległości ani luzowania poza szarpnięciem", () => {
+    const [light, over] = [1, 3].map((weight) => stepHaul(createHaul(heavy(weight), 1), false));
+    expect([over.tension, over.distance]).toEqual([light.tension, light.distance]);
+  });
+
+  test("jedna klasa ponad wędkę jest trudna, ale możliwa, a dwie prawie beznadziejne", () => {
+    const [match, one, two] = [0, 1, 2].map(landed);
+    expect(one).toBeLessThan(match - 0.15);
+    expect(one).toBeGreaterThan(0.2);
+    expect(two).toBeLessThan(0.1);
+  });
+
+  test("siła od długości zmienia napinanie najwyżej o 10%", () => {
+    const start = createHaul(quiet()).tension;
+    const gain = (vigor?: number) => stepHaul(createHaul({ ...quiet(), vigor }), true).tension - start;
+    expect(gain(1)).toBe(gain());
+    expect(gain(0.9) / gain()).toBeCloseTo(0.9);
+    expect(gain(1.1) / gain()).toBeCloseTo(1.1);
+  });
+
+  test("odtworzenie zgadza się z grą na żywo dla każdej wędki i klasy", () => {
+    for (const fish of allFish([1, 2])) {
+      for (const weight of RODS) {
+        for (const rod of RODS) {
+          const heavyFish = { ...fish, weight, vigor: 1.05 };
+          const { haul, input } = play(heavyFish, careful, rod);
+          expect(replayHaul(heavyFish, input, rod)).toEqual(haul);
+        }
+      }
+    }
   });
 });
 
