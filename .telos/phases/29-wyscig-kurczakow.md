@@ -58,7 +58,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Data: landings lie outside zones and grounds, and a search proves that every section and final can be passed without a hit from every tick of its cycle.
   Track: same seed same track, five different sections, limits of heats 1-2.
   Accept: red only because the module is missing. Commit `test(29-02)`.
-- [ ] **29-03 Implement the run**
+- [x] **29-03 Implement the run**
   `packages/games/src/wyscig-kurczakow.ts` (`createTrack(rng, heat, final)`, `createRun`, `stepRun`, `replayRun`, `isRunInput`) and the data in `wyscigTrack.ts`, like `minigolfHoles.ts`.
   Export with `Wyscig` names from `packages/games/src/index.ts`, not yet in `GAMES`.
   Accept: 29-02 passes, `pnpm run typecheck` passes, a replay of 2700 ticks takes under 5 ms on this machine.

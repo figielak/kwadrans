@@ -141,6 +141,29 @@ export {
   type View as MinigolfView,
 } from "./minigolf.ts";
 export { HOLES as MINIGOLF_HOLES } from "./minigolfHoles.ts";
+// Wyścig kurczaków (faza 29) nie ma jeszcze zasad partii, więc nie jest w GAMES.
+export {
+  HALF_BODY as WYSCIG_HALF_BODY,
+  MAX_SPEED as WYSCIG_MAX_SPEED,
+  RUN_TICKS as WYSCIG_RUN_TICKS,
+  STUN as WYSCIG_STUN,
+  TICKS_PER_SECOND as WYSCIG_TICKS_PER_SECOND,
+  WARN as WYSCIG_WARN,
+  createRun as createWyscigRun,
+  createTrack as createWyscigTrack,
+  replayRun as replayWyscigRun,
+  stepRun as stepWyscigRun,
+  type Run as WyscigRun,
+} from "./wyscig-kurczakow.ts";
+export {
+  FINALS as WYSCIG_FINALS,
+  courseOf as wyscigCourseOf,
+  isClosed as isWyscigClosed,
+  type Course as WyscigCourse,
+  type Ground as WyscigGround,
+  type Track as WyscigTrack,
+  type Zone as WyscigZone,
+} from "./wyscigTrack.ts";
 export {
   ANSWER_MAX as PM_ANSWER_MAX,
   CATEGORIES as PM_CATEGORIES,
