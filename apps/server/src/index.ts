@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { dailyGame, dailyStreak, GAMES, MINI_GAME_IDS, nickKey } from "@kwadrans/games";
+import { dailyGame, dailyStreak, GAMES, MINI_GAME_IDS, nickKey, SOLO_GAME_IDS } from "@kwadrans/games";
 import express from "express";
 import { LobbyRoom, restoreRooms, saveRooms, stats } from "./LobbyRoom.ts";
 import { dailyDay } from "./history.ts";
@@ -28,12 +28,12 @@ const server = new Server({
       res.set("Access-Control-Allow-Origin", "*").json(stats.ranking());
     });
     app.get("/api/records", (_req, res) => {
-      res.set("Access-Control-Allow-Origin", "*").json(stats.records(MINI_GAME_IDS.map((id) => ({ id, ...GAMES[id].record! }))));
+      res.set("Access-Control-Allow-Origin", "*").json(stats.records(SOLO_GAME_IDS.map((id) => ({ id, ...GAMES[id].record! }))));
     });
     // Rekordowa partia gry: osobno, bo listę rekordów ciągną też lobby i ekran gry, a tam rysunki są zbędne.
     app.get("/api/records/:gameId/top", (req, res) => {
       const id = req.params.gameId;
-      if (!MINI_GAME_IDS.includes(id)) return void res.sendStatus(404);
+      if (!SOLO_GAME_IDS.includes(id)) return void res.sendStatus(404);
       res.set("Access-Control-Allow-Origin", "*").json(stats.top({ id, ...GAMES[id].record! }));
     });
     // Wyzwanie dnia: gra na dziś i ranking pierwszych prób z kafla (wspólny układ) od północy (czas serwera, w kontenerze TZ=Europe/Warsaw).

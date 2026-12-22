@@ -3,9 +3,9 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 30-ukladanie-klockow
 Task: none
-Next: close phase 30 and merge on the user's word
+Next: 30-12 user judges the rewards, then close and merge
 Blockers: none
-Awaiting user: none
+Awaiting user: 30-12
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over

@@ -249,7 +249,7 @@ Można spokojnie eksplorować wyspę bez walki o jedzenie i ryzyka śmierci post
 
 ## Dwa krótkie szkice
 
-- **Układanie klocków**. Zrobione jako mini-gra: [zasady Klocków](ZASADY-GIER.md#klocki-klocki).
+- **Układanie klocków**. Zrobione jako dłuższa gra, także solo: [zasady Klocków](ZASADY-GIER.md#klocki-klocki).
 - **Rozbijanie cegiełek**. Odbijasz piłkę paletką i szukasz kąta, pod którym wpadnie za ścianę cegiełek
   i rozbije kilka z nich w jednym zagraniu.
 

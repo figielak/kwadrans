@@ -96,12 +96,17 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |
 | Minigolf | `minigolf` | 2-6 | wszyscy naraz ten sam dołek własną piłką i we własnym tempie, piłki rywali widać na żywo; 9 dołków z 12, wygrywa najmniej uderzeń |
 | Państwa-miasta | `panstwa-miasta` | 2-6 | wszyscy piszą naraz, STOP, głosowanie; limit per faza (`turn()`) |
+| Klocki | `klocki` | 1-6 | układanka 7×7 na tych samych 48 klockach, pełne rzędy i kolumny znikają, kilka linii naraz daje dużo więcej; do 4 minut, także solo |
 | Poprawka | (do zrobienia) | 2-6 | gra karciana typu Uno, ukryte ręce, własne karty |
 
 ### 2.3 Mini-gry
 
-32 krótkie wyzwania (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
+31 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
 (wylosowane na serwerze), na końcu ranking. Wspólne reguły mini-gier są w sekcji 3 (Mini-gry i rekordy).
+
+**Dłuższa gra solo** (`long: true`, dziś tylko Klocki) ma instrukcję, wspólny start, rekordy i podgląd rywali jak mini-gra, ale trwa kilka minut, więc nią nie jest:
+stoi wśród gier głównych w lobby (z ekranem przed partią i kartą „Jak grać”) i jako osobny wiersz „Sam” na ekranie głównym, a nie wchodzi do listy mini-gier, Turnieju, Szybkiej serii,
+wyzwania dnia ani „Losowej gry”. Wszystko poniżej o mini-grach i rekordach poza tymi wyjątkami dotyczy też jej (`SOLO_GAME_IDS` w kodzie).
 
 ### 2.4 Turniej
 
@@ -139,6 +144,7 @@ interface GameDefinition<State, Move> {
   name: string;
   minPlayers: number;
   maxPlayers: number;
+  long?: true;                          // dłuższa gra solo: rekordy jak mini-gra, ale poza turniejem, wyzwaniem dnia i losowaniem
   stateVersion?: number;                // wersja kształtu stanu (brak = 0); podbita, gdy stara partia nie może toczyć się dalej
   moveSchema: z.ZodType<Move>;          // kształt ruchu z sieci; reguły sprawdza validateMove
   modes?: { id: string; name: string; hint: string; default?: boolean }[]; // tryby do wyboru w lobby
@@ -157,7 +163,7 @@ interface GameDefinition<State, Move> {
 }
 ```
 
-Rejestr gier: `GAMES` w `packages/games/src/index.ts`; `MINI_GAME_IDS` (gry z `minPlayers: 1`) to jedyna lista mini-gier, z której biorą lobby, ekran gry, rekordy i turniej. Wiadomości pokoju: `ROOM_MESSAGES` w `lobby.ts`.
+Rejestr gier: `GAMES` w `packages/games/src/index.ts`; `MINI_GAME_IDS` (gry z `minPlayers: 1` bez `long`) to jedyna lista mini-gier, z której biorą lobby, turniej i wyzwanie dnia, a `SOLO_GAME_IDS` (z `long`) służy grze solo, rekordom i ekranowi gry. Wiadomości pokoju: `ROOM_MESSAGES` w `lobby.ts`.
 Kontekst `validateMove` pochodzi z miejsca wywołania w serwerze: wiadomość gracza ma `source: "client"`,
 ruch zegara `source: "timeout"`. Brak kontekstu oznacza klienta, więc wywołania z trzema argumentami pozostają poprawne.
 Kontekst nie jest częścią ruchu ani JSON klienta; pole `source` przesłane przez klienta nie daje uprawnień timeoutu.
@@ -229,7 +235,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   (poza partią); link `/?kod=ABCD` z przyciskiem udostępniania. Lista w lobby to gry główne oraz kafle „Turniej” i „Mini-gry”.
 - **Przerwanie partii**: w trakcie partii (poza solo) ikona wyjścia w nagłówku otwiera potwierdzenie. Gospodarz może przerwać grę dla wszystkich (`stopGame`): pokój wraca do lobby bez zwycięzcy, punktów i rekordów, a w turnieju przepada cały turniej; ustawienia zostają. Każdy może też wyjść z pokoju, co rozlicza zwykłe wyjście.
 - **Wyrzucanie**: gospodarz w lobby może usunąć gościa (`kick: { id }`, dotknięcie awatara i potwierdzenie), także rozłączonego, co anuluje czekanie na jego powrót i zwalnia miejsce. Wyrzucony dostaje komunikat na ekranie głównym (`KICKED_CLOSE_CODE`) i może wrócić tym samym kodem; punkty wieczoru zostają jak przy zwykłym wyjściu. W trakcie partii wyrzucać nie można.
-- Gra główna (`minPlayers > 1`) po wybraniu otwiera u wszystkich ekran gry (`Setup.tsx`): opis, tryb (jeśli gra ma `modes`;
+- Gra główna (`isMainGame`: `minPlayers > 1` albo `long`) po wybraniu otwiera u wszystkich ekran gry (`Setup.tsx`): opis, tryb (jeśli gra ma `modes`;
   zmiana trybu kasuje gotowość gości), gracze i start; gospodarz wraca do listy gier przez `pickGame` z `null`.
   Każda gra główna ma kartę „Jak grać” (`howToPlay.ts`, cel, przebieg, punktacja, „Uważaj”): zwijaną sekcję pod opisem na tym ekranie
   i ikonę „?” w nagłówku partii (także dla obserwatora), która otwiera okienko; karta nie otwiera się sama, a czas tury biegnie dalej. Kart nie mają mini-gry (mają `Intro`) ani Turniej.

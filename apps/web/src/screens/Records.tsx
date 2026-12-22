@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUp, CaretDown, Crown, Play, Sparkle } from "@phosphor-icons/react";
-import { compareRecords, GAMES, MINI_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
+import { compareRecords, GAMES, SOLO_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
@@ -334,7 +334,7 @@ export function Records({
     fetchRanking().then(setRanking);
   }, []);
 
-  const games: Entry[] = MINI_GAME_IDS.map((id) => {
+  const games: Entry[] = SOLO_GAME_IDS.map((id) => {
     const rows = records?.[id] ?? [];
     return { id, rows, mine: nick ? standing(rows, nick, orderOf(id)) : null };
   }).sort((a, b) => (a.mine?.place ?? Infinity) - (b.mine?.place ?? Infinity) || (b.mine?.of ?? 0) - (a.mine?.of ?? 0));

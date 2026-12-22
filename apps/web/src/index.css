@@ -426,14 +426,57 @@ html {
   }
 }
 
-/* Klocki: pola pełnej linii znikają z planszy w kolorze gracza, który ją zamknął. */
+/* Klocki: pole zamkniętej linii błyska jasno, rośnie i znika; fala biegnie od klocka przez animation-delay. */
 @keyframes klocki-clear {
-  40% {
-    transform: scale(1.08);
+  30% {
+    transform: scale(1.18);
+    background-color: var(--color-fg);
     opacity: 1;
   }
   100% {
-    transform: scale(0.2);
+    transform: scale(0.1) rotate(40deg);
+    opacity: 0;
+  }
+}
+
+/* Klocki: odłamek zamkniętej linii odlatuje i gaśnie (--dx, --dy, --turn). */
+@keyframes klocki-splinter {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* Klocki: podniesiony klocek rośnie z rozmiaru na tacy. */
+@keyframes klocki-lift {
+  from {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+}
+
+/* Klocki: napis nagrody („Podwójna!”) wyskakuje, stoi i odpływa. */
+@keyframes klocki-shout {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  25%,
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px);
     opacity: 0;
   }
 }
@@ -724,6 +767,11 @@ html {
 
   /* Klatka końcowa float-up ma opacity 0, więc skrócona animacja ukryłaby liczbę od razu. */
   [class*="animate-[float-up"] {
+    animation: float-still 1.6s ease-out forwards !important;
+  }
+
+  /* Napis nagrody w Klockach stoi i gaśnie jak pływająca liczba. */
+  [class*="animate-[klocki-shout"] {
     animation: float-still 1.6s ease-out forwards !important;
   }
 

@@ -55,13 +55,13 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView } from "@kwadrans/games";
+import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView } from "@kwadrans/games";
 import { type ReactNode, useState } from "react";
 import { Duels } from "./Duels.tsx";
 import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
 
 /** Gry główne z planszą; reszta, także nowe, trafia do „Towarzyskich”. */
-const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "kapsle", "minigolf"]);
+const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "kapsle", "minigolf", "klocki"]);
 
 type MainGame = { name: string; minPlayers: number; maxPlayers: number };
 
@@ -103,7 +103,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   const wish = (id: string) => send("wish", { id: myWish === id ? null : id });
   const count = view.players.length;
   const hostNick = view.players.find((p) => p.id === view.hostId)?.nick ?? "Gospodarz";
-  const main = Object.values(GAMES).filter((g) => g.minPlayers > 1);
+  const main = Object.values(GAMES).filter((g) => isMainGame(g.id));
   // Gry, do których brakuje osób, dalej można wybrać, więc stoją na końcu swojej grupy.
   const fitting = main.filter((g) => count <= g.maxPlayers).sort((a, b) => Number(count < a.minPlayers) - Number(count < b.minPlayers));
   const groups = [
@@ -132,7 +132,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
           <Tile icon={GameController} name="Mini-gry" hint={`${MINI_GAMES.length} gier, także solo`} onClick={onMini} />
         )}
       </section>
-      {alone && <p className="text-sm text-fg-muted">Te gry ruszą, gdy ktoś dołączy.</p>}
+      {alone && <p className="text-sm text-fg-muted">Przygaszone gry ruszą, gdy ktoś dołączy.</p>}
       {groups.map(({ title, games }) => (
         <section key={title}>
           <h2 className="label mb-2">{title}</h2>
@@ -607,6 +607,7 @@ export const BLURBS: Record<string, string> = {
   licytacja: "Wszyscy naraz licytują nagrodę zakrytą kartą, a równe karty się znoszą.",
   kapsle: "Strzelacie kapslami jednocześnie w pola z punktami, które co rundę się zmieniają.",
   minigolf: "Każdy trafia do tego samego dołka swoją piłką, wygrywa najmniej uderzeń.",
+  klocki: "Układacie te same klocki, każdy na swojej planszy, a pełny rząd albo kolumna znika.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średni czas reakcji, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą sekwencję 4 kolorów. Liczy się najdłuższa seria.",
@@ -638,7 +639,6 @@ export const BLURBS: Record<string, string> = {
   "w-pamieci": "Liczba i kolejne działania migają po kolei, wyniku nie widać. Wpisujesz, ile wyszło. Ciąg jest coraz dłuższy, pierwsza pomyłka kończy grę.",
   balon: "Pompujesz balon stuknięciami, każde to punkt. Zgarniasz punkty, kiedy chcesz, ale pęknięty balon daje 0. 10 balonów, liczy się suma.",
   sloik: "Upuszczasz owoce do słoika, a dwa jednakowe łączą się w większy. 120 owoców, liczą się punkty z połączeń, przepełniony słoik kończy grę.",
-  klocki: "Układasz 48 klocków na planszy 7×7, a pełny rząd albo kolumna znika. Kilka linii naraz daje dużo więcej punktów niż każda osobno.",
   wieza: "Klocek jeździ w poziomie, zatrzymujesz go nad poprzednim. To, co wystaje, zostaje ucięte. Liczy się wysokość wieży.",
 };
 

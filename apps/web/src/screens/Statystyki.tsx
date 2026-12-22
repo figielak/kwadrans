@@ -1,5 +1,5 @@
 import { CaretDown, CaretUp, Play, Warning } from "@phosphor-icons/react";
-import { GAMES, type GameDetail, type Insights, type PlayerStat, type Report, type ReportGame } from "@kwadrans/games";
+import { GAMES, isMainGame, type GameDetail, type Insights, type PlayerStat, type Report, type ReportGame } from "@kwadrans/games";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { fetchReport } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
@@ -23,7 +23,7 @@ const SERIES = [
 
 type Data = Report & { insights: Insights };
 const name = (id: string) => GAMES[id]?.name ?? id;
-const isMain = (id: string) => (GAMES[id]?.minPlayers ?? 1) > 1;
+const isMain = isMainGame;
 
 /**
  * Ukryta strona /statystyki dla właściciela: szeroki układ na laptopa (poza zasadą 360 px reszty aplikacji, ale dalej czytelny na telefonie).

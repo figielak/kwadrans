@@ -50,7 +50,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Sudoku | `sudoku` | 1-6 | 120 s | mini-gra |
 | Trzy kubki | `kubki` | 1-6 | 180 s | mini-gra |
 | Owocowy słoik | `sloik` | 1-6 | 360 s | mini-gra |
-| Klocki | `klocki` | 1-6 | 300 s | mini-gra |
+| Klocki | `klocki` | 1-6 | 300 s | dłuższa gra solo, schemat mini-gry |
 
 Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały stare: Sekwencja = `simon`, Kolor liter = `stroop`,
 Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, więc `id` nie wolno zmieniać.
@@ -407,6 +407,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Nagłówek pokazuje czas próby (300 s), a nie limit platformy.
 
 ### Klocki (`klocki`)
+- To nie jest mini-gra (`long`): trwa do 4 minut, więc nie wchodzi do Turnieju, Szybkiej serii, wyzwania dnia ani losowania. Rekordy, instrukcja, wspólny start i limit działają jak w mini-grach.
 - Gracz przeciąga drewniane klocki na planszę 7×7. Pełny rząd albo pełna kolumna znika i zwalnia miejsce.
   Napięcie: zamknąć linię od razu czy poczekać i zamknąć kilka naraz za dużo więcej punktów. Klocków nie da się obracać, a po zniknięciu linii nic nie spada.
 - **Zestaw**: zawsze te same 48 klocków (180 pól) w trzech etapach po 16. Etapy idą po kolei, w każdym kolejność tasuje serwer (`queue`), ta sama dla wszystkich.
@@ -424,6 +425,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - **Położenie**, po kolei: sprawdzenie (cały klocek na planszy, wszystkie pola wolne), wstawienie pól, znalezienie wszystkich pełnych rzędów i kolumn, usunięcie ich razem, punkty, uzupełnienie tacy, sprawdzenie końca.
 - **Punkty**: 1 za każde położone pole i `10·n²` za `n` linii zamkniętych jednym klockiem: 10, 40, 90, 160. Bez serii i mnożników.
   Przykład: klocek z 4 pól zamyka rząd i kolumnę naraz, więc daje 4 + 40 = 44 pkt i usuwa 7 + 7 − 1 = 13 pól.
+- **Gwiazdki** za 100, 200, 300, 420 i 550 pkt (`STARS`): nagroda w trakcie partii i na końcu, bez wpływu na ranking. Piąta zwykle wymaga zamykania kilku linii naraz.
 - **Koniec**, co nastąpi pierwsze: zużyty cały zestaw; żaden klocek z tacy się nie mieści, a odrzucenie jest już zużyte; 240 s. Punkty zdobyte do tej chwili zostają.
   Przykład: nic się nie mieści, ale odrzucenie zostało: partia trwa, gracz odrzuca jeden klocek i jeśli następny pasuje, gra dalej, a jeśli nie, to koniec.
 - Jeden ruch `{ type: "result", moves: [slot, x, y][] }`: `slot` 0-2, `x`, `y` to lewy górny róg prostokąta klocka (kolumna i rząd od 0), odrzucenie to `[slot, -1, -1]`.
@@ -438,6 +440,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Ekran: klocek wisi nad palcem (dolna krawędź 48 px wyżej), a cień przyskakuje do najbliższego dozwolonego położenia w promieniu 0,6 pola; bez cienia klocek wraca na tacę bez kary.
   „Odrzuć klocek” włącza wybór na tacy, drugie dotknięcie go anuluje, a gdy nic nie pasuje, wybór włącza się sam. Po końcu 1,5 s widać powód i planszę, potem wynik.
   Nagłówek pokazuje czas próby (240 s), a nie limit platformy.
+- Nagroda rośnie ze skutkiem. Położenie: pola wskakują i lekka wibracja. Linia: fala błysku od klocka, odłamki, drgnięcie planszy i punkty nad planszą. Kilka naraz: „Podwójna!”, „Potrójna!”, „Poczwórna!” i mocniejsze wszystko.
+  Osobne napisy mają też pusta plansza („Czysta plansza!”), trzeci i kolejny klocek z rzędu zamykający linię („Seria 3!”) i nowa gwiazdka. Napisy nie dają punktów, a efekty nie blokują następnego klocka.
 
 ### Rytm (`rytm`)
 - Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie

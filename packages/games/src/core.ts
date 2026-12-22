@@ -16,6 +16,8 @@ export interface GameDefinition<State, Move> {
   name: string;
   minPlayers: number;
   maxPlayers: number;
+  /** Gra solo na kilka minut: ma rekord i instrukcję jak mini-gra, ale stoi wśród gier głównych, poza turniejem, Szybką serią, wyzwaniem dnia i losowaniem. */
+  long?: true;
   /**
    * Wersja kształtu stanu; brak pola to 0. Podbij przy każdej zmianie `State`, po której stara partia nie może toczyć się dalej:
    * pokój zapisany przed wdrożeniem wraca wtedy do lobby zamiast do partii.

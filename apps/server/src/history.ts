@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
-  addGame, compareRecords, dailyStreak, type Duel, eveningTable, GAMES, type Evening, type GameDetail, type HistoryRow, type Insights, type MatchEntry, type MatchKind, type MatchOutcome, type MatchSource,
+  addGame, compareRecords, dailyStreak, type Duel, eveningTable, GAMES, isMainGame, type Evening, type GameDetail, type HistoryRow, type Insights, type MatchEntry, type MatchKind, type MatchOutcome, type MatchSource,
   nickKey, type PlayerStat, type Profile, type RecordOrder, type RecordRow, type Report, type ReportGame, type Signal, SIGNALS,
 } from "@kwadrans/games";
 
@@ -252,7 +252,7 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
     const timed = (m: Row) => m.source !== "import";
 
     // Przebieg dzienny: od początku okresu albo pierwszej partii, do dziś włącznie.
-    const isMain = (gameId: string) => (GAMES[gameId]?.minPlayers ?? 1) > 1;
+    const isMain = isMainGame;
     const daily: Insights["daily"] = [];
     const start = since > 0 ? since : Math.min(now, ...rows.map((m) => m.started_at));
     const day = new Date(start);

@@ -155,6 +155,10 @@ export const cellsLeft = (board: Board): number => board.reduce((sum, row) => {
   return sum;
 }, 0);
 
+/** Progi punktów na kolejne gwiazdki: nagroda w trakcie partii, bez wpływu na ranking. Piąta wymaga czekania na kilka linii naraz. */
+export const STARS = [100, 200, 300, 420, 550];
+export const stars = (score: number): number => STARS.filter((at) => score >= at).length;
+
 export type Result = { score: number; left: number; lines: number; best: number; used: number; board: Board };
 export type Move = { type: "result"; moves: Step[] };
 
@@ -172,6 +176,7 @@ export const klocki: GameDefinition<State, Move> = {
   name: "Klocki",
   minPlayers: 1,
   maxPlayers: 6,
+  long: true,
   live: { kind: "score" },
   turnSeconds: TURN_SECONDS,
   turn: () => ({ key: "run", seconds: TURN_SECONDS }),

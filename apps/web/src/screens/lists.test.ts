@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAMES, MINI_GAME_IDS, nickKey, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
+import { GAMES, isMainGame, MINI_GAME_IDS, nickKey, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
@@ -83,7 +83,7 @@ test("lobby: „Zaproś” jest tylko przy wolnym miejscu, sam w pokoju duży ko
 
 test("lobby: sam w pokoju jedno zdanie zamiast „brakuje” na każdym kaflu; od dwóch osób podpis wraca przy grach na więcej", () => {
   const alone = lobby(1);
-  expect(alone).toContain("Te gry ruszą, gdy ktoś dołączy.");
+  expect(alone).toContain("Przygaszone gry ruszą, gdy ktoś dołączy.");
   expect(alone).not.toContain("brakuje");
   expect(alone).toContain("3-6 os.");
   expect(lobby(2)).not.toContain("Te gry ruszą");
@@ -126,7 +126,7 @@ test("18-05: Game montuje Licytację po nonce z ruchem, miejscami i oczekującym
 
 test("F4-017: Game.tsx i Lobby.tsx biorą mini-gry z MINI_GAME_IDS, bez ręcznej listy id", () => {
   const game = read("Game.tsx");
-  expect(game).toContain("MINI_GAME_IDS");
+  expect(game).toContain("SOLO_GAME_IDS");
   expect(game).not.toMatch(/new Set\(\["tort"/);
   // Listę miejsc pod grą zastąpił bohater wyników (07-04).
   expect(game).not.toContain("OWN_RANKING");
@@ -305,7 +305,7 @@ test("22-12: na ekranie gry bilans pojedynku stoi pod awatarem rywala, bez osobn
 });
 
 test("W10: opis gry głównej to jedno zdanie", () => {
-  for (const g of Object.values(GAMES).filter((d) => d.minPlayers > 1)) {
+  for (const g of Object.values(GAMES).filter((d) => isMainGame(d.id))) {
     const blurb = BLURBS[g.id]!;
     expect(blurb.match(/[.!?](\s|$)/g), `${g.id}: ${blurb}`).toHaveLength(1);
     expect(blurb.length, g.id).toBeLessThanOrEqual(100);

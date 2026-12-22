@@ -268,17 +268,6 @@ describe("wspólny układ wyzwania dnia", () => {
     expect(a.match.daily).toBe(true);
   });
 
-  test("Klocki jako wyzwanie dnia: wszyscy dostają tę samą kolejność", async () => {
-    let at = Date.now();
-    while (dailyGame(dailyDay(at).day, MINI_GAME_IDS) !== "klocki") at += 86_400_000;
-    vi.setSystemTime(at);
-    const a = await attempt("ala-30");
-    const b = await attempt("bartek-30");
-    expect(a.match.daily && b.match.daily).toBe(true);
-    expect((a.match.state as { queue: string[] }).queue).toHaveLength(48);
-    expect(b.match.state).toEqual(a.match.state);
-  });
-
   test("ziarno dnia różni się między dniami i grami", () => {
     const { day } = dailyDay();
     expect(dailySeed(day, "stoper")).not.toBe(dailySeed(day + 1, "stoper"));

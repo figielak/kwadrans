@@ -1,4 +1,4 @@
-import { createRng, GAMES, MINI_GAME_IDS } from "@kwadrans/games";
+import { createRng, GAMES, SOLO_GAME_IDS } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
 import { bestRound, eveningLine, heroResult, keepUnits, resultModel, revealOrder, revealStep, shouldReveal } from "./results.ts";
 
@@ -121,7 +121,7 @@ describe("heroResult", () => {
     expect(hero?.rows).toEqual([{ id: "a", place: 1, score: "10 pkt" }, { id: "b", place: 2 }, { id: "c", place: 3, score: "30 pkt" }]);
   });
 
-  test.each(MINI_GAME_IDS)("%s: wynik z widoku obserwatora po limitach daje wiersze bez wyjątku", (id) => {
+  test.each(SOLO_GAME_IDS)("%s: wynik z widoku obserwatora po limitach daje wiersze bez wyjątku", (id) => {
     const def = GAMES[id];
     const rng = createRng(7);
     let state = def.setup(["a", "b"], rng);

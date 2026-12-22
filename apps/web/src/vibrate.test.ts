@@ -36,7 +36,7 @@ describe("tabela wibracji", () => {
   });
 
   test("gry wibrują tylko wzorami z VIBRATE", () => {
-    for (const file of files(src)) expect(readFileSync(file, "utf8"), file).not.toMatch(/navigator\.vibrate\?\.\((?!VIBRATE\.)/);
+    for (const file of files(src)) expect(readFileSync(file, "utf8"), file).not.toMatch(/navigator\.vibrate\?\.\((?!VIBRATE[.[])/);
   });
 });
 

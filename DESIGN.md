@@ -250,7 +250,8 @@ z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy
   Memory, pola Kampus Tour i gry na czas tego wyjątku nie dostają.
 - **Klocki**: pola planszy około 37 px, bo klocek się przeciąga, a nie dotyka pola (ZASADY §4). Wszystkie klocki mają jeden kolor drewna z ciemniejszą dolną krawędzią (`KLOCKI_WOOD`);
   trzymany klocek jest pełny w kolorze gracza, cień to jaśniejszy kolor z przerywanym obrysem, a linia do zamknięcia ma obrys ciągły. Klocek, który nigdzie się nie mieści, jest przygaszony i ma ikonę zakazu.
-  Punkty, „Odrzuć klocek” i liczba klocków stoją w jednym rzędzie między planszą a tacą i rozdzielają je na tyle, że dotknięcie klocka na tacy nie daje cienia na planszy.
+  Pola linii, którą trzymany klocek zamknie, mieszają się z kolorem gracza już przed puszczeniem. Gwiazdki są w kolorze gracza, bo `gold` ma tylko korona lidera.
+  Punkty z gwiazdkami, „Odrzuć klocek” i liczba klocków stoją w jednym rzędzie między planszą a tacą i rozdzielają je na tyle, że dotknięcie klocka na tacy nie daje cienia na planszy.
 - **Kolory i kształty będące treścią gry** nie są interfejsem i nie muszą pochodzić z tokenów ani skali: pola Sekwencji, napisy Koloru liter,
   figury Innego elementu, figury Obrotu, próbki Odcienia, grupy i rogi pól w Kampus Tour (`KAMPUS_GROUPS`, `KAMPUS_CORNERS`),
   gradient oceny odcinków w Kole (zielony → czerwony), pędzle Kalamburów. Stałe wartości mieszkają w `games/colors.ts`. Wyjątek dotyczy tylko tej treści, nie dowolnych ozdób wokół niej.

@@ -1,4 +1,6 @@
 import {
+  KLOCKI_COUNT,
+  KLOCKI_TRIAL_MS,
   KALAMBURY_HALF_SECONDS,
   KAMPUS_ROUNDS,
   KAPSLE_AIM_SECONDS,
@@ -83,6 +85,19 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Równe karty się znoszą: nagrodę bierze najlepsza karta, której nikt nie powtórzył. Gdy takiej nie ma, nagroda przechodzi do następnej rundy.",
       "Zagrana karta przepada, także zniesiona. Ostatnia runda rozgrywa się sama, a po limicie czasu karta wybiera się losowo.",
     ],
+  },
+  klocki: {
+    goal: "Zdobądź jak najwięcej punktów z tych samych klocków, które dostają wszyscy.",
+    flow: [
+      `Każdy gra na swojej planszy 7×7. Przeciągasz klocki z tacy, jest ich ${KLOCKI_COUNT}, a całość trwa najwyżej ${KLOCKI_TRIAL_MS / 60_000} minuty.`,
+      "Pełny rząd albo kolumna znika i zwalnia miejsce. Klocków nie da się obrócić.",
+      "Raz na partię możesz odrzucić jeden klocek.",
+    ],
+    scoring: [
+      "Każde położone pole to 1 pkt. Jedna linia daje 10 pkt, dwie naraz 40, trzy 90, cztery 160.",
+      "Przy równych punktach wygrywa ten, komu zostało mniej pól na planszy.",
+    ],
+    watch: ["Czekanie na kilka linii naraz daje najwięcej, ale zabiera miejsce.", "Gdy nic już nie pasuje, a odrzucenie jest zużyte, kończysz. Punkty zostają."],
   },
   "kropki-i-kreski": {
     goal: "Zamknij więcej kwadratów niż rywale.",

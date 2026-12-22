@@ -33,7 +33,7 @@ describe("changelog", () => {
   test("najnowsza wersja 1.14.0 przedstawia Klocki: przeciąganie, linie naraz, odrzucenie i wspólna kolejność", () => {
     expect(VERSION).toBe("1.14.0");
     const t = CHANGELOG[0].changes.join(" ");
-    for (const s of ["Klocki", "Przeciągasz", "7×7", "dwie naraz 40", "odrzucić", "48 klocków", "rekordów"]) expect(t).toContain(s);
+    for (const s of ["Klocki", "Przeciągasz", "7×7", "dwie naraz 40", "odrzucić", "48 klocków", "rekordy", "gwiazdek"]) expect(t).toContain(s);
   });
 
   test("wersja 1.13.0 przedstawia Minigolf: proca, wspólny dołek, rywale na żywo i losowane dołki", () => {

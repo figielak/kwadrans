@@ -152,6 +152,9 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Tournament, daily order, server timeout and restore are covered by server tests only. Hidden tab was not tried on a phone.
 - 30-12 found, not fixed: after a refresh past the intro every mini game shows the instruction without a button (`introStage` returns `closed`), so the player ends with 0.
   Reproduced in Tort (room, solo) and Owocowy słoik (room); older than this phase, belongs to the shared `Intro`.
+- 2026-12-22, user after 30-12: not a mini game, because it can be long, and too little reward. This replaces D-01 in part: `long: true` keeps records and solo play,
+  but takes the game out of the mini-game list, tournament, Szybka seria, daily challenge and random pick; it has a main-game tile, a Setup screen, a Jak grać card and its own row on Home.
+  Rewards are display only (`klockiShow.ts`): five stars at fixed points, wave, splinters, board jolt, praise and streak words, vibration. Points and ranking are unchanged. Awaits the user's judgement.
 - Risk: the feel of the drag and the fun of waiting for several lines. Bots prove neither, hence the stop at 30-06.
 - Risk: waiting for several lines may be the one best style. Recheck in 30-04.
 - Risk: up to 4 minutes slows down a tournament and Szybka seria. Accepted, check in `/statystyki` after release.

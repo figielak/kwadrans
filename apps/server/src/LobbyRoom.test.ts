@@ -2252,21 +2252,12 @@ describe("Klocki w pokoju", () => {
     expect(r.snapshot().game!.result!.winner).toBe("p1");
   });
 
-  test("turniej liczy punkty z miejsc Klocków, także z remisu", async () => {
-    const r = await openRoom(3);
+  test("turniej i Szybka seria nie biorą Klocków, a solo działa", async () => {
+    const r = await openRoom(1);
     r.send(0, "pickTournament", { length: 3 });
     r.send(0, "markGame", { id: "klocki", mark: "must" });
-    r.send(0, "toggleSeat", { id: "p4" });
-    for (const i of [1, 2]) r.send(i, "ready", { ready: true });
-    r.send(0, "start", {});
-    for (let i = 0; i < 3000 && !(r.snapshot().gameId === "klocki" && r.snapshot().phase === "playing"); i++) vi.advanceTimersByTime(1000);
-    expect(r.snapshot().gameId).toBe("klocki");
-    for (const i of [0, 1, 2]) r.send(i, "begin", {});
-    vi.advanceTimersByTime(3000);
-    const steps = play(view(r).queue);
-    r.send(0, "move", { type: "result", moves: steps.slice(0, 1) });
-    for (const i of [1, 2]) r.send(i, "move", { type: "result", moves: steps });
-    expect(r.snapshot().game!.places).toEqual({ p1: 3, p2: 1, p3: 1 });
-    expect(r.snapshot().tournament!.points.at(-1)).toEqual({ p1: 0, p2: 1, p3: 1 });
+    expect(r.snapshot().tournament!.config.must).toEqual([]);
+    const solo = await openRoom(1, { solo: "klocki" });
+    expect(solo.snapshot()).toMatchObject({ gameId: "klocki", phase: "playing", solo: true });
   });
 });
