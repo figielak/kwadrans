@@ -28,6 +28,7 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 
 - Poprawka: the hand stays in the tray and pickers replace the button row; the table takes the free height (min 136 px). `poprawkaShow.ts` derives flights, marks and streak from the public event.
 - Minigolf (`minigolfShow.ts`) and Kapsle (`track`, CSS `linear()`) replay server samples.
+- Wyścig kurczaków (`wyscigShow.ts` pure, `wyscigDraw.ts` canvas): ticks follow the wall clock from `sessionStorage` `wyscig:<me>`; rivals come from `live` about 0.7 s late, places only from the server.
 - Klocki: the row above the tray stops a tap from placing a shape (30-05).
 
 ## Rejected

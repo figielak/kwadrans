@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 29-wyscig-kurczakow
-Task: 29-06
-Next: 29-06 user judges charged jumps at /dev/kurczaki (tuning round 1 of 2), then 29-07
+Task: 29-14 [active]
+Next: user plays the race and Igrzyska on phones, then close 29 and merge on request
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

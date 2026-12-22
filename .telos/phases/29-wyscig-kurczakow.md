@@ -49,6 +49,8 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
 
 - 29:D-12 (user, 2026-12-22, replaces D-04, D-05, D-06) The chicken runs by itself; holding crouches and charges, releasing jumps. Five obstacles that each ask something else, a streak for clean landings,
   grain, and a collapsing bridge as the only final. Source: `ZASADY-GIER.md` §17. The input format and the replay (D-03, D-08) stay. D-10 (choosing a final) has nothing to choose now: decide again in 29-07.
+- 29:D-13 (user, 2026-12-22, changes D-01, D-02 and D-10) Kapsle, Minigolf and this game form a lobby group „Zawody”: rivalry inside one match, not records. „Igrzyska” (`pickCup`) plays all three in short versions
+  (4 rounds, 3 holes, 3 heats) on the tournament engine, with its own ranking `igrzyska`. Source: `ZASADY-GIER.md` §18. Choosing a final is dropped: there is one final.
 
 ## Tasks
 - [x] **29-01 Specify the run**
@@ -77,39 +79,39 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   second finger ignored, space bar on a computer. Closed zones read without colour (lowered hammer, shut wings, car in the lane); the warning is a shadow and a twitch for `WARN` ticks.
   A hit: an arc, feathers, shaking off, vibration `mistake`. „Na styk!” when passing under 6 ticks before closing, no points. The final dims the sides.
   Accept: a heat finishes at 360×640 without scrolling, p95 frame work under 8 ms at 4x CPU throttling, and the production bundle does not contain `dev/kurczaki`.
-- [ ] **29-06 Decide on the movement**
+- [x] **29-06 Decide on the movement**
   Tell the user it is ready and leave the dev servers running. Questions: after a hit, do you want to try again at once; do you know why the chicken was hit;
   does the final keep you in suspense; is it still fun after five heats? At most two tuning rounds.
   Accept: the answer is in Notes. If the movement does not please, stop: drop the phase with `telos`, remove the module, screen, route and rules section.
-- [ ] **29-07 Specify and test the match**
+- [x] **29-07 Specify and test the match**
   Rules first in `ZASADY-GIER.md` (phases, moves, points, tie, picking, timeout), then failing tests, checklist from `ZASADY.md` §2 with 2 and 6 players:
   points per heat, double fifth heat, not finished by distance, sum of times, tie on top, picker and tie of pickers, `pick` after `next` or by someone else, default final,
   second result, wrong heat, `pass` from a client, timeouts of several people in one phase (D-07), `turn().key` not changed by a rival's result, the same view for `""`.
   Add the game to `index.test.ts` and a strategy to `zapis.test.ts:17`.
   Accept: red only because the definition is missing. Commit `test(29-07)`.
-- [ ] **29-08 Implement and register the match**
+- [x] **29-08 Implement and register the match**
   `GameDefinition` in the module from 29-03. State: `players`, `nonce`, `heat`, `phase`, `track`, `results`, `points`, `ticks`, `options`, `picker`, `choice`, `ready`. Register in `GAMES`.
   Accept: `pnpm --filter @kwadrans/games test` passes, including `zapis.test.ts`.
-- [ ] **29-09 Add the live position**
+- [x] **29-09 Add the live position**
   New kind `position` in `GameDefinition.live` (`core.ts:46`) and `apps/web/src/live.ts:6`; `liveDots` draws no fraction for it. The test at `packages/games/src/index.test.ts:85` says today that
   main games have no `live`: change it on purpose, first, together with the table in `KONCEPT.md`. Pass `liveStore` from `Game.tsx:72` to the game; `LiveContext` alone only sends.
   Values of another heat are ignored, and a rival moves smoothly between the last two.
   Accept: tests for encoding, an old heat and smoothing in a pure helper; no change to `LobbyRoom.ts`.
-- [ ] **29-10 Connect the run to the room**
+- [x] **29-10 Connect the run to the room**
   Mount in `Game.tsx`. The start of a heat is counted once from the first `msLeft` (`now + msLeft - 52 s`) and kept in `sessionStorage` under `nonce:heat` with the input.
   Refresh: catch up to now without drawing, standing from the refresh on. Send the result again until it is seen in `results`. At 45 s send the input as it is.
   A side bar shows the whole track with all markers; six chickens on narrow lanes with initials, mine larger in the middle in the player's colour.
   Accept: two players finish a heat in `/dev?n=2`; a refresh in a run does not restart it; an offline moment during the run changes nothing after reconnect.
-- [ ] **29-11 Build the reveal and the end**
+- [x] **29-11 Build the reveal and the end**
   Table of the heat: place, time or distance, points, sum; the two finals as cards for the picker, „{nick} wybiera finał” for the rest, „Dalej”, then `WaitingNote`.
   Sums on the header dots keep the value from before the heat until the reveal (`SCORE_ON_DOTS`). End: `RoundTable` with heats in columns. No gendered forms („Meta! 3. miejsce”).
   With reduced motion the chickens and obstacles still move, feathers and shakes disappear.
   Accept: the reveal with 6 players fits at 360×640 with the action in the tray.
-- [ ] **29-12 Finish lists and documents**
+- [x] **29-12 Finish lists and documents**
   `Lobby.tsx` (`ICONS`, `BLURBS`, `BOARD_GAMES`), `howToPlay.ts`, `format.ts`, `header.ts`, `vibrate.ts`, `moments.ts` and the tests that list games. Remove the dev route.
   Documents: `KONCEPT.md` §1, §2.2 and the `live` table, `ZASADY.md` §5 (canvas exception), `DESIGN.md`, `README.md`, `POMYSLY-NA-GRY.md`.
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **29-13 Check the room, size and balance**
+- [x] **29-13 Check the room, size and balance**
   `LobbyRoom.test.ts` and `LobbyRoom.restore.test.ts`: six results in a row, a forged time ignored, timeout for several people, restart in `run` and `reveal`, takeover by nick,
   a picker who left the connection, walkover, rematch, 800 inputs under the 32 KB message limit. Full matches with bots: lead changes in the fifth heat, ties, match length.
   Accept: no change to `LobbyRoom.ts`; sizes, replay time and balance in Notes.
@@ -119,6 +121,12 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Accept: `pnpm typecheck && pnpm test` and `pnpm --filter web build` pass. No push, leave the dev servers running.
 
 ## Notes
+- 29-06 accepted (user, 2026-12-22: „Tak jest okej”) after the rebuild of D-12.
+- 29-13 (2026-12-22): 6 results, forged time, timeout, 800 inputs, walkover, five idle heats with a tie, rematch, restart in run and reveal pass. `LobbyRoom.ts` changed only for Igrzyska.
+  Full matches with bots (26-78 matches per row, assumed errors, so only a rough guide): 3.1-3.8 min. The only leader after heat 4 loses the match in 9 / 34 / 50% with 2 / 4 / 6 average players,
+  0 / 14 / 15% in mixed groups. Good players win 84 / 62 / 38%. Skill decides more than in the old gates; no tie on top in any match.
+- 29-14 (2026-12-22): headless 360×640 with bots over the real server: five heats at 2 with a refresh in heat 2, 6 players, 4 with an observer, Igrzyska. No console errors, the server repeats the screen to the tick.
+  Fixed: the Igrzyska line in the header pushed Kapsle and Minigolf 14-20 px past the screen. Not checked: a real phone, a hidden tab, 500 ms of delay.
 - 29-06 verdict 1 (user, 2026-12-22): obstacles are trivial and all the same with another look, holding does not engage, the final is like the rest, too little reward; seeing the others live is good.
   Balance of round 1 (bots, seed 77, 60-160 heats per row, so ±4-6 points; assumed errors weak 5, average 3, good 1.5 ticks):
   first at the bridge loses 19% / 39% / 55% with 2 / 4 / 6 average players, but 14% / 23% / 13% in mixed groups. Finishes: weak 78%, average 99%, good 100%. Falls 7.7 / 3.2 / 1.8.
