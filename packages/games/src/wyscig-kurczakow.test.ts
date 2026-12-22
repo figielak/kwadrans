@@ -10,7 +10,7 @@ import { type Course, courseOf, cycleOf, LEVELS, logAt, SECTIONS, type Track } f
 // - meta w tyknięciu t to czas t + 1, po 2700 tyknięciach koniec.
 // Przeszkody:
 // - woda, przerwa i płotek trafiają tylko na ziemi, młot także w locie, a kłoda wiezie,
-// - trampolina wybija tylko lądującego, most wali się za tym, kto na niego wszedł,
+// - trampolina wybija każdego, kto jej dotknie, most wali się za tym, kto na niego wszedł,
 // - wpadka: powrót na suche miejsce, 45 tyknięć ogłuszenia, seria od zera.
 // Seria: czyste lądowanie i ziarno dają stopień, najwyżej pięć, długość skoku się nie zmienia.
 // Zapis palca i tor: krok po kroku i z listy to samo, zła lista odpada, ziarno losowania ustala tor, wszystko da się przejść.
@@ -128,16 +128,20 @@ describe("Wyścig kurczaków: przeszkody", () => {
     expect(jump(hammer, 66_000, 13, { tick: 60 })).toMatchObject({ hits: 0, x: 85_150, streak: 1 });
   });
 
-  const pad = course({ pads: [{ at: 46_000, half: 6000 }], waters: [{ from: 60_000, to: 108_000, back: 24_000 }] });
+  const pad = course({ pads: [{ at: 46_000, half: 6000 }], waters: [{ from: 52_000, to: 108_000, back: 24_000 }] });
 
-  test("trampolina wybija lądującego na 72 j., środek daje serię, przebiegnięcie nic", () => {
+  test("trampolina wybija każdego na 72 j., a serię daje tylko lądowanie w środku", () => {
     const run = runAt(pad, { x: 28_500, charge: 10, v: 0 });
     steps(run, 27, false);
     expect(run).toMatchObject({ x: 46_000, streak: 1, event: { type: "bounce", clean: true } });
     steps(run, 71, false);
     expect(run.air).not.toBeNull();
     expect(stepRun(run, false)).toMatchObject({ x: 118_000, air: null, hits: 0 });
-    expect(steps(runAt(pad, { x: 39_000 }), 5, false).air).toBeNull();
+    const running = steps(runAt(pad, { x: 39_000 }), 2, false);
+    expect(running).toMatchObject({ x: 40_300, streak: 0, event: { type: "bounce", clean: false } });
+    expect(steps(running, 72, false)).toMatchObject({ x: 112_300, air: null, hits: 0 });
+    // Ładowanie na trampolinie też wybija, a ładunek przepada.
+    expect(steps(runAt(pad, { x: 39_600, charge: 5 }), 1, true)).toMatchObject({ charge: 0, event: { type: "bounce", clean: false } });
     const edge = runAt(pad, { x: 33_000, charge: 10, v: 0 });
     steps(edge, 27, false);
     expect(edge).toMatchObject({ x: 50_500, streak: 0, event: { type: "bounce", clean: false } });
@@ -281,6 +285,16 @@ describe("Wyścig kurczaków: dane odcinków", () => {
 
   test.each(CASES)("%s, poziom %i: da się przejść bez wpadki w każdej chwili cyklu", (id, level) => {
     for (let offset = 0; offset < cycleOf(id); offset++) expect(passable(alone(id, level, offset)), `offset ${offset}`).toBe(true);
+  });
+
+  test("trampolina nie ma ślepej uliczki: bez skoku zawsze się przechodzi, a za nią od razu jest woda", () => {
+    for (let level = 0; level < LEVELS; level++) {
+      const c = alone("trampolina", level);
+      expect(c.waters[0].from).toBe(c.pads[0].at + c.pads[0].half);
+      const run = { ...createRun(c), x: c.waters[0].back };
+      while (run.finish === null && !run.hits) stepRun(run, false);
+      expect(run.hits).toBe(0);
+    }
   });
 
   test("wody za trampoliną nie da się przeskoczyć zwykłym skokiem", () => {
