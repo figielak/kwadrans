@@ -212,9 +212,12 @@ Taca: „Na start” z obrysem i wypełnione „Udostępnij”.
 
 ### 3.7 Rekordy
 
-Tytuł do lewej, trzy sekcje z licznikiem mono („Twoje rekordy 2”, „Do pobicia 4”, „Jeszcze nie grane 3”), potem „Ranking wygranych”.
-Każda gra to akordeon w kaflu `surface` (otwarty jeden naraz): ikona w kwadracie `raised`, nazwa, lider z koroną i wynikiem mono, po prawej „Ty: 3.” w moim kolorze, strzałka.
-Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, jedno zdanie straty („Do Oli brakuje 2,9 s”) i „Pobij” z obrysem.
+Pod tytułem dwie zakładki w pasku `surface` (wybrana na `raised`, 48 px): „Najlepsze wyniki” i „Wygrane partie”.
+Najlepsze wyniki: jedna linia liczb („Zagrane gry 25 z 32”, „Prowadzisz w 7”), potem „W zasięgu”: do trzech większych kart `surface` z podglądem 80 px, nazwą 18 px, liderem z koroną, „Twoja strata …”,
+przyciskiem gry z obrysem i „Ranking” obok. Nowy gracz ma tam „Dobre na początek”. Reszta to gęste listy, jeden kafel `surface` na sekcję z separatorami `line`: „Twoje rekordy”, „Dalej do pobicia”, „Bez twojego wyniku”, a na końcu małe kafle „Nikt jeszcze nie grał”.
+Wiersz: ikona bez tła, w pierwszej linii pełna nazwa gry i moje miejsce, w drugiej lider z wynikiem mono i moja liczba zawsze z podpisem („strata 123 ms”, „przewaga 14 ms”). Otwarty jest jeden naraz.
+Rozwinięty: najpierw przycisk gry, potem do dziesięciu wierszy (mój w moim kolorze) i „Pokaż rekordową partię” jako link. Przycisk mówi, co zrobi: „Zagraj solo” ze strony głównej, „Wybierz dla pokoju” u gospodarza.
+Wygrane partie: te same wiersze, gra zwinięta do lidera i mojego bilansu („ty 1 z 3”), rozwinięta pokazuje cały ranking.
 
 ## 4. Stany
 

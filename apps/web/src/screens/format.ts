@@ -25,7 +25,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   obrot: { value: points, tie: ms },
   literowka: { value: points, tie: ms },
   stoj: { value: points, tie: ms },
-  simon: { value: (n) => `seria ${n}` },
+  simon: { value: (n) => `seria ${n}`, gap: (n) => plural(n, "krok", "kroki", "kroków") },
   kubki: { value: (n) => plural(n, "runda", "rundy", "rund") },
   sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
   "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },

@@ -150,7 +150,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   const play = (gameId: string, from: SoloFrom = "list") => go("solo", gameId, from);
 
   const me = cleanNick(nick);
-  if (screen === "records") return <Records nick={me} onBack={() => setScreen(null)} onPlay={(id) => play(id, "records")} />;
+  if (screen === "records") return <Records nick={me} busy={!!busy} onBack={() => setScreen(null)} onPlay={(id) => play(id, "records")} />;
   if (screen === "profile" && me) {
     const editNick = () => {
       setScreen(null);

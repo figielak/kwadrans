@@ -71,7 +71,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - [x] **31-12 Rebuild the home screen** (Claude; `redesign-existing-projects`, `animate`; needs 11)
   `Home.tsx:49`. Keep the order and rules of `KONCEPT.md` §1: „Wróć do”, code, „Sam”, daily challenge, goals, one filled button. Changing that order needs the user's yes first.
   Accept: common screen criteria.
-- [ ] **31-13 Rebuild records** (Claude; `redesign-existing-projects`; needs 12)
+- [x] **31-13 Rebuild records** (Claude; `redesign-existing-projects`; needs 12)
   `Records.tsx` (`GameCard:205`, `Target:271`, `Records:310`, `Wins:453`) with the top match view. Readability first, little motion. Accept: common screen criteria.
 - [ ] **31-14 Rebuild the profile and the evening summary** (Claude; `redesign-existing-projects`; needs 13)
   `Profile.tsx`, `Evening.tsx`, and `Changelog.tsx` only for shared parts. Accept: common screen criteria.
@@ -110,3 +110,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-12 result: L-51..L-57 done, order of the home screen unchanged. `wanted` in `Home.tsx` holds the action picked without a nick (game, room, joining, also from Records) and runs it after the nick.
   The daily line is shorter than L-53 („Liczy się pierwsza próba”) to stay in one line. `.field` got a lighter border for every text field, games included.
   Checks: `design/przebudowa/skrypt/start.mjs` (exits 1 on failure).
+- 31-13 result: L-58..L-63 and D-16 done. Tabs are named „Najlepsze wyniki” and „Wygrane partie”: Klocki and Owocowy słoik have records but are main games in the lobby, so „Mini-gry” / „Gry główne” would mislead.
+  `screens/records.ts` splits the games (every game in one place); `Row` and `Place` in `Records.tsx` are shared by both tabs. The records tab is 2.8k px instead of 6k. `fetchRanking` returns null on error.
+  Checks: `design/przebudowa/skrypt/rekordy.mjs` (exits 1 on failure).

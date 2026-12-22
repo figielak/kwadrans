@@ -22,7 +22,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
   Akcja wybrana bez nicku (gra, pokój, dołączenie) pokazuje pole „Wpisz nick, żeby …” i rusza sama po jego wpisaniu.
   Wypełniony przycisk ekranu jest jeden: „Utwórz pokój”, a przy pełnym kodzie „Dołącz” („Utwórz pokój” przechodzi wtedy na obrys; „Dołącz” bez pełnego kodu nie istnieje, bo ostatni wpisany znak dołącza od razu). Wyzwanie dnia to w całości klikalny kafel bez wypełnienia.
   Podpowiedzi rekordów pomijają zerowe wyniki w grach, w których wyższy wynik jest lepszy, bo nie ma czego bić ani bronić.
-  Rankingi wygranych gier głównych i turnieju są na dole ekranu „Rekordy” (puchar w nagłówku); równe wygrane i partie to to samo miejsce.
+  Rankingi wygranych gier głównych i turnieju są w zakładce „Wygrane partie” ekranu „Rekordy” (puchar w nagłówku); równe wygrane i partie to to samo miejsce.
 - **Profil gracza**: publiczny, bez logowania, rozpoznawany po `nickKey` jak rankingi (`Profile.tsx`). Otwiera go kółko na ekranie głównym (własny, z „Zmień nick”),
   nick w rankingach na ekranie „Rekordy” i wiersz tabeli w podsumowaniu wieczoru; z listy „Z kim gra” przechodzi się do profilu rywala, „Wróć” cofa o jeden.
   Pokazuje: od kiedy gra i ile dni, ukończone partie, wygrane wieczory (pokoje z co najmniej dwiema ukończonymi partiami z innymi, mistrz po punktach jak w pokoju, remis na szczycie też),
@@ -321,10 +321,10 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
   jedna linia celu wybrana w kolejności nowy rekord lub pierwszy wynik, awans, ile brakuje do osoby wyżej (lider: przewaga), ile zabrakło do własnego rekordu, wyrównany rekord,
   i krótki ranking: ja, osoba tuż wyżej i lider, a lider widzi siebie i osobę tuż za sobą (awans na prowadzenie mówi, kogo wyprzedził); pełna lista jest na ekranie „Rekordy”. Liczba z bohatera wyniku nie powtarza się w celu, a wynik partii ma jedną jednostkę, tę z `FORMAT`;
   nowy rekord, awans i pierwszy wynik obok innych to chwila nagrody: `record-pop` i `VIBRATE.record`, raz na partię), lista po wybraniu gry i linia „Rekord: …” na ekranie instrukcji, oraz ekran „Rekordy” (`Records.tsx`, z ekranu głównego i z listy mini-gier):
-  trzy sekcje: „Twoje rekordy” (gry, w których gracz prowadzi), „Do pobicia” (rekord ma ktoś inny; lider z jasną koroną, własny rekord w kolorze gracza)
-  i „Jeszcze nie grane”. Karty gier to akordeon (otwarta jedna naraz); gospodarz w pokoju ma w nich „Pobij” i „Zagraj ponownie”, które wybierają grę na liście mini-gier. Miejsca liczy wspólne `standing` (core.ts), jednostki wyniku trzyma `FORMAT` w `screens/format.ts`.
+  zakładka „Najlepsze wyniki” ma do trzech rekordów „W zasięgu” jako większe karty, a dalej „Twoje rekordy” (gry, w których gracz prowadzi), „Dalej do pobicia” (mam wynik, prowadzi ktoś inny),
+  „Bez twojego wyniku” (grali tylko inni) i „Nikt jeszcze nie grał”; każda gra stoi w jednym miejscu (`recordSections` w `records.ts`). Rozwinięta jest jedna naraz; „Zagraj solo” ze strony głównej od razu startuje grę, a gospodarz w pokoju ma „Wybierz dla pokoju”, które wybiera ją na liście mini-gier. Gość tylko ogląda. Miejsca liczy wspólne `standing` (core.ts), jednostki wyniku trzyma `FORMAT` w `screens/format.ts`.
   Lider każdej listy ma własny kafel z koroną. Serwer trzyma też **rekordową partię** każdej gry: stan lidera przycięty do jednego gracza (`soloState` w core.ts,
-  gracz pod id `SOLO`, bez id sesji; kolumna `detail`, jedna partia na grę). Ekran „Rekordy” po rozwinięciu gry pobiera ją z `/api/records/:gameId/top`
+  gracz pod id `SOLO`, bez id sesji; kolumna `detail`, jedna partia na grę). Ekran „Rekordy” po dotknięciu „Pokaż rekordową partię” pobiera ją z `/api/records/:gameId/top`
   i pokazuje zwykłym ekranem końcowym tej gry (`MiniGame.tsx`), np. koło narysowane przez lidera albo jego tabelę rund. Rekordy sprzed tej zmiany partii nie mają.
 
 **Synchronizacja:** stan gry to zwykły obiekt TS. Po każdym ruchu serwer wysyła wiadomość

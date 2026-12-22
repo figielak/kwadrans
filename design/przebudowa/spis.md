@@ -94,6 +94,10 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | `rekordy-02-otwarta.png` + `-cale` | otwarta karta z rekordową partią | 6602 px |
 | `rekordy-03-bez-wynikow.png` + `-cale` | gracz bez wyników | 5936 px |
 | `rekordy-04-z-pokoju.png` + `-cale` | otwarte z pokoju przez gospodarza | 6008 px |
+| `rekordy-05-karta.png` | ranking w karcie „W zasięgu” (`skrypt/rekordy.mjs`) | |
+| `rekordy-06-wygrane.png` | zakładka „Wygrane partie” (`skrypt/rekordy.mjs`) | |
+| `rekordy-07-wygrane-otwarte.png` | rozwinięty ranking wygranych (`skrypt/rekordy.mjs`) | |
+| `rekordy-08-gosc.png` | gość w pokoju, bez startu gry (`skrypt/rekordy.mjs`) | |
 
 ## Ekran gry głównej
 

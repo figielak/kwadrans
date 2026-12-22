@@ -125,9 +125,9 @@ const worlds = {
   async rekordy(w) {
     const p = await w.phone("Bartek");
     await p.open(); await p.tap2("Rekordy i rankingi"); await w.shot(p, "rekordy-01-lista", "Rekordy", "wszystko zwinięte");
-    await w.step("karta", async () => { await p.locator("summary, [aria-expanded=false]").filter({ hasText: "Stoper" }).first().click(); await p.locator("summary, [aria-expanded]").filter({ hasText: "Stoper" }).first().scrollIntoViewIfNeeded(); await w.shot(p, "rekordy-02-otwarta", "Rekordy", "otwarta karta z rekordową partią", 1200); });
+    await w.step("karta", async () => { await p.locator("summary, [aria-expanded=false]").filter({ hasText: "Stoper" }).first().click(); await p.locator("summary, [aria-expanded]").filter({ hasText: "Stoper" }).first().scrollIntoViewIfNeeded(); await p.locator("details[open]").getByRole("button", { name: "Pokaż rekordową partię" }).click(); await w.shot(p, "rekordy-02-otwarta", "Rekordy", "otwarta karta z rekordową partią", 1200); });
     await p.open(); await p.tap2("Rekordy i rankingi");
-    await w.step("profil rywala", async () => { await p.getByRole("button", { name: /Ola/ }).last().click(); await w.shot(p, "profil-02-rywal", "Profil", "cudzy, z rankingu", 1000); });
+    await w.step("profil rywala", async () => { await p.getByRole("tab", { name: "Wygrane partie" }).click(); await p.locator("summary").filter({ hasText: "Memory" }).click(); await p.locator("details[open]").getByRole("button", { name: "Profil: Ola" }).click(); await w.shot(p, "profil-02-rywal", "Profil", "cudzy, z rankingu", 1000); });
     await p.open(); await p.tap2("Twój profil"); await w.shot(p, "profil-01-wlasny", "Profil", "własny", 1000);
     await p.getByRole("button", { name: /Co nowego|Wersja/ }).click(); await w.shot(p, "nowosci-01", "Co nowego", "lista wersji");
     const n = await w.phone("Tomek"); await n.open(); await n.tap2("Twój profil"); await w.shot(n, "profil-03-pusty", "Profil", "własny, bez partii", 1000);
