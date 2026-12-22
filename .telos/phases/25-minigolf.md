@@ -134,5 +134,5 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
 - 25-13 bots (60 tries per hole and class, 2000 matches per mix; aim error 1°/4%, 2.5°/9%, 5°/17%): 1.22 / 1.61 / 2.35 strokes per hole.
   Medium bot: at most 2% of 7s on any hole. Small beats medium 94%, medium beats large 96%. Two medium bots tie 14%, six tie 34%; the lead changes
   on the last three holes in 34% (two) and 67% (six) of matches. Bots know the physics, so people will need more strokes.
-- 25-14 (360×640, no scrolling, no page errors): full 9 holes with 2 players and an observer, 4 holes with 6 players, refresh during a roll, rival leaving, windmill with 500 ms
-  of delay, skipped replay, reduced motion. Timeout, tie, rematch and 9 holes with 6 players were checked only by room tests, a hidden tab not at all. Match length with people was not measured.
+- 25-14 (360×640, no scrolling, no page errors): full 9 holes with 2 players and an observer, full 9 with 6 players (scripted, 2.5 min), refresh during a roll, rival leaving, windmill with 500 ms
+  of delay, skipped replay, reduced motion. Timeout and tie were checked only by room tests, a hidden tab not at all. Match length with people was not measured.

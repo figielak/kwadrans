@@ -26,14 +26,14 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
 - End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line (21-03).
 
-- Minigolf: `element.animate` plays server samples (`minigolfShow.ts`); the mill clock freezes on release and restarts from the stroke's `tick`.
+- Minigolf: `minigolfShow.ts` replays server samples.
 - Kapsle: `track` replays server samples with CSS `linear()`.
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.
 
 ## Pitfalls
-- Playwright: `bringToFront()` before each action and each `waitFor`, background tabs are throttled.
+- Playwright: `bringToFront()` before each action and `waitFor`.
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show (05-14).
 - A test file that imports a screen pulling `net.ts` fails with `location is not defined`; keep pure helpers in `screens/profile.ts` or `forYou.ts`.
 - `KropkiIKreski.test.tsx` finds the board by its class; a restyle moves that anchor.

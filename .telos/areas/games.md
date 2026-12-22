@@ -11,7 +11,7 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 - `packages/games/src/lobby.ts:29-74` — `RoomView`; `ROOM_MESSAGES` further down
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - `packages/games/src/kapsle.ts` — `simulate` (server physics), `pointsAt`
-- `packages/games/src/minigolf.ts` — `roll` (server physics); holes are data in `minigolfHoles.ts`, each needs a passing solver test
+- `packages/games/src/minigolf.ts` — `roll`
 - `packages/games/src/profil.ts` — match-history, profile (`Duel`, `Profile.daily`) and report types
 - Patterns to copy: turn-based `piec-w-rzedzie.ts`; hidden state `statki.ts`; simultaneous phases with `turn()` `licytacja.ts`; mini game `stoper.ts`; shared quiz `quiz.ts`
 
@@ -29,11 +29,11 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 - `MoveContext.source` is set by the server; Kalambury `hint` is legal only from a timeout (P4-027).
 - Daily challenge seed: FNV-1a of `day:gameId`, used only for `setup`; moves still draw from the room `rng` (19-05).
 - `dailyStreak` forgives one missing day when the previous 7 days of the walk had no other miss (19, D-05).
-- Kapsle (23): cap bounce 0.5 only in duels; with 4-6 seats it ended knockouts.
+- Kapsle (23): cap bounce 0.5 only in duels; it ended knockouts.
 
 ## Rejected
 - Random difficulty per board or balloon, random Stoper target or Rytm BPM — unequal record chances.
-- Kapsle: 5 points on touch — duels tied.
+- Kapsle: 5 points on touch: ties.
 - `turn()` in a mini game — renewed the limit after each attempt.
 
 ## Pitfalls
