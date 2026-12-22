@@ -88,6 +88,16 @@ export const RYBY_KIT = {
   steel: "#c3ccd4", steelDark: "#6b7580", gold: "#f6c445", goldDark: "#a8741a", white: "#f6f2ea", red: "#e2483d", orange: "#ff8a2e", lime: "#a6f04a",
   sand: "#b89a66", grass: "#6f9a48", grassDark: "#3a5530", wood: "#b07a42", woodDark: "#6b4425", oar: "#dcb27a", lcd: "#a9b79a", screen: "#0f2f4a",
 } as const;
+/** Na ryby: widok z portu. Staw o zachodzie, jezioro o świcie, morze w nocy; `glow` to poświata ekranu. */
+export const RYBY_SCENES = {
+  veil: "#0d0b12",
+  staw: {
+    sky: ["#3c3560", "#a0536a", "#f0965c", "#ffd08a"], water: ["#c9805e", "#5d6470", "#243f4c", "#152a33"], light: "#ffe2a0", far: "#6d4a5e", near: "#2c3540", wave: "#ffd9ae",
+    leaf: "#4c7a4a", flower: "#ffd3dc", reed: "#4a6a3c", cattail: "#6b4226", glow: "#f0965c",
+  },
+  jezioro: { sky: ["#2b5580", "#5f93b4", "#b5cfd0", "#ffe0bd"], water: ["#a9c4c6", "#4c8099", "#235570", "#12364c"], light: "#fff0cc", far: "#5c7f9c", mid: "#3c6478", near: "#1f4450", snow: "#f1f7fa", mist: "#eaf4f4", wave: "#e6f6fa", glow: "#7fb4cc" },
+  glebina: { sky: ["#0a1030", "#17265a", "#2b4584"], water: ["#2f4c86", "#16295a", "#0b1536"], light: "#f4f0da", far: "#8f8c80", near: "#0a1128", tower: "#dfe3ea", lamp: "#ffe08a", wave: "#a9c6ff", glow: "#4a6fd0" },
+} as const;
 /** Na ryby: medale za długość; obok zawsze stoi słowo. Nie `gold` z tokenów, bo ten ma tylko korona lidera. */
 export const RYBY_MEDALS = { bronze: "#d08a5a", silver: "#ccd6dc", gold: "#ffd24a" } as const;
 /** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */

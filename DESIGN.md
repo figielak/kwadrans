@@ -59,7 +59,8 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 Owocowy słoik rysuje się na Canvas 2D; kolory owoców i szkła są w `games/colors.ts` (`SLOIK_*`), a tekst i linie biorą tokeny z CSS.
 „Na ryby”: 24 gatunki opisuje `rybyLook.ts` (obrys, płetwy, wzór), kolory `RYBY_LOOKS` w `games/colors.ts`; ten sam model rysuje canvas i SVG (`RybyRyba.tsx`). Ryby z jednego łowiska mają różnić się także bez barw, a cień w wodzie jest wspólny. Wzornik: `/dev/ryby/gatunki` w `pnpm dev`.
 Album: dwie karty w rzędzie na `surface`, złowiona ma rysunek, najdłuższą długość, medal i liczbę sztuk, brakująca tylko sylwetkę `line-2` i łowisko, bez nazwy i rzadkości; legendarna ma obrys `fg-muted`.
-Port: scena z moim sprzętem, łowiska jako wiersze wyboru (zamknięte mówią, jakiej łodzi trzeba), „Album” i „Sklep” obok siebie, jedyny wypełniony przycisk to „Wypłyń”. Sklep pokazuje w każdej z czterech drabinek tylko następny poziom.
+Port: scena łowiska zajmuje całe wolne miejsce ekranu i niesie klimat (staw o zachodzie, jezioro o świcie, morze w nocy, kolory `RYBY_SCENES`), z moim sprzętem i rybami, które gracz już tu złowił. Napisy na scenie stoją na tabliczkach `bg`.
+Łowiska to przełącznik pod sceną; zamknięte można obejrzeć przyciemnione, a wypełniony przycisk mówi wtedy, ile brakuje do łodzi. Poza tym jedyny wypełniony przycisk to „Wypłyń”. Sklep pokazuje w każdej z czterech drabinek tylko następny poziom.
 Sprzęt rysuje `rybySprzet.ts` (kolory `RYBY_KIT`), ten sam w holu, porcie i sklepie; każdy poziom ma inny kształt, nie tylko kolor.
 Medale mają własne kolory (`RYBY_MEDALS`) i zawsze nazwę słowem albo dla czytnika; `gold` zostaje dla korony lidera.
 Tak samo Wyścig kurczaków: drewno, żelazo, trampolina i ziarno w `WYSCIG`, kurczak w kolorze gracza.

@@ -7,11 +7,11 @@ import { plural } from "../screens/format.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { LOST } from "./rybyFight.ts";
-import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
 import { Coins, Port, Shop } from "./RybyPort.tsx";
 import { RybyMedal } from "./RybyMedal.tsx";
+import { CountUp } from "./RybyLicznik.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
 import { RybyKod } from "./RybyKod.tsx";
 import { type Answer, isUnlinked, readPending, rybyNet, writePending } from "./rybyNet.ts";
@@ -21,8 +21,6 @@ import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 
 // „Na ryby” na zapisie z serwera (faza 27), na razie pod ukrytym adresem /dev/ryby. Ekran tylko pokazuje stan i wysyła akcje.
 
-/** Tyle dobiegają monety za złowioną rybę. */
-const COUNT_MS = 500;
 const OFFLINE = "Brak połączenia, próbuję dalej…";
 
 type Trip = NonNullable<RybyPlayerState["save"]["trip"]>;
@@ -35,22 +33,6 @@ function Shadow({ size, className = "" }: { size: RybySize; className?: string }
       <path d={FISH_BODY + FISH_TAIL} />
     </svg>
   );
-}
-
-/** Monety dobiegają do wyniku; przy ograniczonym ruchu stoją od razu. */
-function CountUp({ to }: { to: number }) {
-  const [shown, setShown] = useState(reducedMotion ? to : 0);
-  useEffect(() => {
-    if (reducedMotion) return;
-    const start = performance.now();
-    let raf = requestAnimationFrame(function frame(now) {
-      const p = Math.min(1, Math.max(0, now - start) / COUNT_MS);
-      setShown(Math.round(to * easeOut(p)));
-      if (p < 1) raf = requestAnimationFrame(frame);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [to]);
-  return <>{shown}</>;
 }
 
 type Result = { before: RybyRun; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
@@ -184,6 +166,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   /** Wybrane łowisko; bez wyboru najdalsze, na które dopływa łódka. */
   const [picked, setPicked] = useState<RybyWater | null>(null);
   const answer = useRef<Promise<Answer> | null>(null);
+  /** Monety, z którymi gracz wypłynął: po powrocie port dolicza zarobek na jego oczach. */
+  const [purse, setPurse] = useState<number | null>(null);
 
   const send = async (action: RybyAction) => {
     const got = await rybyNet.send(action, savedNick() || "Wędkarz", () => setSlow(true));
@@ -288,12 +272,11 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         onBuy={async (item, level) => ((await act({ type: "buy", item, level }))?.save.gear[item] ?? 0) >= level}
       />
     );
-  const inPort = phase.type === "idle" && !trip;
   return (
     <>
       <header className="flex min-h-12 items-center justify-between gap-3">
         <h1 className="screen-title">Na ryby</h1>
-        {inPort && <Coins coins={coins} />}
+        {phase.type === "summary" && <Coins coins={coins} />}
       </header>
       {stage()}
     </>
@@ -384,20 +367,29 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         </>
       );
     }
+    // Zarobek dolicza się raz, a nie po każdym powrocie z albumu.
+    const leavePort = (next: View) => {
+      setPurse(null);
+      onView(next);
+    };
     const water = picked && isRybyWaterOpen(picked, gear) ? picked : RYBY_WATERS[gear.boat - 1];
     return (
       <Port
         coins={coins}
+        before={purse ?? coins}
         gear={gear}
         album={album}
         water={water}
         busy={busy}
         note={note}
         onWater={setPicked}
-        onAlbum={() => onView("album")}
-        onShop={() => onView("shop")}
-        onMove={() => onView("move")}
-        onStart={() => void act({ type: "startTrip", water })}
+        onAlbum={() => leavePort("album")}
+        onShop={() => leavePort("shop")}
+        onMove={() => leavePort("move")}
+        onStart={() => {
+          setPurse(coins);
+          void act({ type: "startTrip", water });
+        }}
       />
     );
   }

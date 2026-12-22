@@ -1,15 +1,18 @@
-import { isRybyWaterOpen, RYBY_GEAR, RYBY_SPECIES, RYBY_WATERS, type RybyAlbumEntry, type RybyGear, type RybyGearItem, type RybyWater } from "@kwadrans/games";
-import { ArrowLeft, Check, Lock } from "@phosphor-icons/react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { isRybyWaterOpen, RYBY_GEAR, RYBY_SPECIES, RYBY_WATERS, type RybyAlbumEntry, type RybyGear, type RybyGearItem, rybySpecies, type RybyWater } from "@kwadrans/games";
+import { ArrowLeft, DeviceMobile, Lock } from "@phosphor-icons/react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { hintOnce } from "../net.ts";
 import { Sheet, StickyBar, Toast, useToast } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { CountUp } from "./RybyLicznik.tsx";
 import { drawRyby } from "./rybyDraw.ts";
 import { Film, type Frame } from "./RybyFilm.tsx";
 import { reducedMotion } from "./rybyFx.ts";
 import { GEAR_ITEMS, ITEM_NAME, LEVELS, money, offer } from "./rybySklep.ts";
 import { WATER_NAME } from "./rybyShow.ts";
+import { Ryba } from "./RybyRyba.tsx";
 import { drawGearIcon } from "./rybySprzet.ts";
+import { lightOf, SAIL_MS, Widok } from "./RybyWidok.tsx";
 
 /** Mój sprzęt nad wodą: to samo ustawienie co w holu, tylko w spoczynku. */
 export function Kit({ gear, className }: { gear: RybyGear; className: string }) {
@@ -45,6 +48,8 @@ const BOAT_FOR: Record<RybyWater, number> = { staw: 1, jezioro: 2, glebina: 3 };
 
 type PortProps = {
   coins: number;
+  /** Tyle monet było przy poprzedniej wizycie: nowe dobiegają na oczach gracza. */
+  before: number;
   gear: RybyGear;
   album: readonly RybyAlbumEntry[];
   water: RybyWater;
@@ -57,45 +62,95 @@ type PortProps = {
   onStart: () => void;
 };
 
-/** Port: mój sprzęt, wybór łowiska, album, sklep i „Wypłyń”. */
-export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, onShop, onMove, onStart }: PortProps) {
-  const affordable = GEAR_ITEMS.some((item) => offer(item, gear, coins)?.missing === 0);
+/** Port: łowisko na żywo z moim sprzętem i rybami, wybór miejsca, album, sklep i „Wypłyń”. */
+export function Port({ coins, before, gear, album, water, busy, note, onWater, onAlbum, onShop, onMove, onStart }: PortProps) {
+  // Zamknięte łowisko też można obejrzeć, dlatego oglądane jest osobno od wybranego.
+  const [look, setLook] = useState<RybyWater>(water);
+  const [sailing, setSailing] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const open = isRybyWaterOpen(look, gear);
+  const caught = album.map((e) => e.species).filter((id) => rybySpecies(id).water === look);
+  /** Do dalekiego łowiska trzeba czasem dwóch łodzi. */
+  const boatMissing = Math.max(0, RYBY_GEAR.boat.slice(gear.boat, BOAT_FOR[look]).reduce<number>((sum, price) => sum + price, 0) - coins);
+  const goods = GEAR_ITEMS.map((item) => ({ item, next: offer(item, gear, coins) })).filter((g) => g.next);
+  const ready = goods.find((g) => g.next?.missing === 0);
+  // Bez pieniędzy sklep pokazuje najbliższy cel.
+  const goal = ready ?? goods.sort((a, b) => a.next!.missing - b.next!.missing)[0];
+  const last = [...album].sort((a, b) => b.firstAt - a.firstAt)[0];
+  const sail = () => {
+    if (sailing) return;
+    if (reducedMotion) return onStart();
+    navigator.vibrate?.(VIBRATE.cup);
+    setSailing(true);
+    timer.current = setTimeout(onStart, SAIL_MS);
+  };
   return (
     <>
-      <Kit gear={gear} className="h-30 shrink-0" />
-      <section className="grid gap-2" aria-label="Łowisko">
-        {RYBY_WATERS.map((id) => {
-          const open = isRybyWaterOpen(id, gear);
-          const mine = open && id === water;
-          const caught = RYBY_SPECIES.filter((s) => s.water === id && album.some((e) => e.species === s.id)).length;
-          return (
-            <button key={id} type="button" aria-pressed={mine} disabled={busy || !open} className={`tile press flex min-h-14 items-center justify-between gap-3 border-2 px-4 text-left ${mine ? "border-fg" : "border-transparent"}`} onClick={() => onWater(id)}>
-              <span className={`font-bold ${open ? "" : "text-fg-muted"}`}>{WATER_NAME[id]}</span>
-              <span className="flex items-center gap-3">
-                {!open && <span className="text-sm text-fg-muted">Potrzebna {LEVELS.boat[BOAT_FOR[id] - 1].name.toLowerCase()}</span>}
-                {open && (
-                  <span className="font-mono text-sm text-fg-muted tabular-nums" role="img" aria-label={`Gatunki: ${caught} z 8`}>
-                    {caught}/8
-                  </span>
-                )}
-                {open ? <Check size={22} weight="bold" className={mine ? "" : "invisible"} aria-hidden /> : <Lock size={22} className="text-fg-muted" aria-hidden />}
-              </span>
-            </button>
-          );
-        })}
+      <div className="glow transition-colors duration-500" style={{ "--glow": lightOf(look) } as CSSProperties} aria-hidden />
+      <section className="relative -mt-1 flex min-h-64 grow flex-col justify-end overflow-hidden rounded-sheet" aria-label={`Łowisko: ${WATER_NAME[look]}`}>
+        <Widok water={look} gear={gear} caught={caught} sailing={sailing} label={`${WATER_NAME[look]}. Twój sprzęt: ${GEAR_ITEMS.map((item) => LEVELS[item][gear[item] - 1].name).join(", ")}`} />
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+          <div key={look} className="animate-[stone-pop_0.35s_ease-out] rounded-btn bg-bg px-3.5 py-2">
+            <h2 className="text-xl leading-tight font-extrabold">{WATER_NAME[look]}</h2>
+            <p className="text-sm text-fg-muted">
+              {open ? (
+                <>
+                  Gatunki <span className="font-mono font-bold text-fg tabular-nums">{caught.length}/8</span>
+                </>
+              ) : (
+                `Potrzebna ${LEVELS.boat[BOAT_FOR[look] - 1].name.toLowerCase()}`
+              )}
+            </p>
+          </div>
+          <div className="rounded-btn bg-bg px-3.5 py-2">
+            <Coins coins={coins} from={before} />
+          </div>
+        </div>
       </section>
-      <div className="grid grid-cols-3 gap-2">
-        <Door spot="album" name="Album" onClick={onAlbum}>
-          <span className="font-mono tabular-nums">
+      <div className="grid grid-cols-3 gap-1 rounded-btn bg-surface p-1" role="group" aria-label="Wybierz łowisko">
+        {RYBY_WATERS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === look}
+            disabled={busy || sailing}
+            className={`press flex min-h-12 items-center justify-center gap-1.5 rounded-chip font-bold ${id === look ? "bg-fg text-bg" : ""}`}
+            onClick={() => {
+              setLook(id);
+              if (isRybyWaterOpen(id, gear)) onWater(id);
+            }}
+          >
+            {!isRybyWaterOpen(id, gear) && <Lock size={16} weight="bold" aria-label="Zamknięte:" />}
+            {WATER_NAME[id]}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <button type="button" data-spot="album" className="tile press relative grid min-h-18 content-center overflow-hidden py-2 pr-2 pl-3.5 text-left" onClick={onAlbum}>
+          <span className="absolute -right-7 -bottom-4 -scale-x-100">
+            <Ryba id={last?.species ?? "karp"} length={74} silhouette={last ? undefined : "var(--color-line-2)"} />
+          </span>
+          <span className="relative font-bold">Album</span>
+          <span className="relative font-mono text-sm font-bold tabular-nums">
             {album.length}/{RYBY_SPECIES.length}
           </span>
-        </Door>
-        <Door spot="sklep" name="Sklep" onClick={onShop}>
-          {affordable ? <span className="text-success">Stać cię</span> : <span className="text-fg-muted">Sprzęt</span>}
-        </Door>
-        <Door spot="przenies" name="Postęp" onClick={onMove}>
-          <span className="text-fg-muted">Przenieś</span>
-        </Door>
+        </button>
+        <button type="button" data-spot="sklep" className="tile press flex min-h-18 items-center justify-between gap-1 py-2 pr-2.5 pl-3.5 text-left" onClick={onShop}>
+          <span>
+            <span className="block font-bold">Sklep</span>
+            {ready ? <span className="block text-sm font-bold text-success">Stać cię!</span> : goal?.next ? <span className="block text-sm text-fg-muted">Brakuje <Price n={goal.next.missing} /></span> : <span className="block text-sm text-fg-muted">Masz wszystko</span>}
+          </span>
+          {goal?.next && (
+            <span className={ready ? "animate-[stone-pop_0.35s_ease-out]" : "opacity-60"}>
+              <GearIcon item={goal.item} level={goal.next.level} size={46} />
+            </span>
+          )}
+        </button>
+        <button type="button" data-spot="przenies" className="tile press grid min-h-18 place-items-center content-center gap-0.5 px-3 text-sm font-bold" onClick={onMove}>
+          <DeviceMobile size={24} aria-hidden />
+          Postęp
+        </button>
       </div>
       <StickyBar className="mt-auto flex-col">
         {note && (
@@ -103,20 +158,25 @@ export function Port({ coins, gear, album, water, busy, note, onWater, onAlbum, 
             {note}
           </p>
         )}
-        <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={onStart}>
-          Wypłyń
-        </button>
+        {open ? (
+          <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={sail}>
+            Wypłyń
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary w-full" onClick={onShop}>
+            {boatMissing ? (
+              <span>
+                Do łodzi brakuje <Price n={boatMissing} />
+              </span>
+            ) : (
+              "Kup łódź w sklepie"
+            )}
+          </button>
+        )}
       </StickyBar>
     </>
   );
 }
-
-const Door = ({ spot, name, onClick, children }: { spot: string; name: string; onClick: () => void; children: ReactNode }) => (
-  <button type="button" data-spot={spot} className="tile press grid min-h-16 content-center px-3 text-left font-bold" onClick={onClick}>
-    {name}
-    <span className="text-sm">{children}</span>
-  </button>
-);
 
 type ShopProps = { coins: number; gear: RybyGear; busy: boolean; note: string | null; onBack: () => void; onBuy: (item: RybyGearItem, level: number) => Promise<boolean>; onMove: () => void };
 
@@ -246,9 +306,12 @@ export function Shop({ coins, gear, busy, note, onBack, onBuy, onMove }: ShopPro
 
 const Price = ({ n }: { n: number }) => <span className="font-mono whitespace-nowrap tabular-nums [word-spacing:-0.35em]">{money(n)}</span>;
 
-export const Coins = ({ coins }: { coins: number }) => (
+/** Stan monet; `from` niższe niż `coins` dobiega do nowej liczby. */
+export const Coins = ({ coins, from = coins }: { coins: number; from?: number }) => (
   <p className="flex items-baseline gap-1.5 whitespace-nowrap">
     <span className="label">Monety</span>
-    <span className="font-mono text-xl font-bold tabular-nums [word-spacing:-0.35em]">{money(coins)}</span>
+    <span key={coins} className={`font-mono text-xl font-bold tabular-nums [word-spacing:-0.35em] ${coins > from ? "animate-[stone-pop_0.35s_ease-out] text-success" : ""}`} aria-label={money(coins)} role="img">
+      <CountUp from={from} to={coins} show={money} />
+    </span>
   </p>
 );

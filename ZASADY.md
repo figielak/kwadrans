@@ -243,6 +243,8 @@ animacja tylko go dogania na ekranie.
   Tak samo „Na ryby” (cienie przy wyborze: `rybySwim.ts` i pętla klatek w `RybyWoda.tsx`, przy ograniczonym ruchu stoją; hol: `rybyDraw.ts`, wygląd i falowanie gatunków: `rybyLook.ts`, czasy na górze `RybyHol.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
   przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy. Odsłona złowionej ryby (`RybyOdslona.tsx`, czasy na górze pliku): zwykłe od razu, rzadka 1,4 s, legendarna 2,9 s (cień, błysk, kolory);
   pierwsze dotknięcie kończy pokaz (`useShow`), a przy `prefers-reduced-motion` pokazu nie ma i ryba stoi.
+  Port (`RybyWidok.tsx`, krajobrazy w `rybyKrajobraz.ts`) ma cztery stopnie efektów: tło w pętli, mały plusk po dotknięciu wody, wyskok złowionej już ryby co około 5 s i najmocniejsze „Wypłyń” (0,42 s, potem zmiana ekranu).
+  Zarobek z wyprawy dobiega po powrocie raz. Przy `prefers-reduced-motion` port to nieruchomy obraz, a „Wypłyń” działa od razu.
   Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
@@ -403,7 +405,7 @@ animacja tylko go dogania na ekranie.
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
-  | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
+  | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: kupiony sprzęt | 30 |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie | [30, 50, 30, 50, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
