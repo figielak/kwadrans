@@ -227,7 +227,7 @@ Wygrane partie: te same wiersze, gra zwinięta do lidera i mojego bilansu („ty
 Profil: awatar 64 px z inicjałem na `raised` (bez koloru, bo kolor należy do pokoju), nick 28 px, „Gra od …” i ołówek 48 px („Zmień nick”) na własnym. Pod nim kafel `raised` z koroną i jedną najmocniejszą rzeczą 22 px, 800:
 „Prowadzisz w 7 grach” z nazwami trzech, bez rekordów wygrane wieczory, potem seria. Dopiero dalej trzy liczby („Partie”, „Wygrane wieczory”, „Seria 1. miejsc”) i listy po pięć pozycji z „Pokaż wszystkie” (`ShowAll`, też w Rekordach).
 Wygrane w grach głównych mają pucharek, a nad listą stoi objaśnienie „wygrane z partii”. Pusty własny profil ma „Wróć do wyboru gry”.
-Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym temat; numer i data to druga linia. Starsze wersje to gęsta lista „Wcześniej”, zwinięta do tytułu, numeru i daty.
+Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym temat; numer i data to druga linia. Starsze wersje to gęsta lista „Wcześniej”, zwinięta do tytułu, numeru i daty. Historia zaczyna się od 2.0.0; dopóki to jedyny wpis, sekcji „Wcześniej” nie ma.
 
 ## 4. Stany
 

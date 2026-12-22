@@ -15,7 +15,7 @@ Changelog, How to play, and shared UI pieces.
 - `apps/web/src/screens/results.ts:184` `resultModel`, `:234` `eveningLine`, `:247` `revealStep`, `:162` `keepUnits`, `:92` `seriesHero`; `apps/web/src/screens/home.ts:20` `homeGoals`; `apps/web/src/screens/format.ts:19` `FORMAT`
 - Shared base (31) in `apps/web/src/screens/`: `trail.ts` `useTrail` (scroll and focus on return), `motion.ts` `useFlight`, `useShow`, `share.tsx` `useShare`, `radios.ts` `onRadioKeys`, `scenes.tsx` `GameScene`
 - `apps/web/src/screens/Vote.tsx:13` `VoteStage` (`VoteCards` only for Kampus Tour); `apps/web/src/screens/records.ts:37` `recordSections`; `apps/web/src/screens/evening.ts:47` `titleBlocks`; `apps/web/src/screens/profile.ts:64` `highlight`
-- `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`; `VERSION` (`:220`)
+- `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`; `VERSION`; history starts at 2.0.0
 
 ## Invariants
 - A new main game (`isMainGame`) is wired in `Game.tsx` (score, simultaneous phases, mount), `Lobby.tsx` (`ICONS`, `BLURBS`) and `howToPlay.ts` (`ZASADY.md` §6).

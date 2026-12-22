@@ -22,8 +22,7 @@ await Promise.all([
     const p = await w.phone("Bartek"); await p.open(); await p.tap2("Twój profil"); await until(async () => (await text(p)).includes("Prowadzisz w 7 grach"), "osiągnięcie"); await sleep(200);
     const rows = () => p.locator("#profile-records-list li").count(); ok("rekordy: najpierw pięć", (await rows()) === 5);
     const all = p.getByRole("button", { name: /(Pokaż wszystkie|Zwiń) ?: rekordy/ }); await all.click(); await sleep(150); ok("„Pokaż wszystkie” także przy rekordach", (await rows()) === 25); let f = await fit(p); ok("profil: 360 px, 48 px", good(f), JSON.stringify(f));
-    await p.getByRole("button", { name: /Co nowego/ }).click(); await sleep(300); f = await fit(p); ok("Co nowego: układ i starsze zwinięte", good(f) && (await p.locator("details[open]").count()) === 0, JSON.stringify(f));
-    await p.locator("summary").filter({ hasText: "Minigolf" }).click(); await sleep(200); ok("starsza wersja się rozwija", (await text(p)).includes("jak w procy")); await snap(p, "nowosci-02-otwarta");
+    await p.getByRole("button", { name: /Co nowego/ }).click(); await sleep(300); f = await fit(p); ok("Co nowego: układ, starsze zwinięte", good(f) && (await p.locator("details[open]").count()) === 0, JSON.stringify(f));
     const n = await w.phone(LONG); await n.open(); await n.tap2("Twój profil"); await until(async () => (await text(n)).includes("Wróć do wyboru gry"), "pusty profil"); f = await fit(n); ok("pusty profil z długim nickiem mieści się", good(f) && f.h === 640, JSON.stringify(f)); await snap(n, "profil-04-dlugi-nick");
     await n.tap2("Wróć do wyboru gry"); await sleep(300); ok("pusty profil prowadzi do wyboru gry", (await text(n)).includes("Wyzwanie dnia"));
   }),
