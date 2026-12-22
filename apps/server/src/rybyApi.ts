@@ -38,11 +38,19 @@ export function rybyRouter(ryby: ReturnType<typeof openRyby>, { secure, now = Da
   /** Profil z ciasteczka, z odnowionym terminem, albo null. */
   const owner = (req: Request, res: Response) => {
     const key = keyOf(req);
-    const id = key && ryby.find(key, now());
-    if (!key || !id) return null;
+    if (!key) return null;
+    const id = ryby.find(key, now());
+    if (!id) {
+      // Odłączone z innego urządzenia: ta odpowiedź to 401 (`stranger`), a następne żądanie jest już zwykłym gościem.
+      res.clearCookie(COOKIE, cookie);
+      return null;
+    }
     remember(res, key);
     return { id, key };
   };
+
+  /** Po `owner`, które nic nie znalazło: urządzenie miało kiedyś profil, więc nie wolno udawać, że zaczyna pierwszy raz. */
+  const stranger = (req: Request) => keyOf(req) !== null;
 
   const router = express.Router();
   router.use((req, res, next) => {
@@ -59,6 +67,7 @@ export function rybyRouter(ryby: ReturnType<typeof openRyby>, { secure, now = Da
   // Stan gracza; gość bez profilu dostaje null.
   router.get("/", (req, res) => {
     const me = owner(req, res);
+    if (!me && stranger(req)) return void res.sendStatus(401);
     res.json(me && ryby.state(me.id));
   });
 
@@ -71,7 +80,7 @@ export function rybyRouter(ryby: ReturnType<typeof openRyby>, { secure, now = Da
     const at = now();
     let id = owner(req, res)?.id;
     if (!id) {
-      if (action.type !== "startTrip") return void res.sendStatus(401);
+      if (action.type !== "startTrip" || stranger(req)) return void res.sendStatus(401);
       if (action.water !== "staw") return void res.status(409).json({ refusal: "water" });
       if (created.full(ipOf(req), at)) return void res.sendStatus(429);
       created.hit(ipOf(req), at);

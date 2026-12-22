@@ -142,9 +142,9 @@ describe("ciasteczko i nagłówki", () => {
     expect(own.status).toBe(200);
   });
 
-  it("nieznany albo zepsuty klucz to gość", async () => {
+  it("pusty albo zepsuty klucz to gość", async () => {
     const ala = device();
-    for (const cookie of ["ryby=nieznany", "ryby=", "ryby=%E0%A4%A", "inne=1"]) {
+    for (const cookie of ["ryby=", "ryby=%E0%A4%A", "inne=1"]) {
       ala.setCookie(cookie);
       expect(await ala.get(), cookie).toMatchObject({ status: 200, json: null });
     }
