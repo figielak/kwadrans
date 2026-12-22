@@ -4,6 +4,21 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "1.17.0",
+    title: "Wygodniejsze ekrany poza grami",
+    date: "2026-12-22",
+    changes: [
+      "Wybieranie gry: propozycje „Dla was teraz” stoją w jednym rzędzie, nad listą są skróty do kategorii, a wybrana mini-gra wpada na dół ekranu. „Losuj” przeskakuje po kaflach, dotknięcie kończy pokaz",
+      "Gry główne w lobby mają obrazki, które pokazują, o co w nich chodzi. Gospodarz widzi na dole, w co chcą zagrać goście, i wybiera to jednym dotknięciem",
+      "Głosowanie na następną grę ma cały ekran, a na kartach widać, kto na co głosuje",
+      "Wyniki odsłaniają się od ostatniego miejsca, a dotknięcie pokazuje wszystko od razu. Po turnieju i Igrzyskach najważniejsza jest tabela całej serii",
+      "Ekran główny mieści więcej na raz. Gdy wybierzesz grę bez nicku, wpisujesz go i gra rusza sama, a błędny kod pokoju wyczyścisz jednym dotknięciem",
+      "Rekordy mają dwie zakładki: najlepsze wyniki i wygrane partie. Na górze są rekordy, do których brakuje ci najmniej",
+      "Profil zaczyna się od największego osiągnięcia, a podsumowanie wieczoru dochodzi do mistrza na końcu",
+      "Przycisk „Wróć” wraca w to samo miejsce listy, a przyciski i kafle wyraźniej reagują na dotyk",
+    ],
+  },
+  {
     version: "1.16.0",
     title: "Wyścig kurczaków i Igrzyska",
     date: "2026-12-22",

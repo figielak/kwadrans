@@ -116,3 +116,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-14 result: L-64..L-72 done. `titleBlocks` and `podiumDelays` in `evening.ts`, `highlight` in `profile.ts`, shared `ShowAll` in `Records.tsx`. Every `CHANGELOG` entry has a `title`; the entry of 31-15 needs one too.
   The reveal of the evening is CSS only, so it blocks nothing instead of being skippable; `EveningTable` lost its unused `onNick`.
   Checks: `design/przebudowa/skrypt/wieczor.mjs` (exits 1 on failure).
+- 31-15 result: everything is done except the user's acceptance of the "after" set, so the box stays open. Before/after sheets: `design/przebudowa/zrzuty/porownanie/` (ignored by git). Version 1.17.0.
+  New check `design/przebudowa/skrypt/sciezka.mjs` walks the whole evening with normal and reduced motion. It found that `title-pop` and `stone-pop` widened the page to 426-442 px for a moment; `#root` now clips sideways.
+  `shoot.mjs` exits 1 on failure and keeps Schulte and Sudoku out of its tournament: they take an unfinished result only from the server clock. Not checked, needs a phone: D-29, D-30, D-31, D-33.

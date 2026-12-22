@@ -205,20 +205,20 @@ describe("resultModel", () => {
   test("2. miejsce: brak do osoby wyżej, osoba wyżej to lider", () => {
     const rows = [row("Ola", 30), row("Ala", 25), row("Ewa", 20)];
     const m = resultModel({ ...common, before: rows, after: rows, score: score(22) });
-    expect(m.goal).toEqual({ kind: "gap", text: "Przed Twoim rekordem: Ola, 5 traf. różnicy" });
+    expect(m.goal).toEqual({ kind: "gap", text: "Przed twoim rekordem: Ola, 5 traf. różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Ala"]);
   });
 
   test("dalekie miejsce: lider, osoba tuż wyżej i ja, w kolejności rankingu", () => {
     const rows = ten(40);
     const m = resultModel({ ...common, before: rows, after: rows, score: score(35) });
-    expect(m.goal).toEqual({ kind: "gap", text: "Przed Twoim rekordem: Zoe, 10 traf. różnicy" });
+    expect(m.goal).toEqual({ kind: "gap", text: "Przed twoim rekordem: Zoe, 10 traf. różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Zoe", "Ala"]);
   });
 
   test("pierwszy wynik: od razu cel, osoba wyżej (miejsce stoi w wierszu, plakietka mówi „Pierwszy wynik”)", () => {
     const m = resultModel({ ...common, before: [row("Ola", 30), row("Ewa", 20)], after: [row("Ola", 30), row("Ewa", 20), row("Ala", 5)], score: score(5) });
-    expect(m.goal).toEqual({ kind: "first", text: "Przed Twoim rekordem: Ewa, 15 traf. różnicy" });
+    expect(m.goal).toEqual({ kind: "first", text: "Przed twoim rekordem: Ewa, 15 traf. różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Ewa", "Ala"]);
   });
 
@@ -253,7 +253,7 @@ describe("resultModel", () => {
   });
 
   test("21-10: liczba nie odrywa się od jednostki przy łamaniu linii celu", () => {
-    expect(keepUnits("Przed Twoim rekordem: Trzeci2102, 103 ms różnicy")).toBe("Przed Twoim rekordem: Trzeci2102, 103\u00a0ms różnicy");
+    expect(keepUnits("Przed twoim rekordem: Trzeci2102, 103 ms różnicy")).toBe("Przed twoim rekordem: Trzeci2102, 103\u00a0ms różnicy");
     expect(keepUnits("Twój rekord prowadzi, 1,4 s przewagi")).toBe("Twój rekord prowadzi, 1,4\u00a0s przewagi");
     expect(keepUnits("Awans z 5. miejsca")).toBe("Awans z 5. miejsca");
   });
@@ -271,7 +271,7 @@ describe("resultModel", () => {
 
   test("sam w rankingu, poniżej rekordu: brak do własnego rekordu", () => {
     const rows = [row("Ala", 20)];
-    expect(resultModel({ ...common, before: rows, after: rows, score: score(19) }).goal).toEqual({ kind: "own", text: "Do Twojego rekordu zabrakło 1 traf." });
+    expect(resultModel({ ...common, before: rows, after: rows, score: score(19) }).goal).toEqual({ kind: "own", text: "Do twojego rekordu zabrakło 1 traf." });
   });
 
   test("wyrównany rekord", () => {
@@ -295,7 +295,7 @@ describe("resultModel", () => {
     const tied = { lower: false, tie: { lower: true } };
     const rows = [row("Ola", 20, 250), row("Ala", 20, 300), row("Ewa", 10, 200)];
     const m = resultModel({ ...common, order: tied, gap: (g: { gap: number; onTie: boolean }) => (g.onTie ? `${g.gap} ms` : `${g.gap} traf.`), before: rows, after: rows, score: score(20, 320) });
-    expect(m.goal).toEqual({ kind: "gap", text: "Przed Twoim rekordem: Ola, 50 ms różnicy" });
+    expect(m.goal).toEqual({ kind: "gap", text: "Przed twoim rekordem: Ola, 50 ms różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Ala"]);
   });
 

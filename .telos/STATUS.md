@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 31-przebudowa-interfejsu
 Task: 31-14 [active]
-Next: 31-14 the user looks at the profile, the evening and Co nowego on a phone (Codex review optional), then 31-15
+Next: 31-15 the user accepts the before/after sheets, then /telos:close
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

@@ -1,7 +1,7 @@
-import { CaretDown, Check, Medal, Minus, Play, Plus, Prohibit, X } from "@phosphor-icons/react";
+import { CaretDown, Check, Medal, Minus, Plus, Prohibit, X } from "@phosphor-icons/react";
 import { GAMES, KAPSLE_SHORT_ROUNDS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
 import { useLayoutEffect, useRef, useState } from "react";
-import { BLURBS, ICONS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
+import { BLURBS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
 import { useDuelScores } from "./Duels.tsx";
 import { onRadioKeys } from "./radios.ts";
 import { RulesButton } from "./HowToPlay.tsx";

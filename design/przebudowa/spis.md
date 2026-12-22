@@ -7,6 +7,9 @@ Ekrany poza grami, 360×640 (zapis w podwójnej gęstości), stan sprzed przebud
 
 Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i Igor, a Tomek jest nowy.
 
+Skrypty zachowania (kod 1 przy błędzie, dwa naraz tylko z różnym `PORT0`): `baza`, `naglowek`, `start`, `rekordy`, `wyniki`, `wieczor` i `sciezka`
+(cały wieczór od strony głównej do podsumowania, ze zwykłym i z ograniczonym ruchem).
+
 ## Głosowanie „Inna gra”
 
 | Plik | Stan | Wysokość treści |

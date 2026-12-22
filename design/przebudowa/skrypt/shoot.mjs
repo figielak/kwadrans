@@ -87,7 +87,7 @@ export async function world(name, fn) {
 async function playOut(bots, page, meId, pick, ms = 60000) {
   const t = Date.now(), one = bots[0]; let last = null;
   while (one.view.phase === "playing") {
-    if (Date.now() - t > ms) throw new Error("partia za długa");
+    if (Date.now() - t > ms) throw new Error(`partia za długa: ${one.view.gameId}, czeka na ${one.view.game?.waitingFor}`);
     if (one.view.game.intro) { await sleep(60); continue; }
     if (one.view === last) { await sleep(20); if (Date.now() - t > ms) break; if ((one.stale = (one.stale ?? 0) + 1) < 40) continue; }
     one.stale = 0; last = one.view;
@@ -223,12 +223,14 @@ const worlds = {
   async turniej(w) {
     const p = await w.phone("Bartek"); await p.open(); await p.tap2("Utwórz pokój"); const code = await p.code(); const bots = [await w.bot("Ola", code), await w.bot("Zuza", code)]; const o = bots[0], me = await meIn(o, "Bartek");
     await p.msg("pickTournament", { length: 3 }); await sleep(200); for (const id of ["stoper", "refleks"]) await p.msg("markGame", { id, mark: "must" });
+    // Te dwie przyjmują niedokończony wynik tylko od zegara serwera, więc wylosowane jako trzecie zatrzymałyby scenariusz.
+    for (const id of ["schulte", "sudoku"]) await p.msg("markGame", { id, mark: "skip" });
     const skill = { [me]: 1, [o.id]: 2, [bots[1].id]: 3 };
     // Dwie gry z prawdziwymi wynikami, trzecia (losowa) ruchem zegara, czyli remisem.
     const play = (v, id) => ({ stoper: T(40 * skill[id]), refleks: { type: "result", times: Array(12).fill(270 + 30 * (skill[id] % 3)) } })[o.view.gameId] ?? GAMES[o.view.gameId].timeoutMove(v, id, rng); readyAll(bots); await sleep(300); await p.msg("start"); await until(() => o.view.phase === "playing", "start turnieju");
     for (let g = 0; g < 6; g++) {
       await until(() => o.view.phase === "playing", "gra turnieju", 20000); await sleep(150); if (g === 1) await w.shot(p, "intro-04-turniej", "Instrukcja mini-gry", "kolejna gra turnieju, 3 osoby", 700);
-      await p.msg("begin"); for (const b of bots) b.send("begin"); await until(() => !o.view.game.intro, "odliczanie"); await playOut(bots, p, me, play); await until(() => o.view.phase === "over", "koniec gry");
+      await p.msg("begin"); for (const b of bots) b.send("begin"); await until(() => !o.view.game.intro, "odliczanie"); await playOut(bots, p, me, play, 15000); await until(() => o.view.phase === "over", "koniec gry");
       const t = o.view.tournament; if (g === 0) await w.shot(p, "wynik-11-miedzy-grami", "Wynik w turnieju", "między grami, 3 osoby", 3000);
       if (t.index >= t.games.length || !(await p.getByRole("button", { name: "Dalej" }).count())) break;
       await p.msg("rematch"); for (const b of bots) b.send("rematch"); await sleep(300);
@@ -250,5 +252,5 @@ list.sort((a, b) => a.file.localeCompare(b.file));
 if (!only) writeFileSync(`${OUT}/spis.json`, JSON.stringify(list, null, 1));
 console.log(list.length, "zrzutów"); for (const l of list) if (l.wide > 360) console.log("SZERSZY NIŻ 360:", l.file, l.wide);
 console.log("BŁĘDY:", failed.length ? "\n" + failed.join("\n") : "brak");
-process.exit(0);
+process.exit(failed.length ? 1 : 0);
 }

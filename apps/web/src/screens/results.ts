@@ -216,13 +216,13 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   const lead = now.place === 1 && shown(now.behind);
   // Mowa o rekordach, nie o tej próbie (L-39); nick bez odmiany. Zapis z własnym „o” („o 2”) nie dostaje dopełnienia.
   const by = (text: string, what: string) => (text.startsWith("o ") ? text : `${text} ${what}`);
-  const race = ahead ? `Przed Twoim rekordem: ${now.ahead!.nick}, ${by(ahead, "różnicy")}` : lead ? `Twój rekord prowadzi, ${by(lead, "przewagi")}` : null;
+  const race = ahead ? `Przed twoim rekordem: ${now.ahead!.nick}, ${by(ahead, "różnicy")}` : lead ? `Twój rekord prowadzi, ${by(lead, "przewagi")}` : null;
   if (fresh && !was) return goal("first", now.of === 1 ? "Na razie jedyny wynik w tej grze" : (race ?? `${now.place}. miejsce z ${now.of}`));
   if (fresh) return goal("new", promoted ?? `Twój poprzedni rekord: ${format(was!)}`);
   if (promoted) return goal("promo", promoted);
   if (race) return goal(ahead ? "gap" : "lead", race);
   const own = shown(missed);
-  if (own) return goal("own", `Do Twojego rekordu zabrakło ${own}`);
+  if (own) return goal("own", `Do twojego rekordu zabrakło ${own}`);
   if (before && !missed) return goal("equal", "Wyrównany rekord");
   return { badge, goal: null, rows, celebrate: false };
 }

@@ -122,6 +122,12 @@ html {
   scroll-padding-bottom: calc(var(--tray, 0px) + 8px);
 }
 
+/* Wejście ze skali (`title-pop`, `stone-pop`) wystaje na chwilę poza ekran; bez tego telefon przesuwa albo pomniejsza stronę.
+   `clip`, nie `hidden`: nie tworzy osobnego przewijania, więc przyklejone paski działają dalej. */
+#root {
+  overflow-x: clip;
+}
+
 @layer base {
   /* Jeden obrys klawiatury dla wszystkiego, co da się nacisnąć; własne klasy (`.btn`, `.field`) mają pierwszeństwo. */
   :where(button, a, summary):focus-visible {
