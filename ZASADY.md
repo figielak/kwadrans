@@ -236,6 +236,8 @@ animacja tylko go dogania na ekranie.
 - **Mechanizm**: keyframes w `index.css` z komentarzem, do czego służą, użyte przez `animate-[nazwa_czas_easing]`.
   Wyjątek: Owocowy słoik rysuje na Canvas 2D (`sloikDraw.ts`), więc jego efekty (ściśnięcie, krople soku, „+N”, drgnięcie słoika) liczy pętla klatek
   z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
+  Tak samo prototyp „Na ryby” (`rybyDraw.ts`, czasy na górze `Ryby.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
+  przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
@@ -258,6 +260,10 @@ animacja tylko go dogania na ekranie.
   | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu | `0.2s` |
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
+  | `ryby-calm` | Na ryby (prototyp): cień spokojnej ryby płynie równo tam i z powrotem | `10s` |
+  | `ryby-jerky` | Na ryby (prototyp): cień płochliwej ryby płynie zrywami | `5s` |
+  | `ryby-diver` | Na ryby (prototyp): cień nurkującej ryby co chwilę schodzi w głąb i blednie | `8s` |
+  | `ryby-stubborn` | Na ryby (prototyp): cień upartej ryby prawie stoi i się kołysze | `7s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie) | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
@@ -355,6 +361,7 @@ animacja tylko go dogania na ekranie.
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji i własna woda w Minigolfie | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, STOP w Państwach-miastach | [60, 40, 60] |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób | 30 |
+  | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |

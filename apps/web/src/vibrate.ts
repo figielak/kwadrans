@@ -14,6 +14,8 @@ export const VIBRATE = {
   record: [30, 50, 30],
   /** Moja piłka w dołku Minigolfa. */
   cup: 30,
+  /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
+  jerk: 25,
   /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */
   laugh: [20, 40, 20],
 };
