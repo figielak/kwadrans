@@ -24,10 +24,10 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31:D-07 Working files live in `design/przebudowa/`: audits and the list are committed, screenshots are ignored by git.
 
 ## Tasks
-- [ ] **31-01 Take the "before" screenshots** (Claude; `playwright-cli`)
+- [x] **31-01 Take the "before" screenshots** (Claude; `playwright-cli`)
   Add `design/przebudowa/zrzuty/` to `.gitignore`. Shoot 360×640 into `zrzuty/przed/` and list them in `design/przebudowa/spis.md` (file, screen, state).
   Home: new player, regular player, live room, full code, error. Lobby: 1, 2 and 6 people, host and guest, wishes. Mini games: nothing picked, picked, guest,
-  „Dla was teraz”. Setup: main game with and without modes, tournament. Vote: running and decided. Intro. After a match: mini game solo, room, new record; main game; tournament.
+  „Dla was teraz”. Setup: main game with and without modes, tournament, Igrzyska. Vote: running and decided. Intro. After a match: mini game solo, room, new record; main game; tournament.
   Records: closed and open card. Profile: own and other. Evening. Changelog.
   Use a separate test server and database (`.telos/areas/web-shell.md`, Pitfalls); leave running dev servers alone. No app code changes.
   Accept: every listed state has a file, or `spis.md` says why not.
@@ -59,14 +59,14 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - [ ] **31-08 Rebuild the mini game list** (Claude; `choreograph`, `game-feel`; needs 07)
   Chosen variant into `MiniGames.tsx` (`MiniGameGrid:53`, `ForYou:98`, `MiniGames:139`): tiles, tray with the pick, „Losuj”, „Dla was teraz”, guest view, table record.
   Keep `revealPick`. Remove `/dev/wybor` and `Wybor.tsx`. Accept: common screen criteria (Notes).
-- [ ] **31-09 Rebuild game setup and tournament setup** (Claude; `choreograph`; needs 08)
-  `Setup.tsx` (`Setup:23`, `TournamentSetup:108`): players, modes, readiness, start; same tiles and tray as 08. Everything above „Start” still fits with 6 people.
+- [ ] **31-09 Rebuild game, Igrzyska and tournament setup** (Claude; `choreograph`; needs 08)
+  `Setup.tsx` (`Setup:23`, `CupSetup:99`, `TournamentSetup:147`): players, modes, readiness, start; same tiles and tray as 08. Everything above „Start” still fits with 6 people.
   Accept: common screen criteria.
 - [ ] **31-10 Rebuild the lobby and the vote** (Claude; `choreograph`; needs 09)
-  `Lobby.tsx` (`Lobby:88`, `PlayerRow:186`, `StartBar:406`, `Tile:507`, `GameTile:527`, `Code:697`): code, people joining, colour, wishes, game tiles, „Szybka seria”, kicking.
-  Vote: `VoteCards` (`ui.tsx:62`), used by `OverActions` (`Game.tsx:913`); the winning card gets its moment without adding wait. Accept: common screen criteria.
+  `Lobby.tsx` (`Lobby:90`, `CupTile:177`, `PlayerRow:204`, `StartBar:424`, `Tile:526`, `GameTile:546`, `Code:718`): code, people joining, colour, wishes, game tiles, „Szybka seria”, kicking.
+  Vote: `VoteCards` (`ui.tsx:62`), used by `OverActions` (`Game.tsx:934`); the winning card gets its moment without adding wait. Accept: common screen criteria.
 - [ ] **31-11 Rebuild the results** (Claude; `choreograph`, `game-feel`; needs 10)
-  `ResultHero` (`ui.tsx:519`), `RecordPanel` (`Records.tsx:91`), `EveningTable` (`ui.tsx:18`), `OverActions` and `NextActions` (`Game.tsx:913`, `:1005`), Kampus summary if it shares them.
+  `ResultHero` (`ui.tsx:519`), `RecordPanel` (`Records.tsx:91`), `EveningTable` (`ui.tsx:18`), `OverActions` and `NextActions` (`Game.tsx:934`, `:1026`), Kampus summary if it shares them.
   Keep 21-22: every number once, one goal line, reveal at most about 2 s and skippable, `record-pop` once, nothing repeats after a reload. Accept: common screen criteria.
 - [ ] **31-12 Rebuild the home screen** (Claude; `redesign-existing-projects`, `animate`; needs 11)
   `Home.tsx:49`. Keep the order and rules of `KONCEPT.md` §1: „Wróć do”, code, „Sam”, daily challenge, goals, one filled button. Changing that order needs the user's yes first.
@@ -85,9 +85,8 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   on 360×640; no function lost; `pnpm typecheck && pnpm test` and web build pass; one commit. Then Codex reviews that commit (`web-design-guidelines`, `accessibility`)
   within D-02, Claude checks its diff and commits, and the user looks at the screen on a phone before the next task starts.
 - If the rules of a consistency test must change (`hierarchy`, `states`, `tables`, `animations`), change the rule in `ZASADY.md` or `DESIGN.md` and the test first, with the reason.
-- Risk: `feat/29-wyscig-kurczakow` is active in `../kwadrans-kurczaki` and changes `Lobby.tsx`, `Setup.tsx`, `Game.tsx` and `Records.tsx`.
-  Best merged to `master` and brought in here before 06; otherwise expect conflicts in 09-11 and add its new screens to `spis.md`.
+- 29 (Wyścig kurczaków, Igrzyska) was merged from `master` before 31-01.
 - Assumed: screens inside a match (header, dots, reactions, exit) stay as they are; `Intro` changes only through the shared base.
 - Assumed: 26 is set aside as `drafted`; its open tasks and `/dev/ryby` stay. To resume: 26-09, the user picks a fishing mechanic, then 26-07.
-- Line numbers are from `ec60452`. Carry-over 06 (device checks) is not part of this phase.
+- Line numbers are from `538fc3a`. The "after" set: `node design/przebudowa/skrypt/shoot.mjs design/przebudowa/zrzuty/po` (about 40 s). Carry-over 06 (device checks) is not part of this phase.
 - The skills `animate`, `choreograph`, `mobile-native` and `find-animation-opportunities` are installed in the repo but not committed yet.

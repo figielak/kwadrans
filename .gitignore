@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 *.swp
 .telos/.cache/
+
+# Zrzuty robocze przebudowy interfejsu (faza 31)
+design/przebudowa/zrzuty/
