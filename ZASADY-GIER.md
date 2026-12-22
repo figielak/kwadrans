@@ -435,6 +435,9 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Limit 300 s: 48 decyzji po 5 s (założenie) to twardy limit próby T = 240 s, a L = max(1,2·T, T + 10 s) = 288 s, zaokrąglone w górę do 300 s.
 - Stan trzyma dla gracza `score`, `left`, `lines` (zamknięte linie), `best` (najwięcej linii naraz), `used` (zużyte klocki, z odrzuconym) i `board` (7 rzędów planszy na koniec jako maski bitowe), bez listy ruchów.
 - Podgląd rywali: punkty kanałem `live` (`score`).
+- Ekran: klocek wisi nad palcem (dolna krawędź 48 px wyżej), a cień przyskakuje do najbliższego dozwolonego położenia w promieniu 0,6 pola; bez cienia klocek wraca na tacę bez kary.
+  „Odrzuć klocek” włącza wybór na tacy, drugie dotknięcie go anuluje, a gdy nic nie pasuje, wybór włącza się sam. Po końcu 1,5 s widać powód i planszę, potem wynik.
+  Nagłówek pokazuje czas próby (240 s), a nie limit platformy.
 
 ### Rytm (`rytm`)
 - Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie

@@ -100,7 +100,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 
 ### 2.3 Mini-gry
 
-31 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
+32 krótkie wyzwania (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
 (wylosowane na serwerze), na końcu ranking. Wspólne reguły mini-gier są w sekcji 3 (Mini-gry i rekordy).
 
 ### 2.4 Turniej
@@ -285,7 +285,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 
   | Rodzaj | Gry | Wartość i liczba etapów (`total`) |
   |---|---|---|
-  | `score` (7) | Liczenie, Kolor liter, Inny element, Obrót, Literówka, Dziesiątki, Owocowy słoik | trafienia / punkty, bez `total` |
+  | `score` (8) | Liczenie, Kolor liter, Inny element, Obrót, Literówka, Dziesiątki, Owocowy słoik, Klocki | trafienia / punkty, bez `total` |
   | `survival` (5) | Sekwencja, W pamięci, Śledzenie, Trzy kubki, Wieża | ukończona runda / poziom, bez `total` |
   | `round` (13) | Policz kropki, Kąt, Który rok?, Balon, Środek, Mapa, Narysuj koło, Zakupy | etap, po 10 |
   | `round` | Tabela Schultego | znaleziona liczba, 25 |
@@ -295,7 +295,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 
 - **Rekordy**: po każdej skończonej mini-grze (także solo i w turnieju) serwer zapisuje wynik każdego gracza jako jedną liczbę
   (`record` w `GameDefinition`: `score` i kierunek `lower`) oraz, jeśli gra rozstrzyga remisy drugim kryterium, także je (`tie`: średnia reakcji
-  w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
+  w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, pola zostałe na planszy w Klockach, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
   potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: plakietka „Nowy rekord!” albo „Pierwszy wynik”,
   jedna linia celu wybrana w kolejności nowy rekord lub pierwszy wynik, awans, ile brakuje do osoby wyżej (lider: przewaga), ile zabrakło do własnego rekordu, wyrównany rekord,
   i krótki ranking: ja, osoba tuż wyżej i lider, a lider widzi siebie i osobę tuż za sobą (awans na prowadzenie mówi, kogo wyprzedził); pełna lista jest na ekranie „Rekordy”. Liczba z bohatera wyniku nie powtarza się w celu, a wynik partii ma jedną jednostkę, tę z `FORMAT`;

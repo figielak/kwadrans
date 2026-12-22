@@ -248,11 +248,14 @@ z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy
   Kropki i kreski (do 7×7 kwadratów, romby między kropkami ~41 px, bez przewijania): wybrana kreska jako podgląd w kolorze gracza i „Postaw kreskę A1-B1”.
   Pomiar 360×640 (P4-036): każdy przycisk potwierdzenia ma 56 px, obserwator nie ma aktywnych pól.
   Memory, pola Kampus Tour i gry na czas tego wyjątku nie dostają.
+- **Klocki**: pola planszy około 37 px, bo klocek się przeciąga, a nie dotyka pola (ZASADY §4). Wszystkie klocki mają jeden kolor drewna z ciemniejszą dolną krawędzią (`KLOCKI_WOOD`);
+  trzymany klocek jest pełny w kolorze gracza, cień to jaśniejszy kolor z przerywanym obrysem, a linia do zamknięcia ma obrys ciągły. Klocek, który nigdzie się nie mieści, jest przygaszony i ma ikonę zakazu.
+  Punkty, „Odrzuć klocek” i liczba klocków stoją w jednym rzędzie między planszą a tacą i rozdzielają je na tyle, że dotknięcie klocka na tacy nie daje cienia na planszy.
 - **Kolory i kształty będące treścią gry** nie są interfejsem i nie muszą pochodzić z tokenów ani skali: pola Sekwencji, napisy Koloru liter,
   figury Innego elementu, figury Obrotu, próbki Odcienia, grupy i rogi pól w Kampus Tour (`KAMPUS_GROUPS`, `KAMPUS_CORNERS`),
   gradient oceny odcinków w Kole (zielony → czerwony), pędzle Kalamburów. Stałe wartości mieszkają w `games/colors.ts`. Wyjątek dotyczy tylko tej treści, nie dowolnych ozdób wokół niej.
 - **Suwaki Odcienia i Roku**: uchwyt suwaka ma promień 6 px, obwódkę `fg` i obrys `bg`, żeby był widoczny na każdej barwie toru.
-- **Promienie spoza skali**: 4 px (`rounded-sm`) dla odznaki turnieju przy kropce gracza, próbek koloru w lobby, pól planszy Kampus Tour (32 pola w małej skali) i kwadracika grupy; 2 px (`rounded-xs`) dla kratek zabudowy Kampus Tour i komórek siatki godzin w raporcie; `--radius-oval` (50%) dla balonu. Reszta bierze promień z roli w sekcji 2.
+- **Promienie spoza skali**: 4 px (`rounded-sm`) dla odznaki turnieju przy kropce gracza, próbek koloru w lobby, pól planszy Kampus Tour (32 pola w małej skali) i Klocków i kwadracika grupy; 2 px (`rounded-xs`) dla kratek zabudowy Kampus Tour i komórek siatki godzin w raporcie; `--radius-oval` (50%) dla balonu. Reszta bierze promień z roli w sekcji 2.
 - **Statki**: trafienie (płomień w `warning-text`) i zatopiony statek (kształt w `warning`, przekreślony w pasku floty) są w kolorze ostrzeżenia, zawsze z kształtem, nie samym kolorem. Akcent (brzoskwinia) w Statkach nie występuje.
 - **Kalambury** mają własny nagłówek: duże hasło, pod nim rząd kropek z inicjałami i punktami (ja pierwszy, 6 osób w jednej linii) zamiast paska `Stats`, a czas tuż nad płótnem.
   Kropki mają stałą szerokość, a ołówek i fajka są odznakami poza układem, więc trafienie nie zmienia rozmiaru płótna. Przy otwartej klawiaturze zostają hasło i czas w jednym wierszu.

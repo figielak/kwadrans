@@ -206,6 +206,8 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   Wyjątek mają tylko gęste plansze gier turowych (DESIGN §6): pole mniejsze niż 48 px wolno dotknąć, jeśli dotknięcie
   jedynie wybiera pole lub pionek, wybór jest widoczny na planszy, a ruch wysyła osobny przycisk co najmniej 48 px
   z nazwą wyboru (drugie dotknięcie tego samego pola może go zastąpić). Dotknięcie, które od razu wykonuje akcję, nie dostaje wyjątku.
+  Drugi wyjątek: Klocki mają pola planszy około 37 px, bo pola się nie dotyka. Łapie się całe miejsce na tacy (co najmniej 72 px),
+  cień pokazuje wynik przed puszczeniem palca, przyskakuje do najbliższego dozwolonego położenia, a klocek puszczony gdzie indziej wraca na tacę bez kary.
 - Ekran partii mieści się na 360×640 bez poziomego przewijania; plansza skaluje się do szerokości, nie ma stałych pikseli.
   Listy poza partią mogą przewijać się pionowo; dolna akcja pozostaje dostępna w tacy (`StickyBar`), a edytowane pole
   nie znika pod klawiaturą. Nie jest to ogólny wyjątek dla plansz ani formularzy w trakcie partii.
