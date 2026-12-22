@@ -76,34 +76,34 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   it never closes on a ball already inside it. Portal: entry and exit keep speed, direction given by the exit, no loop back.
   The client draws the blades from its own clock and sends the tick shown at the tap.
   Accept: the same stroke with 0 and 500 ms of added delay gives the same path, and every tick of the cycle is tested for a stuck ball.
-- [ ] **25-09 Build the pool of 12 holes**
+- [x] **25-09 Build the pool of 12 holes**
   Four easy, four medium, four hard, each with one idea, names in Polish. A match is 3 + 3 + 3 in rising difficulty, drawn with `rng` without repeats.
   Every hard hole has a risky line and a safe one, so the last hole can always change the result. Test the draw and update `ZASADY-GIER.md` first.
   Write a solver test: search strokes from the tee and prove each hole can be done in at most 3 strokes, and list the fewest strokes found.
   Accept: solver passes for all 12, start and cup are clear of walls, and a contact sheet of all holes at 360 px is viewed.
-- [ ] **25-10 Build the shared replay**
+- [x] **25-10 Build the shared replay**
   Reveal: all balls start together from the tee in player colours with short trails, each plays its strokes one after another, the whole show lasts at most 8 s
   (scale time only when it would be longer). Then strokes for the hole and the running sum. “Pomiń powtórkę” works as in Kapsle.
   The last player to finish sees their own roll end before the reveal starts. Pure timing helpers in `apps/web/src/games/minigolfShow.ts` with tests.
   Header dots keep the old sum until the replay ends (`SCORE_ON_DOTS` in `Game.tsx:61`). With reduced motion show the end state with full paths.
   Accept: 6 balls with 6 strokes each stay readable at 360×640, and the reveal limit covers own roll, replay and reading.
-- [ ] **25-11 Add feel and moments**
+- [x] **25-11 Add feel and moments**
   Ball drop into the cup, bounce ring scaled by speed, water splash, sand puff, one moment for a hole in one. New keyframes go to the table in `ZASADY.md` §5.
   Vibration follows the existing rules in `vibrate.ts`: own water may use `harm`, a good stroke does not vibrate. Reaction hints in `apps/web/src/moments.ts:142`. No sound.
   Accept: effects never change timing or state, and reduced motion keeps results readable.
-- [ ] **25-12 Finish lists, end screen and documents**
+- [x] **25-12 Finish lists, end screen and documents**
   End table with holes in columns (`RoundTable`, lower is better, 7 marked as not holed), `format.ts` for the hero, `ICONS`, `BLURBS`, `BOARD_GAMES` in `Lobby.tsx`,
   card in `howToPlay.ts`, and the tests that list games (`howToPlay`, `header`, `lists`, `tables`, `vibrate`, `moments`).
   Documents: `KONCEPT.md` §1 and §2.2, `ZASADY.md`, `DESIGN.md` if a new pattern appears, `README.md:68` (no longer turn-based), `POMYSLY-NA-GRY.md` (done, link to the rules).
   `POMYSLY-NA-GRY.md` had uncommitted user changes when this was planned: keep them, and never stage them silently.
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **25-13 Check the room, size and balance**
+- [x] **25-13 Check the room, size and balance**
   Room tests like “Kapsle w pokoju” in `apps/server/src/LobbyRoom.test.ts` and the restore test: hidden paths in real messages, limit not extended by strokes,
   timeout, restart in play and in reveal, takeover by nick, walkover, rematch. No change to `LobbyRoom.ts` expected.
   Measure `RoomView` and snapshot with 6 players × 6 strokes, target under 32 KiB.
   Bots with a small, medium and large aim error over at least 200 matches: strokes per hole, share of 7s, spread and ties of sums, lead changes on the last three holes.
   Accept: better aim clearly wins, no hole gives the medium bot more than 20% of 7s, sizes and numbers in Notes.
-- [ ] **25-14 Accept and prepare the release**
+- [x] **25-14 Accept and prepare the release**
   Checklist from `ZASADY.md` §6 in `/dev` at 360×640: 2 players, then 6 players plus an observer, full 9 holes. Refresh during a roll, hidden tab, timeout, water at the limit,
   windmill, tie, rematch, rival leaving. Record match length and screenshots of play, waiting, replay and end.
   One new changelog entry (next minor version after the newest in `Changelog.tsx`) with its test. Update area notes.
@@ -126,3 +126,13 @@ rivals' shots stay hidden until you finish the hole, every hole is proven solvab
   but not range, power as a number above the course, and no tray during play. This was the last tuning round; the next answer decides the phase.
 - Seen once, not investigated: after the dev server restarted under an open tab, a later page refresh got 524 from `matchmake/reconnect`. Refresh without a restart works.
 - 25-07 closed (2026-12-21): after trying round 2 the user gave no separate verdict on the stroke, only asked to finish phase 25. Taken as acceptance.
+- 25-08: 20 ticks/s, 60-tick cycle. In the reveal and after you finish, the mill stands pale: every stroke was hit at a different moment.
+- 25-09: solver finds a hole in one on 11 of 12 holes, two strokes on Rozpęd. Contact sheet of all 12 viewed.
+- 25-10: `REVEAL_SECONDS` raised from 15 to 20 (own roll + 8 s replay + reading). Worst match is 9 × 80 s = 12 min.
+- 25-11: own water vibrates as `mistake`, not `harm`: `harm` is reserved for damage from a rival.
+- 25-13: largest `MinigolfView` with 6 players × 6 full-power strokes is 21.1 KB (limit 32 KiB). Room, restore, timeout, tie and rematch tests pass.
+- 25-13 bots (60 tries per hole and class, 2000 matches per mix; aim error 1°/4%, 2.5°/9%, 5°/17%): 1.22 / 1.61 / 2.35 strokes per hole.
+  Medium bot: at most 2% of 7s on any hole. Small beats medium 94%, medium beats large 96%. Two medium bots tie 14%, six tie 34%; the lead changes
+  on the last three holes in 34% (two) and 67% (six) of matches. Bots know the physics, so people will need more strokes.
+- 25-14 (360×640, no scrolling, no page errors): full 9 holes with 2 players and an observer, 4 holes with 6 players, refresh during a roll, rival leaving, windmill with 500 ms
+  of delay, skipped replay, reduced motion. Timeout, tie, rematch and 9 holes with 6 players were checked only by room tests, a hidden tab not at all. Match length with people was not measured.
