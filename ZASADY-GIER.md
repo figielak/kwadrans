@@ -20,7 +20,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
 | Poprawka | `poprawka` | 2-6 | 25 s na całą turę | po kolei, ukryty stan |
-| Wyścig kurczaków (w budowie) | `wyscig-kurczakow` | 2-6 | dojdzie z zasadami partii (29-07) | równoczesna |
+| Wyścig kurczaków | `wyscig-kurczakow` | 2-6 | 55 s gonitwa, 12 s tabela | równoczesna |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
 | Sekwencja | `simon` | 1-6 | 300 s | mini-gra |
 | Stoper | `stoper` | 1-6 | 60 s | mini-gra |
@@ -1679,8 +1679,26 @@ Fazy: `play`, `drawn` (po dobraniu), `extra` (po Terminie zerowym), `over`. Każ
 Wszyscy biegną naraz tym samym torem, każdy swoim kurczakiem. Kurczak biegnie sam, a palec skacze: trzymanie to przykuc i ładowanie skoku, puszczenie to wybicie.
 Każda przeszkoda pyta o co innego, czyste lądowania dają coraz większy zryw, a na końcu wali się most.
 
-**Stan prac:** ta sekcja opisuje na razie sam bieg, czyli jedną gonitwę jednego kurczaka. Zasady partii (gonitwy, fazy, ruchy, punkty, remis, limit czasu)
-dojdą w zadaniu 29-07, a do tego czasu gry nie ma w `GAMES`.
+### Partia
+
+- 2-6 graczy, `HEATS = 5` gonitw, w Igrzyskach `SHORT_HEATS = 3` (tory jak w gonitwie 1, 3 i 5). Trybów (`modes`) i rekordu nie ma. Gra należy do Zawodów (§18).
+- Fazy: `run` (bieg), `reveal` (tabela), `over`. Tabelę ma każda gonitwa, także ostatnia.
+- **Bieg** trwa `RUN_SECONDS = 55` s: 3 s wspólnego odliczania, 45 s biegu i 7 s na dojście wyniku. Telefon liczy bieg sam i po mecie albo po 45 s oddaje zapis palca, a serwer go odtwarza.
+- **Miejsca w gonitwie**: kto dobiegł, według czasu mety; za nimi reszta według odległości. Równy wynik to to samo miejsce.
+- **Punkty**: po 1 za każdą osobę ze ściśle gorszym miejscem, w ostatniej gonitwie po 2. Zerwany bieg (limit czasu) ma odległość 0.
+- **Koniec**: wygrywa najwięcej punktów, przy równych mniejsza suma czasów (bez mety liczy się 45 s). Dalej równo to wspólne miejsce, a na szczycie brak zwycięzcy.
+- Przykład (3 osoby, ostatnia gonitwa): Ania 24 s, Bartek 26 s, Celina bez mety. Ania dostaje 4, Bartek 2, Celina 0.
+
+| Ruch | Faza | Znaczenie |
+|---|---|---|
+| `{ type: "result", input }` | `run` | zapis palca; raz na gonitwę |
+| `{ type: "pass" }` | `run` | bieg zerwany, odległość 0; tylko z zegara (`context.source === "timeout"`) |
+| `{ type: "next" }` | `reveal` | gotowość do następnej gonitwy, po ostatniej do wyników; tabela czeka najwyżej `REVEAL_SECONDS = 12` s |
+
+- Każdy ruch niesie `nonce` i numer gonitwy `heat` (od 1); ruch z innym odpada. Klucz `turn()`: `nonce:gonitwa:faza`, więc cudzy wynik terminu nie odnawia.
+- Tor następnej gonitwy losuje się dopiero przy wejściu w nią, więc nic nie jest tajne i wszyscy, także obserwator, dostają ten sam widok. Zapisu palca w stanie nie ma, zostaje wynik.
+- **Rywale na żywo** idą kanałem `live` (2 razy na sekundę): `(gonitwa − 1) × 2000 + położenie w połówkach jednostki`. To ozdoba: ekran pokazuje ich około 0,7 s później, a o miejscach decyduje tylko serwer.
+- Górna granica czekania: 5 × (55 + 12) s, około 5,6 minuty; zwykła partia trwa około 3,5 minuty.
 
 - Stałe biegu są w `wyscig-kurczakow.ts`, przeszkody w `wyscigTrack.ts` (w `index.ts` z przedrostkiem `WYSCIG_` albo `wyscig`).
 - Kurczaki przenikają przez siebie, więc bieg zależy tylko od toru i własnego palca.
@@ -1750,3 +1768,17 @@ Liczby liczone od początku odcinka (`SECTION = 130` j.), trzy poziomy trudnośc
 - **Trampolina**: lądowanie na 46 to czyste odbicie i lot na 118, za wodę kończącą się na 108.
 - **Most**: zawał rusza 12 j. za wejściem i robi 27 j. na sekundę, a kurczak biegnie 39. Jeden pełny przykuc przed każdą przerwą jeszcze się mieści, czekanie już nie.
 - **Koniec czasu**: tyknięcie 2699 jest ostatnie; kto nie minął mety, ma `finish: null` i miejsce, w którym stoi.
+
+## 18. Zawody i Igrzyska (`igrzyska`)
+
+**Zawody** to gry, w których wszyscy grają naraz i widzą się nawzajem, a liczy się pokonanie innych, nie rekord: Kapsle, Minigolf i Wyścig kurczaków (`ZAWODY_IDS` w `index.ts`).
+Każda jest zwykłą grą główną dla 2-6 osób z własnymi zasadami; Zawody to grupa kafli w lobby. Nowa gra trafia do niej, gdy gra się w nią równocześnie i bez rekordu.
+
+**Igrzyska** to wszystkie Zawody po kolei w skróconej wersji, 2-6 osób. Prowadzi je pokój tak samo jak Turniej (`turniej.ts`):
+
+- Kolejność gier jest losowa. Skrócona wersja to tryb `CUP_ID = "igrzyska"` podany do `setup`, niewidoczny w lobby:
+  Kapsle mają 4 rundy zamiast 8 (pierwsze cztery z wylosowanej kolejności układów), Minigolf 3 dołki (po jednym z każdej trudności), Wyścig kurczaków 3 gonitwy.
+- Po każdej grze punkty jak w Turnieju: 1 za każdą osobę ze ściśle gorszym miejscem. Remis na szczycie po trzech grach dolosowuje jedną dogrywkę z tych samych gier.
+- Ustawień nie ma. Gospodarz wybiera Igrzyska, goście potwierdzają gotowość. Między grami „Dalej” albo 15 s. Gdy zostanie jedna osoba, pokój wraca do lobby.
+- Zwycięzca ma osobny ranking pod `igrzyska`; pojedyncze gry zapisują się jak zwykle, także do punktów wieczoru.
+- Najdłużej trwają około 11 minut (Kapsle 2,3, Minigolf 3,6, Wyścig 3,4 i przerwy), zwykle 6-8.
