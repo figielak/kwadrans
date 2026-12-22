@@ -596,6 +596,47 @@ html {
   }
 }
 
+/* Słupek mistrza wieczoru: dorasta ostatni, przerasta o włos i osiada. */
+@keyframes bar-crown {
+  from {
+    transform: scaleY(0);
+  }
+  65% {
+    transform: scaleY(1.07);
+  }
+  85% {
+    transform: scaleY(0.98);
+  }
+}
+
+/* Medal mistrza wieczoru wbija się z góry, a przy uderzeniu rozbłyska jego kolorem (`--glow`). */
+@keyframes medal-slam {
+  from {
+    transform: scale(2) rotate(-14deg);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(0.9);
+    opacity: 1;
+    filter: drop-shadow(0 0 16px var(--glow));
+  }
+  70% {
+    transform: scale(1.06);
+  }
+}
+
+/* Odsłona wyników: wiersz zwycięzcy wpada na końcu, po chwili ciszy, z większym rozmachem niż pozostałe. */
+@keyframes winner-in {
+  from {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.98);
+    opacity: 1;
+  }
+}
+
 /* Wspólny komunikat Moment: jednorazowo wjeżdża, stoi do końca 1,2 s i gaśnie. */
 @keyframes moment-in {
   from {

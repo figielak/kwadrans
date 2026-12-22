@@ -6,7 +6,7 @@ import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
 import { Profile } from "./Profile.tsx";
 import { formatBest, plural, Records } from "./Records.tsx";
-import { Screen, StickyBar } from "./ui.tsx";
+import { Screen, StickyBar, useFresh } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
 import { dailyStatus, goalText, homeGoals } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
@@ -137,6 +137,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     }
   }
   /** Nowa treść pola kodu: błąd dotyczył poprzedniej, więc znika (L-54). Ostatni znak dołącza od razu; kod z linku czeka na przycisk. */
+  // Wpisany znak wskakuje w pole; kod z linku stoi od razu.
+  const typed = useFresh([...code].map((c, i) => `${i}${c}`));
   function enterCode(text: string) {
     const next = onlyCodeChars(text);
     setCode(next);
@@ -318,7 +320,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           if (full) go("join");
         }}
       >
-        <div className="relative grid grid-cols-4 gap-2">
+        {/* Zły kod raz potrząsa polami. */}
+        <div className={`relative grid grid-cols-4 gap-2 ${roomError ? "animate-[shake_0.3s_ease-out]" : ""}`}>
           {/* Jedno prawdziwe pole nad komórkami: wklejanie linku, klawiatura i czytniki działają jak w zwykłym polu. */}
           <input
             id="room-code"
@@ -356,7 +359,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
                 roomError ? "ring-2 ring-warning ring-inset" : code[i] ? "" : "ring-[1.5px] ring-fg-subtle ring-inset"
               } ${i === Math.min(code.length, ROOM_CODE_LENGTH - 1) ? "peer-focus:ring-2 peer-focus:ring-accent peer-focus:ring-inset" : ""}`}
             >
-              {code[i] ?? <span className="text-fg-subtle">·</span>}
+              {code[i] ? <span key={code[i]} className={typed.isNew(`${i}${code[i]}`) ? "animate-[stone-pop_0.35s_ease-out]" : ""}>{code[i]}</span> : <span className="text-fg-subtle">·</span>}
             </span>
           ))}
         </div>

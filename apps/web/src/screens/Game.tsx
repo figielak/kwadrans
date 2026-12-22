@@ -228,8 +228,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Wygrana gry głównej albo całej serii na moich oczach: wibracja nagrody raz, po odsłonie (22-04). Odświeżenie w `over` jej nie powtarza.
   const winPop = final ? champion === me : def.minPlayers > 1 && seated && game.result?.winner === me;
   const [wonHere, setWonHere] = useState(false);
+  // Koniec serii na moich oczach: konfetti widzą wszyscy, także pokonani. Odświeżenie go nie powtarza.
+  const [finale, setFinale] = useState(false);
   useEffect(() => {
     setWonHere(prevPhase.current === "playing" && view.phase === "over" && winPop);
+    setFinale(prevPhase.current === "playing" && final);
     prevPhase.current = view.phase;
     setRevealing(revealStarts);
   }, [view.phase]);
@@ -666,7 +669,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {hero && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} />}
+        {hero && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
         {/* Między grami serii: co ta gra zmieniła w tabeli (L-37). Wieczór ma swoją linię w swojej karcie. */}
         {hero && t && !final && seriesLine(t, view.seats, me) && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{seriesLine(t, view.seats, me)}</p>}
         {hero && panels}

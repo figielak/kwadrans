@@ -245,3 +245,6 @@ export function eveningLine(evening: RoomView["evening"], meKey: string): string
 
 /** Krok odsłony wyniku: 0,6 s, ale cała odsłona nie dłuższa niż około 2 s (przy 6 osobach pusty kafel trwał 4 s, W03). */
 export const revealStep = (count: number) => Math.min(600, Math.floor(2000 / Math.max(1, count)));
+
+/** Cisza przed zwycięzcą: ostatni wiersz odsłony czeka 0,3 s dłużej, a całość dalej mieści się w około 2 s. */
+export const revealDelay = (count: number, shown: number) => revealStep(count) + (count > 2 && shown === count - 1 ? 300 : 0);

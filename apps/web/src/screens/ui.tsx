@@ -6,10 +6,11 @@ import { createPortal } from "react-dom";
 import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, QuickStore, ReactionStore } from "../moments.ts";
 import { VIBRATE } from "../vibrate.ts";
+import { Confetti } from "./Confetti.tsx";
 import { roomLink, useShare } from "./share.tsx";
 import { useTrail } from "./trail.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
-import { BADGE_TEXT, bestRound, type Hero, type RecordBadge, revealOrder, revealStep } from "./results.ts";
+import { BADGE_TEXT, bestRound, type Hero, type RecordBadge, revealOrder, revealDelay } from "./results.ts";
 import { plural } from "./format.ts";
 
 /**
@@ -518,11 +519,11 @@ export function Moment({ store, color }: { store: MomentStore; color: (id: strin
 export const HeroSlot = createContext<HTMLElement | null>(null);
 
 /**
- * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: miejsca widać od razu jako puste pola, wiersze wchodzą w nie od ostatniego co 0,6 s (razem najwyżej około 2 s, `revealStep`), tytuł na końcu;
+ * Bohater po partii: tytuł i po wierszu na gracza. `reveal`: miejsca widać od razu jako puste pola, wiersze wchodzą w nie od ostatniego co 0,6 s (razem najwyżej około 2 s, `revealDelay`), tytuł na końcu;
  * dotknięcie gdziekolwiek kończy pokaz, a przyciski działają przez cały czas. `rowsOnly`: same wiersze pod cudzym tytułem (Kampus Tour).
  */
 /** `pop`: chwila nagrody (nowy rekord, awans): mój wynik w wierszu dostaje `record-pop` w moim kolorze. `badge`: rekord przy moim nicku. */
-export function ResultHero({ hero, winner, me, nick, color, reveal = false, rowsOnly = false, onDone, slot, pop = false, badge = null }: {
+export function ResultHero({ hero, winner, me, nick, color, reveal = false, rowsOnly = false, onDone, slot, pop = false, badge = null, burst = false }: {
   hero: Hero;
   winner?: string;
   me: string;
@@ -534,6 +535,8 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   slot?: Ref<HTMLDivElement>;
   pop?: boolean;
   badge?: RecordBadge | null;
+  /** Finał serii: konfetti w kolorze mistrza, gdy pojawia się tytuł. */
+  burst?: boolean;
 }) {
   const count = hero.rows.length;
   const animated = reveal && !rowsOnly;
@@ -543,7 +546,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   useEffect(() => {
     if (!animated) return;
     if (shown >= count) return onDone?.();
-    const timer = setTimeout(() => setShown((n) => n + 1), revealStep(count));
+    const timer = setTimeout(() => setShown((n) => n + 1), revealDelay(count, shown));
     const finish = () => {
       setRowPop(false);
       setShown(count);
@@ -597,11 +600,11 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
         return (
           <li
             key={r.id}
-            className={`flex items-center ${rowsOnly ? "gap-3" : big ? "min-h-16 gap-2.5 rounded-tile px-3.5" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${win ? "text-xl font-extrabold text-bg" : ""} ${seen ? "" : "bg-surface"}`}
+            className={`flex items-center ${rowsOnly ? "gap-3" : big ? "min-h-16 gap-2.5 rounded-tile px-3.5" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${win ? `text-xl font-extrabold text-bg ${rowPop ? "animate-[winner-in_0.45s_var(--ease-settle)]" : ""}` : ""} ${seen ? "" : "bg-surface"}`}
             style={win ? { backgroundColor: color(r.id) } : mine ? { boxShadow: `inset 0 0 0 1.5px ${color(r.id)}` } : undefined}
           >
             <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "" : "text-[13px] font-normal"} ${lined ? "mt-1 self-start" : ""} ${muted}`}>{r.place}.</span>
-            <span data-row className={`flex min-w-0 flex-1 items-center gap-2.5 ${seen ? (rowPop ? "animate-[row-in_0.22s_var(--ease-settle)]" : "") : "invisible"}`}>
+            <span data-row className={`flex min-w-0 flex-1 items-center gap-2.5 ${seen ? (rowPop && !win ? "animate-[row-in_0.22s_var(--ease-settle)]" : "") : "invisible"}`}>
               {!win && <span className={`size-2.5 shrink-0 rounded-full ${lined ? "mt-1.75 self-start" : ""}`} style={{ backgroundColor: color(r.id) }} aria-hidden />}
               {wide ? (
                 // Druga linia ma całą szerokość wiersza, więc długa różnica nie ucina nicku.
@@ -640,13 +643,14 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
   return (
     <section aria-label="Wynik partii" className="flex flex-col gap-3">
       {/* Największy tekst po partii; podbicie tylko u zwycięzcy, jak dotąd w nagłówku. W trakcie odsłony w jego miejscu stoi spokojny podpis. */}
-      <div className="grid *:col-start-1 *:row-start-1">
+      <div className="relative grid *:col-start-1 *:row-start-1">
         <h1
           className={`origin-left px-1 text-3xl font-extrabold tracking-[-0.03em] break-words ${titleShown ? (winner === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : "") : "invisible"}`}
           style={winner ? { color: color(winner) } : undefined}
         >
           {hero.title}
         </h1>
+        {burst && titleShown && winner && <Confetti color={color(winner) ?? "var(--color-accent)"} />}
         {!titleShown && (
           <p className="px-1 text-3xl font-extrabold tracking-[-0.03em] text-fg-muted">
             Wyniki · <span className="font-mono text-2xl tabular-nums">{shown}</span> z <span className="font-mono text-2xl tabular-nums">{count}</span>
@@ -1134,9 +1138,12 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
   const began = useRef(false);
   const started = useRef(false);
 
+  const group = !!room && room.others.length > 0;
+
   function startGame() {
     if (started.current) return;
     started.current = true;
+    if (group && room?.seated) navigator.vibrate?.(VIBRATE.go);
     onStart();
   }
 
@@ -1144,6 +1151,7 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
   function ready() {
     if (began.current) return;
     began.current = true;
+    if (group) navigator.vibrate?.(VIBRATE.ready);
     room?.begin();
     if (!room || room.others.length === 0) startGame();
   }
@@ -1161,7 +1169,11 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
   }, [live, room?.game.skipIntro]);
 
   const seconds = secondsLeft({ deadline, now, receivedAt });
-  const group = !!room && room.others.length > 0;
+  // 3-2-1 stuka we wszystkich telefonach naraz; oglądający tylko patrzy.
+  const beat = stage === "countdown" && room?.seated && seconds > 0 ? seconds : null;
+  useEffect(() => {
+    if (beat !== null) navigator.vibrate?.(VIBRATE.count);
+  }, [beat]);
   const people = !room ? [] : [...room.others, ...(room.seated ? [{ id: room.me, nick: room.myNick, color: room.myColor, began: room.game.began.includes(room.me) }] : [])];
   // Pełny pokój: lista osób zajmuje do trzech linii, więc podgląd oddaje im miejsce (L-43).
   const crowd = people.length > 4;
@@ -1177,7 +1189,7 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
           </div>
           {stage === "countdown" && (
             <div className="absolute inset-0 flex items-center justify-center bg-bg/85">
-              <span key={seconds} className="intro-count font-mono text-6xl font-bold text-accent tabular-nums">
+              <span key={seconds} className={`intro-count font-mono leading-none ${seconds > 2 ? "text-5xl" : seconds > 1 ? "text-6xl" : "text-7xl"} font-bold text-accent tabular-nums`}>
                 {seconds}
               </span>
             </div>

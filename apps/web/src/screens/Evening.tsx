@@ -1,7 +1,9 @@
 import type { Icon } from "@phosphor-icons/react";
 import { CaretRight, ChartLineUp, House, Lightning, Medal, ShareNetwork, Trophy } from "@phosphor-icons/react";
 import type { RoomView } from "@kwadrans/games";
-import { Fragment, useState } from "react";
+import { type CSSProperties, Fragment, useEffect, useState } from "react";
+import { VIBRATE } from "../vibrate.ts";
+import { Confetti } from "./Confetti.tsx";
 import { champions, gamesWord, PODIUM_MAX, podiumDelays, shareText, titleBlocks } from "./evening.ts";
 import { calm } from "./motion.ts";
 import { Profile } from "./Profile.tsx";
@@ -41,7 +43,16 @@ export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView[
   const max = Math.max(1, ...evening.table.map((row) => row.points));
   const delays = podiumDelays(evening.table.map((row) => row.points));
   // Mistrz wskakuje, gdy jego słupek dorasta. Samo CSS, więc taca i słupki działają od pierwszej chwili.
-  const crowned = { animationDelay: `${Math.max(0, ...delays) + 400}ms` };
+  const crownAt = Math.max(0, ...delays) + 400;
+  const crowned = { animationDelay: `${crownAt}ms` };
+  const last = Math.max(0, ...delays);
+  // Mistrz czuje swoją chwilę razem z medalem; pozostałym wystarcza obraz.
+  const iWon = top.some((row) => row.key === meKey);
+  useEffect(() => {
+    if (!iWon) return;
+    const timer = setTimeout(() => navigator.vibrate?.(VIBRATE.record), still ? 0 : crownAt + 200);
+    return () => clearTimeout(timer);
+  }, []);
   const pop = still ? "" : "animate-[stone-pop_0.35s_ease-out_backwards]";
 
   if (profile) {
@@ -53,12 +64,15 @@ export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView[
     <Screen name="evening" dropped={false} glow={champColor}>
       {element}
       <section className="flex w-full min-w-0 flex-col items-center gap-1 pt-2 text-center">
-        <span
-          className={`mb-1.5 grid size-14 place-items-center rounded-btn ${pop} ${champColor ? "text-bg" : "bg-accent text-accent-ink"}`}
-          style={{ ...crowned, ...(champColor && { backgroundColor: champColor }) }}
-          aria-hidden
-        >
-          <Trophy size={28} weight="fill" />
+        <span className="relative mb-1.5">
+          {!still && <Confetti color={champColor ?? "var(--color-accent)"} delay={crownAt + 200} />}
+          <span
+            className={`grid size-14 place-items-center rounded-btn ${still ? "" : "animate-[medal-slam_0.6s_ease-out_backwards]"} ${champColor ? "text-bg" : "bg-accent text-accent-ink"}`}
+            style={{ ...crowned, "--glow": champColor ?? "var(--color-accent)", ...(champColor && { backgroundColor: champColor }) } as CSSProperties}
+            aria-hidden
+          >
+            <Trophy size={28} weight="fill" />
+          </span>
         </span>
         <h1 className="label">{top.length === 1 ? "Mistrz wieczoru" : "Remis na szczycie"}</h1>
         {/* Nick do 16 znaków bez spacji: akapit trzyma szerokość ekranu i łamie się w środku słowa (L-64). */}
@@ -106,7 +120,7 @@ export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView[
                 >
                   <span className="font-mono text-base font-bold tabular-nums">{row.points}</span>
                   <span
-                    className={`w-full origin-bottom rounded-t-chip rounded-b-md ${still ? "" : "animate-[bar-grow_0.6s_ease-out_backwards]"}`}
+                    className={`w-full origin-bottom rounded-t-chip rounded-b-md ${still ? "" : delays[i] === last ? "animate-[bar-crown_0.6s_ease-out_backwards]" : "animate-[bar-grow_0.6s_ease-out_backwards]"}`}
                     style={{ height: `${Math.max(6, (row.points / max) * 70)}%`, backgroundColor: colorOf(row.key), animationDelay: `${delays[i]}ms` }}
                     aria-hidden
                   />

@@ -399,7 +399,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
           const status = !p.connected ? "rozłączony" : !seated ? "ogląda" : !isReady(p) ? "czeka" : null;
           const body = (
             <>
-              <span className="relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn">
+              <span className={`relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn ${seated && !host && p.ready && fresh.isNew(p.id) ? "animate-[dot-hop_0.35s_ease-out]" : ""}`}>
                 <span
                   className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
                   style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
@@ -500,6 +500,13 @@ export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: s
   // Ostatni gość potwierdził przy mnie: „Zagraj” wskakuje w miejsce notki.
   const waited = useRef(false);
   if (unready.length > 0) waited.current = true;
+  const complete = isHost && !startBlocker && waited.current;
+  useEffect(() => {
+    if (complete) navigator.vibrate?.(VIBRATE.ready);
+  }, [complete]);
+  // Ptaszek w tacy wskakuje tylko po zgłoszeniu na moich oczach, nie po odświeżeniu.
+  const unsent = useRef(false);
+  if (!meReady) unsent.current = true;
   // Zmiana gry, trybu albo zestawu kasuje moją gotowość; bez słowa wyglądałoby to jak błąd.
   const [again, setAgain] = useState(false);
   const wasReady = useRef(meReady);
@@ -527,7 +534,7 @@ export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: s
         // Status i cofnięcie osobno: stan nie udaje przycisku, a napis nie zależy od długości nicku.
         <div className="flex w-full items-center gap-3">
           <p className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-1 text-sm">
-            <Check size={20} weight="bold" className="shrink-0 text-success" aria-hidden />
+            <Check size={20} weight="bold" className={`shrink-0 text-success ${unsent.current ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} aria-hidden />
             <span className="truncate">Zgłoszone, czekamy na start</span>
           </p>
           <button type="button" className="btn btn-ghost shrink-0" onClick={() => { undone.current = true; send("ready", { ready: false }); }}>
@@ -535,7 +542,7 @@ export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: s
           </button>
         </div>
       ) : (
-        <button type="button" className="btn btn-primary w-full" onClick={() => send("ready", { ready: true })}>
+        <button type="button" className="btn btn-primary w-full" onClick={() => { navigator.vibrate?.(VIBRATE.ready); send("ready", { ready: true }); }}>
           <HandWaving size={20} weight="fill" aria-hidden />
           <span className="truncate">Zgłaszam gotowość</span>
         </button>
