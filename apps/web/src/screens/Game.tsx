@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner } from "@kwadrans/games";
+import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -14,6 +14,7 @@ import { Podrobka } from "../games/Podrobka.tsx";
 import { Poprawka } from "../games/Poprawka.tsx";
 import { Kapsle } from "../games/Kapsle.tsx";
 import { beforeRound } from "../games/kapsleShow.ts";
+import { WyscigKurczakow } from "../games/WyscigKurczakow.tsx";
 import { Minigolf } from "../games/Minigolf.tsx";
 import { beforeHole } from "../games/minigolfShow.ts";
 import { Licytacja } from "../games/Licytacja.tsx";
@@ -48,6 +49,7 @@ const totals = (view: unknown, id: string) => (view as { totals: Record<string, 
 const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
   minigolf: (view, id) => (view as MinigolfView).total[id] ?? Number.NaN,
   kapsle: (view, id) => (view as KapsleView).score[id] ?? Number.NaN,
+  "wyscig-kurczakow": (view, id) => (view as WyscigView).total[id] ?? Number.NaN,
   poprawka: (view, id) => (view as PoprawkaView).counts[id] ?? Number.NaN,
   licytacja: (view, id) => (view as { score: Record<string, number> }).score[id] ?? Number.NaN,
   memory: (view, id) => (view as MemoryView).owner.filter((o) => o === id).length / 2,
@@ -63,7 +65,7 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
 };
 
 /** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
-const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "poprawka"]);
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "wyscig-kurczakow", "poprawka"]);
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
@@ -146,7 +148,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const focus =
     def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "licytacja" || def.id === "statki" || def.id === "kapsle" || def.id === "minigolf") && simultaneous)
+      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "licytacja" || def.id === "statki" || ZAWODY_IDS.includes(def.id)) && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -376,11 +378,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     tournamentOver
       ? champion
         ? champion === me
-          ? "Wygrywasz turniej!"
-          : `Turniej wygrywa ${nick(champion)}`
+          ? t.cup ? "Wygrywasz Igrzyska!" : "Wygrywasz turniej!"
+          : `${t.cup ? "Igrzyska" : "Turniej"} wygrywa ${nick(champion)}`
         : view.seats.length > 1
-          ? "Turniej: remis"
-          : "Koniec turnieju"
+          ? t.cup ? "Igrzyska: remis" : "Turniej: remis"
+          : t.cup ? "Koniec Igrzysk" : "Koniec turnieju"
       : view.phase === "over"
         ? game.result?.winner
           ? game.result.winner === me
@@ -454,7 +456,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               {view.phase === "over" && t && view.seats.length > 1 && table && (
                 <section className="tile p-4">
                   <h2 className="label mb-2 flex justify-between">
-                    {tournamentOver ? "Wyniki turnieju" : "Tabela turnieju"}
+                    {tournamentOver ? (t.cup ? "Wyniki Igrzysk" : "Wyniki turnieju") : t.cup ? "Tabela Igrzysk" : "Tabela turnieju"}
                     <span className="w-14 text-right">pkt</span>
                   </h2>
                   <ol className="flex flex-col gap-1">
@@ -503,7 +505,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <header className={`flex flex-col ${compact ? "tile gap-2 p-3" : `gap-3 ${!t && !timer && pillsHidden && !dots && seated ? "" : "tile p-4"}`}`}>
             {t && (
               <p className="label">
-                Turniej · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}
+                {t.cup ? "Igrzyska" : "Turniej"} · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}
                 {view.phase === "over" && !tournamentOver && ` · ${def.name}`}
               </p>
             )}
@@ -540,10 +542,10 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 // Przy 5-6 kropkach na 360 px pasek nie mieści się obok nich: z min. szerokością przechodzi do własnego wiersza zamiast kurczyć się do kropki.
                 <div className={compact ? "min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
-                    key={def.id === "kapsle" || def.id === "minigolf" || def.id === "poprawka" ? def.turn?.(game.view).key : undefined}
+                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
-                    calm={(def.id === "kapsle" || def.id === "minigolf") && (game.view as { phase?: string }).phase === "reveal"}
-                    total={round ? QUIZ_DURATION_MS / 1000 : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
+                    calm={ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal"}
+                    total={round ? (def.id === "wyscig-kurczakow" ? WYSCIG_RUN_TICKS / WYSCIG_TICKS_PER_SECOND : QUIZ_DURATION_MS / 1000) : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
                     color={myTurn ? myColor : simultaneous ? undefined : turnColor}
                     label={compact ? undefined : round ? "Czas" : simultaneous ? "Limit" : undefined}
                   />
@@ -766,6 +768,22 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             />
           )}
 
+          {def.id === "wyscig-kurczakow" && (view.phase === "playing" || (game.view as WyscigView).phase === "over") && (
+            <WyscigKurczakow
+              key={(game.view as WyscigView).nonce}
+              view={game.view as WyscigView}
+              me={me}
+              players={view.players}
+              waitingFor={game.waitingFor}
+              dropped={dropped}
+              msLeft={game.msLeft}
+              live={liveStore}
+              onMove={(move) => send("move", move)}
+              onRound={onRound}
+              onHighlight={suggest}
+            />
+          )}
+
           {def.id === "poprawka" && (
             <Poprawka
               key={(game.view as PoprawkaView).nonce}
@@ -843,6 +861,7 @@ const SIMULTANEOUS = new Set([...SOLO_GAME_IDS, "panstwa-miasta", "podrobka"]);
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
   if (gameId === "minigolf") return phase === "play" || phase === "reveal";
+  if (gameId === "wyscig-kurczakow") return phase === "run" || phase === "reveal";
   if (gameId === "kapsle") return phase === "aim" || phase === "reveal";
   return SIMULTANEOUS.has(gameId) || (gameId === "statki" && phase === "placing") || (gameId === "licytacja" && (phase === "choose" || phase === "reveal"));
 };
@@ -866,7 +885,7 @@ function Progress({ done, total, color }: { done: number; total: number; color?:
 /** Skutek wyjścia z pokoju w trakcie partii (serwer rozlicza je w `removePlayer`). */
 function leaveEffect(view: RoomView, me: string) {
   if (!view.seats.includes(me)) return "Partia potoczy się dalej bez Ciebie.";
-  if (view.tournament) return "Ta gra turnieju przepadnie bez punktów.";
+  if (view.tournament) return `Ta gra ${view.tournament.cup ? "Igrzysk" : "turnieju"} przepadnie bez punktów.`;
   return view.seats.length === 2 ? "Rywal wygra walkowerem." : "Partia skończy się bez zwycięzcy.";
 }
 
@@ -1027,7 +1046,7 @@ function NextActions({ view, me, send, countdown }: { view: RoomView; me: string
         ))}
       {view.hostId === me && (
         <button type="button" className="btn btn-ghost w-full" onClick={() => send("toLobby")}>
-          Zakończ turniej
+          {t.cup ? "Zakończ Igrzyska" : "Zakończ turniej"}
         </button>
       )}
     </>

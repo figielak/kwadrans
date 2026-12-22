@@ -46,7 +46,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   records: "solo: rekordy",
   import: "sprzed historii",
 };
-export const KIND_LABEL: Record<string, string> = { solo: "solo", room: "pokój", tournament: "turniej", quick: "szybka seria" };
+export const KIND_LABEL: Record<string, string> = { solo: "solo", room: "pokój", tournament: "turniej", quick: "szybka seria", cup: "Igrzyska" };
 export const OUTCOME_LABEL: Record<string, string> = { completed: "ukończona", walkover: "walkower", aborted: "przerwana: wyjście", stopped: "przerwana: gospodarz" };
 export const WEEKDAYS = ["pon", "wt", "śr", "czw", "pt", "sob", "nd"];
 

@@ -12,7 +12,7 @@ import { Glow } from "./screens/ui.tsx";
 import { Lobby } from "./screens/Lobby.tsx";
 import { MiniGames } from "./screens/MiniGames.tsx";
 import { Records } from "./screens/Records.tsx";
-import { Setup, TournamentSetup } from "./screens/Setup.tsx";
+import { CupSetup, Setup, TournamentSetup } from "./screens/Setup.tsx";
 
 export function App() {
   const [room, setRoom] = useState<Room | null>(null);
@@ -95,6 +95,7 @@ export function App() {
   const me = room.sessionId;
   const screen = { me, dropped, send, onLeave: () => room.leave() };
   const def = view?.gameId ? GAMES[view.gameId] : undefined;
+  if (view?.tournament?.cup) return <CupSetup view={view} {...screen} />;
   if (view?.tournament) return <TournamentSetup view={view} {...screen} />;
   // Gra główna ma własny ekran przed partią; mini-gry wybiera się na osobnej liście.
   if (view && def && isMainGame(def.id)) return <Setup view={view} {...screen} />;

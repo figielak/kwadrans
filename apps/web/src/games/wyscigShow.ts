@@ -1,4 +1,4 @@
-import { WYSCIG_RUN_TICKS, type WyscigHammer, type WyscigHitKind, type WyscigRun } from "@kwadrans/games";
+import { type WyscigCourse, type WyscigHammer, type WyscigHitKind, type WyscigResult, type WyscigRun, wyscigLivePosition, wyscigLogAt } from "@kwadrans/games";
 
 // Wyścig kurczaków: z zapisu biegu na to, co widać w danej chwili. Czas w tyknięciach (ułamkowy), odległości w tysięcznych jednostki.
 
@@ -65,12 +65,65 @@ export function poseAt(trace: Trace, time: number): Pose {
   return { x: between(xs), v: xs[j] - xs[i], height: between(heights), charge: charges[i], streak: streaks[i], fly: null };
 }
 
-/** Miejsce w stawce w chwili `time`: kto na mecie, przed tymi w biegu; dalej liczy się położenie. */
-export function placesAt(traces: readonly Trace[], time: number): number[] {
-  const t = Math.min(WYSCIG_RUN_TICKS, Math.max(0, time));
-  const score = traces.map((trace) => (trace.finish !== null && t >= trace.finish ? 1e9 - trace.finish : poseAt(trace, t).x));
-  return score.map((s) => 1 + score.filter((o) => o > s).length);
+/** Obraz rywali jest o tyle spóźniony: wartości przychodzą co pół sekundy, a między nimi ma być płynnie. */
+export const DELAY_MS = 700;
+/** Krok w tył większy od tego to wpadka, nie ruch kłody. */
+const FALL = 4000;
+
+/** Wysokość nad torem zgadnięta z samego położenia: nad wodą i płotkiem kurczak musiał lecieć. Kanał niesie tylko położenie. */
+export function hopHeight(course: WyscigCourse, x: number, time: number): number {
+  for (const f of course.fences) {
+    const d = 6000 - Math.abs(x - f.at - f.depth / 2);
+    if (d > 0) return Math.min(5000, d);
+  }
+  const water = course.waters.find((w) => x > w.from && x < w.to);
+  if (!water) return 0;
+  const edges = course.logs.filter((l) => l.at > water.from && l.at < water.to).map((l) => Math.abs(x - wyscigLogAt(l, time)) - l.half);
+  const away = Math.min(x - water.from, water.to - x, ...edges);
+  return Math.max(0, Math.min(water.to - water.from > 40_000 && !edges.length ? 14_000 : 8000, away * 1.1 + 1500));
 }
+
+/** Rywale jednej gonitwy, złożeni z rzadkich wartości na żywo. Czas w ms, dowolny zegar. */
+export function createRivals(course: WyscigCourse, heat: number, start: number) {
+  const seen: Record<string, { at: number; x: number }[]> = {};
+  const listOf = (id: string) => (seen[id] ??= [{ at: start, x: 0 }]);
+  return {
+    push(id: string, value: number, now: number) {
+      const live = wyscigLivePosition(value);
+      const list = listOf(id);
+      const last = list[list.length - 1];
+      // Wartość z poprzedniej gonitwy (0 po starcie pokoju też) nic nie mówi o tej.
+      if (live.heat !== heat || last.x === live.x || now <= last.at) return;
+      list.push({ at: now, x: live.x });
+      if (list.length > 12) list.shift();
+    },
+    /** Wynik z serwera: meta albo miejsce, w którym stanął. */
+    end(id: string, result: WyscigResult, now: number) {
+      const list = listOf(id);
+      const last = list[list.length - 1];
+      if (last.x < course.length && result.finish !== null) list.push({ at: Math.max(now, last.at + 1), x: course.length + COAST / 2 });
+    },
+    poseAt(id: string, now: number, time: number): Pose {
+      const at = now - DELAY_MS;
+      const list = listOf(id);
+      const next = list.findIndex((p) => p.at > at);
+      const still = (x: number): Pose => ({ x, v: 0, height: 0, charge: 0, streak: 0, fly: null });
+      if (next <= 0) return still(next < 0 ? list[list.length - 1].x : list[0].x);
+      const [a, b] = [list[next - 1], list[next]];
+      const p = (at - a.at) / (b.at - a.at);
+      const x = a.x + (b.x - a.x) * p;
+      if (b.x < a.x - FALL) return { ...still(x), fly: p };
+      return { ...still(x), v: ((b.x - a.x) / (b.at - a.at)) * (1000 / 60), height: hopHeight(course, x, time) };
+    },
+  };
+}
+export type Rivals = ReturnType<typeof createRivals>;
+
+/** Miejsce w gonitwie na podgląd: najpierw kto jest na mecie, potem kto dalej. Ostateczne miejsca daje serwer. */
+export const livePlace = (mine: { x: number; finish: number | null }, others: { x: number; finish: number | null }[]) => {
+  const rank = (r: { x: number; finish: number | null }) => (r.finish !== null ? 1e9 - r.finish : r.x);
+  return 1 + others.filter((o) => rank(o) > rank(mine)).length;
+};
 
 const OPENING = 8;
 const CLOSING = 5;

@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUp, CaretDown, Crown, Play, Sparkle } from "@phosphor-icons/react";
-import { compareRecords, GAMES, SOLO_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
+import { compareRecords, CUP_ID, GAMES, SOLO_GAME_IDS, nickKey, type RecordRow, SOLO, standing, TOURNAMENT_ID } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { MiniGame } from "../games/MiniGame.tsx";
 import { fetchRanking, fetchRecords, fetchTopRecord, type RankingRow } from "../net.ts";
@@ -452,7 +452,7 @@ export function Records({
 /** Wygrane partie w grach głównych i turniejach (mini-gry mają rekordy wyżej). Równe wygrane i partie to to samo miejsce. */
 function Wins({ ranking, me, color, onNick }: { ranking: Record<string, RankingRow[]>; me: string | null; color?: string; onNick: (nick: string) => void }) {
   // Turniej nie jest grą z rejestru, ale ma własny ranking.
-  const title = (id: string) => (id === TOURNAMENT_ID ? "Turniej" : GAMES[id]?.minPlayers > 1 ? GAMES[id].name : undefined);
+  const title = (id: string) => (id === TOURNAMENT_ID ? "Turniej" : id === CUP_ID ? "Igrzyska" : GAMES[id]?.minPlayers > 1 ? GAMES[id].name : undefined);
   const key = me && nickKey(me);
   const games = Object.entries(ranking).filter(([id]) => title(id));
   if (games.length === 0) return null;

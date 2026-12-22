@@ -21,6 +21,11 @@ describe("myPhaseTitle", () => {
     expect(myPhaseTitle("licytacja", { phase: "reveal" }, "Licytacja na ślepo", false)).toBe("Odsłona");
   });
 
+  test("Wyścig kurczaków: bieg i tabela gonitwy", () => {
+    expect(myPhaseTitle("wyscig-kurczakow", { phase: "run" }, "Wyścig kurczaków", false)).toBe("Twój bieg");
+    expect(myPhaseTitle("wyscig-kurczakow", { phase: "reveal" }, "Wyścig kurczaków", false)).toBe("Tabela");
+  });
+
   test("rozstawianie statków", () => {
     expect(myPhaseTitle("statki", { phase: "placing" }, "Statki", false)).toBe("Ustaw statki");
   });

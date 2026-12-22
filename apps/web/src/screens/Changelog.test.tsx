@@ -30,9 +30,14 @@ describe("changelog", () => {
     for (const s of ["lobby", "wyrzucić", "przerwać", "Rekordy", "gospodarz", "aktualizację", "Odświeżenie"]) expect(t).toContain(s);
   });
 
-  test("najnowsza wersja 1.15.0 przedstawia Klocki: przeciąganie, linie naraz, odrzucenie i wspólna kolejność", () => {
-    expect(VERSION).toBe("1.15.0");
+  test("najnowsza wersja 1.16.0 przedstawia Wyścig kurczaków, Zawody i Igrzyska", () => {
+    expect(VERSION).toBe("1.16.0");
     const t = CHANGELOG[0].changes.join(" ");
+    for (const s of ["Wyścig kurczaków", "na żywo", "zryw", "most", "podwójnie", "Zawody", "Kapsle", "Minigolf", "Igrzyska", "dogrywka"]) expect(t).toContain(s);
+  });
+
+  test("wersja 1.15.0 przedstawia Klocki: przeciąganie, linie naraz, odrzucenie i wspólna kolejność", () => {
+    const t = CHANGELOG.find((e) => e.version === "1.15.0")!.changes.join(" ");
     for (const s of ["Klocki", "Przeciągasz", "7×7", "dwie naraz 40", "odrzucić", "48 klocków", "rekordy", "gwiazdek"]) expect(t).toContain(s);
   });
 
@@ -70,7 +75,7 @@ describe("changelog", () => {
     expect(entry.date).toBe("2026-12-21");
     const t = entry.changes.join(" ");
     for (const s of ["Kapsle", "2-6", "naraz", "następną rundę", "5 pkt", "lukę", "Zostań"]) expect(t).toContain(s);
-    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
+    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
   });
 
   test("wersja 1.8.1 mówi o usunięciu Sabotażu i Wyprawy", () => {

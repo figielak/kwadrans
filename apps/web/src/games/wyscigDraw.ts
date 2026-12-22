@@ -433,7 +433,7 @@ export function drawScene(canvas: HTMLCanvasElement, c: C, scene: Scene, theme: 
   const from = camera - BEHIND - 10;
   const to = from + VIEW + 20;
   const seen = (a: number, b: number) => b / 1000 > from && a / 1000 < to;
-  const me = scene.chickens.find((b) => b.me)!;
+  const me = scene.chickens.find((b) => b.me);
 
   c.save();
   c.translate(scene.jolt.x * s + w / 2, scene.jolt.y * s + y(camera));
@@ -461,7 +461,7 @@ export function drawScene(canvas: HTMLCanvasElement, c: C, scene: Scene, theme: 
   }
   course.grains.forEach((g, i) => !scene.eaten.includes(i) && seen(g, g) && drawGrain(f, g, time));
   drawFinish(f, course.length / 1000);
-  if (scene.target !== null) drawTarget(f, me.x, scene.target, me.color);
+  if (me && scene.target !== null) drawTarget(f, me.x, scene.target, me.color);
 
   // Młoty spadają na biegnących i na lecących nisko, dlatego są nad kurczakami; wyrzucony po wpadce leci nad nimi.
   const birds = [...scene.chickens].sort((a, b) => Number(a.me) - Number(b.me));

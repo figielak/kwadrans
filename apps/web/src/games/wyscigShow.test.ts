@@ -1,6 +1,6 @@
-import { createWyscigRun, stepWyscigRun, type WyscigCourse } from "@kwadrans/games";
+import { createWyscigRun, stepWyscigRun, type WyscigCourse, wyscigLiveValue } from "@kwadrans/games";
 import { expect, test } from "vitest";
-import { FLY_TICKS, hammerAt, newTrace, placesAt, poseAt, record, type Trace } from "./wyscigShow.ts";
+import { createRivals, DELAY_MS, FLY_TICKS, hammerAt, hopHeight, livePlace, newTrace, poseAt, record, type Trace } from "./wyscigShow.ts";
 
 const empty: WyscigCourse = { length: 1_000_000, waters: [], logs: [], fences: [], hammers: [], pads: [], grains: [], bridge: null };
 
@@ -39,13 +39,39 @@ test("po wpadce leci do miejsca powrotu bez skoku w jednej klatce", () => {
   expect(poseAt(t, hit.tick + FLY_TICKS)).toMatchObject({ x: 5000, fly: null });
 });
 
-test("miejsca: na mecie liczy się czas, w biegu położenie", () => {
-  const short = trace(200, { length: 50_000 });
-  const far = trace(200);
-  const slow = trace(200, {}, (i) => i < 60);
-  expect(short.finish).not.toBeNull();
-  expect(placesAt([slow, far, short], 199)).toEqual([3, 2, 1]);
-  expect(placesAt([slow, far], 0)).toEqual([1, 1]);
+test("miejsce na żywo: na mecie liczy się czas, w biegu położenie, remis dzieli miejsce", () => {
+  expect(livePlace({ x: 500, finish: null }, [{ x: 400, finish: null }, { x: 600, finish: null }])).toBe(2);
+  expect(livePlace({ x: 500, finish: null }, [{ x: 100, finish: 1500 }])).toBe(2);
+  expect(livePlace({ x: 500, finish: 1400 }, [{ x: 500, finish: 1500 }])).toBe(1);
+  expect(livePlace({ x: 0, finish: null }, [{ x: 0, finish: null }])).toBe(1);
+});
+
+test("rywal jedzie płynnie między wartościami, spóźniony o 0,7 s, a wartości innej gonitwy przepadają", () => {
+  const rivals = createRivals(empty, 2, 1000);
+  expect(rivals.poseAt("ola", 1500, 0).x).toBe(0);
+  rivals.push("ola", wyscigLiveValue(1, 90_000), 1200);
+  rivals.push("ola", wyscigLiveValue(2, 20_000), 2000);
+  rivals.push("ola", wyscigLiveValue(2, 40_000), 2500);
+  expect(rivals.poseAt("ola", 1500 + DELAY_MS, 0).x).toBe(10_000);
+  expect(rivals.poseAt("ola", 2250 + DELAY_MS, 0)).toMatchObject({ x: 30_000, fly: null });
+  expect(rivals.poseAt("ola", 9000, 0)).toMatchObject({ x: 40_000, v: 0 });
+});
+
+test("cofnięcie to lot po wpadce, a wynik z serwera dowozi rywala za metę", () => {
+  const rivals = createRivals({ ...empty, length: 100_000 }, 1, 0);
+  rivals.push("ola", wyscigLiveValue(1, 60_000), 500);
+  rivals.push("ola", wyscigLiveValue(1, 30_000), 1000);
+  expect(rivals.poseAt("ola", 750 + DELAY_MS, 0)).toMatchObject({ x: 45_000, fly: 0.5 });
+  rivals.end("ola", { finish: 1500, x: 100_000, hits: 1 }, 1500);
+  expect(rivals.poseAt("ola", 1500 + DELAY_MS, 0).x).toBeGreaterThan(100_000);
+});
+
+test("nad wodą i płotkiem rywal jest w powietrzu, na ziemi i na kłodzie nie", () => {
+  const course = { ...empty, waters: [{ from: 40_000, to: 100_000, back: 0 }], logs: [{ at: 60_000, half: 7000, sway: 0, cycle: 240, offset: 0 }], fences: [{ at: 20_000, depth: 2000, back: 0 }] };
+  expect(hopHeight(course, 30_000, 0)).toBe(0);
+  expect(hopHeight(course, 21_000, 0)).toBeGreaterThan(3000);
+  expect(hopHeight(course, 80_000, 0)).toBeGreaterThan(3000);
+  expect(hopHeight(course, 60_000, 0)).toBe(0);
 });
 
 test("młot na obrazie leży przez całe zamknięcie i ostrzega 24 tyknięcia wcześniej", () => {

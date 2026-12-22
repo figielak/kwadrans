@@ -1,6 +1,6 @@
 import { ArrowUpRight, HandSwipeRight } from "@phosphor-icons/react";
 import {
-  initials, KAPSLE_CAP_RADIUS, KAPSLE_GAP_DEGREES, KAPSLE_GOALS, KAPSLE_MAX_POWER, KAPSLE_RINGS, KAPSLE_ROUNDS, KAPSLE_TABLE_RADIUS,
+  initials, KAPSLE_CAP_RADIUS, KAPSLE_GAP_DEGREES, KAPSLE_GOALS, KAPSLE_MAX_POWER, KAPSLE_RINGS, KAPSLE_TABLE_RADIUS,
   kapsleGapAngles, kapslePointsIn, kapsleShotFromDrag,
   type KapsleLayout, type KapsleMove, type KapslePoint, type KapsleReplay, type KapsleShot, type KapsleView, type LobbyPlayer,
 } from "@kwadrans/games";
@@ -167,8 +167,8 @@ function Board({ n, layout, next, fresh = false, handlers, jolts = [], children 
   );
 }
 
-function Round({ round }: { round: number }) {
-  return <span className="label">Runda <span className="font-mono tabular-nums">{round}/{KAPSLE_ROUNDS}</span></span>;
+function Round({ round, count }: { round: number; count: number }) {
+  return <span className="label">Runda <span className="font-mono tabular-nums">{round}/{count}</span></span>;
 }
 
 function Aim({ view, me, waitingFor, dropped, onMove, seats, fresh }: Props & { seats: Seats; fresh: boolean }) {
@@ -197,7 +197,7 @@ function Aim({ view, me, waitingFor, dropped, onMove, seats, fresh }: Props & { 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <Round round={view.round} />
+        <Round round={view.round} count={view.count} />
         {mine >= 0 && (
           <div className="flex items-center gap-2 text-sm text-fg-muted">
             Siła
@@ -317,12 +317,12 @@ function Reveal({ view, me, seats, waitingFor, onMove, onReplay, onKnockout, dro
 
   const last = replay.frames.at(-1)!;
   const gains = view.rounds.at(-1)!;
-  const returns = seat >= 0 && view.round < KAPSLE_ROUNDS && !!replay.exits[seat];
+  const returns = seat >= 0 && view.round < view.count && !!replay.exits[seat];
   return (
     <>
       {animated && <Moment store={moments} color={(id) => seats.find((s) => s.id === id)?.color} />}
       <div className="flex items-center justify-between gap-3">
-        <Round round={view.round} />
+        <Round round={view.round} count={view.count} />
         <span className="text-sm text-fg-muted">{playing ? "Powtórka" : returns ? "Wracasz na start" : "Punkty za rundę"}</span>
       </div>
       <Board n={seats.length} layout={view.layout} next={view.next} jolts={animated ? show.jolts.map((j) => timed(showMs(replay, j.t), { "--jolt-x": `${j.dx * JOLT}px`, "--jolt-y": `${j.dy * JOLT}px` })) : []}>
@@ -396,7 +396,7 @@ function Reveal({ view, me, seats, waitingFor, onMove, onReplay, onKnockout, dro
         ) : (
           <button key="next" type="button" className="btn btn-player w-full" style={{ backgroundColor: mine.color }}
             onClick={() => onMove({ type: "next", nonce: view.nonce, round: view.round })}>
-            {view.round === KAPSLE_ROUNDS ? "Wyniki" : "Dalej"}
+            {view.round === view.count ? "Wyniki" : "Dalej"}
           </button>
         )}
       </StickyBar>
