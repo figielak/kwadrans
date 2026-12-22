@@ -18,6 +18,11 @@ let stats: ReturnType<typeof openStats>;
 
 async function listen(secure = false) {
   const app = express();
+  // Colyseus wpuszcza każdą stronę razem z ciasteczkami, zanim żądanie dojdzie do naszych tras.
+  app.use((req, res, next) => {
+    res.set({ "Access-Control-Allow-Origin": req.get("origin") ?? "*", "Access-Control-Allow-Credentials": "true" });
+    next();
+  });
   app.use("/api/ryby", rybyRouter(stats.ryby, { secure, now: () => now }));
   server = app.listen(0);
   await once(server, "listening");
@@ -121,6 +126,20 @@ describe("ciasteczko i nagłówki", () => {
       expect(r.text).not.toContain(key);
       expect(r.text).not.toContain(code);
     }
+  });
+
+  it("inna strona, także z tej samej domeny, nie odczyta kodu ani nie wykona akcji", async () => {
+    const ala = device();
+    await ala.act(START);
+    for (const site of ["cross-site", "same-site"]) {
+      const headers = { cookie: ala.cookie(), "content-type": "application/json", origin: "https://inna.example", "sec-fetch-site": site };
+      const code = await fetch(`${base}/code`, { headers });
+      const act = await fetch(`${base}/action`, { method: "POST", headers, body: JSON.stringify({ nick: "Ala", action: { type: "leaveTrip" } }) });
+      for (const res of [code, act]) expect([res.status, res.headers.get("access-control-allow-origin"), res.headers.get("access-control-allow-credentials")]).toEqual([403, null, null]);
+    }
+    expect((await ala.get()).json.save.trip).not.toBeNull();
+    const own = await fetch(`${base}/code`, { headers: { cookie: ala.cookie(), "sec-fetch-site": "same-origin" } });
+    expect(own.status).toBe(200);
   });
 
   it("nieznany albo zepsuty klucz to gość", async () => {
