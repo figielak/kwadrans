@@ -211,9 +211,11 @@ describe("hol", () => {
 describe("wędka i ciężka ryba", () => {
   // Ryba bez klasy pasuje do każdej wędki; klasa ponad wędkę szybciej napina żyłkę.
   const heavy = (weight: number, over: Partial<Fish> = {}) => ({ ...quiet(over), weight });
+  /** Zwykły gracz: na zapowiedź i koniec szarpnięcia reaguje po 0,3 s. Bezbłędny refleks wyciąga prawie wszystko, więc nie mierzy trudności. */
+  const human = (haul: Haul) => haulPhase(haul.fish, haul.tick - 18) === "calm" && haul.tension < 72;
   const landed = (over: number) => {
     const fish = allFish(SEEDS.slice(0, 40));
-    return fish.filter((f) => play({ ...f, weight: 1 + over }, careful, 1).haul.status === "landed").length / fish.length;
+    return fish.filter((f) => play({ ...f, weight: 1 + over }, human, 1).haul.status === "landed").length / fish.length;
   };
 
   test("wędka pasująca albo mocniejsza niczego nie zmienia", () => {
