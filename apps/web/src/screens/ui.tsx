@@ -138,7 +138,7 @@ export function Glow({ color, frame = false }: { color?: string; frame?: boolean
 export function Screen({ name, dropped, glow, myTurn = false, children }: { name?: string; dropped: boolean; glow?: string; myTurn?: boolean; children: ReactNode }) {
   useTrail(name);
   return (
-    <main className="screen mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3.5 px-4 pt-6">
+    <main className={`screen ${name === "game" ? "" : "taps"} mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3.5 px-4 pt-6`}>
       <Glow color={glow} frame={myTurn} />
       {dropped && (
         <p role="status" className="flex items-center gap-2 rounded-chip bg-raised px-4 py-3 text-sm">
@@ -305,8 +305,8 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
         >
           <span key={d.hop} className={`grid size-8 place-items-center rounded-full bg-bg ${d.hop ? "animate-[dot-hop_0.35s_ease-out]" : ""}`} aria-hidden>
             <span
-              className={`grid size-7 place-items-center rounded-full leading-none font-semibold transition-colors duration-180 ${d.label.length > 1 ? "text-[11px]" : "text-sm"} ${d.reading || !d.connected ? "bg-raised" : "text-bg"}`}
-              // Czyta zasady albo rozłączony: puste kółko z literą w swoim kolorze. Krycie osłabiało literę (L-09).
+              className={`grid size-7 place-items-center rounded-full leading-none font-semibold ${d.label.length > 1 ? "text-[11px]" : "text-sm"} ${d.reading || !d.connected ? "bg-bg" : "text-bg"}`}
+              // Czyta zasady albo rozłączony: puste kółko z literą w swoim kolorze na `bg` (fiolet 5,6:1). Bez przejścia, bo w połowie litera zlewa się z tłem.
               style={d.reading || !d.connected ? { color: d.color } : { backgroundColor: d.color }}
             >
               {d.label}
@@ -339,7 +339,7 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
   // Po partii z bohaterem listy nie ma czym rozwinąć: same oznaczenia graczy, bez przycisku.
   if (!onToggle) return <div className={row}>{body}</div>;
   return (
-    <button type="button" className={row} aria-expanded={open} aria-label={open ? "Zwiń graczy" : "Pokaż graczy"} onClick={onToggle}>
+    <button type="button" className={`tap ${row}`} aria-expanded={open} aria-label={open ? "Zwiń graczy" : "Pokaż graczy"} onClick={onToggle}>
       {body}
     </button>
   );
@@ -368,16 +368,23 @@ export function LiveGameDots({ store, reactions, def, room, progressOf, dots, ..
 /** Emotki w polach 48 px: komplet sześciu mieści się w 360 px. Nazwy tylko dla czytników ekranu. */
 const REACTION_NAMES = ["Śmiech", "Czaszka", "Płacz", "Złość", "Brawa", "Kupa"];
 const ALL_REACTIONS = REACTIONS.map((_, i) => i);
-export function ReactionBar({ onReact, picks = ALL_REACTIONS, className = "" }: { onReact: (index: number) => void; picks?: number[]; className?: string }) {
+export function ReactionBar({ onReact, picks = ALL_REACTIONS, className = "", ref }: { ref?: Ref<HTMLDivElement>; onReact: (index: number) => void; picks?: number[]; className?: string }) {
   return (
-    <div className={`flex justify-center gap-1 ${className}`} role="group" aria-label="Reakcje">
+    <div ref={ref} className={`flex justify-center gap-1 ${className}`} role="group" aria-label="Reakcje">
       {picks.map((i) => (
-        <button key={i} type="button" className="grid size-12 place-items-center rounded-icon bg-surface text-2xl leading-none transition-transform duration-100 active:scale-90" aria-label={REACTION_NAMES[i]} onClick={() => onReact(i)}>
+        <button key={i} type="button" className="grid size-12 place-items-center rounded-icon bg-surface text-2xl leading-none transition-transform duration-100 active:scale-90 active:after:absolute active:after:-inset-[6%] active:after:content-['']" aria-label={REACTION_NAMES[i]} onClick={() => onReact(i)}>
           {REACTIONS[i]}
         </button>
       ))}
     </div>
   );
+}
+
+/** Pasek wisi pod ikoną; gdy na prawo od niej stoją kropki, wystawałby za lewą krawędź, więc zostaje na ekranie. Obrócona plansza Kampus Tour ma dość miejsca. */
+function keepOnScreen(bar: HTMLDivElement | null) {
+  if (!bar || bar.closest(".landscape")) return;
+  const { left } = bar.getBoundingClientRect();
+  if (left < 8) bar.style.translate = `${8 - left}px`;
 }
 
 /** Pasek zamyka się sam po tylu ms od ostatniej emotki. */
@@ -435,7 +442,7 @@ export function ReactionToggle({ onReact, quick }: { onReact: (index: number) =>
       >
         <Smiley size={24} aria-hidden />
       </button>
-      {(open || picks) && <ReactionBar picks={open ? undefined : picks!} className="absolute top-full right-0 z-40 rounded-btn bg-raised p-1" onReact={tap} />}
+      {(open || picks) && <ReactionBar key={open ? "all" : "quick"} ref={keepOnScreen} picks={open ? undefined : picks!} className="absolute top-full right-0 z-40 rounded-btn bg-raised p-1" onReact={tap} />}
     </div>
   );
 }
@@ -621,7 +628,7 @@ export function ResultDetails({ collapsible, children, pop = false, glow }: { co
   return (
     <>
       {collapsible && (
-        <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="tap -ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" aria-expanded={open} onClick={() => setOpen(!open)}>
           <CaretDown size={16} weight="bold" className={`transition-transform duration-180 ${open ? "rotate-180" : ""}`} aria-hidden />
           Szczegóły
         </button>
@@ -940,10 +947,26 @@ export function RoundTable({
 function measureTray(tray: HTMLDivElement | null) {
   if (!tray) return;
   const root = document.documentElement.style;
-  const size = new ResizeObserver(() => root.setProperty("--tray", `${tray.offsetHeight}px`));
+  // `scroll-padding` działa dopiero przy zmianie fokusu: gdy klawiatura albo wyższa taca przykryje pole, w którym ktoś już pisze, wysuwamy je sami.
+  const uncover = () => {
+    const field = document.activeElement;
+    if (!field?.matches("input:not([type=range]), textarea") || field.closest(".tray, dialog")) return;
+    const seen = visualViewport?.scale === 1 ? visualViewport.offsetTop + visualViewport.height : innerHeight;
+    const { top, bottom } = field.getBoundingClientRect();
+    const hidden = bottom + 12 - Math.min(tray.getBoundingClientRect().top, seen);
+    if (hidden > 0) scrollBy({ top: Math.max(0, Math.min(hidden, top - 8)), behavior: "instant" });
+  };
+  const size = new ResizeObserver(() => {
+    root.setProperty("--tray", `${tray.offsetHeight}px`);
+    uncover();
+  });
   size.observe(tray);
+  addEventListener("resize", uncover);
+  visualViewport?.addEventListener("resize", uncover);
   return () => {
     size.disconnect();
+    removeEventListener("resize", uncover);
+    visualViewport?.removeEventListener("resize", uncover);
     root.removeProperty("--tray");
   };
 }

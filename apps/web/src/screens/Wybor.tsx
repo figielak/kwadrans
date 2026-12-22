@@ -5,7 +5,7 @@ import { GamePreview } from "../games/previews.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { BLURBS, ICONS } from "./Lobby.tsx";
 import { SECTIONS } from "./MiniGames.tsx";
-import { calm, EASE_IN_OUT, EASE_OUT, useFlight, useShow } from "./motion.ts";
+import { calm, ease, useFlight, useShow } from "./motion.ts";
 import { Screen, StickyBar, TopBar } from "./ui.tsx";
 
 /**
@@ -100,11 +100,12 @@ function ListVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
 
   useLayoutEffect(() => {
     if (!picked) return;
-    flight.land(thumb.current);
+    const stop = flight.land(thumb.current);
     // Taca urosła: dotknięty kafel, który by przykryła, wysuwa się nad nią.
     const tile = document.querySelector(`[data-game="${picked}"]`);
     const over = (tile?.getBoundingClientRect().bottom ?? 0) + 8 - (document.querySelector(".tray")?.getBoundingClientRect().top ?? innerHeight);
     if (over > 0 && over < 200) scrollBy({ top: over, behavior: calm() ? "auto" : "smooth" });
+    return stop;
   }, [picked]);
 
   useEffect(() => {
@@ -128,13 +129,11 @@ function ListVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
     const tile = document.querySelector(`[data-game="${winner}"]`)!;
     tile.scrollIntoView({ block: "center" });
     const end = () => {
-      clearTimeout(timer);
-      show.current = null;
       setHop(null);
       buzz("cup");
       flight.take(tile.querySelector("[data-thumb]"));
       setPicked(winner);
-      if (!calm()) tile.animate([{ transform: "scale(0.94)" }, { transform: "scale(1.08)", offset: 0.5 }, { transform: "none" }], { duration: 320, easing: EASE_OUT });
+      if (!calm()) tile.animate([{ transform: "scale(0.94)" }, { transform: "scale(1.08)", offset: 0.5 }, { transform: "none" }], { duration: 320, easing: ease("settle") });
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (calm()) return end();
@@ -148,14 +147,14 @@ function ListVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
     let last = "";
     let step = 0;
     const next = () => {
-      if (step === HOPS.length || visible.length < 2) return end();
+      if (step === HOPS.length || visible.length < 2) return show.finish();
       const pool = visible.filter((id) => id !== last);
       last = pool[Math.floor(Math.random() * pool.length)];
       setHop(last);
       buzz("place");
       timer = setTimeout(next, HOPS[step++]);
     };
-    show.current = end;
+    show.start(end, () => clearTimeout(timer));
     next();
   }
 
@@ -253,7 +252,7 @@ function StageVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
   const why = FOR_YOU.find((f) => f.id === id)?.reason;
 
   useLayoutEffect(() => {
-    if (picked) flight.land(preview.current);
+    if (picked) return flight.land(preview.current);
   }, [picked]);
 
   function pick(next: string, source: Element) {
@@ -276,20 +275,19 @@ function StageVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
     const spin = reel.current.animate([{ transform: "none" }, { transform: `translateY(${-(strip.length - 1) * height}px)` }], { duration: 1200, easing: "cubic-bezier(0.15, 0.85, 0.25, 1)", fill: "forwards" });
     const ticks = [60, 130, 210, 310, 440, 640].map((ms) => setTimeout(() => buzz("place"), ms));
     const end = () => {
-      ticks.forEach(clearTimeout);
-      show.current = null;
       buzz("cup");
       setPicked(strip.at(-1)!);
       setStrip(null);
-      stage.current?.animate([{ transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: EASE_OUT });
+      stage.current?.animate([{ transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: ease("settle") });
     };
-    show.current = end;
-    spin.onfinish = end;
-    return () => {
+    const clear = () => {
       ticks.forEach(clearTimeout);
       spin.onfinish = null;
       spin.cancel();
     };
+    show.start(end, clear);
+    spin.onfinish = show.finish;
+    return clear;
   }, [strip]);
 
   return (
@@ -354,7 +352,6 @@ function DealVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
   const deck = useRef<string[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   /** Następne trzy gry; talia wraca dopiero po przejściu przez wszystkie, więc nic się nie powtarza. */
   function nextThree(first?: string) {
@@ -374,8 +371,6 @@ function DealVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
   function deal(winner?: string) {
     const next = nextThree(winner);
     const end = () => {
-      timers.current.forEach(clearTimeout);
-      show.current = null;
       setHand(next);
       setHidden(false);
       setChosen(winner ?? null);
@@ -387,15 +382,15 @@ function DealVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
     if (calm()) return end();
     setChosen(null);
     setHidden(true);
-    show.current = end;
-    timers.current = [setTimeout(end, winner ? 1000 : 320)];
+    show.start(end, () => timers.current.forEach(clearTimeout));
+    timers.current = [setTimeout(show.finish, winner ? 1000 : 320)];
     if (!winner) return;
     [260, 440, 640].forEach((ms, k) =>
       timers.current.push(
         setTimeout(() => {
           buzz("place");
           const side = k % 2 ? -1 : 1;
-          cards.current[k % 3]?.animate([{ translate: "0 0" }, { translate: `${side * 90}px -14px`, offset: 0.5 }, { translate: "0 0" }], { duration: 170 + k * 40, easing: EASE_IN_OUT });
+          cards.current[k % 3]?.animate([{ translate: "0 0" }, { translate: `${side * 90}px -14px`, offset: 0.5 }, { translate: "0 0" }], { duration: 170 + k * 40, easing: ease("travel") });
         }, ms),
       ),
     );
@@ -609,7 +604,7 @@ function Next({ id, flight, onBack }: { id: string; flight: ReturnType<typeof us
   const preview: RefObject<HTMLDivElement | null> = useRef(null);
   useLayoutEffect(() => {
     scrollTo(0, 0);
-    flight.land(preview.current);
+    return flight.land(preview.current);
   }, []);
   return (
     <Screen dropped={false}>

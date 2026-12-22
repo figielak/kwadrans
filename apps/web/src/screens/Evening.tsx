@@ -69,6 +69,7 @@ export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView[
           <li key={row.key} className="h-full min-w-0 flex-1">
             <button
               type="button"
+              data-spot={row.key}
               className="flex h-full w-full min-w-0 flex-col items-center justify-end gap-1"
               aria-label={`Profil: ${row.nick}, ${row.points} pkt`}
               onClick={() => setProfile(row.nick)}

@@ -2,7 +2,6 @@ import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, S
 import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import type { Room } from "@colyseus/sdk";
-import { Changelog } from "./Changelog.tsx";
 import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
 import { Profile } from "./Profile.tsx";
@@ -59,7 +58,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   const [notice, setNotice] = useState(closedNotice);
   const [soloError, setSoloError] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
-  const [screen, setScreen] = useState<"records" | "all" | "changelog" | "profile" | null>(null);
+  const [screen, setScreen] = useState<"records" | "all" | "profile" | null>(null);
   const [recent, setRecent] = useState(recentRooms);
   /** Które z ostatnich pokoi jeszcze istnieją (kod → liczba graczy); dopóki serwer nie odpowie, sekcji nie ma. */
   const [alive, setAlive] = useState<Record<string, number>>({});
@@ -111,14 +110,12 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
 
   const me = cleanNick(nick);
   if (screen === "records") return <Records nick={me} onBack={() => setScreen(null)} onPlay={(id) => play(id, "records")} />;
-  // „Co nowego” otwiera się z własnego profilu, więc „Wróć” tam prowadzi.
-  if (screen === "changelog") return <Changelog onBack={() => setScreen("profile")} />;
   if (screen === "profile" && me) {
     const editNick = () => {
       setScreen(null);
       setEditing(true);
     };
-    return <Profile nick={me} me={me} onBack={() => setScreen(null)} onEditNick={editNick} onChangelog={() => setScreen("changelog")} />;
+    return <Profile nick={me} me={me} onBack={() => setScreen(null)} onEditNick={editNick} changelog />;
   }
   if (screen === "all") {
     return (
@@ -218,7 +215,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           Losowa gra
         </button>
         {/* Link, nie przycisk: nie proponuje drugiej czynności, tylko prowadzi do listy; tekst może się zawinąć przy dużej czcionce. */}
-        <button type="button" className="flex min-h-12 items-center justify-center px-1 text-center text-sm leading-tight font-bold text-accent disabled:opacity-40" disabled={!!busy} onClick={() => setScreen("all")}>
+        <button type="button" data-spot="wszystkie" className="flex min-h-12 items-center justify-center px-1 text-center text-sm leading-tight font-bold text-accent disabled:opacity-40" disabled={!!busy} onClick={() => setScreen("all")}>
           <span>
             Wszystkie mini-gry (<span className="font-mono text-[13px] tabular-nums">{MINI_GAME_IDS.length}</span>)
           </span>
@@ -329,7 +326,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
         <Logo />
         <h1 className="flex-1 text-[22px] font-extrabold tracking-[-0.03em] lowercase">Kwadrans</h1>
         {!editing && (
-          <button type="button" className="grid size-12 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
+          <button type="button" data-spot="profil" className="grid size-12 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
             <span className="grid size-9 place-items-center rounded-full bg-raised text-[15px] font-extrabold" aria-hidden>
               {initials([nick])[0]}
             </span>

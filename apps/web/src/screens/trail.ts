@@ -1,6 +1,6 @@
 import { useLayoutEffect } from "react";
 
-/** Miejsce na ścieżce ekranów: nazwa, przewinięcie i `id` elementu z fokusem w chwili wyjścia. */
+/** Miejsce na ścieżce ekranów: nazwa, przewinięcie i `data-spot` ostatnio użytego elementu (wiersz, kafel). Pola tekstowe go nie mają, więc powrót nie otwiera klawiatury. */
 export type Spot = { name: string; y: number; focus: string };
 
 /**
@@ -13,49 +13,95 @@ export function enter(trail: readonly Spot[], name: string): { trail: Spot[]; ba
 }
 
 let trail: Spot[] = [];
-/** Lista wczytuje się po wejściu, więc na powrót w głąb długiego ekranu czekamy najwyżej tyle ms. */
+/** Dane wczytują się po wejściu i dokładają treść, więc na powrót w głąb długiego ekranu czekamy najwyżej tyle ms. */
 const RESTORE_MS = 1500;
 
-/** Każdy ekran zaczyna się od góry z fokusem na tytule, a „Wróć” oddaje poprzednie miejsce (L-01). Bez nazwy nic się nie dzieje. */
+/** Cały element w widocznej części ekranu, nad tacą. */
+function inView(el: Element) {
+  const { top, bottom, width } = el.getBoundingClientRect();
+  return width > 0 && top >= -1 && bottom <= (document.querySelector(".tray")?.getBoundingClientRect().top ?? innerHeight) + 1;
+}
+
+/** Skąd zacząć, gdy zapamiętanego elementu nie ma: tytuł ekranu, a przewinięty wysoko pierwszy widoczny nagłówek albo przycisk. */
+function visibleStart() {
+  const title = document.querySelector<HTMLElement>("main h1");
+  if (title && inView(title)) return title;
+  return [...document.querySelectorAll<HTMLElement>("main :is(h2, h3, button:enabled, summary)")].find(inView) ?? title;
+}
+
+/** Każdy ekran zaczyna się od góry z fokusem na tytule, a „Wróć” oddaje miejsce i element z `data-spot` (L-01). Bez nazwy nic się nie dzieje. */
 export function useTrail(name: string | undefined) {
   useLayoutEffect(() => {
     if (!name) return;
     const first = trail.length === 0;
-    const next = enter(trail, name);
-    trail = next.trail;
+    const { trail: next, back } = enter(trail, name);
+    trail = next;
     const spot = trail.at(-1)!;
-    const y = next.back?.y ?? 0;
-    let waiting = y > 0;
-    const go = () => {
-      scrollTo(0, y);
-      if (Math.abs(scrollY - y) < 2) waiting = false;
+    const y = back?.y ?? 0;
+    const key = back?.focus ?? "";
+    let own: HTMLElement | null = null;
+    let placed = false;
+    let waiting = !!back && (y > 0 || !!key);
+
+    // Fokus tylko wtedy, gdy nikt go nie wziął (kod z linku, autofocus) albo gdy stoi tam, gdzie sami go daliśmy.
+    const take = (el: HTMLElement | null) => {
+      const at = document.activeElement;
+      if (!el || (at && at !== document.body && at !== own)) return;
+      if (/^H\d$/.test(el.tagName)) el.tabIndex = -1;
+      own = el;
+      el.focus({ preventScroll: true });
     };
-    if (!first) go();
-    // Pierwsze wejście i pole, które samo wzięło fokus (kod z linku), zostają w spokoju.
-    if (!first && (document.activeElement === null || document.activeElement === document.body)) {
-      const target = (next.back?.focus && document.getElementById(next.back.focus)) || document.querySelector<HTMLElement>("main h1");
-      if (target?.tagName === "H1") target.tabIndex = -1;
-      target?.focus({ preventScroll: true });
+    const place = () => {
+      scrollTo(0, y);
+      if (placed || !key) return;
+      const target = document.querySelector<HTMLElement>(`[data-spot="${CSS.escape(key)}"]`);
+      if (!target || !inView(target)) return;
+      take(target);
+      placed = true;
+    };
+    if (back) {
+      place();
+      if (!placed) take(visibleStart());
+    } else if (!first) {
+      scrollTo(0, 0);
+      take(document.querySelector<HTMLElement>("main h1"));
     }
-    const grow = new ResizeObserver(() => waiting && go());
+
+    const grow = new ResizeObserver(() => waiting && place());
     grow.observe(document.body);
+    // Gracz sam ruszył dalej (dotyk, kółko, klawisz, fokus gdzie indziej): od tej chwili ekran już nie skacze.
     const stop = () => (waiting = false);
-    const timer = setTimeout(stop, RESTORE_MS);
+    const timer = setTimeout(() => {
+      if (!waiting) return;
+      place();
+      stop();
+      if (!placed && !(own && inView(own))) take(visibleStart());
+    }, RESTORE_MS);
     const onScroll = () => {
       if (!waiting) spot.y = scrollY;
     };
-    const onFocus = (e: FocusEvent) => (spot.focus = (e.target as HTMLElement).id ?? "");
+    // Safari nie daje fokusu dotkniętemu przyciskowi, więc miejsce zapamiętuje też kliknięcie.
+    const note = (e: Event) => {
+      if (e.target === own && e.type === "focusin") return;
+      if (e.type === "focusin") stop();
+      const used = (e.target as Element).closest?.<HTMLElement>("[data-spot]")?.dataset.spot;
+      if (used) spot.focus = used;
+    };
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("pointerdown", stop, { passive: true });
     addEventListener("wheel", stop, { passive: true });
-    addEventListener("focusin", onFocus);
+    addEventListener("keydown", stop, true);
+    addEventListener("focusin", note);
+    addEventListener("click", note, true);
     return () => {
       grow.disconnect();
       clearTimeout(timer);
       removeEventListener("scroll", onScroll);
       removeEventListener("pointerdown", stop);
       removeEventListener("wheel", stop);
-      removeEventListener("focusin", onFocus);
+      removeEventListener("keydown", stop, true);
+      removeEventListener("focusin", note);
+      removeEventListener("click", note, true);
     };
   }, [name]);
 }

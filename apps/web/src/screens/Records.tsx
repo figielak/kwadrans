@@ -39,14 +39,20 @@ export function RecordList({ gameId, rows, me, color, limit = 5, only, fromMatch
             ) : (
               <span className={`w-6 font-mono font-semibold tabular-nums ${i === mine ? "" : "text-fg-muted"}`}>{placeAt(gameId, rows, i)}.</span>
             )}
-            <NickName nick={rows[i].nick} mine={i === mine} onNick={onNick} />
+            <NickName nick={rows[i].nick} mine={i === mine} onNick={onNick} spot={`${gameId}:${nickKey(rows[i].nick)}`} />
             {/* Martian Mono jest szeroki: drugie kryterium mniejszym pismem, żeby nick lidera nie znikał na 360 px. */}
             {i === mine && fromMatch && compareRecords(orderOf(gameId))(rows[i], fromMatch) === 0 ? (
               <span className="shrink-0 text-sm">ten wynik</span>
             ) : (
-              <span className="shrink-0 font-mono tabular-nums">
+              // Tam, gdzie nick jest przyciskiem, drugie kryterium schodzi pod wynik: nick potrzebuje miejsca na palec.
+              <span className={`shrink-0 font-mono tabular-nums ${onNick ? "flex flex-col items-end leading-tight" : ""}`}>
                 {formatBest(gameId, rows[i].best)}
-                {formatTie(gameId, rows[i].tie) && <span className="text-xs opacity-60"> · {formatTie(gameId, rows[i].tie)}</span>}
+                {formatTie(gameId, rows[i].tie) && (
+                  <span className="text-xs opacity-60">
+                    <span className={onNick ? "sr-only" : ""}> · </span>
+                    {formatTie(gameId, rows[i].tie)}
+                  </span>
+                )}
               </span>
             )}
           </li>
@@ -58,7 +64,7 @@ export function RecordList({ gameId, rows, me, color, limit = 5, only, fromMatch
 
 /** Nick w rankingu; z `onNick` to przycisk z polem dotyku 48 px, który otwiera profil. */
 /** `inset`: wiersz ma już własny odstęp w pionie, więc przycisk wchodzi w niego, zamiast go powiększać. */
-function NickName({ nick, mine, onNick, inset = true }: { nick: string; mine: boolean; onNick?: (nick: string) => void; inset?: boolean }) {
+function NickName({ nick, mine, onNick, spot, inset = true }: { nick: string; mine: boolean; spot: string; onNick?: (nick: string) => void; inset?: boolean }) {
   const text = (
     <>
       {nick}
@@ -67,7 +73,7 @@ function NickName({ nick, mine, onNick, inset = true }: { nick: string; mine: bo
   );
   if (!onNick) return <span className="min-w-0 flex-1 truncate">{text}</span>;
   return (
-    <button type="button" className={`${inset ? "-my-2" : ""} min-h-12 min-w-0 flex-1 truncate text-left`} aria-label={`Profil: ${nick}`} onClick={() => onNick(nick)}>
+    <button type="button" data-spot={spot} className={`${inset ? "-my-2" : ""} min-h-12 min-w-12 flex-1 truncate text-left`} aria-label={`Profil: ${nick}`} onClick={() => onNick(nick)}>
       {text}
     </button>
   );
@@ -164,7 +170,8 @@ interface CardProps {
   color?: string;
   /** Karta była już rozwinięta: dopiero wtedy pobieramy rekordową partię. */
   loaded: boolean;
-  onOpen: () => void;
+  open: boolean;
+  onToggle: (open: boolean) => void;
   onPlay?: (gameId: string) => void;
   onNick?: (nick: string) => void;
 }
@@ -202,7 +209,7 @@ const Chip = ({ children, className = "" }: { children: ReactNode; className?: s
 );
 
 /** Karta gry: rekord dużą liczbą po prawej, pod nim to, co z niego wynika dla mnie. Rozwinięta pokazuje ranking i rekordową partię. */
-function GameCard({ game, nick, color, loaded, onOpen, onPlay, onNick }: CardProps) {
+function GameCard({ game, nick, color, loaded, open, onToggle, onPlay, onNick }: CardProps) {
   const { id, rows, mine } = game;
   const lead = mine?.place === 1;
   const leader = rows[0];
@@ -225,7 +232,7 @@ function GameCard({ game, nick, color, loaded, onOpen, onPlay, onNick }: CardPro
   );
   return (
     // Wspólne `name` robi z kart akordeon: przeglądarka sama zamyka poprzednią.
-    <details name="rekordy" className="group rounded-tile bg-surface" onToggle={(e) => e.currentTarget.open && onOpen()}>
+    <details name="rekordy" open={open} className="group rounded-tile bg-surface" onToggle={(e) => onToggle(e.currentTarget.open)}>
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
         <GameBadge id={id} color={lead ? color : undefined} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -325,6 +332,8 @@ export function Records({
   const [records, setRecords] = useState<Record<string, RecordRow[]> | null>();
   /** Gry rozwinięte choć raz: dopiero wtedy pobieramy ich rekordową partię. */
   const [opened, setOpened] = useState<string[]>([]);
+  /** Otwarta karta: zostaje otwarta po powrocie z profilu. */
+  const [openId, setOpenId] = useState<string | null>(null);
   const [allFresh, setAllFresh] = useState(false);
   const [ranking, setRanking] = useState<Record<string, RankingRow[]>>({});
   /** Otwarty profil gracza z rankingu; zamknięcie wraca na to samo miejsce listy. */
@@ -359,7 +368,12 @@ export function Records({
                 nick={nick}
                 color={color}
                 loaded={opened.includes(g.id)}
-                onOpen={() => setOpened((o) => (o.includes(g.id) ? o : [...o, g.id]))}
+                open={openId === g.id}
+                onToggle={(open) => {
+                  // Zamykana karta nie może zgasić tej, którą właśnie otwarto.
+                  setOpenId((id) => (open ? g.id : id === g.id ? null : id));
+                  if (open) setOpened((o) => (o.includes(g.id) ? o : [...o, g.id]));
+                }}
                 onPlay={onPlay}
                 onNick={setProfile}
               />
@@ -430,7 +444,7 @@ export function Records({
                     <li key={id}>
                       <Tile
                         {...(onPlay && { type: "button", onClick: () => onPlay(id) })}
-                        className="flex h-full min-h-16 w-full flex-col items-center justify-center gap-1 rounded-btn bg-surface px-1 py-2 text-center text-xs leading-tight text-fg-muted"
+                        className={`flex h-full min-h-16 w-full flex-col items-center justify-center gap-1 rounded-btn bg-surface px-1 py-2 text-center text-xs leading-tight text-fg-muted ${onPlay ? "press" : ""}`}
                       >
                         <GameIcon size={20} aria-hidden />
                         {GAMES[id].name}
@@ -476,7 +490,7 @@ function Wins({ ranking, me, color, onNick }: { ranking: Record<string, RankingR
                   <span className={`flex w-6 font-mono tabular-nums ${mine ? "" : "text-fg-muted"}`}>
                     {place === 1 ? <Crown size={14} weight="fill" className="text-gold" aria-label="1. miejsce" /> : `${place}.`}
                   </span>
-                  <NickName nick={r.nick} mine={mine} onNick={onNick} inset={false} />
+                  <NickName nick={r.nick} mine={mine} onNick={onNick} spot={`wygrane:${id}:${nickKey(r.nick)}`} inset={false} />
                   <span role="img" className="font-mono tabular-nums" aria-label={`${r.wins} wygranych z ${r.played} partii`}>
                     {r.wins} z {r.played}
                   </span>

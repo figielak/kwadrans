@@ -27,7 +27,9 @@ const pack = (v) => {
   if (Array.isArray(v)) return [0xdc, v.length >> 8, v.length & 255, ...v.flatMap(pack)];
   const e = Object.entries(v).filter(([, x]) => x !== undefined); return [0x80 | e.length, ...e.flatMap(([k, x]) => [...pack(k), ...pack(x)])];
 };
-const list = [], failed = [];
+const list = [];
+/** Scenariusze przerwane błędem; skrypty kończą się wtedy kodem 1. */
+export const failed = [];
 let browser, nextPort = 2610;
 
 export async function world(name, fn) {

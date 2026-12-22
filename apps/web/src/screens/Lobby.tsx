@@ -58,7 +58,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Duels } from "./Duels.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { onRadioKeys } from "./radios.ts";
@@ -120,6 +120,8 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
 
   return (
     <Screen name="lobby" dropped={dropped}>
+      {/* Tytuł tylko dla czytników: od niego zaczyna się nowe lobby. */}
+      <h1 className="sr-only">Pokój {view.code}</h1>
       {/* Sam w pokoju kod jest treścią ekranu (trzeba go przekazać); od dwóch osób zwija się do paska, a gry wchodzą w pierwszy ekran. */}
       {alone ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
       <Players view={view} me={me} send={send} />
@@ -131,11 +133,11 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
         <h2 className="sr-only">Zestawy</h2>
         {isHost ? (
           <div className="grid grid-cols-2 gap-2">
-            <Tile icon={GameController} name="Mini-gry" hint={`${MINI_GAMES.length} gier`} onClick={onMini} />
-            <Tile icon={Trophy} name="Turniej" hint={`1-${MAX_PLAYERS} os.`} onClick={() => send("pickTournament", { length: DEFAULT_LENGTH })} />
+            <Tile icon={GameController} name="Mini-gry" spot="mini" hint={`${MINI_GAMES.length} gier`} onClick={onMini} />
+            <Tile icon={Trophy} name="Turniej" spot="turniej" hint={`1-${MAX_PLAYERS} os.`} onClick={() => send("pickTournament", { length: DEFAULT_LENGTH })} />
           </div>
         ) : (
-          <Tile icon={GameController} name="Mini-gry" hint={`${MINI_GAMES.length} gier, także solo`} onClick={onMini} />
+          <Tile icon={GameController} name="Mini-gry" spot="mini" hint={`${MINI_GAMES.length} gier, także solo`} onClick={onMini} />
         )}
       </section>
       {alone && <p className="text-sm text-fg-muted">Przygaszone gry ruszą, gdy ktoś dołączy.</p>}
@@ -183,7 +185,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
 /** Igrzyska: cała grupa Zawodów naraz, więc szeroki kafel nad jej grami. */
 function CupTile({ dim, onClick }: { dim: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`tile mb-2 flex min-h-16 w-full items-center gap-3 p-3 text-left press`} onClick={onClick}>
+    <button type="button" data-spot="igrzyska" className={`tile mb-2 flex min-h-16 w-full items-center gap-3 p-3 text-left press`} onClick={onClick}>
       <Medal size={26} className={dim ? "opacity-40" : ""} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={`text-sm leading-tight font-bold ${dim ? "text-fg-muted" : ""}`}>Igrzyska</span>
@@ -194,12 +196,13 @@ function CupTile({ dim, onClick }: { dim: boolean; onClick: () => void }) {
   );
 }
 
-/** Życzenia gości jako kropki przy grach: gra → kto jej chce. Kto wyszedł, nie ma kropki, nawet gdy serwer jeszcze trzyma jego życzenie. */
-export function wishDots(view: Pick<RoomView, "players" | "wishes">): Record<string, { id: string; nick: string; color: string }[]> {
-  const dots: Record<string, { id: string; nick: string; color: string }[]> = {};
-  for (const p of view.players) {
+/** Życzenia gości jako kropki przy grach: gra → kto jej chce, z inicjałem takim jak na awatarze (liczonym dla całego pokoju). Kto wyszedł, nie ma kropki, nawet gdy serwer jeszcze trzyma jego życzenie. */
+export function wishDots(view: Pick<RoomView, "players" | "wishes">): Record<string, Wish[]> {
+  const dots: Record<string, Wish[]> = {};
+  const labels = initials(view.players.map((p) => p.nick));
+  for (const [i, p] of view.players.entries()) {
     const game = view.wishes[p.id];
-    if (game) (dots[game] ??= []).push({ id: p.id, nick: p.nick, color: p.color });
+    if (game) (dots[game] ??= []).push({ id: p.id, nick: p.nick, label: labels[i], color: p.color });
   }
   return dots;
 }
@@ -210,6 +213,8 @@ export function wishDots(view: Pick<RoomView, "players" | "wishes">): Record<str
  */
 function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send }) {
   const [editing, setEditing] = useState(false);
+  /** Własny awatar: po wyborze koloru paleta znika, więc fokus wraca tutaj. */
+  const own = useRef<HTMLButtonElement>(null);
   const [kickId, setKickId] = useState<string | null>(null);
   const { element, share } = useShare();
   const isHost = view.hostId === me;
@@ -263,7 +268,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
           return (
             <li key={p.id} className="min-w-0">
               {mine ? (
-                <button type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => { setEditing(!editing); setKickId(null); }}>
+                <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => { setEditing(!editing); setKickId(null); }}>
                   {body}
                 </button>
               ) : isHost ? (
@@ -287,7 +292,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
           </li>
         )}
       </ul>
-      {editing && <ColorPicker view={view} me={me} send={send} onPicked={() => setEditing(false)} />}
+      {editing && <ColorPicker view={view} me={me} send={send} onPicked={() => { setEditing(false); own.current?.focus(); }} />}
       {kickTarget && (
         <div className="mt-2 flex flex-col gap-2 rounded-btn bg-surface p-3">
           {/* Osobna linia: nick to najważniejsza informacja tej decyzji, więc nie może się uciąć. */}
@@ -315,6 +320,8 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
 /** `duels`: bilans z rywalem po `nickKey` (ekran gry): stoi pod jego awatarem zamiast osobnej pigułki, która nie mieściła się nad tacą (22-12). */
 export function Players({ view, me, send, duels = {} }: { view: RoomView; me: string; send: Send; duels?: Record<string, { mine: number; theirs: number }> }) {
   const [editing, setEditing] = useState(false);
+  /** Własny awatar: po wyborze koloru paleta znika, więc fokus wraca tutaj. */
+  const own = useRef<HTMLButtonElement>(null);
   const isHost = view.hostId === me;
   const def = picked(view);
   if (!def) return <PlayerRow view={view} me={me} send={send} />;
@@ -388,7 +395,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
           return (
             <li key={p.id} className="min-w-0">
               {mine ? (
-                <button type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => setEditing(!editing)}>
+                <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => setEditing(!editing)}>
                   {body}
                 </button>
               ) : isHost ? (
@@ -404,7 +411,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
       </ul>
       {editing && (
         <>
-          <ColorPicker view={view} me={me} send={send} onPicked={() => setEditing(false)} />
+          <ColorPicker view={view} me={me} send={send} onPicked={() => { setEditing(false); own.current?.focus(); }} />
           {/* Gospodarz przenosi siebie tutaj: dotknięcie własnego awatara otwiera kolory. */}
           {isHost && (
             <button type="button" className="btn btn-ghost mt-2 w-full" onClick={() => { send("toggleSeat", { id: me }); setEditing(false); }}>
@@ -509,19 +516,24 @@ export function picked(view: RoomView): { name: string; minPlayers: number; maxP
 /** Mini-gry z rejestru (gry solo, minPlayers 1); reszta to gry główne. */
 export const MINI_GAMES = MINI_GAME_IDS.map((id) => GAMES[id]);
 
-type Wish = { id: string; nick: string; color: string };
+type Wish = { id: string; nick: string; label: string; color: string };
+/** Tyle kółek 20 px mieści się w kaflu 104 px obok ikony; przy większej liczbie dwa i licznik reszty. */
+const WISHES_SHOWN = 3;
 
 /** Życzenia gości przy grze: kropki ich kolorów w rogu kafla, dla czytników ekranu nicki. */
 export function WishMarks({ wishes, compact }: { wishes?: Wish[]; compact?: boolean }) {
   if (!wishes?.length) return null;
+  const shown = wishes.length > WISHES_SHOWN ? wishes.slice(0, WISHES_SHOWN - 1) : wishes;
+  const mark = "grid size-5 place-items-center rounded-full leading-none font-extrabold";
   return (
     <>
-      <span className={`absolute ${compact ? "bottom-1.5" : "top-1.5"} right-1.5 flex gap-0.5`} aria-hidden>
-        {wishes.map((w) => (
-          <span key={w.id} className="grid size-5 place-items-center rounded-full text-[11px] leading-none font-extrabold text-bg" style={{ backgroundColor: w.color }}>
-            {initials([w.nick])[0]}
+      <span className={`absolute ${compact ? "bottom-1.5" : "top-1.5"} right-1.5 flex pointer-events-none`} aria-hidden>
+        {shown.map((w) => (
+          <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"}`} style={{ backgroundColor: w.color }}>
+            {w.label}
           </span>
         ))}
+        {wishes.length > shown.length && <span className={`${mark} bg-bg text-[10px] text-fg`}>+{wishes.length - shown.length}</span>}
       </span>
       <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>
     </>
@@ -532,11 +544,12 @@ export function WishMarks({ wishes, compact }: { wishes?: Wish[]; compact?: bool
  * Kafel w siatce gier (DESIGN §3.2): `surface`, ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
  * `picked`: wybór gracza (życzenie gościa) jako pierścień w jego kolorze; `dim` przygasza bez blokowania.
  */
-export function Tile({ icon: TileIcon, name, hint, picked, color, dim, wishes, onClick }: { icon: Icon; name: string; hint: string; picked?: boolean; color?: string; dim?: boolean; wishes?: Wish[]; onClick: () => void }) {
+export function Tile({ icon: TileIcon, name, hint, spot, picked, color, dim, wishes, onClick }: { icon: Icon; name: string; hint: string; spot?: string; picked?: boolean; color?: string; dim?: boolean; wishes?: Wish[]; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-pressed={picked}
+      data-spot={spot}
       className={`tile relative flex min-h-23 min-w-0 flex-col items-start justify-between gap-2 p-3 text-left press`}
       style={picked ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
       onClick={onClick}
@@ -558,6 +571,7 @@ export function GameTile({ game: g, players, picked, color, wishes, onClick }: {
     <Tile
       icon={ICONS[g.id] ?? Play}
       name={g.name}
+      spot={g.id}
       // Sam w pokoju tłumaczy to jedno zdanie nad listą, zamiast tego samego podpisu na każdym kaflu.
       hint={missing > 0 && players > 1 ? `brakuje ${missing} ${missing === 1 ? "gracza" : "graczy"}` : seats(g)}
       picked={picked}

@@ -246,10 +246,14 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
-  bez lotu przy `prefers-reduced-motion`. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku.
+  bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
+  zegary pokazu oddaje się w `start`, więc przerwany albo odmontowany pokaz niczego już nie zmienia.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
-- **Krzywe**: trzy tokeny w `index.css`: `--ease-settle` (wejście i powrót), `--ease-travel` (przelot po ekranie), `--ease-spring` (powrót kafla po puszczeniu). Innych krzywych na ekranach platformy nie dodajemy.
-- **Naciśnięcie** na ekranach platformy ma `.btn` albo `.press` (kafel); kafel nie wpisuje własnej skali.
+- **Krzywe**: trzy tokeny w `index.css`: `--ease-settle` (wejście i powrót), `--ease-travel` (przelot po ekranie), `--ease-spring` (powrót kafla po puszczeniu). Innych krzywych na ekranach platformy nie dodajemy. Animacje z JS czytają te same tokeny przez `ease` (`screens/motion.ts`).
+- **Naciśnięcie** na ekranach platformy ma `.btn` albo `.press` (kafel); kafel nie wpisuje własnej skali. Przycisk bez tła dostaje pod palcem tło `raised` sam z siebie, a na ekranie partii przez `.tap`.
+  Ugięcie nie zmniejsza pola dotyku.
+- **Powrót**: element, który otwiera następny ekran (kafel gry, nick, stopka), ma `data-spot` z kluczem niepowtarzalnym na ekranie; „Wróć” oddaje mu fokus (`useTrail`). Pola tekstowe go nie dostają, żeby powrót nie otwierał klawiatury.
+- **Strzałki** w trybach i kolorach tylko przenoszą fokus, wybiera Enter albo spacja: zmiana trybu kasuje gotowość gości, więc samo przeglądanie nie może jej wysyłać.
 - **Najpierw istniejące**: ta sama sytuacja w nowej grze używa tej samej animacji z katalogu. Katalog to wszystkie keyframes z `index.css`;
   test `apps/web/src/animations.test.ts` pilnuje, żeby każda nazwa miała definicję, komentarz i wiersz tutaj, a każdy użyty czas był w kolumnie „Czasy”.
 

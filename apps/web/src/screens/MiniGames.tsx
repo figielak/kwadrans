@@ -66,6 +66,7 @@ export function MiniGameGrid({ records, nick, color, picked, disabled, wishes, o
               aria-pressed={picked === undefined ? undefined : picked === id}
               disabled={disabled}
               data-game={id}
+              data-spot={id}
               // Wybór gracza (gra gospodarza, życzenie gościa) to pierścień w jego kolorze, jak w siatce lobby.
               className="relative flex min-h-20 flex-col items-start gap-1 rounded-btn bg-raised p-2 text-left press"
               style={picked === id ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
@@ -119,6 +120,7 @@ function ForYou({ view, records, picked, color, onPick }: { view: RoomView; reco
               type="button"
               aria-pressed={picked === gameId}
               data-for-you={gameId}
+              data-spot={`dla-was:${gameId}`}
               className="flex min-h-16 w-full items-center gap-3 rounded-tile bg-raised p-2.5 text-left press"
               style={picked === gameId ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
               onClick={() => onPick(gameId)}

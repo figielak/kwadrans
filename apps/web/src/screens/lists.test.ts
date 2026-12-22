@@ -207,14 +207,17 @@ test("07-21: wishDots przypisuje kropki do gier, gracz, który wyszedł, znika",
   expect(wishDots(view({}))).toEqual({});
   const dots = wishDots(view({ b: "stoper", c: "stoper", a: "memory" }));
   expect(dots.stoper).toEqual([
-    { id: "b", nick: "Bob", color: "#0f0" },
-    { id: "c", nick: "Cyd", color: "#00f" },
+    { id: "b", nick: "Bob", label: "B", color: "#0f0" },
+    { id: "c", nick: "Cyd", label: "C", color: "#00f" },
   ]);
-  expect(dots.memory).toEqual([{ id: "a", nick: "Ala", color: "#f00" }]);
+  expect(dots.memory).toEqual([{ id: "a", nick: "Ala", label: "A", color: "#f00" }]);
   // Życzenie nieobecnego (wyszedł, serwer jeszcze go nie skasował) nie daje kropki.
   const left = wishDots(view({ b: "stoper", c: "stoper" }, players.filter((p) => p.id !== "c")));
-  expect(left.stoper).toEqual([{ id: "b", nick: "Bob", color: "#0f0" }]);
+  expect(left.stoper).toEqual([{ id: "b", nick: "Bob", label: "B", color: "#0f0" }]);
   expect(wishDots(view({ c: "stoper" }, players.filter((p) => p.id !== "c")))).toEqual({});
+  // 31-07, B-04: inicjały jak na awatarach, liczone dla całego pokoju.
+  const twins = players.map((p) => (p.id === "b" ? { ...p, nick: "Ania" } : p));
+  expect(wishDots(view({ a: "memory", b: "memory" }, twins)).memory.map((w) => w.label)).toEqual(["Al", "An"]);
 });
 
 test("08-08: Podróbka w lobby ma nazwę, ikonę, opis i limit 3-6, a nie jest mini-grą ani grą z rekordem", () => {

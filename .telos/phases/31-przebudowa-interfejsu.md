@@ -53,7 +53,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   Extend what exists, no second system: tokens for curves and durations, press of `.btn` and `.tile`, `.tray` (`apps/web/src/index.css:143-240`),
   entering element, `VIBRATE` (`apps/web/src/vibrate.ts:4`), `StickyBar`, `Sheet`, `Screen` in `ui.tsx`. `.btn` and `.tray` are used by games too: check a card game, a board game and a mini game.
   Update `ZASADY.md` §5 and `DESIGN.md`. Accept: checks and build pass, the three games look and act as before.
-- [ ] **31-07 Review the base, Codex** (user starts it; `mobile-native`; needs 06)
+- [x] **31-07 Review the base, Codex** (user starts it; `mobile-native`; needs 06)
   Read-only: regressions in games, animating more than transform and opacity, missing reduced motion, blocked touch, duplicated tokens, targets under 48 px.
   Accept: Claude has fixed or answered every finding before 08.
 - [ ] **31-08 Rebuild the mini game list** (Claude; `choreograph`, `game-feel`; needs 07)
@@ -93,4 +93,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-05 choice (user, 2026-12-22): variant A, the list (three proposals in a row, category shortcuts, thumbnail flies to the tray, „Losuj” hops over tiles), with a bigger preview in the tray; main game tiles in the lobby get a scene, three in a row, without the hint line. Accepted answers S-1..S-6 are in `lista.md`.
 - 31-06 result: `useTrail` (`screens/trail.ts`), `useFlight`, `useShow`, `calm` (`screens/motion.ts`), `useShare` (`screens/share.tsx`), `onRadioKeys` (`screens/radios.ts`), `.press`, `--ease-settle|travel|spring`, `--tray`, `VIBRATE.pick`.
   Every new `Screen` on the platform gets a `name`. L-03 is done for the states only (initials on wishes, dimmed icon); the shared tile comes with its first use in 08 and 10. L-10 goes with each screen.
-  Checks: `design/przebudowa/skrypt/baza.mjs` (behaviour), `naglowek.mjs` (touch areas of the match header); web build first.
+- 31-07 result: 21 of 22 findings fixed, answers at the end of `design/przebudowa/przeglad-bazy.md`. B-22 (Kampus Tour board fields 34 px wide) is a game screen, out of this phase.
+  For 08: `useShow().start(end, clear)` and `finish`; return the result of `flight.land(...)` from the layout effect; `ease("settle")` for WAAPI; „Losuj” sends the pick on tap (D-06), the show only catches up;
+  anything that opens a next screen gets `data-spot`. L-07: arrows move focus only, Enter picks (the mode change clears guests' readiness).
+  Checks: `design/przebudowa/skrypt/baza.mjs` (behaviour), `naglowek.mjs` (touch areas of the match header); web build first; both exit 1 on failure.

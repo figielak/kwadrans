@@ -73,7 +73,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
                   aria-checked={on}
                   aria-describedby={on ? "mode-hint" : undefined}
                   disabled={!isHost}
-                  className={`flex min-h-12 items-center justify-center gap-1.5 rounded-chip border-2 px-2 text-center leading-tight font-semibold transition-colors duration-180 ${
+                  className={`flex min-h-12 items-center justify-center gap-1.5 rounded-chip border-2 px-2 text-center leading-tight font-semibold press ${
                     on ? "" : "border-transparent bg-surface enabled:hover:border-line disabled:opacity-40"
                   }`}
                   style={on ? chosenStyle(hostColor) : undefined}
@@ -230,7 +230,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
                 key={name}
                 type="button"
                 aria-pressed={length === games}
-                className={`flex min-h-13 flex-col items-center justify-center rounded-chip border-2 text-sm font-semibold transition-colors duration-180 ${
+                className={`flex min-h-13 flex-col items-center justify-center rounded-chip border-2 text-sm font-semibold press ${
                   length === games ? "" : "border-transparent bg-surface hover:border-line"
                 }`}
                 // Przyciski długości widzi tylko gospodarz, więc wybór jest w jego (moim) kolorze.
@@ -258,7 +258,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
             key={id}
             type="button"
             aria-pressed={tool === id}
-            className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-btn border-2 text-sm font-semibold transition-colors duration-180 ${
+            className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-btn border-2 text-sm font-semibold press ${
               tool === id ? "" : "border-line-2"
             }`}
             style={tool === id ? chosenStyle(myColor) : undefined}
@@ -284,7 +284,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
                   key={id}
                   type="button"
                   aria-label={`${GAMES[id].name}: ${state}${author && state !== "losowo" ? `, zaznaczył(a) ${author.nick}` : ""}`}
-                  className={`relative flex min-h-18 flex-col items-start gap-1 rounded-chip border-2 p-2 text-left transition-colors duration-180 ${
+                  className={`relative flex min-h-18 flex-col items-start gap-1 rounded-chip border-2 p-2 text-left press ${
                     state === "na pewno" ? "" : `border-transparent bg-surface ${state === "bez" ? "opacity-60" : "hover:border-line"}`
                   }`}
                   style={state === "na pewno" ? chosenStyle(author?.color) : undefined}

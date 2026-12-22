@@ -153,9 +153,9 @@ describe("changelog", () => {
 
   test("21-06: wersja i „Co nowego” są na własnym profilu, nie na ekranie głównym", () => {
     expect(text(renderToStaticMarkup(<Home onRoom={() => {}} />))).not.toContain("Co nowego");
-    const own = text(renderToStaticMarkup(<Profile nick="Ala" me="Ala" onBack={() => {}} onChangelog={() => {}} />));
+    const own = text(renderToStaticMarkup(<Profile nick="Ala" me="Ala" onBack={() => {}} changelog />));
     expect(own).toContain(`Wersja ${VERSION} · Co nowego`);
-    const other = text(renderToStaticMarkup(<Profile nick="Ola" me="Ala" onBack={() => {}} onChangelog={() => {}} />));
+    const other = text(renderToStaticMarkup(<Profile nick="Ola" me="Ala" onBack={() => {}} changelog />));
     expect(other).not.toContain("Co nowego");
   });
 });

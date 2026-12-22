@@ -2,7 +2,7 @@ import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play } from "@phospho
 import { GAMES, type HistoryRow, SOLO_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import { fetchHistory, fetchProfile, fetchRecords } from "../net.ts";
-import { VERSION } from "./Changelog.tsx";
+import { Changelog, VERSION } from "./Changelog.tsx";
 import { ICONS } from "./Lobby.tsx";
 import { historyLine, matchesWord, resultOf, since } from "./profile.ts";
 import { formatBest, plural } from "./Records.tsx";
@@ -15,32 +15,35 @@ const GAMES_SHOWN = 5;
  * Profil gracza po nicku, publiczny jak rankingi. Rywala otwiera się z listy „Z kim grasz”, a „Wróć” cofa o jeden profil.
  * `me` to mój nick: przy własnym profilu pojawia się „Zmień nick” (o ile ekran ją obsługuje).
  */
-/** `onChangelog`: tylko na własnym profilu stopka z wersją i „Co nowego” (przeniesiona z ekranu głównego). */
-export function Profile({ nick, me, dropped = false, onBack, onEditNick, onChangelog }: { nick: string; me: string | null; dropped?: boolean; onBack: () => void; onEditNick?: () => void; onChangelog?: () => void }) {
+/** `changelog`: stopka z wersją i „Co nowego”, tylko na własnym profilu. */
+export function Profile({ nick, me, dropped = false, onBack, onEditNick, changelog = false }: { nick: string; me: string | null; dropped?: boolean; onBack: () => void; onEditNick?: () => void; changelog?: boolean }) {
   const [stack, setStack] = useState([nick]);
   const current = stack.at(-1)!;
   const own = !!me && nickKey(me) === nickKey(current);
   return (
     <ProfileView
-      key={nickKey(current)}
+      // Ten sam gracz może stać na ścieżce dwa razy (Bartek, Ola, Bartek), więc wizytę rozpoznaje też głębokość.
+      key={`${stack.length}:${nickKey(current)}`}
+      visit={`${stack.length}:${nickKey(current)}`}
       nick={current}
       dropped={dropped}
       onBack={() => (stack.length > 1 ? setStack(stack.slice(0, -1)) : onBack())}
       onEditNick={own ? onEditNick : undefined}
-      onChangelog={own ? onChangelog : undefined}
+      changelog={own && changelog}
       onOpen={(next) => setStack([...stack, next])}
       own={own}
     />
   );
 }
 
-function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOpen }: {
+function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog, onOpen }: {
+  visit: string;
   nick: string;
   own: boolean;
   dropped: boolean;
   onBack: () => void;
   onEditNick?: () => void;
-  onChangelog?: () => void;
+  changelog: boolean;
   onOpen: (nick: string) => void;
 }) {
   /** undefined do odpowiedzi, null: brak partii, false: serwer nie odpowiada. */
@@ -50,6 +53,8 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
   const [loading, setLoading] = useState(false);
   const [records, setRecords] = useState<Record<string, RecordRow[]> | null>(null);
   const [allGames, setAllGames] = useState(false);
+  /** „Co nowego” otwarte z profilu: dane i doczytana historia zostają na powrót. */
+  const [news, setNews] = useState(false);
 
   useEffect(() => {
     fetchProfile(nick).then(setProfile);
@@ -69,6 +74,8 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
     setMore(rows.length === PAGE);
   }
 
+  if (news) return <Changelog onBack={() => setNews(false)} />;
+
   const shownNick = profile ? profile.nick : nick;
   const places = SOLO_GAME_IDS.flatMap((id) => {
     const at = records && standing(records[id] ?? [], shownNick, GAMES[id].record!);
@@ -77,7 +84,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
   const led = places.filter((p) => p.place === 1).length;
 
   return (
-    <Screen name={`profile:${nickKey(nick)}`} dropped={dropped}>
+    <Screen name={`profile:${visit}`} dropped={dropped}>
       <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onBack}>
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
@@ -209,7 +216,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
               <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
                 {profile.rivals.map((r) => (
                   <li key={r.key}>
-                    <button type="button" className="flex min-h-12 w-full items-center gap-3 py-1.5 text-left" onClick={() => onOpen(r.nick)}>
+                    <button type="button" data-spot={r.key} className="flex min-h-12 w-full items-center gap-3 py-1.5 text-left" onClick={() => onOpen(r.nick)}>
                       <span className="flex min-w-0 flex-1 flex-col leading-tight">
                         <span className="truncate">{r.nick}</span>
                         <span className="text-xs text-fg-muted">
@@ -262,9 +269,9 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
         </>
       )}
 
-      {onChangelog && (
+      {changelog && (
         <footer className="mt-auto flex justify-center">
-          <button type="button" className="min-h-12 px-2 text-sm text-fg-muted" onClick={onChangelog}>
+          <button type="button" data-spot="wersja" className="min-h-12 px-2 text-sm text-fg-muted" onClick={() => setNews(true)}>
             Wersja <span className="font-mono text-[13px] tabular-nums">{VERSION}</span> · Co nowego
           </button>
         </footer>

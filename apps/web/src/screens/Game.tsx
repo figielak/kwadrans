@@ -495,7 +495,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
         {view.solo && view.phase === "playing" && (
-          <button type="button" className="-my-2 -ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onLeave}>
+          <button type="button" className="tap -my-2 -ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onLeave}>
             <ArrowLeft size={16} weight="bold" aria-hidden />
             Wyjdź
           </button>
