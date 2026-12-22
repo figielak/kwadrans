@@ -1405,7 +1405,7 @@ Zmierzony symulacją 600 pełnych partii botów na każdą liczbę graczy, z bł
 Wszyscy grają naraz ten sam dołek, każdy własną piłką i we własnym tempie. Gdy skończą wszyscy, pokój ogląda odsłonę i przechodzi do następnego dołka.
 Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`modes`) nie ma.
 
-- 2-6 graczy. Stałe w `minigolf.ts` (w `index.ts` z przedrostkiem `MINIGOLF_`): `PLAY_SECONDS = 60`, `REVEAL_SECONDS = 20`,
+- 2-6 graczy. Stałe w `minigolf.ts` (w `index.ts` z przedrostkiem `MINIGOLF_`): `PLAY_SECONDS = 60`, `REVEAL_SECONDS = 12`,
   `MAX_STROKES = 6`, `FAILED = 7` i stałe toru oraz ruchu podane niżej. Dołki są w `minigolfHoles.ts`.
 - Partia ma `HOLES_PER_LEVEL = 3` dołki z każdej z trzech trudności, razem **9**: najpierw łatwe, potem średnie, na końcu trudne.
   `setup` losuje je przez `rng` z puli 12 (po cztery na trudność), bez powtórek.
@@ -1509,13 +1509,13 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 - Ostatni kończący dołek od razu zaczyna odsłonę, więc jej czas obejmuje też jego ostatnie uderzenie.
 - Klucz `turn()`: `nonce:dołek:faza`. Uderzenia nie odnawiają terminu.
 - `waitingFor`: w `play` ci, którzy nie skończyli dołka, w `reveal` bez „Dalej”, w `over` pusto.
-- Górna granica czekania: 9 × (60 + 20) s, czyli 12 minut. Odsłona mieści ostatni własny ruch (zwykle do 3 s), powtórkę (do 8 s) i czytanie.
+- Górna granica czekania: 9 × (60 + 12) s, czyli niecałe 11 minut. Odsłona mieści ostatni ruch (zwykle do 3 s) i czytanie.
 
 ### Widoki (`playerView`)
 
-- **Jawne**: gracze, faza, bieżący dołek i ich liczba, wyniki poprzednich dołków, suma, liczba uderzeń każdego i to, kto skończył (z wynikiem).
-- **Tajne do ukończenia dołka**: położenia i tory cudzych piłek. Inaczej opłacałoby się czekać i kopiować. Kto skończył, widzi wszystkie.
-- **Obserwator** (`""`, także nieznane id) widzi piłki i tory dopiero w odsłonie.
+- Nic nie jest tajne poza kolejnymi dołkami: grający, kto skończył i obserwator (`""`) widzą przez cały czas piłki, tory, uderzenia i wyniki wszystkich.
+  Rywalizacja na oczach jest ważniejsza niż to, że da się podejrzeć cudzą linię: siły uderzenia ekran nie podaje, a limit 60 s nie pozwala długo czekać.
+  Celowania rywala nie widać, bo klient go nie wysyła.
 - Tory zostają w stanie tylko do następnego dołka. Tor ma próbki co `SAMPLE_SECONDS = 0,1` s, w chwilach odbić i na końcu, zaokrąglone do 0,01 j.,
   oraz listę odbić z prędkością zbliżania co najmniej `HIT_SPEED = 5` j./s.
 
@@ -1523,10 +1523,12 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 - Pion, mieści się na 360×640: „Dołek 1/9” z nazwą, tor, własna piłka w kolorze gracza. W trakcie gry nie ma tacy, więc tor jest większy; taca z „Dalej” pojawia się w odsłonie.
 - Piłka toczy się w prawdziwym czasie według próbek serwera; dopiero potem można celować dalej. Odświeżenie pokazuje stojącą piłkę bez powtórki.
-- Po ukończeniu widać piłki pozostałych i na kogo czekamy.
-- **Powtórka**: w odsłonie wszystkie piłki ruszają razem ze startu, każda gra swoje uderzenia po kolei z przerwą 0,25 s i krótką smugą. Tempo jest prawdziwe,
-  a powtórka dłuższa niż 8 s jest przyspieszona do 8 s. „Pomiń powtórkę” pokazuje od razu wynik i nie wysyła „Dalej”. Kto kończył ostatni, najpierw widzi koniec własnego uderzenia.
-  Potem widać końcowe położenia (piłki w dołku stają wokół niego), uderzenia na dołku i sumę przy kropkach. Po odświeżeniu i przy ograniczonym ruchu zamiast powtórki są całe tory. Przycisk „Dalej”, po ostatnim „Wyniki”.
+- **Rywale na żywo**: cudze piłki toczą się w chwili uderzenia, także podczas mojego ruchu, lekko przezroczyste i pod moją. Liczba uderzeń i znak ukończenia
+  zmieniają się dopiero, gdy piłka stanie. Trafienie rywala ogłasza `Moment` („Ola: w dołku za 2”).
+- **Prawie**: piłka, która minęła dołek najwyżej o 6,5 j. od jego środka, daje „O włos!”, a gdy przejechała nad samym dołkiem, „Za mocno!”. To tylko obraz, wynik się nie zmienia.
+- **Odsłona**: zaczyna się, gdy staną wszystkie piłki. Pokazuje tory wszystkich, kto wygrał dołek (najmniej uderzeń, remis bez zwycięzcy) i co z prowadzeniem w całej partii.
+  Przycisk „Dalej”, po ostatnim „Wyniki”.
 - **Wiatrak**: zamknięte przejście to różowa belka, a skrzydło zasłania je dokładnie przez ten czas. Po puszczeniu wiatrak czeka na odpowiedź serwera i rusza razem z piłką.
-  Gdy gracz skończył i w powtórce wiatrak stoi blady, bo każdy uderzał w innej chwili.
-- Własna woda wibruje jak pomyłka. Trafienie pierwszym uderzeniem ogłasza `Moment`, reszta efektów to pierścienie odbić, plusk i pył.
+  Gdy gracz skończył i w odsłonie wiatrak stoi blady. Każdy uderza w innej chwili, więc piłka rywala może przejechać przez belkę zamkniętą u mnie.
+- Własna woda wibruje jak pomyłka, a własne trafienie krótko (`cup`), za pierwszym razem jak rekord. Trafienie sypie konfetti w kolorze gracza, za pierwszym razem większe, u rywala małe.
+  Uderzona piłka ściska się i ciągnie smugę, najmocniejsze odbicie własnej piłki raz drga torem, reszta to pierścienie odbić, plusk i pył.
