@@ -1,16 +1,20 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import { JERK_WARNING, type Size, SIZES, TEMPERAMENTS } from "./ryby.ts";
-import { coins, drawCast, GEAR, type Gear, haulFish, medal, type Rarity, SPECIES, type SpeciesId, speciesOf, WATERS, type Water } from "./rybyGatunki.ts";
+import { coins, drawCast, GEAR, type Gear, hasSonar, haulFish, medal, type Rarity, SPECIES, type SpeciesId, speciesOf, WATERS, type Water } from "./rybyGatunki.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
 // - 24 gatunki, po 8 na łowisko: 4 pospolite, 2 niepospolite, 1 rzadki, 1 legendarny,
-// - łódka otwiera łowiska, spławik rzadkości, a długość nie zależy od sprzętu,
+// - łódka otwiera łowiska, spławik rzadkości (poziom 1, 2, 4 i 6, a 3 i 5 poprawiają szanse), a długość nie zależy od sprzętu,
+// - echosonda obejmuje kolejne łowiska od poziomu 2,
 // - rzut to po jednej rybie każdej wielkości,
 // - medale od 60, 80 i 95% zakresu długości, monety rosną z długością.
 
-const LEVELS = [1, 2, 3, 4];
-const gear = (over: Partial<Gear> = {}): Gear => ({ rod: 1, float: 1, boat: 3, ...over });
+const RODS = [1, 2, 3, 4];
+const FLOATS = [1, 2, 3, 4, 5, 6];
+/** Poziom spławika, od którego bierze rzadkość. */
+const OPENS: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 4, legendary: 6 };
+const gear = (over: Partial<Gear> = {}): Gear => ({ rod: 1, float: 1, boat: 3, sonar: 1, ...over });
 const inWater = (water: Water) => SPECIES.filter((s) => s.water === water);
 const casts = (water: Water, g: Gear, count: number, seed = 1) => {
   const rng = createRng(seed);
@@ -58,15 +62,15 @@ describe("katalog", () => {
 
   test("klasy, długości i monety są całkowite, a zakresy rosną", () => {
     for (const s of SPECIES) {
-      expect(LEVELS, s.id).toContain(s.weight);
+      expect(RODS, s.id).toContain(s.weight);
       for (const [min, max] of [s.mm, s.coins]) {
         expect(Number.isInteger(min) && Number.isInteger(max) && min > 0 && max > min, s.id).toBe(true);
       }
     }
   });
 
-  test("sprzęt ma 4 wędki, 4 spławiki i 3 łódki, pierwszy poziom za darmo, każdy następny droższy", () => {
-    expect([GEAR.rod.length, GEAR.float.length, GEAR.boat.length]).toEqual([4, 4, 3]);
+  test("sprzęt ma 4 wędki, 6 spławików, 3 łódki i 4 poziomy echosondy, pierwszy poziom za darmo, każdy następny droższy", () => {
+    expect([GEAR.rod.length, GEAR.float.length, GEAR.boat.length, GEAR.sonar.length]).toEqual([4, 6, 3, 4]);
     for (const prices of Object.values(GEAR)) {
       expect(prices[0]).toBe(0);
       for (let i = 1; i < prices.length; i++) expect(prices[i]).toBeGreaterThan(prices[i - 1]);
@@ -77,7 +81,7 @@ describe("katalog", () => {
 describe("rzut", () => {
   test("daje po jednej rybie każdej wielkości z tego łowiska", () => {
     for (const water of WATERS) {
-      for (const float of LEVELS) {
+      for (const float of FLOATS) {
         for (const cast of casts(water, gear({ float }), 200)) {
           expect(cast.map((fish) => speciesOf(fish.species).size)).toEqual([...SIZES]);
           for (const fish of cast) expect(speciesOf(fish.species).water).toBe(water);
@@ -87,9 +91,9 @@ describe("rzut", () => {
   });
 
   test("to samo ziarno daje ten sam rzut, a całość to zwykły JSON", () => {
-    const [cast] = casts("jezioro", gear({ float: 4 }), 1, 7);
-    expect(casts("jezioro", gear({ float: 4 }), 1, 7)[0]).toEqual(cast);
-    expect(casts("jezioro", gear({ float: 4 }), 1, 8)[0]).not.toEqual(cast);
+    const [cast] = casts("jezioro", gear({ float: 6 }), 1, 7);
+    expect(casts("jezioro", gear({ float: 6 }), 1, 7)[0]).toEqual(cast);
+    expect(casts("jezioro", gear({ float: 6 }), 1, 8)[0]).not.toEqual(cast);
     expect(JSON.parse(JSON.stringify(cast))).toEqual(cast);
   });
 
@@ -104,11 +108,10 @@ describe("rzut", () => {
   });
 
   test("spławik otwiera rzadkości po kolei, a najlepszy daje wszystkie 24 gatunki", () => {
-    const allowed: Rarity[] = ["common", "uncommon", "rare", "legendary"];
     for (const water of WATERS) {
-      for (const float of LEVELS) {
+      for (const float of FLOATS) {
         const seen = new Set(casts(water, gear({ float }), 5000).flat().map((fish) => fish.species));
-        const open = inWater(water).filter((s) => allowed.indexOf(s.rarity) < float);
+        const open = inWater(water).filter((s) => OPENS[s.rarity] <= float);
         expect(seen, `${water} ${float}`).toEqual(new Set(open.map((s) => s.id)));
       }
     }
@@ -118,21 +121,23 @@ describe("rzut", () => {
     const odds = (water: Water, float: number, rarity: Rarity) =>
       casts(water, gear({ float }), 20_000).filter((cast) => cast.some((fish) => speciesOf(fish.species).rarity === rarity)).length / 20_000;
     for (const water of WATERS) {
-      for (const float of [3, 4]) expect(odds(water, float, "uncommon")).toBeGreaterThan(odds(water, float - 1, "uncommon"));
-      expect(odds(water, 4, "rare")).toBeGreaterThan(odds(water, 3, "rare"));
-      const legendary = odds(water, 4, "legendary");
+      // Spławiki 3 i 5 niczego nie otwierają, więc muszą być odczuwalnie lepsze od poprzednich.
+      for (const float of [3, 5]) expect(odds(water, float, "uncommon")).toBeGreaterThan(odds(water, float - 1, "uncommon") * 1.1);
+      expect(odds(water, 5, "rare")).toBeGreaterThan(odds(water, 4, "rare") * 1.3);
+      for (const rarity of ["uncommon", "rare"] as const) expect(odds(water, 6, rarity)).toBeGreaterThan(odds(water, 5, rarity) * 0.9);
+      const legendary = odds(water, 6, "legendary");
       expect(legendary).toBeGreaterThan(0.005);
       expect(legendary).toBeLessThan(0.02);
     }
   });
 
-  test("wędka i łódka nie zmieniają losowania", () => {
+  test("wędka, łódka i echosonda nie zmieniają losowania", () => {
     const base = casts("staw", gear({ rod: 1, boat: 1, float: 3 }), 50);
-    expect(casts("staw", gear({ rod: 4, boat: 3, float: 3 }), 50)).toEqual(base);
+    expect(casts("staw", gear({ rod: 4, boat: 3, float: 3, sonar: 4 }), 50)).toEqual(base);
   });
 
   test("długość jest całkowita, w zakresie gatunku i ma ten sam rozkład przy każdym spławiku", () => {
-    for (const float of LEVELS) {
+    for (const float of FLOATS) {
       const fish = WATERS.flatMap((water) => casts(water, gear({ float }), 4000)).flat();
       expect(fish.filter((f) => !Number.isInteger(f.mm) || share(f) < 0 || share(f) > 1)).toEqual([]);
       // Kwadrat losowej liczby: powyżej progu p jest 1 - √p ryb.
@@ -144,7 +149,7 @@ describe("rzut", () => {
   });
 
   test("plan szarpnięć mieści każdą zapowiedź", () => {
-    for (const { jerks } of casts("glebina", gear({ float: 4 }), 100).flat()) {
+    for (const { jerks } of casts("glebina", gear({ float: 6 }), 100).flat()) {
       expect(jerks.length).toBeGreaterThan(0);
       let end = 0;
       for (const { at, ticks } of jerks) {
@@ -153,6 +158,10 @@ describe("rzut", () => {
       }
     }
   });
+});
+
+test("echosonda obejmuje kolejne łowiska od poziomu 2", () => {
+  for (const sonar of [1, 2, 3, 4]) expect(WATERS.filter((water) => hasSonar(water, gear({ sonar })))).toEqual(WATERS.slice(0, sonar - 1));
 });
 
 describe("ryba w holu", () => {
