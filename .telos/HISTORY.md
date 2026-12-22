@@ -25,6 +25,8 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-22 phase 26: closed 26-ryby-prototyp: user picked the hold and release haul and decided go; typecheck, tests and build pass; a bot played the whole first trip with lessons at 360x640; not checked on a phone by Claude
+- 2026-12-22 decision 26: Na ryby: go. A flex game: album for new players, biggest and rarest fish for regulars, coins with rod, float and boat upgrades. Gear opens waters, species and heavier fish but never changes the length roll, so records stay fair. Limited and 1/1 fish come in 28, trading and custom looks later
 - 2026-12-22 decision 26: Na ryby: the haul is Trzymanie (hold to reel, release when the fish jerks), the user's choice after playing all three; Zacięcie and Przeciąganie removed, last version of their code: d4559ea
 - 2026-12-22 phase 32: closed 32-satysfakcja-ekranow: six shared moments (evening champion, winner reveal, series final, countdown, readiness, room code) checked at 360x640 with normal and reduced motion; eight behaviour scripts, typecheck, tests and build pass; vibration strength not judged on a phone; part of 1.17.0
 - 2026-12-22 phase 31: closed 31-przebudowa-interfejsu: user accepted the list variant and all five before/after sheets at 360x640; behaviour scripts and the whole evening walk pass, also with reduced motion; typecheck, tests and build pass; version 1.17.0; D-29, D-30, D-31, D-33 not checked on a phone
@@ -53,5 +55,3 @@
 - 2026-11-18 phase 13: closed 13-zapis-pokoi: pokoje w SQLite wracają po restarcie, deployu i awarii (13-01..13-07), wpis 1.2.0 w changelogu
 - 2026-11-18 phase 07: closed 07-atrakcyjnosc: etapy 0-3 (pomiar, wyniki, wspólny start, live, chwile i reakcje, głosowanie, tabela wieczoru, Szybka seria, podsumowanie wieczoru), 23/23 zadań; etapy 4-5 przeniesione do osobnej fazy
 - 2026-11-10 phase 16: closed 16-kropki-i-kreski: gra główna Kropki i kreski (2-4 osoby, plansze 3×3, 5×5, 7×7) z testami zasad, ekranem, lobby, kartą Jak grać i odbiorem technicznym
-- 2026-11-10 decision 16: D-04: id gry to kropki-i-kreski (klucz rankingu w SQLite, nie zmienia się), limit tury 60 s, po limicie losowa wolna kreska, remis na szczycie bez zwycięzcy, nazwa w UI „Kropki i kreski”
-- 2026-11-09 phase 15: closed 15-jak-grac: 11 gier głównych ma kartę Jak grać (sekcja w Setup i okienko w partii), test pilnuje kompletu, odbiór 360×640 przy 2 i 6 graczach; znana wada: Kampus Tour bez ikony w partii

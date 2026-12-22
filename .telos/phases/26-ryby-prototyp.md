@@ -75,7 +75,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   cast 2 a small `jerky` one with „Puść, gdy ryba szarpie” at the first warning, cast 3 shows the free choice with
   „Większy cień to więcej punktów i trudniejszy hol”. No separate instruction screen. `?nauka` forces it again for testing.
   Accept: with cleared storage the hints appear once in that order; the second trip has none.
-- [ ] **26-08 Hand over for the decision**
+- [x] **26-08 Hand over for the decision**
   Run `pnpm run typecheck`, `pnpm run test`, `pnpm run build`. Give the user the address for a phone in the same Wi-Fi
   (`pnpm --filter web dev --host`, then `/dev/ryby`) and leave the dev servers running.
   Ask after about 20 fish: do you want another one, is picking a shadow a real choice, does a lost fish feel fair?
@@ -149,3 +149,4 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   This replaces the earlier Przeciąganie numbers. Still to choose: Zacięcie, Przeciąganie or the old hold.
 - 26-09 closed: the user picked Trzymanie. `/dev/ryby` opens the trip directly, the menu and `?gra=` are gone; `rybyFight.ts` holds the view side of the haul.
 - 26-07: rules of the lessons are in `rybyNauka.ts`. The first fish has no jerks, so it teaches only holding and tension (it still needs one release, „Puść na chwilę”). A bot played the whole first trip at 360×640: hints in order, none in the second trip or after a reload.
+- 26-08: the user's decision is go (2026-12-22): fishing is fun, make the full game with album, coins and gear. Changes 26:D-04, which kept money out of the prototype.
