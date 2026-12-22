@@ -44,7 +44,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   Check each finding in code and on the screenshot. Sort into agreed, single, disputed, rejected with a reason; disputed ones go to the user with both arguments.
   Add moments worth animating. Write `design/przebudowa/lista.md`, numbered, by screen and weight, each item assigned to a task 07-14.
   Accept: every finding has an outcome; the user has decided the disputed ones.
-- [ ] **31-05 Build three pick-a-game variants** (Claude; `game-feel`, `animate`, `choreograph`; needs 04)
+- [x] **31-05 Build three pick-a-game variants** (Claude; `game-feel`, `animate`, `choreograph`; needs 04)
   Dev-only trial at `/dev/wybor`, guarded by `import.meta.env.DEV` and lazy like `Ryby` in `apps/web/src/main.tsx:9`; own file `apps/web/src/screens/Wybor.tsx`, fake room data.
   The variants differ in layout and way of picking, not only in motion. Each covers: tap a tile, change the pick, „Losuj”, move on to „Zagraj”, a guest's wish.
   Leave `MiniGames.tsx`, `Lobby.tsx` and `Setup.tsx` alone. Then stop and wait for the user.
@@ -90,3 +90,4 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - Assumed: 26 is set aside as `drafted`; its open tasks and `/dev/ryby` stay. To resume: 26-09, the user picks a fishing mechanic, then 26-07.
 - Line numbers are from `538fc3a`. The "after" set: `node design/przebudowa/skrypt/shoot.mjs design/przebudowa/zrzuty/po` (about 40 s). Carry-over 06 (device checks) is not part of this phase.
 - The skills `animate`, `choreograph`, `mobile-native` and `find-animation-opportunities` are installed in the repo but not committed yet.
+- 31-05 choice (user, 2026-12-22): variant A, the list (three proposals in a row, category shortcuts, thumbnail flies to the tray, „Losuj” hops over tiles), with a bigger preview in the tray; main game tiles in the lobby get a scene, three in a row, without the hint line. Accepted answers S-1..S-6 are in `lista.md`.

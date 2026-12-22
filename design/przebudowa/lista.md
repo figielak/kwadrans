@@ -62,7 +62,7 @@ Punkty, w których audyty się różniły albo zmiana wykraczała poza plan. **2
 
 | Nr | Waga | Zmiana | Źródła |
 |---|---|---|---|
-| L-27 | wysoka | Kafel gry głównej mówi, w co się gra: scenka (C) i krótka wskazówka typu „8 rund · strzelacie razem” (X). Proporcje rozstrzygną prototypy 31-05. | C-08, X-07 |
+| L-27 | wysoka | Kafel gry głównej mówi, w co się gra: scenka (C) i krótka wskazówka typu „8 rund · strzelacie razem” (X). Wybór użytkownika po 31-05: sama scenka, trzy w rzędzie; wskazówka dopiero na ekranie gry. | C-08, X-07 |
 | L-28 | wysoka | Więcej gier w pierwszym widoku: bilans pod awatarami, niższe „Mini-gry” i „Turniej”. | C-09 |
 | L-29 | wysoka | „Rozpocznij serię · 5 gier” z dopiskiem „Wszyscy od razu”, na Turnieju „Ustaw liczbę i gry”; główny przycisk według S-4. | C-11, X-08 |
 | L-30 | wysoka | Głosowanie: nagłówek „Głosuj na grę”, pasek czasu, „Start po wszystkich głosach”, mniejsze „Do lobby”; miejsce według S-2. | C-22, X-26 |

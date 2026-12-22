@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 31-przebudowa-interfejsu
-Task: 31-05 [active]
-Next: 31-05 user picks variant A, B or C at /dev/wybor and a lobby tile, then 31-06
+Task: 31-06 [active]
+Next: 31-06 Extract the shared base
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
