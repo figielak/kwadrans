@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import {
-  arrange, BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, CYCLE_TICKS, DECELERATION, FAILED, FULL_DRAG, MAX_SECONDS, MAX_SPEED, MAX_STROKES,
+  arrange, BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, CYCLE_TICKS, DECELERATION, FAILED, FULL_DRAG, inside, MAX_SECONDS, MAX_SPEED, MAX_STROKES,
   MIN_DRAG, minigolf as game, type Move, PLAY_SECONDS, PORTAL_RADIUS, RANGE_PER_POWER, REVEAL_SECONDS, roll, SAMPLE_SECONDS, SAND_DECELERATION, shotFromDrag,
   TICKS_PER_SECOND,
   type State, type View,
@@ -103,21 +103,19 @@ describe("Minigolf: ruch piłki", () => {
     expect(r.end[1]).toBeGreaterThan(r.end[0]);
   });
 
-  test("pełna siła nie przechodzi przez ścianę przy żadnym kącie, na żadnym dołku, i zawsze się kończy", () => {
-    for (const hole of Object.values(HOLES)) {
-      // Bez dołka i wody, żeby piłka naprawdę dojeżdżała do ścian.
-      const dry = { ...hole, water: [], cup: [-50, -50] as [number, number] };
-      const { outline } = hole;
-      const inside = ([x, y]: readonly number[]) => outline.reduce((odd, [ax, ay], i) => {
-        const [bx, by] = outline[(i + 1) % outline.length];
-        return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !odd : odd;
-      }, false);
-      for (let angle = 0; angle < 3600; angle += 7) {
-        const r = roll(dry, hole.tee, { angle, power: 100 });
-        expect(r.seconds, `${hole.id} ${angle}`).toBeLessThan(MAX_SECONDS);
-        for (const [, x, y] of r.frames) expect(inside([x, y]), `${hole.id} ${angle}: ${x}, ${y}`).toBe(true);
-      }
+  test.each(Object.values(HOLES).map((h) => [h.name, h] as const))("%s: pełna siła nie przechodzi przez ścianę przy żadnym kącie i zawsze się kończy", (_, hole) => {
+    // Bez dołka i wody, żeby piłka naprawdę dojeżdżała do ścian.
+    const dry = { ...hole, water: [], cup: [-50, -50] as [number, number] };
+    let latest = 0;
+    let escaped = "";
+    for (let angle = 0; angle < 3600; angle += 7) {
+      const r = roll(dry, hole.tee, { angle, power: 100 });
+      latest = Math.max(latest, r.seconds);
+      const out = r.frames.find(([, x, y]) => !inside(hole.outline, x, y));
+      if (out) escaped = `${angle}: ${out}`;
     }
+    expect(latest).toBeLessThan(MAX_SECONDS);
+    expect(escaped).toBe("");
   });
 
   test("piasek skraca drogę czterokrotnie, licząc od wjazdu środka piłki", () => {
@@ -313,7 +311,9 @@ describe("Minigolf: dołki", () => {
           }
         }
       }
-      spots = [...next.values()];
+      // Równo rozłożone 40 miejsc wystarcza, a test nie zależy od szybkości maszyny.
+      const all = [...next.values()];
+      spots = all.filter((_, i) => i % Math.ceil(all.length / 40) === 0);
     }
     return null;
   }

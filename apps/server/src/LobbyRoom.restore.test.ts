@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { type AuthContext, type Client, type ClientPrivate, CloseCode, connectClientToRoom, getMessageBytes, matchMaker, Protocol } from "@colyseus/core";
 import { WebSocketClient } from "@colyseus/ws-transport";
-import { GAMES, type KapsleView, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
+import { GAMES, type KapsleView, type MinigolfView, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Faza 13: pokoje przeżywają restart serwera. Restart to tutaj: zapis wszystkich pokoi (`saveRooms`), zamknięcie ich
@@ -186,6 +186,33 @@ describe("restart w trakcie partii", () => {
     expect(game(c1)).toMatchObject({ phase: "aim", round: 2, replay: null, rounds: [score], score });
     expect(game(c2)).toEqual(game(c1));
     expect(view(c1).game!.msLeft).toBe(25_000);
+  });
+
+  test("Minigolf: restart w grze zachowuje piłki i tajne tory, w odsłonie nie liczy dołka drugi raz", async () => {
+    const { roomId, seats: [p1, p2] } = await open(2);
+    const game = (seat: Seat) => view(seat).game!.view as MinigolfView;
+    send(p1, "pickGame", { gameId: "minigolf" });
+    send(p2, "ready", { ready: true });
+    send(p1, "start");
+    const stamp = { nonce: game(p1).nonce, hole: 1 };
+    send(p1, "move", { type: "stroke", angle: 900, power: 2, tick: 0, stroke: 1, ...stamp });
+    await tick(20_000);
+    expect(await restart([roomId], [p1, p2], 30_000)).toBe(1);
+    const b1 = await back(roomId, p1);
+    const b2 = await back(roomId, p2);
+    expect(game(b1)).toEqual(game(p1));
+    expect(game(b2)).toEqual(game(p2));
+    expect(game(b2).balls[p1.sessionId]).toMatchObject({ strokes: 1, at: null, rolls: null });
+    expect(view(b1).game!.msLeft).toBe(40_000);
+    await tick(40_000);
+    const revealed = game(b1);
+    expect(revealed).toMatchObject({ phase: "reveal", scores: { [p1.sessionId]: [7], [p2.sessionId]: [7] } });
+    expect(await restart([roomId], [b1, b2], 30_000)).toBe(1);
+    const c1 = await back(roomId, b1);
+    await back(roomId, b2);
+    expect(game(c1)).toEqual(revealed);
+    await tick(20_000);
+    expect(game(c1)).toMatchObject({ phase: "play", hole: 2, scores: revealed.scores });
   });
 
   test("Gomoku: ten sam kod, te same miejsca i plansza; gracze wracają starym tokenem i grają dalej", async () => {

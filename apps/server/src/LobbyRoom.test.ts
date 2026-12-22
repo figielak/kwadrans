@@ -1,5 +1,5 @@
 import { type AuthContext, type Client, CloseCode } from "@colyseus/core";
-import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, type PodrobkaMove, type PodrobkaView, type RoomView, type ZakupyView } from "@kwadrans/games";
+import { GAMES, KALAMBURY_HALF_SECONDS, KICKED_CLOSE_CODE, type KalamburyView, type KapsleView, type MinigolfView, type PodrobkaMove, type PodrobkaView, type RoomView, type ZakupyView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Testy przed poprawką P4-027: prawdziwe handlery pokoju i walidator gry,
@@ -2090,5 +2090,73 @@ describe("Podróbka w pokoju", () => {
       expect(viewOf(r)).toEqual(fresh);
       expect(msLeft(r)).toBe(30_000 - 110);
     });
+  });
+});
+
+describe("Minigolf w pokoju", () => {
+  type GameRoom = Awaited<ReturnType<typeof drawing>>;
+  const open = (n: number) => drawing(n, "minigolf", false);
+  const view = (r: GameRoom, i = 0) => r.snapshot(i).game!.view as MinigolfView;
+  const stamp = (r: GameRoom) => ({ nonce: view(r).nonce, hole: view(r).hole });
+  /** Słabe uderzenie w ścianę startu: nie trafia i na żadnym dołku nie dolatuje do wody. */
+  const putt = (r: GameRoom, i: number, angle = 900) => {
+    const id = r.snapshot().seats[i];
+    return { type: "stroke", angle, power: 2, tick: 0, stroke: view(r, i).balls[id].strokes + 1, ...stamp(r) };
+  };
+
+  test.each([2, 6])("%i graczy: cudzych torów nie ma w żadnej wiadomości, dopóki sam nie skończę", async (n) => {
+    const r = await open(n);
+    const { seats } = r.snapshot();
+    // Wszyscy poza pierwszym kończą dołek sześcioma pudłami.
+    for (let k = 0; k < 6; k++) for (let i = 1; i < n; i++) r.send(i, "move", putt(r, i, k % 2 ? 2700 : 900));
+    for (const [type, message] of vi.mocked(r.clients[0].send).mock.calls) {
+      if (type === "room") expect(JSON.stringify(message)).not.toContain('"frames"');
+    }
+    const outside = r.observer === undefined ? r.room["viewFor"]("kibic") : r.snapshot(r.observer);
+    expect(JSON.stringify(outside)).not.toContain('"frames"');
+    expect(view(r).balls[seats[1]]).toMatchObject({ strokes: 6, score: 7, at: null, rolls: null });
+    expect(view(r, 1).balls[seats[1]].rolls).toHaveLength(6);
+    for (let k = 0; k < 6; k++) r.send(0, "move", putt(r, 0, k % 2 ? 2700 : 900));
+    expect(view(r).phase).toBe("reveal");
+    expect(view(r).balls).toEqual(view(r, 1).balls);
+  });
+
+  test("uderzenia nie przedłużają dołka, a zegar daje 7 każdemu, kto nie skończył", async () => {
+    const r = await open(2);
+    vi.advanceTimersByTime(30_000);
+    r.send(0, "move", putt(r, 0));
+    r.send(0, "move", { type: "pass", ...stamp(r), source: "timeout" });
+    expect(r.snapshot().game).toMatchObject({ msLeft: 30_000, waitingFor: ["p1", "p2"] });
+    vi.advanceTimersByTime(30_000);
+    expect(view(r)).toMatchObject({ phase: "reveal", scores: { p1: [7], p2: [7] } });
+    expect(r.snapshot().game!.msLeft).toBe(20_000);
+    vi.advanceTimersByTime(20_000);
+    expect(view(r)).toMatchObject({ phase: "play", hole: 2 });
+    expect(r.snapshot().game!.msLeft).toBe(60_000);
+  });
+
+  test("sam zegar kończy dziewięć dołków remisem bez zwycięzcy, potem rusza rewanż", async () => {
+    const r = await open(6);
+    vi.advanceTimersByTime(9 * 80_000 - 1);
+    expect(view(r)).toMatchObject({ phase: "reveal", hole: 9 });
+    vi.advanceTimersByTime(1);
+    const { seats, game, phase } = r.snapshot();
+    expect(phase).toBe("over");
+    expect(game!.result!.winner).toBeUndefined();
+    expect(game!.places).toEqual(Object.fromEntries(seats.map((id) => [id, 1])));
+    const { nonce } = view(r);
+    for (let i = 0; i < 6; i++) r.send(i, "rematch", {});
+    expect(view(r)).toMatchObject({ phase: "play", hole: 1 });
+    expect(view(r).nonce).not.toBe(nonce);
+  });
+
+  test("sześć osób po sześć najdłuższych uderzeń mieści się w 32 KiB", async () => {
+    const r = await open(6);
+    // Pełna siła po skosie odbija się najwięcej razy, więc daje najdłuższe tory.
+    for (let k = 0; k < 6; k++) for (let i = 0; i < 6; i++) if (view(r, i).balls[r.snapshot().seats[i]].score === null) r.send(i, "move", { ...putt(r, i, 317 + 611 * k + 97 * i), power: 100 });
+    if (view(r).phase === "play") vi.advanceTimersByTime(60_000);
+    expect(view(r).phase).toBe("reveal");
+    const size = Buffer.byteLength(JSON.stringify(r.snapshot()));
+    expect(size, `${size} B`).toBeLessThan(32 * 1024);
   });
 });
