@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { type AuthContext, type Client, type ClientPrivate, CloseCode, connectClientToRoom, getMessageBytes, matchMaker, Protocol } from "@colyseus/core";
 import { WebSocketClient } from "@colyseus/ws-transport";
-import { GAMES, type KapsleView, type RoomView } from "@kwadrans/games";
+import { GAMES, type KapsleView, type PoprawkaView, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Audyt LobbyRoom: prawdziwy cykl życia Colyseusa (matchMaker, _onJoin, _onLeave, allowReconnection, disconnect)
@@ -503,6 +503,24 @@ describe("powrót kodem przejmuje miejsce rozłączonego o tym samym nicku", () 
     await tick(RECONNECT_MS + 1000);
     expect(view(p1).phase).toBe("playing");
     expect(ids(view(p1))).toEqual([p1.sessionId, back.sessionId]);
+  });
+
+  test("Poprawka: ręka, liczniki i tura przechodzą na nową sesję", async () => {
+    const { roomId, seats: [p1, p2], view, send } = await open(2);
+    const game = (seat: typeof p1) => view(seat).game!.view as PoprawkaView;
+    send(p1, "pickGame", { gameId: "poprawka" });
+    send(p2, "ready", { ready: true });
+    send(p1, "start");
+    send(p1, "move", { type: "draw", nonce: game(p1).nonce, turn: 1 });
+    const before = game(p1);
+    p1.socket.drop();
+    await tick();
+    const back = await joinAs(roomId, "p1");
+    expect(game(back)).toMatchObject({ phase: "drawn", current: back.sessionId, hand: before.hand, drawn: before.drawn, counts: { [back.sessionId]: 8, [p2.sessionId]: 7 } });
+    expect(game(back).event).toMatchObject({ player: back.sessionId, drew: { [back.sessionId]: 1 } });
+    expect(JSON.stringify(view(p2))).not.toContain(p1.sessionId);
+    send(back, "move", { type: "pass", nonce: before.nonce, turn: 1 });
+    expect(game(p2).current).toBe(p2.sessionId);
   });
 
   test("nick porównuje nickKey, zostaje nowa pisownia; gospodarz wraca jako gospodarz", async () => {

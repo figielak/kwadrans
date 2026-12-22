@@ -143,20 +143,7 @@ na kółkach od deskorolki, w aerodynamicznej muszli z silnikiem odrzutowym.
 
 ### Poprawka
 
-**2–6 graczy · 5–12 min**
-
-Studencka karcianka z katalogu Kwadransa. Dokładasz kartę pasującą kolorem lub symbolem i próbujesz jako pierwszy
-pozbyć się całej ręki. Gdy rywalowi zostaje ostatnia karta, „Przepisywanie” pozwala zamienić się z nim rękami.
-
-| Proponowana karta | Efekt |
-|---|---|
-| Kolokwium | Następna osoba dobiera dwie karty. |
-| Warunek | Dobierasz cztery karty. |
-| Dziekanka | Pomijasz gracza. |
-| Zmiana planu | Odwracasz kierunek gry. |
-| Przepisywanie | Zamieniasz się z kimś kartami. |
-| Termin zerowy | Wykonujesz dodatkowy ruch. |
-| Sesja | Wszyscy poza tobą dobierają po jednej karcie. |
+Zrobione: [zasady Poprawki](ZASADY-GIER.md#16-poprawka-poprawka). Świadomie bez sumowania kar i okrzyku przy ostatniej karcie; Warunek dobiera jedną kartę, nie cztery.
 
 ### Ile kosztuje?
 
@@ -249,8 +236,7 @@ Można spokojnie eksplorować wyspę bez walki o jedzenie i ryzyka śmierci post
 
 ## Dwa krótkie szkice
 
-- **Układanie klocków**. Dopasowujesz kształty na planszy i zwalniasz miejsce przez domykanie linii.
-  Można porównywać wyniki na tej samej kolejności klocków.
+- **Układanie klocków**. Zrobione jako dłuższa gra, także solo: [zasady Klocków](ZASADY-GIER.md#klocki-klocki).
 - **Rozbijanie cegiełek**. Odbijasz piłkę paletką i szukasz kąta, pod którym wpadnie za ścianę cegiełek
   i rozbije kilka z nich w jednym zagraniu.
 

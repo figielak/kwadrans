@@ -1,4 +1,4 @@
-// Przeszkody i budowa toru Wyścigu kurczaków jako zwykłe dane. Odległości w tysięcznych jednostki, czas w tyknięciach (ZASADY-GIER.md §16).
+// Przeszkody i budowa toru Wyścigu kurczaków jako zwykłe dane. Odległości w tysięcznych jednostki, czas w tyknięciach (ZASADY-GIER.md §17).
 // `back` to miejsce powrotu po wpadce.
 
 export interface Water {

@@ -1,4 +1,4 @@
-import { createRng, GAMES, MINI_GAME_IDS, type LobbyPlayer } from "@kwadrans/games";
+import { createRng, GAMES, SOLO_GAME_IDS, type LobbyPlayer } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { formatBest } from "../screens/format.ts";
@@ -43,7 +43,7 @@ describe("21-03: wynik partii raz, w jednostce rekordu", () => {
   });
 
   // Balon: legenda mówi „(0 pkt)” o pękniętym balonie, to opis, nie wynik partii.
-  test.each(MINI_GAME_IDS.filter((id) => id !== "balon"))("%s solo: wynik rekordu najwyżej raz", (id) => {
+  test.each(SOLO_GAME_IDS.filter((id) => id !== "balon"))("%s solo: wynik rekordu najwyżej raz", (id) => {
     const { html, score } = screen(id, [A]);
     expect(count(html, score), `${score} w: ${html}`).toBeLessThanOrEqual(1);
   });

@@ -1,4 +1,4 @@
-import { GAMES, MINI_GAME_IDS, nickKey, type RecordRow, standing } from "@kwadrans/games";
+import { GAMES, SOLO_GAME_IDS, nickKey, type RecordRow, standing } from "@kwadrans/games";
 import type { Daily } from "../net.ts";
 
 export interface HomeGoal {
@@ -19,7 +19,7 @@ export interface HomeGoal {
  */
 export function homeGoals({ records, me, skip }: { records: Record<string, RecordRow[]> | null | undefined; me: string; skip: string | null }): HomeGoal[] {
   if (!records || !me) return [];
-  const mine = MINI_GAME_IDS.filter((id) => id !== skip).flatMap((id) => {
+  const mine = SOLO_GAME_IDS.filter((id) => id !== skip).flatMap((id) => {
     const rows = records[id] ?? [];
     const order = GAMES[id].record!;
     const at = standing(rows, me, order);

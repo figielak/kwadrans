@@ -1,5 +1,6 @@
 import {
   GAMES,
+  isMainGame,
   KALAMBURY_HALF_SECONDS,
   KAMPUS_ROUNDS,
   KAPSLE_AIM_SECONDS,
@@ -10,11 +11,12 @@ import {
   PODROBKA_ROUNDS,
   PODROBKA_VOTE_SECONDS,
   PODROBKA_WRITE_SECONDS,
+  POPRAWKA_TURN_SECONDS,
 } from "@kwadrans/games";
 import { expect, test } from "vitest";
 import { HOW_TO_PLAY, type HowToPlay } from "./howToPlay.ts";
 
-const GAME_IDS = ["podrobka", "licytacja", "kapsle", "minigolf", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
+const GAME_IDS = ["klocki", "sloik", "podrobka", "poprawka", "licytacja", "kapsle", "minigolf", "kropki-i-kreski", "piec-w-rzedzie", "statki", "chinczyk", "memory", "kalambury", "labirynt", "panstwa-miasta"];
 const CARDS = [...GAME_IDS, "kampus-tour"];
 const limit = (id: string) => (id === "kampus-tour" ? 1800 : 900);
 const text = (card: HowToPlay) => [card.goal, ...card.flow, ...card.scoring, ...card.watch].join(" ");
@@ -53,6 +55,12 @@ test("liczby rund i limitów pochodzą ze stałych gier", () => {
   expect(text(HOW_TO_PLAY.podrobka!)).toContain(String(PODROBKA_VOTE_SECONDS));
 });
 
+test("Poprawka nazywa wszystkie siedem kart z efektem i limit tury", () => {
+  const card = text(HOW_TO_PLAY.poprawka!);
+  for (const name of ["Kolokwium", "Dziekanka", "Zmiana planu", "Termin zerowy", "Warunek", "Przepisywanie", "Sesja"]) expect(card).toContain(name);
+  expect(card).toContain(`${POPRAWKA_TURN_SECONDS} s`);
+});
+
 test("Chińczyk opisuje tryb Szybki, Statki trafienie z kolejnym strzałem, Labirynt wybór kroku albo ścianki", () => {
   expect(text(HOW_TO_PLAY.chinczyk!)).toMatch(/Szybki/);
   expect(text(HOW_TO_PLAY.statki!)).toMatch(/Trafienie[^.]*kolejny strzał|kolejny strzał/i);
@@ -67,7 +75,7 @@ test("Kalambury i Państwa-miasta wyjaśniają limit fazy i głosowanie", () => 
 });
 
 test("strażnik: każda gra główna ma kartę, a kart nie ma nic poza grami głównymi", () => {
-  const main = Object.values(GAMES).filter((d) => d.minPlayers > 1).map((d) => d.id);
+  const main = Object.keys(GAMES).filter(isMainGame);
   for (const id of main) expect(HOW_TO_PLAY[id], id).toBeDefined();
   for (const id of Object.keys(HOW_TO_PLAY)) expect(main, id).toContain(id);
   expect(Object.keys(HOW_TO_PLAY).sort()).toEqual([...main].sort());

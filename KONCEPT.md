@@ -96,12 +96,18 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |
 | Minigolf | `minigolf` | 2-6 | wszyscy naraz ten sam dołek własną piłką i we własnym tempie, piłki rywali widać na żywo; 9 dołków z 12, wygrywa najmniej uderzeń |
 | Państwa-miasta | `panstwa-miasta` | 2-6 | wszyscy piszą naraz, STOP, głosowanie; limit per faza (`turn()`) |
-| Poprawka | (do zrobienia) | 2-6 | gra karciana typu Uno, ukryte ręce, własne karty |
+| Owocowy słoik | `sloik` | 1-6 | te same 120 owoców, dwa jednakowe łączą się w większy, przepełniony słoik kończy grę; do 5 minut, także solo |
+| Klocki | `klocki` | 1-6 | układanka 7×7 na tych samych 48 klockach, pełne rzędy i kolumny znikają, kilka linii naraz daje dużo więcej; do 4 minut, także solo |
+| Poprawka | `poprawka` | 2-6 | studencka karcianka z ukrytymi rękami: dokładasz kartę pasującą przedmiotem albo symbolem, siedem kart z efektem, wygrywa pierwsza pusta ręka |
 
 ### 2.3 Mini-gry
 
-31 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
+30 krótkich wyzwań (lista: tabela w `ZASADY-GIER.md`, w kodzie `MINI_GAME_IDS`). 1-6 graczy naraz, każdy gra u siebie to samo wyzwanie
 (wylosowane na serwerze), na końcu ranking. Wspólne reguły mini-gier są w sekcji 3 (Mini-gry i rekordy).
+
+**Dłuższa gra solo** (`long: true`, dziś Klocki i Owocowy słoik) ma instrukcję, wspólny start, rekordy i podgląd rywali jak mini-gra, ale trwa kilka minut, więc nią nie jest:
+stoi wśród gier głównych w lobby (z ekranem przed partią i kartą „Jak grać”) i jako osobny wiersz „Sam” na ekranie głównym, a nie wchodzi do listy mini-gier, Turnieju, Szybkiej serii,
+wyzwania dnia ani „Losowej gry”. Wszystko poniżej o mini-grach i rekordach poza tymi wyjątkami dotyczy też jej (`SOLO_GAME_IDS` w kodzie).
 
 ### 2.4 Turniej
 
@@ -139,6 +145,7 @@ interface GameDefinition<State, Move> {
   name: string;
   minPlayers: number;
   maxPlayers: number;
+  long?: true;                          // dłuższa gra solo: rekordy jak mini-gra, ale poza turniejem, wyzwaniem dnia i losowaniem
   stateVersion?: number;                // wersja kształtu stanu (brak = 0); podbita, gdy stara partia nie może toczyć się dalej
   moveSchema: z.ZodType<Move>;          // kształt ruchu z sieci; reguły sprawdza validateMove
   modes?: { id: string; name: string; hint: string; default?: boolean }[]; // tryby do wyboru w lobby
@@ -157,7 +164,7 @@ interface GameDefinition<State, Move> {
 }
 ```
 
-Rejestr gier: `GAMES` w `packages/games/src/index.ts`; `MINI_GAME_IDS` (gry z `minPlayers: 1`) to jedyna lista mini-gier, z której biorą lobby, ekran gry, rekordy i turniej. Wiadomości pokoju: `ROOM_MESSAGES` w `lobby.ts`.
+Rejestr gier: `GAMES` w `packages/games/src/index.ts`; `MINI_GAME_IDS` (gry z `minPlayers: 1` bez `long`) to jedyna lista mini-gier, z której biorą lobby, turniej i wyzwanie dnia, a `SOLO_GAME_IDS` (z `long`) służy grze solo, rekordom i ekranowi gry. Wiadomości pokoju: `ROOM_MESSAGES` w `lobby.ts`.
 Kontekst `validateMove` pochodzi z miejsca wywołania w serwerze: wiadomość gracza ma `source: "client"`,
 ruch zegara `source: "timeout"`. Brak kontekstu oznacza klienta, więc wywołania z trzema argumentami pozostają poprawne.
 Kontekst nie jest częścią ruchu ani JSON klienta; pole `source` przesłane przez klienta nie daje uprawnień timeoutu.
@@ -229,7 +236,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   (poza partią); link `/?kod=ABCD` z przyciskiem udostępniania. Lista w lobby to gry główne oraz kafle „Turniej” i „Mini-gry”.
 - **Przerwanie partii**: w trakcie partii (poza solo) ikona wyjścia w nagłówku otwiera potwierdzenie. Gospodarz może przerwać grę dla wszystkich (`stopGame`): pokój wraca do lobby bez zwycięzcy, punktów i rekordów, a w turnieju przepada cały turniej; ustawienia zostają. Każdy może też wyjść z pokoju, co rozlicza zwykłe wyjście.
 - **Wyrzucanie**: gospodarz w lobby może usunąć gościa (`kick: { id }`, dotknięcie awatara i potwierdzenie), także rozłączonego, co anuluje czekanie na jego powrót i zwalnia miejsce. Wyrzucony dostaje komunikat na ekranie głównym (`KICKED_CLOSE_CODE`) i może wrócić tym samym kodem; punkty wieczoru zostają jak przy zwykłym wyjściu. W trakcie partii wyrzucać nie można.
-- Gra główna (`minPlayers > 1`) po wybraniu otwiera u wszystkich ekran gry (`Setup.tsx`): opis, tryb (jeśli gra ma `modes`;
+- Gra główna (`isMainGame`: `minPlayers > 1` albo `long`) po wybraniu otwiera u wszystkich ekran gry (`Setup.tsx`): opis, tryb (jeśli gra ma `modes`;
   zmiana trybu kasuje gotowość gości), gracze i start; gospodarz wraca do listy gier przez `pickGame` z `null`.
   Każda gra główna ma kartę „Jak grać” (`howToPlay.ts`, cel, przebieg, punktacja, „Uważaj”): zwijaną sekcję pod opisem na tym ekranie
   i ikonę „?” w nagłówku partii (także dla obserwatora), która otwiera okienko; karta nie otwiera się sama, a czas tury biegnie dalej. Kart nie mają mini-gry (mają `Intro`) ani Turniej.
@@ -252,7 +259,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
 - **Reakcje**: sześć emotek (`REACTIONS`, wiadomość `react: { index }`) od każdego w pokoju, także obserwatora, w trakcie partii i po niej; serwer rozsyła `react: { id, index }` wszystkim, także nadawcy.
   Osobny limit 3/s, poza limitem 10 wiadomości/s, więc emotki nie zjadają ruchów; bez pełnego `update()`. Emotka pokazuje się duża nad planszą, z nickiem nadawcy. Ta sama od co najmniej dwóch osób w 3 s to wspólny śmiech: wybucha na całym ekranie z krótką wibracją.
   Pasek otwiera przycisk w nagłówku (w Kampus Tour u góry planszy), w trakcie partii i po niej (po partii nie stoi nad tacą, żeby wynik mieścił się na ekranie); zostaje otwarty na serię, zamyka go dotknięcie obok albo 4 s bezczynności.
-  Po ważnej chwili (`Moment`, wypadnięcie kapsla, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
+  Po ważnej chwili (`Moment`, wypadnięcie kapsla, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, zamiana rąk w Poprawce, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
 - Limit 3 pokoi na IP (pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
 
 **Platforma (skorupa)** jest wspólna dla wszystkich gier: pokoje z 4-znakowym kodem
@@ -285,7 +292,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 
   | Rodzaj | Gry | Wartość i liczba etapów (`total`) |
   |---|---|---|
-  | `score` (7) | Liczenie, Kolor liter, Inny element, Obrót, Literówka, Dziesiątki, Owocowy słoik | trafienia / punkty, bez `total` |
+  | `score` (8) | Liczenie, Kolor liter, Inny element, Obrót, Literówka, Dziesiątki, Owocowy słoik, Klocki | trafienia / punkty, bez `total` |
   | `survival` (5) | Sekwencja, W pamięci, Śledzenie, Trzy kubki, Wieża | ukończona runda / poziom, bez `total` |
   | `round` (13) | Policz kropki, Kąt, Który rok?, Balon, Środek, Mapa, Narysuj koło, Zakupy | etap, po 10 |
   | `round` | Tabela Schultego | znaleziona liczba, 25 |
@@ -295,7 +302,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 
 - **Rekordy**: po każdej skończonej mini-grze (także solo i w turnieju) serwer zapisuje wynik każdego gracza jako jedną liczbę
   (`record` w `GameDefinition`: `score` i kierunek `lower`) oraz, jeśli gra rozstrzyga remisy drugim kryterium, także je (`tie`: średnia reakcji
-  w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
+  w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, pola zostałe na planszy w Klockach, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
   potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: plakietka „Nowy rekord!” albo „Pierwszy wynik”,
   jedna linia celu wybrana w kolejności nowy rekord lub pierwszy wynik, awans, ile brakuje do osoby wyżej (lider: przewaga), ile zabrakło do własnego rekordu, wyrównany rekord,
   i krótki ranking: ja, osoba tuż wyżej i lider, a lider widzi siebie i osobę tuż za sobą (awans na prowadzenie mówi, kogo wyprzedził); pełna lista jest na ekranie „Rekordy”. Liczba z bohatera wyniku nie powtarza się w celu, a wynik partii ma jedną jednostkę, tę z `FORMAT`;

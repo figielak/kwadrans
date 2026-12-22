@@ -1,4 +1,4 @@
-<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: Dockerfile, docker-compose.yml, .dockerignore, cloudflared/, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
+<!-- telos-area: commit 254610e9c10ee55d4ce4063d5adfcb05f1dc7fdc · 2026-12-22 · paths: Dockerfile, docker-compose.yml, .dockerignore, cloudflared/, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
 # infra
 
 ## Purpose

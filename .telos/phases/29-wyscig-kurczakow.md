@@ -48,7 +48,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   This is decoration, places come only from the server. After the finish and for the observer the whole world is drawn 0.7 s late, so obstacles and chickens agree.
 
 - 29:D-12 (user, 2026-12-22, replaces D-04, D-05, D-06) The chicken runs by itself; holding crouches and charges, releasing jumps. Five obstacles that each ask something else, a streak for clean landings,
-  grain, and a collapsing bridge as the only final. Source: `ZASADY-GIER.md` §16. The input format and the replay (D-03, D-08) stay. D-10 (choosing a final) has nothing to choose now: decide again in 29-07.
+  grain, and a collapsing bridge as the only final. Source: `ZASADY-GIER.md` §17. The input format and the replay (D-03, D-08) stay. D-10 (choosing a final) has nothing to choose now: decide again in 29-07.
 
 ## Tasks
 - [x] **29-01 Specify the run**
@@ -127,7 +127,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
 - 29-05 (2026-12-22): `/dev/kurczaki`, `?seed=N` repeats the same tracks. Three heats (one per final) finished at 360×640 without scrolling, and the replay from the input matched the screen.
   Frame work at 4x CPU throttling, headless: p95 1.5 ms, longest 3.4 ms (script time only, not a real phone). Release on up, cancel, lost capture and blur, the second finger and the space bar were checked.
   The production bundle has no trace of the route. Bots live in `wyscigBots.ts`: delete it with the route in 29-12. „Jeszcze raz” moves to the next heat, so heats 3-5 show the hard sections.
-- 29-04 (2026-12-22) changed the numbers of D-04 and D-05; `ZASADY-GIER.md` §16 is the source. `STUN` 45 → 55, knock on normal sections 14-17 (puddle 32),
+- 29-04 (2026-12-22) changed the numbers of D-04 and D-05; `ZASADY-GIER.md` §17 is the source. `STUN` 45 → 55, knock on normal sections 14-17 (puddle 32),
   finals moved to 90-100 with knock 80-85 and cycles 180-190. The puddle hammer is at 64 and the gate after the belt at 100, both free in D-05.
 - 29-04 bots on the real run, fresh seeds 20261 and 555, 3000-8000 heats per row. Error of timing: weak 11, average 7, good 3 ticks (assumed, not measured on people).
 

@@ -124,8 +124,12 @@ export function createMomentStore() {
 
 export type MomentStore = ReturnType<typeof createMomentStore>;
 
-/** Śmieszna albo bolesna odsłona, której gra sama nie ogłasza przez `Moment`: zniesione karty, ujemna pula, koniec rundy Podróbki. */
+/** Śmieszna albo bolesna odsłona, której gra sama nie ogłasza przez `Moment`: zniesione karty, ujemna pula, koniec rundy Podróbki, zamiana rąk w Poprawce. */
 export function funnyFrom(gameId: string, prev: unknown, next: unknown): boolean {
+  if (gameId === "poprawka") {
+    const [was, now] = [prev, next] as ({ event: { seq: number; swap?: string[] } | null } | null)[];
+    return !!was && !!now?.event?.swap && now.event.seq !== was.event?.seq;
+  }
   if (gameId !== "licytacja" && gameId !== "podrobka") return false;
   const [before, after] = [prev, next] as ({ history: any[] } | null)[];
   if (!before || !after || after.history.length <= before.history.length) return false;
@@ -143,6 +147,7 @@ const QUICK: Record<string, number[]> = {
   minigolf: [4, 0, 2],
   licytacja: [0, 2, 4],
   podrobka: [0, 3, 4],
+  poprawka: [0, 3, 2],
 };
 export const quickFor = (gameId: string): number[] => QUICK[gameId] ?? [0, 1, 2];
 

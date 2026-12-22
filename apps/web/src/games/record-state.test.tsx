@@ -1,6 +1,8 @@
-import { createRng, GAMES, soloState, type LobbyPlayer, type RytmView, type StoperView } from "@kwadrans/games";
+import { createRng, GAMES, soloState, type LobbyPlayer, type KlockiView, type RytmView, type StoperView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { KLOCKI_WOOD } from "./colors.ts";
+import { Klocki } from "./Klocki.tsx";
 import { Rytm } from "./Rytm.tsx";
 import { Stoper } from "./Stoper.tsx";
 
@@ -61,6 +63,21 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
     expect(html).not.toContain("NaN");
     expect(html).not.toContain("Infinity");
     expect(html).not.toContain("BPM");
+  });
+
+  test("Klocki rysują planszę i linijkę o próbie ze stanu, także rekordową bez id gracza", () => {
+    const game = GAMES.klocki, rng = createRng(1), state = game.setup([A], rng);
+    // Pierwszy klocek w rogu, reszta czasu nieużyta.
+    const after = game.applyMove(state, A, game.moveSchema.parse({ type: "result", moves: [[0, 0, 0]] }), rng);
+    const cells = after.results[A].left;
+    expect(cells).toBeGreaterThan(0);
+    for (const record of [false, true]) {
+      const view = JSON.parse(JSON.stringify(record ? soloState(after, A) : after)) as KlockiView;
+      const html = renderToStaticMarkup(<Klocki view={view} me={record ? "" : A} players={players} onMove={noMove} />);
+      expect(html.split(KLOCKI_WOOD).slice(1)).toHaveLength(cells);
+      expect(text(html)).toContain("Klocki: 1 z 48, linie: 0, najwięcej naraz: 0");
+      expect(text(html)).toContain(`zostało ${cells} `);
+    }
   });
 
   test("obserwator partii wieloosobowej nie dostaje kafla cudzej osoby", () => {

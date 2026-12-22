@@ -3,7 +3,7 @@ import { createRng } from "./core.ts";
 import { createRun, createTrack, isRunInput, jumpLength, MAX_CHANGES, MAX_CHARGE, PACE, replayRun, type Run, RUN_TICKS, stepRun, STUN } from "./wyscig-kurczakow.ts";
 import { type Course, courseOf, cycleOf, LEVELS, logAt, SECTIONS, type Track } from "./wyscigTrack.ts";
 
-// Testy napisane przed implementacją. Ustalają zasady biegu (ZASADY-GIER.md §16). Oczekiwane liczby są policzone ze wzorów, nie odczytane z symulacji.
+// Testy napisane przed implementacją. Ustalają zasady biegu (ZASADY-GIER.md §17). Oczekiwane liczby są policzone ze wzorów, nie odczytane z symulacji.
 // Ruch:
 // - kurczak sam rozpędza się do tempa, trzymanie hamuje do zera i ładuje skok, puszczenie wybija na 12 j. + 0,55 j. za punkt,
 // - w powietrzu palec nic nie zmienia, trzymany przy lądowaniu od razu ładuje,

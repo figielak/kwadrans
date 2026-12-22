@@ -27,7 +27,9 @@ import {
   VOTE_SECONDS,
   voteOptions,
   voteWinner,
+  isMainGame,
   MINI_GAME_IDS,
+  SOLO_GAME_IDS,
   type MoveContext,
   NEXT_SECONDS,
   nickKey,
@@ -239,7 +241,7 @@ export class LobbyRoom extends Room {
     const saved = typeof options?.restore === "string" ? pendingRestore.get(options.restore) : undefined;
     if (saved) this.roomId = options!.restore as string;
     else {
-      if (typeof options?.solo === "string" && MINI_GAME_IDS.includes(options.solo)) {
+      if (typeof options?.solo === "string" && SOLO_GAME_IDS.includes(options.solo)) {
         this.solo = true;
         this.gameId = options.solo;
         this.maxClients = 1;
@@ -450,7 +452,7 @@ export class LobbyRoom extends Room {
     // Karta „Jak grać” gry głównej: raz na osobę i grę w tym pokoju, tylko do raportu gier.
     this.on("howTo", (client, { gameId }) => {
       const player = this.players.get(client.sessionId);
-      if (!player || !GAMES[gameId] || GAMES[gameId].minPlayers === 1) return;
+      if (!player || !isMainGame(gameId)) return;
       const seen = `${nickKey(player.nick)}:${gameId}`;
       if (this.howToSeen.has(seen)) return;
       this.howToSeen.add(seen);

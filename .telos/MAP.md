@@ -15,7 +15,7 @@
 - web-shell — bootstrap, connection, dev mode, live · `apps/web/src/net.ts`
 - web-style — tokens, animations, UI consistency tests · `apps/web/src/index.css`
 - infra — CI, Docker, tunnel, workspace · `Dockerfile`
-- docs — sources of truth, plans, repo memory · `KONCEPT.md`
+- docs — sources of truth, game ideas, repo memory, agent skills · `KONCEPT.md`
 
 ## Find
 - Add a main game → `ZASADY.md` §1-6, then games, web-games, web-screens

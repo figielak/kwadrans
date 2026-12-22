@@ -62,14 +62,21 @@
   /* Tylko korona lidera. */
   --color-gold: #f2c14e;
 
-  /* Papier: tylko gry karciane (Licytacja, Memory). */
+  /* Papier: tylko gry karciane (Licytacja, Memory, Poprawka). */
   --color-paper: #efe2c8;
   --color-paper-edge: #b49c74;
   --color-paper-ink: #26180f;
   --color-paper-penalty: #b3203f;
+  /* Tusz przedmiotów w Poprawce: tylko pomaga, przedmiot niosą ikona i litera. */
+  --color-paper-matma: #123a78;
+  --color-paper-fizyka: #5b1f73;
+  --color-paper-chemia: #0f4a2c;
+  --color-paper-polski: #74300c;
 
   /* Tor Minigolfa: murawa, woda i piasek. Ciemne, żeby piłki w kolorach graczy miały co najmniej 3:1. */
   --color-grass: #2c4433;
+  /* Sukno stołu w Poprawce: ciemne, żeby karty rywali w ich kolorach miały co najmniej 3:1. */
+  --color-felt: #213a31;
   --color-water: #24506e;
   --color-sand: #574a2c;
 
@@ -235,7 +242,7 @@ html {
     color: var(--color-fg);
   }
 
-  /* Papierowa karta: tylko gry karciane (Licytacja, Memory). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
+  /* Papierowa karta: tylko gry karciane (Licytacja, Memory, Poprawka). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
   .paper-card {
     border-radius: var(--radius-card);
     background:
@@ -288,6 +295,23 @@ html {
     border-radius: var(--radius-card);
     background: color-mix(in srgb, var(--color-bg) 70%, transparent);
     box-shadow: inset 0 2px 5px color-mix(in srgb, var(--color-bg) 90%, transparent);
+  }
+
+  /* Stół Poprawki: owalne sukno z drewnianym rantem. Kontener rozmiaru, bo loty kart liczą drogę w jego procentach (cqw, cqh). */
+  .card-table {
+    container-type: size;
+  }
+  .card-felt {
+    border-radius: 999px;
+    background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-felt) 88%, var(--color-fg)), var(--color-felt) 70%);
+    border: 5px solid var(--color-line);
+    outline: 1.5px solid var(--color-line-2);
+  }
+  /* Zakryta karta: rywala w jego kolorze (`--pc`), z talii w kolorze papieru. */
+  .card-back {
+    border-radius: 4px;
+    background: repeating-linear-gradient(45deg, var(--pc, var(--color-paper-edge)) 0 3px, color-mix(in srgb, var(--pc, var(--color-paper-edge)) 78%, var(--color-bg)) 3px 6px);
+    border: 1.5px solid var(--color-paper);
   }
 
   /* Kampus Tour, plansza 2.5D (wyjątek DESIGN §6): podstawa z krawędzią od spodu i cieniem na „stole”. */
@@ -422,6 +446,61 @@ html {
 @keyframes stone-pop {
   from {
     transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Klocki: pole zamkniętej linii błyska jasno, rośnie i znika; fala biegnie od klocka przez animation-delay. */
+@keyframes klocki-clear {
+  30% {
+    transform: scale(1.18);
+    background-color: var(--color-fg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.1) rotate(40deg);
+    opacity: 0;
+  }
+}
+
+/* Klocki: odłamek zamkniętej linii odlatuje i gaśnie (--dx, --dy, --turn). */
+@keyframes klocki-splinter {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* Klocki: podniesiony klocek rośnie z rozmiaru na tacy. */
+@keyframes klocki-lift {
+  from {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+}
+
+/* Klocki: napis nagrody („Podwójna!”) wyskakuje, stoi i odpływa. */
+@keyframes klocki-shout {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  25%,
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px);
     opacity: 0;
   }
 }
@@ -715,6 +794,11 @@ html {
     animation: float-still 1.6s ease-out forwards !important;
   }
 
+  /* Napis nagrody w Klockach stoi i gaśnie jak pływająca liczba. */
+  [class*="animate-[klocki-shout"] {
+    animation: float-still 1.6s ease-out forwards !important;
+  }
+
   /* Moment stoi bez ruchu; po 1,2 s usuwa go magazyn. Skrócona animacja ukryłaby go od razu. */
   [class*="animate-[moment-in"] {
     animation: none !important;
@@ -732,6 +816,66 @@ html {
   }
 }
 
+/* Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada. */
+@keyframes poprawka-land {
+  from { transform: translate(var(--dx), var(--dy)) rotate(-40deg) scale(0.6); }
+  70% { transform: translate(0, 0) rotate(var(--rot)) scale(1.18); }
+  85% { transform: rotate(var(--rot)) scale(0.94); }
+  to { transform: rotate(var(--rot)); }
+}
+/* Poprawka: zakryta karta leci z talii albo między graczami i znika u celu. */
+@keyframes poprawka-deal {
+  from { transform: translate(var(--dx), var(--dy)); opacity: 1; }
+  85% { transform: translate(0, 0) rotate(200deg); opacity: 1; }
+  to { transform: rotate(200deg) scale(0.6); opacity: 0; }
+}
+/* Poprawka: nowa karta wpada do mojej ręki znad stołu. */
+@keyframes poprawka-draw {
+  from { transform: translateY(-9rem) rotate(-25deg) scale(0.7); opacity: 0; }
+  75% { transform: translateY(3px); opacity: 1; }
+}
+/* Poprawka: pieczątka skutku („+2”, pauza, zamiana) wbija się w miejsce gracza i gaśnie. */
+@keyframes poprawka-stamp {
+  from { transform: scale(2.6) rotate(-24deg); opacity: 0; }
+  18% { transform: scale(0.9) rotate(-8deg); opacity: 1; }
+  28%,
+  80% { transform: scale(1) rotate(-8deg); opacity: 1; }
+  to { transform: scale(0.9) rotate(-8deg); opacity: 0; }
+}
+/* Poprawka: miejsce trafionej osoby drga. */
+@keyframes poprawka-hit {
+  25% { transform: translateX(-5px) rotate(-4deg); }
+  50% { transform: translateX(5px) rotate(4deg); }
+  75% { transform: translateX(-3px) rotate(-2deg); }
+}
+/* Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje. */
+@keyframes poprawka-last {
+  50% { transform: scale(1.3); }
+}
+/* Poprawka: uderzenie karty rozchodzi się po suknie; przy karcie z efektem większe. */
+@keyframes poprawka-wave {
+  from { transform: scale(0.5); opacity: 0.9; }
+  to { transform: scale(var(--reach)); opacity: 0; }
+}
+/* Poprawka: chwila oddechu po ostatniej karcie zasłania wynik i odsłania go. */
+@keyframes poprawka-finale {
+  from,
+  80% { opacity: 1; }
+  to { opacity: 0; }
+}
+/* Poprawka: ostatnia karta spada z góry na środek ekranu. */
+@keyframes poprawka-slam {
+  from { transform: translateY(-60vh) rotate(-50deg) scale(1.8); }
+  65% { transform: rotate(-6deg) scale(1.15); }
+  80% { transform: rotate(-6deg) scale(0.92); }
+  to { transform: rotate(-6deg); }
+}
+/* Poprawka: konfetti w kolorze zwycięzcy wybucha spod karty. */
+@keyframes poprawka-confetti {
+  from { transform: translate(0, 0); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) rotate(540deg); opacity: 0; }
+}
 /* Kapsle: osobny przebieg liniowy dla każdej osi, ze wspólnym czasem odsłony. */
 .kapsle-x {
   animation: kapsle-x var(--travel) var(--track-x) var(--lead) both;
@@ -836,4 +980,36 @@ html {
 /* Kapsle: kapsel wylatuje przez lukę i gaśnie. */
 @keyframes kapsle-out {
   to { transform: translate(var(--out-x), var(--out-y)) scale(0.8); opacity: 0; }
+}
+
+/* Na ryby (prototyp, faza 26): sposób pływania cienia zdradza temperament ryby, szerokość toru to `cqw` przycisku. Spokojna: równo tam i z powrotem. */
+@keyframes ryby-calm {
+  0%, 100% { transform: translateX(8cqw); }
+  49% { transform: translateX(calc(92cqw - 100%)); }
+  51% { transform: translateX(calc(92cqw - 100%)) scaleX(-1); }
+  99% { transform: translateX(8cqw) scaleX(-1); }
+}
+/* Na ryby: zrywami, z postojami. */
+@keyframes ryby-jerky {
+  0%, 12% { transform: translateX(4cqw); }
+  18%, 28% { transform: translateX(calc(50cqw - 50%)); }
+  34%, 47% { transform: translateX(calc(96cqw - 100%)); }
+  49%, 60% { transform: translateX(calc(96cqw - 100%)) scaleX(-1); }
+  66%, 78% { transform: translateX(calc(40cqw - 50%)) scaleX(-1); }
+  84%, 98% { transform: translateX(4cqw) scaleX(-1); }
+  100% { transform: translateX(4cqw); }
+}
+/* Na ryby: co chwilę schodzi w głąb i blednie. */
+@keyframes ryby-diver {
+  0%, 100% { transform: translateX(8cqw); opacity: 1; }
+  25% { transform: translate(calc(50cqw - 50%), 12px) scale(0.7); opacity: 0.35; }
+  49% { transform: translateX(calc(92cqw - 100%)); opacity: 1; }
+  51% { transform: translateX(calc(92cqw - 100%)) scaleX(-1); opacity: 1; }
+  75% { transform: translate(calc(50cqw - 50%), 12px) scale(-0.7, 0.7); opacity: 0.35; }
+  99% { transform: translateX(8cqw) scaleX(-1); opacity: 1; }
+}
+/* Na ryby: prawie stoi i lekko się kołysze. */
+@keyframes ryby-stubborn {
+  0%, 100% { transform: translateX(calc(46cqw - 50%)) rotate(-3deg); }
+  50% { transform: translateX(calc(54cqw - 50%)) rotate(3deg); }
 }

@@ -31,6 +31,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
   wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
   sloik: { value: points, tie: (n) => (n ? SLOIK_NAMES[n] : "bez połączeń"), tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
+  klocki: { value: points, tie: (n) => `zostało ${plural(n, "pole", "pola", "pól")}`, tieGap: (n) => plural(n, "pole", "pola", "pól") },
   kolo: { value: tenthsPercent },
   stoper: { value: ms },
   rytm: { value: ms },
@@ -55,6 +56,8 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   kalambury: { value: points },
   podrobka: { value: points },
   licytacja: { value: points },
+  // Bez różnicy: zwycięzca ma zwykle zero kart, więc powtarzałaby tę samą liczbę.
+  poprawka: { value: (n) => (n ? plural(n, "karta", "karty", "kart") : "bez kart"), gap: () => "" },
   kapsle: { value: points },
   minigolf: { value: (n) => plural(n, "uderzenie", "uderzenia", "uderzeń") },
   "panstwa-miasta": { value: points },

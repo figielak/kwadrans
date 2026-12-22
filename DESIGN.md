@@ -52,6 +52,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
 | `grass` | `#2c4433` | murawa toru w Minigolfie, tylko tło planszy |
+| `felt` | `#213a31` | sukno stołu w Poprawce, tylko tło planszy |
 | `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
@@ -64,6 +65,7 @@ Papier (tylko gry karciane, patrz 3.4):
 | `paper` | `#efe2c8` + delikatny szum | lico karty: nagroda, karty w ręce, odsłonięte karty |
 | `paper-edge` | `#b49c74` | grubość karty (cień 3 px pod spodem) i wewnętrzna ramka karty nagrody |
 | `paper-ink` | `#26180f` | tekst na karcie (13,4:1) |
+| `paper-matma`, `paper-fizyka`, `paper-chemia`, `paper-polski` | `#123a78`, `#5b1f73`, `#0f4a2c`, `#74300c` | tusz przedmiotu na karcie Poprawki (co najmniej 7:1), tylko pomoc obok ikony i litery |
 | `paper-penalty` | `#b3203f` | wartość i ramka ujemnej nagrody (5,1:1), zawsze z ikoną i słowem „Kara” |
 
 Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`, bez zmian): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
@@ -141,7 +143,7 @@ obrys `warning` i tekst `warning-text`.
 W partii gry głównej nagłówek mówi jedno: „Twój ruch” w moim kolorze, „Ruch: Ola”, a gdy wszyscy działają naraz, u mnie „Twój wybór” albo nazwę fazy
 („Ustaw statki”, „Głosowanie”, „Odsłona”), a po moim wyborze krótko „Jeszcze 5 osób”; kto, mówią kropki. Ikony („?”, wyjście, reakcje) zawsze stoją w pierwszej linii, status zawija się obok nich.
 Pod planszą nie ma zdania o tym, kto ma ruch („Ola się zastanawia…”); w tym miejscu najwyżej ostatni ruch rywala.
-Gra z wynikiem liczonym w trakcie (Kropki i kreski, Licytacja) pokazuje go na odznace kropki gracza zamiast osobnego rzędu wyników.
+Gra z wynikiem liczonym w trakcie (Kropki i kreski, Licytacja, Poprawka) pokazuje go na odznace kropki gracza zamiast osobnego rzędu wyników.
 Statystyki to trzy osobne kafle `surface` 14 px (podpis 11 px `fg-muted`, liczba mono 18 px), błędy z ikoną X w `warning-text`.
 Postęp rywali to jedna wyciszona linia nad polem gry (kropki w kolorach, liczby mono), postęp gracza to pasek 8 px w jego kolorze pod polem gry.
 Pola Schultego są płaskie (`raised`, 56 px); znalezione stają się puste z obrysem `line` i liczbą `fg-subtle`, pomyłka to krótkie drżenie i `warning-soft`.
@@ -159,7 +161,15 @@ wygrana karta ma pierścień i poświatę w kolorze zwycięzcy.
 „Gotowe” i „Dalej” między rundami są wypełnione kolorem gracza (akcja w partii). Po zatwierdzeniu karty taca mówi tylko „Zatwierdzone: 11” (na kogo czekamy, mówi nagłówek),
 a po własnym „Dalej” notka `WaitingNote`: „Czekamy na: Zuza” albo przy kilku osobach „Czekamy na 5 osób”, w jednej linii i bez wypełnienia.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory); plansze i gry na czas zostają płaskie.
+Poprawka: na karcie u góry stoi przedmiot, zawsze ikona i litera (M, F, C, P), pod nim ocena albo ikona efektu; karta bez przedmiotu ma gwiazdkę. Tusz przedmiotu jest ciemny i tylko pomaga,
+bo kolor na platformie znaczy gracza, więc karta musi być tak samo czytelna w skali szarości. Ręka to 6 kolumn po 52 px, do trzech rzędów; niepasujące karty są przyciemnione.
+Stół to owalne sukno (`felt`) z rantem `line`: rywale siedzą dookoła od mojej lewej zgodnie z zegarem, każdy z wachlarzem zakrytych kart w swoim kolorze, nickiem i liczbą.
+Na środku talia i rozrzucony stos, wokół strzałki kierunku w kolorze osoby z turą. Stół bierze całe wolne miejsce nad tacą, od 136 px (ręka w trzech rzędach) wzwyż.
+Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje pieczątkę, loty i drgnięcie trafionego miejsca, a ostatnia karta wypełnia ekran. Pasujące karty w ręce wystają o 4 px.
+Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
+Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
+
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka); plansze i gry na czas zostają płaskie.
 
 ### 3.5 Wynik po partii
 
@@ -248,11 +258,15 @@ z [ZASADY.md §4](ZASADY.md#4-spójność-wyglądu); lokalne wyjątki formularzy
   Kropki i kreski (do 7×7 kwadratów, romby między kropkami ~41 px, bez przewijania): wybrana kreska jako podgląd w kolorze gracza i „Postaw kreskę A1-B1”.
   Pomiar 360×640 (P4-036): każdy przycisk potwierdzenia ma 56 px, obserwator nie ma aktywnych pól.
   Memory, pola Kampus Tour i gry na czas tego wyjątku nie dostają.
+- **Klocki**: pola planszy około 37 px, bo klocek się przeciąga, a nie dotyka pola (ZASADY §4). Wszystkie klocki mają jeden kolor drewna z ciemniejszą dolną krawędzią (`KLOCKI_WOOD`);
+  trzymany klocek jest pełny w kolorze gracza, cień to jaśniejszy kolor z przerywanym obrysem, a linia do zamknięcia ma obrys ciągły. Klocek, który nigdzie się nie mieści, jest przygaszony i ma ikonę zakazu.
+  Pola linii, którą trzymany klocek zamknie, mieszają się z kolorem gracza już przed puszczeniem. Gwiazdki są w kolorze gracza, bo `gold` ma tylko korona lidera.
+  Punkty z gwiazdkami, „Odrzuć klocek” i liczba klocków stoją w jednym rzędzie między planszą a tacą i rozdzielają je na tyle, że dotknięcie klocka na tacy nie daje cienia na planszy.
 - **Kolory i kształty będące treścią gry** nie są interfejsem i nie muszą pochodzić z tokenów ani skali: pola Sekwencji, napisy Koloru liter,
   figury Innego elementu, figury Obrotu, próbki Odcienia, grupy i rogi pól w Kampus Tour (`KAMPUS_GROUPS`, `KAMPUS_CORNERS`),
   gradient oceny odcinków w Kole (zielony → czerwony), pędzle Kalamburów. Stałe wartości mieszkają w `games/colors.ts`. Wyjątek dotyczy tylko tej treści, nie dowolnych ozdób wokół niej.
 - **Suwaki Odcienia i Roku**: uchwyt suwaka ma promień 6 px, obwódkę `fg` i obrys `bg`, żeby był widoczny na każdej barwie toru.
-- **Promienie spoza skali**: 4 px (`rounded-sm`) dla odznaki turnieju przy kropce gracza, próbek koloru w lobby, pól planszy Kampus Tour (32 pola w małej skali) i kwadracika grupy; 2 px (`rounded-xs`) dla kratek zabudowy Kampus Tour i komórek siatki godzin w raporcie; `--radius-oval` (50%) dla balonu. Reszta bierze promień z roli w sekcji 2.
+- **Promienie spoza skali**: 4 px (`rounded-sm`) dla odznaki turnieju przy kropce gracza, próbek koloru w lobby, pól planszy Kampus Tour (32 pola w małej skali) i Klocków i kwadracika grupy; 2 px (`rounded-xs`) dla kratek zabudowy Kampus Tour i komórek siatki godzin w raporcie; `--radius-oval` (50%) dla balonu. Reszta bierze promień z roli w sekcji 2.
 - **Statki**: trafienie (płomień w `warning-text`) i zatopiony statek (kształt w `warning`, przekreślony w pasku floty) są w kolorze ostrzeżenia, zawsze z kształtem, nie samym kolorem. Akcent (brzoskwinia) w Statkach nie występuje.
 - **Kalambury** mają własny nagłówek: duże hasło, pod nim rząd kropek z inicjałami i punktami (ja pierwszy, 6 osób w jednej linii) zamiast paska `Stats`, a czas tuż nad płótnem.
   Kropki mają stałą szerokość, a ołówek i fajka są odznakami poza układem, więc trafienie nie zmienia rozmiaru płótna. Przy otwartej klawiaturze zostają hasło i czas w jednym wierszu.

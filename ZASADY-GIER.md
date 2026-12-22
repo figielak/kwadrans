@@ -19,6 +19,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
+| Poprawka | `poprawka` | 2-6 | 25 s na całą turę | po kolei, ukryty stan |
 | Wyścig kurczaków (w budowie) | `wyscig-kurczakow` | 2-6 | dojdzie z zasadami partii (29-07) | równoczesna |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
 | Sekwencja | `simon` | 1-6 | 300 s | mini-gra |
@@ -50,7 +51,8 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Nożyczki | `nozyczki` | 1-6 | 60 s | mini-gra |
 | Sudoku | `sudoku` | 1-6 | 120 s | mini-gra |
 | Trzy kubki | `kubki` | 1-6 | 180 s | mini-gra |
-| Owocowy słoik | `sloik` | 1-6 | 360 s | mini-gra |
+| Owocowy słoik | `sloik` | 1-6 | 360 s | dłuższa gra solo, schemat mini-gry |
+| Klocki | `klocki` | 1-6 | 300 s | dłuższa gra solo, schemat mini-gry |
 
 Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały stare: Sekwencja = `simon`, Kolor liter = `stroop`,
 Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, więc `id` nie wolno zmieniać.
@@ -61,7 +63,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   więc nic nie jest ukryte (da się podejrzeć; świadoma decyzja, komentarze `ponytail:`).
 - Partia toczy się na kliencie. Każdy gracz wysyła jeden ruch `{ type: "result", ... }`; drugi ruch tego samego gracza jest odrzucany.
   Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku i Sekwencja (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
-- Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik),
+- Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik, Klocki),
   w reszcie ufa klientowi.
 - Partia zaczyna się ekranem instrukcji (platforma, nie zasady gry): przy co najmniej dwóch grających „Start” zgłasza gotowość (wiadomość pokoju `begin`).
   Gdy gotowi są wszyscy albo minie `INTRO_SECONDS` (15 s), serwer daje wspólne 3-2-1 (`COUNTDOWN_SECONDS = 3`), po którym wszyscy ruszają naraz.
@@ -375,6 +377,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Ruch klocka jest treścią gry, więc działa także przy `prefers-reduced-motion`.
 
 ### Owocowy słoik (`sloik`)
+- To nie jest mini-gra (`long`): trwa do 5 minut, więc nie wchodzi do Turnieju, Szybkiej serii, wyzwania dnia ani losowania. Rekordy, instrukcja, wspólny start i limit działają jak w mini-grach.
 - Gracz upuszcza owoce do słoika. Dwa jednakowe owoce, które się zetkną, łączą się w jeden większy, a połączenia mogą iść łańcuchem.
 - Kolejność owoców losuje serwer (`queue`), ta sama dla wszystkich: zawsze 120 sztuk, po 24 z pięciu najmniejszych rodzajów, tylko potasowane.
   Równy zestaw daje równą szansę na rekord. Gracz widzi owoc bieżący i następny.
@@ -405,6 +408,43 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Podgląd rywali: punkty kanałem `live` (`score`).
 - Ekran: przeciągnięcie celuje, puszczenie palca upuszcza owoc. Puszczenie przed upływem 0,5 s od poprzedniego czeka na swoją kolej.
   Nagłówek pokazuje czas próby (300 s), a nie limit platformy.
+
+### Klocki (`klocki`)
+- To nie jest mini-gra (`long`): trwa do 4 minut, więc nie wchodzi do Turnieju, Szybkiej serii, wyzwania dnia ani losowania. Rekordy, instrukcja, wspólny start i limit działają jak w mini-grach.
+- Gracz przeciąga drewniane klocki na planszę 7×7. Pełny rząd albo pełna kolumna znika i zwalnia miejsce.
+  Napięcie: zamknąć linię od razu czy poczekać i zamknąć kilka naraz za dużo więcej punktów. Klocków nie da się obracać, a po zniknięciu linii nic nie spada.
+- **Zestaw**: zawsze te same 48 klocków (180 pól) w trzech etapach po 16. Etapy idą po kolei, w każdym kolejność tasuje serwer (`queue`), ta sama dla wszystkich.
+  Równy zestaw daje równą szansę na rekord, a jego koniec sprawia, że rekordu nie robi sama cierpliwość.
+  - Kształty (`/` dzieli rzędy, `#` to pole): dot `#`, h2 `##`, h3 `###`, h4 i h5 to 4 i 5 pól w rzędzie, v2-v5 to samo w kolumnie,
+    c1 `##/#.`, c2 `##/.#`, c3 `#./##`, c4 `.#/##`, q 2×2, Q 3×3, r1 `###/###`, r2 `##/##/##`,
+    l1 `#./#./##`, j1 `.#/.#/##`, l2 `###/#..`, j2 `#../###`, l3 `##/.#/.#`, j3 `##/#./#.`, l4 `..#/###`, j4 `###/..#`,
+    t1 `###/.#.`, t2 `.#./###`, t3 `#./##/#.`, t4 `.#/##/.#`, s1 `.##/##.`, z2 `.#/##/#.`, k1 `###/#../#..`, k4 `..#/..#/###`.
+  - Etap 1 (51 pól): dot h2 v2 h3 v3 c1 c2 c3 c4 q q h4 v4 l1 j1 t1.
+  - Etap 2 (58 pól): h2 v2 h3 v3 c1 c4 q h4 v4 t2 t3 l2 j2 s1 z2 r1.
+  - Etap 3 (71 pól): h3 v3 c2 c3 q t4 l3 j3 l4 j4 h5 v5 k1 k4 r2 Q.
+- **Taca**: 3 widoczne miejsca, na start pierwsze trzy klocki. W miejsce zużytego od razu wchodzi następny z kolejki, więc n-te uzupełnienie jest u wszystkich takie samo.
+  Gdy kolejka się skończy, miejsce zostaje puste. Przykład: taca A, B, C, następny D; po położeniu B taca to A, D, C.
+- **Odrzucenie**: raz na partię, w dowolnej chwili, dowolny klocek z tacy, za 0 pkt. W jego miejsce też wchodzi następny.
+- **Położenie**, po kolei: sprawdzenie (cały klocek na planszy, wszystkie pola wolne), wstawienie pól, znalezienie wszystkich pełnych rzędów i kolumn, usunięcie ich razem, punkty, uzupełnienie tacy, sprawdzenie końca.
+- **Punkty**: 1 za każde położone pole i `10·n²` za `n` linii zamkniętych jednym klockiem: 10, 40, 90, 160. Bez serii i mnożników.
+  Przykład: klocek z 4 pól zamyka rząd i kolumnę naraz, więc daje 4 + 40 = 44 pkt i usuwa 7 + 7 − 1 = 13 pól.
+- **Gwiazdki** za 100, 200, 300, 420 i 550 pkt (`STARS`): nagroda w trakcie partii i na końcu, bez wpływu na ranking. Piąta zwykle wymaga zamykania kilku linii naraz.
+- **Koniec**, co nastąpi pierwsze: zużyty cały zestaw; żaden klocek z tacy się nie mieści, a odrzucenie jest już zużyte; 240 s. Punkty zdobyte do tej chwili zostają.
+  Przykład: nic się nie mieści, ale odrzucenie zostało: partia trwa, gracz odrzuca jeden klocek i jeśli następny pasuje, gra dalej, a jeśli nie, to koniec.
+- Jeden ruch `{ type: "result", moves: [slot, x, y][] }`: `slot` 0-2, `x`, `y` to lewy górny róg prostokąta klocka (kolumna i rząd od 0), odrzucenie to `[slot, -1, -1]`.
+  Serwer odtwarza całą listę (`replay`) i sam liczy wynik.
+- Walidacja: najwyżej 48 kroków z liczb całkowitych, każdy dozwolony w swojej chwili; puste miejsce, nachodzenie, drugie odrzucenie albo krok po końcu odrzuca całą listę.
+  Lista może skończyć się wcześniej (koniec czasu), bo 240 s mierzy telefon. Pusta lista = limit czasu = 0 pkt.
+- Ranking: więcej punktów wyżej, przy równych mniej pól zajętych na końcu (`left`); równe oba to remis.
+  Przykład: 450 pkt i 7 pól wygrywa z 450 pkt i 12 polami, a dwa razy 450 pkt i 7 pól to remis.
+- Limit 300 s: 48 decyzji po 5 s (założenie) to twardy limit próby T = 240 s, a L = max(1,2·T, T + 10 s) = 288 s, zaokrąglone w górę do 300 s.
+- Stan trzyma dla gracza `score`, `left`, `lines` (zamknięte linie), `best` (najwięcej linii naraz), `used` (zużyte klocki, z odrzuconym) i `board` (7 rzędów planszy na koniec jako maski bitowe), bez listy ruchów.
+- Podgląd rywali: punkty kanałem `live` (`score`).
+- Ekran: klocek wisi nad palcem (dolna krawędź 48 px wyżej), a cień przyskakuje do najbliższego dozwolonego położenia w promieniu 0,6 pola; bez cienia klocek wraca na tacę bez kary.
+  „Odrzuć klocek” włącza wybór na tacy, drugie dotknięcie go anuluje, a gdy nic nie pasuje, wybór włącza się sam. Po końcu 1,5 s widać powód i planszę, potem wynik.
+  Nagłówek pokazuje czas próby (240 s), a nie limit platformy.
+- Nagroda rośnie ze skutkiem. Położenie: pola wskakują i lekka wibracja. Linia: fala błysku od klocka, odłamki, drgnięcie planszy i punkty nad planszą. Kilka naraz: „Podwójna!”, „Potrójna!”, „Poczwórna!” i mocniejsze wszystko.
+  Osobne napisy mają też pusta plansza („Czysta plansza!”), trzeci i kolejny klocek z rzędu zamykający linię („Seria 3!”) i nowa gwiazdka. Napisy nie dają punktów, a efekty nie blokują następnego klocka.
 
 ### Rytm (`rytm`)
 - Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie
@@ -1535,7 +1575,106 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 - Własna woda wibruje jak pomyłka, a własne trafienie krótko (`cup`). Trafienie sypie konfetti w kolorze gracza, za pierwszym razem większe, u rywala małe.
   Uderzona piłka ściska się i ciągnie smugę, najmocniejsze odbicie własnej piłki raz drga torem, reszta to pierścienie odbić, plusk i pył.
 
-## 16. Wyścig kurczaków (`wyscig-kurczakow`)
+## 16. Poprawka (`poprawka`)
+
+Studencka gra karciana z ukrytymi rękami i własną talią. Dokładasz kartę pasującą przedmiotem albo symbolem lub dobierasz jedną.
+Kto pierwszy zostanie bez kart, wygrywa. Nazwy, karty i oprawa są własne, gra nie ma trybów (`modes` brak), rekordu ani `live`.
+
+- 2-6 graczy, po kolei. Zaczyna `players[0]`, miejsca rotuje platforma. Stałe w `poprawka.ts` (w `index.ts` z przedrostkiem `POPRAWKA_`):
+  `CARDS` (78 kart), `SUBJECTS`, `GRADES`, `MAX_HAND = 18`, `TURN_SECONDS = 25`, `MIN_TURNS = 90`, `KOLOKWIUM_DRAW = 2`,
+  `handSize(n)` (`HAND_SMALL = 7` dla 2-3 osób, `HAND_BIG = 5` dla 4-6) i `turnLimit(n)` (najmniejsza wielokrotność liczby graczy, nie mniejsza niż `MIN_TURNS`: 90, a przy 4 osobach 92).
+- Stan ma `nonce` z `rng` w `setup` (odróżnia partię od rewanżu) i `turn`, numer tury od 1.
+
+### Talia
+
+Przedmioty: Matma, Fizyka, Chemia, Polski (`matma`, `fizyka`, `chemia`, `polski`). Id karty to jej pozycja w `CARDS` (0-77), stała w każdej partii,
+więc samo id zdradza kartę i jest tak samo tajne jak ona.
+
+| Karta | Symbol | Sztuk | Przedmiot | Efekt |
+|---|---|---|---|---|
+| Ocena 2, 3, 3,5, 4, 4,5, 5 | wartość oceny | 48 (każda dwa razy na przedmiot) | tak | brak |
+| Kolokwium | `kolokwium` | 8 (2 na przedmiot) | tak | następna osoba dobiera 2 i normalnie gra |
+| Dziekanka | `dziekanka` | 4 | tak | następna osoba traci turę |
+| Zmiana planu | `zmiana` | 4 | tak | kierunek się odwraca; przy 2 osobach rywal traci turę |
+| Termin zerowy | `termin` | 4 | tak | od razu grasz jeszcze jedną pasującą kartę |
+| Warunek | `warunek` | 4 | dowolny | wybierasz przedmiot i dobierasz 1 |
+| Przepisywanie | `przepisywanie` | 3 | dowolny | wybierasz przedmiot i osobę, która ma mniej kart niż zostało tobie; zamieniacie się rękami |
+| Sesja | `sesja` | 3 | dowolny | wybierasz przedmiot, wszyscy pozostali dobierają po 1 |
+
+- `setup` tasuje talię z `rng`. Pierwsza ocena w potasowanej talii zaczyna stos, potem każdy dostaje `handSize(n)` kart z wierzchu.
+- **Karta pasuje**, gdy ma ten sam przedmiot, ten sam symbol albo nie ma przedmiotu. Po karcie bez przedmiotu liczy się wybrany przedmiot:
+  pasuje tylko on albo inna karta bez przedmiotu.
+
+### Tura
+
+1. Zagraj jedną pasującą kartę albo dobierz 1. Dobrać wolno zawsze, także z pasującą kartą w ręce.
+2. Dobraną kartę możesz od razu zagrać (tylko ją) albo zostawić. Ten wybór jest zawsze, także gdy karta nie pasuje;
+   natychmiastowy koniec tury zdradziłby to reszcie stołu.
+3. Po Terminie zerowym grasz drugą pasującą kartę albo kończysz. Gdy żadna nie pasuje, tura kończy się sama. Za brak drugiej karty nic się nie dobiera.
+   Kolejny Termin zerowy daje kolejne zagranie. To wciąż ta sama tura i ten sam zegar.
+
+**Kolejność efektów**: karta schodzi z ręki → przedmiot → dobranie z Warunku → pusta ręka kończy grę → pozostałe efekty → następna osoba.
+Ostatnia karta wygrywa więc bez swoich efektów, poza Warunkiem, który dobiera wcześniej.
+
+- **Kary się nie sumują**: na Kolokwium nie odpowiada się Kolokwium. Przerwa na odpowiedź powiedziałaby wszystkim, kto je trzyma.
+- **Nie ma okrzyku przy ostatniej karcie**: refleks przegrywa z opóźnieniem sieci, więc ostatnią kartę oznacza ekran.
+- **Przepisywanie**: porównuje się jawne liczby kart po zejściu Przepisywania z ręki. Gdy ktoś ma ściśle mniej, trzeba wskazać taką osobę;
+  gdy nikt, celu nie wolno podać i karta zmienia tylko przedmiot.
+- **Limit ręki**: najwyżej `MAX_HAND` (18) kart. Dobrania ponad limit przepadają, a kto dobiera z 18 kartami, tylko kończy turę.
+- **Pusta talia**: stos bez wierzchniej karty tasuje się z `rng` i staje się talią. Gdy dalej jest pusto, dobiera się tyle, ile jest;
+  gracz, który nie dobrał nic, tylko kończy turę.
+
+Przykłady:
+- **Warunek jako ostatnia karta**: Ania zagrywa Warunek i wybiera Chemię. Ręka jest pusta, ale najpierw dobiera 1, więc zostaje z jedną kartą i gra trwa.
+  Warunek nigdy nie kończy partii: pod nim na stosie leży co najmniej jedna karta, więc zawsze jest co dobrać.
+- **Przepisywanie, gdy nikt nie ma mniej**: Ania ma 3 karty, w tym Przepisywanie, Bartek 2. Po zagraniu Ani zostają 2, czyli tyle samo.
+  Ania wybiera tylko przedmiot. Gdyby Bartek miał 1 kartę, musiałaby go wskazać: zostałaby z 1, a on z 2.
+- **Kolokwium przy 17 kartach**: następna osoba dobiera 1 zamiast 2, ma 18 i normalnie gra. Druga karta zostaje w talii.
+- **Pusta talia**: w talii jest 1 karta, na stosie 10. Kolokwium dokłada się jako jedenasta; następna osoba dobiera tę jedną,
+  10 kart spod Kolokwium tasuje się w nową talię i z niej idzie druga karta. Na stosie zostaje samo Kolokwium.
+- **Limit z remisem**: po turze 90 zostało Ani 2, Bartkowi 2, Celinie 5. Ania i Bartek mają wspólne 1. miejsce, Celina 3., zwycięzcy nie ma.
+
+### Koniec
+
+- Pierwsza pusta ręka kończy partię od razu. Bez niej partia kończy się po turze `turnLimit(n)`; dodatkowe zagranie nie jest nową turą, a pominięta osoba tury nie zużywa.
+- Miejsca według liczby pozostałych kart, mniej jest lepiej, równe liczby dzielą miejsce (`rankPlaces`). Wspólna najmniejsza liczba przy limicie to brak zwycięzcy (`rankResults`).
+
+### Ruchy i fazy
+
+Fazy: `play`, `drawn` (po dobraniu), `extra` (po Terminie zerowym), `over`. Każdy ruch niesie `nonce` i `turn`; ruch z innymi odpada.
+
+| Ruch | Faza | Znaczenie |
+|---|---|---|
+| `{ type: "play", card, subject?, target? }` | `play`, `drawn`, `extra` | karta z własnej ręki, która pasuje; w `drawn` tylko dobrana. `subject` jest wymagany przy karcie bez przedmiotu i zakazany przy pozostałych, `target` tylko według reguły Przepisywania |
+| `{ type: "draw" }` | `play` | dobranie 1 karty |
+| `{ type: "pass" }` | `drawn`, `extra` | koniec tury |
+| `{ type: "timeout" }` | `play`, `drawn`, `extra` | tylko z `context.source === "timeout"`: w `play` dobiera 1 i kończy turę, w `drawn` i `extra` tylko kończy |
+
+### Limit czasu
+
+- `TURN_SECONDS = 25` na całą turę, z dobraniem i dodatkowym zagraniem. **Wyjątek od 60 s** (`ZASADY.md` §3): przy 6 osobach czeka się na pięć tur, a ruch to zwykle jedno spojrzenie na stos.
+- Klucz `turn()`: `nonce:turn`. Zmienia się tylko z turą, dlatego ruch po limicie zawsze ją kończy; samo przejście do `drawn` zatrzymałoby zegar.
+- Górna granica: 92 tury po 25 s, około 38 min, gdyby nikt nigdy nie zagrał karty.
+
+### Widoki (`playerView`)
+
+- **Wszyscy**: liczby kart, wierzchnia karta, obowiązujący przedmiot, kierunek, liczba kart w talii, faza, kto ma turę, numer tury i ostatnie zdarzenie
+  (kto, co zrobił, zagrana karta, ile kart kto dobrał, para zamiany, kto stracił turę).
+- **Gracz** dodatkowo: własna ręka i własna dobrana karta w fazie `drawn`.
+- **Obserwator** (`""`, także nieznane id): to samo bez ręki.
+- Żaden widok nie niesie cudzych kart ani ich id, kolejności talii, kart spod wierzchu stosu ani cudzej dobranej karty. Po końcu widać wszystkie pozostałe ręce.
+- Tura kończąca się sama po Terminie zerowym zdradza, że żadna karta nie pasowała; to świadomy koszt braku zbędnego dotknięcia.
+
+### Ekran i odbiór
+
+- Pion, 360×640. U góry stół: rywale dookoła z wachlarzami zakrytych kart, na środku talia i stos, wokół strzałki kierunku; pod nim obowiązujący przedmiot i jedna linia ostatniego zdarzenia; liczby kart także na kropkach w nagłówku.
+- Pokaz ruchu (`poprawkaShow.ts`) bierze się tylko z jawnego zdarzenia, więc nie zdradza nic ponad widok. „Seria” liczy moje zagrania z rzędu bez dobierania; to ozdoba ekranu, nie wynik, i po odświeżeniu zaczyna się od nowa.
+  Ręka w tacy na dole: 6 kolumn, 18 kart w 3 rzędach bez przewijania, każde pole min. 48 px, sortowanie po przedmiocie i symbolu.
+- Przedmiot to ikona i litera, przyciemniony tusz tylko pomaga; w skali szarości karta musi być tak samo czytelna. Kolor na platformie oznacza gracza.
+- Dotknięcie unosi kartę, drugi przycisk ją zagrywa („Zagraj”, „Dobierz”, „Zostaw”). Karty bez przedmiotu pytają o przedmiot, a Przepisywanie także o osobę.
+- Odbiór w `/dev`: pełne partie 2 i 6 graczy, obserwator, odświeżenie w `drawn`, limit czasu, zamiana, tasowanie stosu, limit tur, rewanż i wyjście rywala.
+
+## 17. Wyścig kurczaków (`wyscig-kurczakow`)
 
 Wszyscy biegną naraz tym samym torem, każdy swoim kurczakiem. Kurczak biegnie sam, a palec skacze: trzymanie to przykuc i ładowanie skoku, puszczenie to wybicie.
 Każda przeszkoda pyta o co innego, czyste lądowania dają coraz większy zryw, a na końcu wali się most.
