@@ -71,7 +71,8 @@ O wyborze sposobu synchronizacji decyduje to, **czy gracze mogą wpływać na ru
 **Grafika i fizyka.** React pozostaje przy lobby, sterowaniu i wynikach. Do prostych plansz wystarczą SVG i CSS.
 Dla animowanej sceny 2D warto najpierw sprawdzić Canvas 2D, a przy wielu ruchomych obiektach rozważyć PixiJS.
 Do grafiki 3D można rozważyć Three.js. Dla kilku krążków wystarczy własna symulacja w TypeScript.
-Przy wielu stykających się obiektach, np. owocach w słoiku, warto porównać Matter.js i Rapier 2D.
+Owocowy słoik ma własną fizykę kół w `packages/games/src/sloik.ts`: serwer odtwarza nią próbę i sam liczy wynik, a gotowa biblioteka tylko u klienta by tego nie dała.
+Matter.js albo Rapier 2D warto rozważyć dopiero przy innych kształtach niż koła.
 Nowe zależności wymagają zgody. Większe biblioteki graficzne warto ładować dopiero po wybraniu danej gry.
 
 **Postęp i wydajność.** Ekwipunek zachowywany między partiami wymaga osobnego zapisu w SQLite i sposobu rozpoznawania

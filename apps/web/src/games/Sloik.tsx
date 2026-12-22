@@ -46,8 +46,9 @@ const JUICE_MS = 550;
 const LABEL_MS = 1000;
 const JOLT_MS = 180;
 const MAX_JUICE = 90;
-/** Od brzoskwini w górę połączenie szarpie słoikiem. */
+/** Od ananasa w górę połączenie szarpie słoikiem. */
 const JOLT_KIND = 7;
+const LAST_KIND = SLOIK_RADII.length - 1;
 
 const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -85,7 +86,7 @@ function useCanvas(draw: (canvas: HTMLCanvasElement, c: CanvasRenderingContext2D
 
 function FruitIcon({ kind }: { kind: number }) {
   const ref = useCanvas((_, c) => drawIcon(c, kind), [kind]);
-  return <canvas ref={ref} className="-my-1 size-7.5" role="img" aria-label={formatTie("sloik", kind) ?? "wiśnia"} />;
+  return <canvas ref={ref} className="-my-1 size-7.5" role="img" aria-label={kind ? formatTie("sloik", kind) ?? undefined : "wiśnia"} />;
 }
 
 /** Słoik na koniec próby, z zapisanych położeń. */
@@ -99,8 +100,10 @@ interface Hud {
   used: number;
 }
 
-function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; color?: string; onScore: (score: number) => void; onRound?: Props["onRound"]; onEnd: (drops: SloikDrop[]) => void }) {
+function Play({ queue: received, color, onScore, onRound, onEnd }: { queue: number[]; color?: string; onScore: (score: number) => void; onRound?: Props["onRound"]; onEnd: (drops: SloikDrop[]) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Każda wiadomość z serwera (np. cudzy wynik) niesie nową kopię tej samej kolejki. Bez zapamiętania zaczynałaby słoik od nowa.
+  const [queue] = useState(received);
   const [hud, setHud] = useState<Hud>({ score: 0, used: 0 });
   const [ended, setEnded] = useState<string | null>(null);
   /** Palec: gdzie celuje i czy puścił, a zrzut czeka na odstęp. Pętla gry czyta to bez stanu Reacta. */
@@ -125,6 +128,8 @@ function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; colo
     let juice: (JuiceDrop & { vx: number; vy: number })[] = [];
     let labels: (Label & { at: number })[] = [];
     let joltAt = -JOLT_MS;
+    /** Pierwszy arbuz próby ma własny napis i pełny wybuch soku. */
+    let grown = false;
     let rest = 0;
     let last = performance.now();
     let seconds = -1;
@@ -155,9 +160,14 @@ function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; colo
         pops.set(e.id, now);
         const size = Math.min(11, 5 + e.kind * 0.35 + e.chain * 0.8);
         labels.push({ x: Math.min(88, Math.max(12, e.x)), y: e.y + 3, text: e.chain > 1 ? `+${e.points} ×${e.chain}` : `+${e.points}`, size, life: 1, at: now });
+        const first = e.kind === LAST_KIND && !grown;
+        if (first) {
+          grown = true;
+          labels.push({ x: 50, y: 100, text: "Arbuz!", size: 15, life: 1, at: now });
+        }
         if (reducedMotion) continue;
         if (e.kind >= JOLT_KIND) joltAt = now;
-        const count = Math.min(MAX_JUICE - juice.length, 6 + e.kind);
+        const count = Math.min(MAX_JUICE - juice.length, first ? MAX_JUICE : 6 + e.kind);
         for (let i = 0; i < count; i++) {
           const a = (i / count) * Math.PI * 2 + e.x;
           const speed = 25 + ((i * 7) % 5) * 9;
@@ -254,7 +264,7 @@ function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; colo
       resize.disconnect();
       calls.current.onRound?.(null);
     };
-  }, [queue, color]);
+  }, []);
 
   function aim(e: PointerEvent<HTMLElement>) {
     const box = canvasRef.current!.getBoundingClientRect();
@@ -317,7 +327,7 @@ export function Sloik({ view, me, players, ranking, onMove, onRound }: Props) {
     const main = done.includes(me) ? me : done[0];
     return (
       <>
-        {main && <FinalJar bodies={view.results[main].bodies} className="mx-auto h-[min(31dvh,18rem)]" />}
+        {main && <FinalJar bodies={view.results[main].bodies} className="mx-auto h-[clamp(9rem,calc(100dvh-29.75rem),18rem)]" />}
         <Scores rows={rows} />
         {done.length > 1 && (
           <ul className="grid grid-cols-3 gap-2">

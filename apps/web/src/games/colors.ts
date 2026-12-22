@@ -29,7 +29,6 @@ export const SLOIK_FRUITS = [
   { body: "#e8304a", dark: "#8f1024", mark: "#ff8fa0", leaf: "#6cc24a" },
   { body: "#ff5a6e", dark: "#c22a45", mark: "#ffe08a", leaf: "#4fb045" },
   { body: "#9b6bff", dark: "#5a34b8", mark: "#d3bcff", leaf: "#6cc24a" },
-  { body: "#ff9a2e", dark: "#d96f0c", mark: "#ffc67a", leaf: "#3f9e46" },
   { body: "#ffb52b", dark: "#f08a00", mark: "#fff0c9", leaf: "#ffd77a" },
   { body: "#8fd14a", dark: "#4f9427", mark: "#d6f2a4", leaf: "#2f8a3e" },
   { body: "#e6dc4f", dark: "#a99a22", mark: "#8c7a1c", leaf: "#4fa03c" },

@@ -55,6 +55,8 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
+Owocowy słoik rysuje się na Canvas 2D; kolory owoców i szkła są w `games/colors.ts` (`SLOIK_*`), a tekst i linie biorą tokeny z CSS.
+
 Papier (tylko gry karciane, patrz 3.4):
 
 | Token | Wartość | Rola |

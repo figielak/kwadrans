@@ -82,24 +82,6 @@ const DETAILS: { inside?: (c: CanvasRenderingContext2D, s: Skin) => void; over?:
       }
     },
   },
-  // mandarynka
-  {
-    inside: (c, s) => {
-      c.strokeStyle = s.dark;
-      c.lineWidth = 0.05;
-      c.globalAlpha = 0.55;
-      for (const bend of [-0.75, -0.28, 0.28, 0.75]) {
-        c.beginPath();
-        c.moveTo(0, -0.72);
-        c.quadraticCurveTo(bend * 1.5, 0.05, bend * 0.35, 1);
-        c.stroke();
-      }
-    },
-    over: (c, s) => {
-      calyx(c, -0.74, 0.32, s.leaf, 4);
-      leaf(c, 0, -0.8, 0.6, -0.35, s.leaf);
-    },
-  },
   // pomarańcza: przekrój
   {
     inside: (c, s) => {

@@ -88,10 +88,17 @@ describe("definicja i kolejka", () => {
     expect(fresh([A], 1).queue).not.toEqual(fresh([A], 2).queue);
   });
 
-  test("11 rodzajów, każdy większy od poprzedniego", () => {
-    expect(RADII).toHaveLength(11);
+  test("10 rodzajów, każdy większy od poprzedniego", () => {
+    expect(RADII).toHaveLength(10);
     for (let i = 1; i < RADII.length; i++) expect(RADII[i]).toBeGreaterThan(RADII[i - 1]);
   });
+
+  test("zestaw wystarcza na arbuza: połączenie to zawsze dwa razy więcej wiśni", () => {
+    const cherries = fresh([A]).queue.reduce((sum, kind) => sum + 2 ** kind, 0);
+    expect(cherries).toBeGreaterThan(2 ** (RADII.length - 1) * 1.25);
+  });
+
+  test("partia ze starymi rodzajami nie toczy się dalej po wdrożeniu", () => expect(game.stateVersion).toBe(1));
 });
 
 describe("fizyka", () => {
@@ -133,7 +140,7 @@ describe("fizyka", () => {
   });
 
   test("dwa jednakowe owoce łączą się w następny i dają k(k+1)/2 punktów", () => {
-    for (let kind = 0; kind < 10; kind++) {
+    for (let kind = 0; kind < RADII.length - 1; kind++) {
       const jar = pile([kind, 50], [kind, 50]);
       expect(fruits(jar).map((f) => f.kind)).toEqual([kind + 1]);
       expect(fruits(jar)[0].r).toBe(RADII[kind + 1]);
@@ -163,10 +170,10 @@ describe("fizyka", () => {
     expect(jar.score).toBe(4);
   });
 
-  test("dwa arbuzy znikają i dają 66 punktów", () => {
-    const jar = pile([10, 50], [10, 50]);
+  test("dwa arbuzy znikają i dają 55 punktów", () => {
+    const jar = pile([9, 50], [9, 50]);
     expect(jar.n).toBe(0);
-    expect(jar.score).toBe(66);
+    expect(jar.score).toBe(55);
   });
 
   test("trzy stykające się jednakowe: łączą się dwa, trzeci zostaje", () => {
@@ -179,7 +186,7 @@ describe("fizyka", () => {
   test("przepełnienie: owoc ponad brzegiem przez 1,5 s kończy próbę, w locie nie", () => {
     const jar = createJar();
     // Naprzemienne duże owoce, które nie mają z czym się łączyć.
-    for (const [kind, x] of [[10, 30], [9, 74], [8, 25], [7, 65], [6, 85], [10, 45], [9, 50]] as const) {
+    for (const [kind, x] of [[9, 30], [8, 74], [7, 25], [6, 65], [5, 85], [9, 45], [8, 50]] as const) {
       dropFruit(jar, kind, x * 10);
       run(jar, 60);
       if (jar.n === 1) expect(jar.over).toBe(false);
@@ -231,7 +238,7 @@ describe("odtworzenie", () => {
   });
 
   test("zrzuty po przepełnieniu są ignorowane", () => {
-    const drops = randomDrops(queue, 120, MIN_GAP, 3).map(([, tick], i): [number, number] => [RADII[queue[i]] * 10, tick]);
+    const drops = randomDrops(queue, 120, MIN_GAP, 3).map(([, tick], i): [number, number] => [(JAR_WIDTH - RADII[queue[i]]) * 10, tick]);
     const jar = replay(queue, drops);
     expect(jar.over).toBe(true);
     expect(jar.used).toBeLessThan(120);

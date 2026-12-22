@@ -10,7 +10,7 @@ const ms = (n: number) => `${n} ms`;
 const tenthsPercent = (n: number) => `${num(n / 10)}%`;
 
 /** Owocowy słoik: nazwy od najmniejszego; największy owoc z połączenia rozstrzyga remis, a 0 to brak połączeń. */
-const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "mandarynka", "pomarańcza", "jabłko", "gruszka", "brzoskwinia", "ananas", "melon", "arbuz"];
+const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "pomarańcza", "jabłko", "gruszka", "brzoskwinia", "ananas", "melon", "arbuz"];
 
 /**
  * Wynik zapisany tak, jak pokazuje go gra. `gap` osobno tam, gdzie różnica dwóch wyników nie jest wynikiem (Odcień: zgodność w %).
@@ -30,7 +30,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
   "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
   wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
-  sloik: { value: points, tie: (n) => SLOIK_NAMES[n], tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
+  sloik: { value: points, tie: (n) => (n ? SLOIK_NAMES[n] : "bez połączeń"), tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
   kolo: { value: tenthsPercent },
   stoper: { value: ms },
   rytm: { value: ms },

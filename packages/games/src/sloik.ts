@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
 
 /** Promienie od wiśni do arbuza. `kind` w kodzie liczy od 0, w zasadach od 1. */
-export const RADII = [4, 5.5, 7, 8.5, 10.5, 12.5, 15, 18, 21, 24.5, 28] as const;
+export const RADII = [4, 5.5, 7, 8.5, 10.5, 12.5, 15.5, 19.5, 24, 28] as const;
 export const JAR_WIDTH = 100;
 export const JAR_HEIGHT = 125;
 /** Środek wiszącego owocu; gdy coś tam stoi, zrzut zaczyna się tuż nad tym. */
@@ -484,6 +484,8 @@ export const sloik: GameDefinition<State, Move> = {
   name: "Owocowy słoik",
   minPlayers: 1,
   maxPlayers: 6,
+  /** 1: bez mandarynki, numery rodzajów od 3 w górę znaczą inny owoc. */
+  stateVersion: 1,
   live: { kind: "score" },
   turnSeconds: TURN_SECONDS,
   turn: () => ({ key: "run", seconds: TURN_SECONDS }),

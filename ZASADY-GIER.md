@@ -377,9 +377,9 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Gracz upuszcza owoce do słoika. Dwa jednakowe owoce, które się zetkną, łączą się w jeden większy, a połączenia mogą iść łańcuchem.
 - Kolejność owoców losuje serwer (`queue`), ta sama dla wszystkich: zawsze 120 sztuk, po 24 z pięciu najmniejszych rodzajów, tylko potasowane.
   Równy zestaw daje równą szansę na rekord. Gracz widzi owoc bieżący i następny.
-- 11 rodzajów, od najmniejszego (promień): wiśnia 4, truskawka 5,5, winogrono 7, mandarynka 8,5, pomarańcza 10,5, jabłko 12,5, gruszka 15,
-  brzoskwinia 18, ananas 21, melon 24,5, arbuz 28. W fizyce każdy jest kołem. Słoik ma szerokość 100 i wysokość 125, ściany sięgają w górę bez końca.
-- **Punkty**: połączenie dwóch owoców rodzaju `k` (od 1) daje `k(k+1)/2`: dwie wiśnie 1 pkt, dwie truskawki 3, dwa winogrona 6, dwa arbuzy 66.
+- 10 rodzajów, od najmniejszego (promień): wiśnia 4, truskawka 5,5, winogrono 7, pomarańcza 8,5, jabłko 10,5, gruszka 12,5, brzoskwinia 15,5,
+  ananas 19,5, melon 24, arbuz 28. Arbuz to 512 wiśni, a cały zestaw 744, więc da się go ułożyć, ale rzadko. W fizyce każdy jest kołem. Słoik ma szerokość 100 i wysokość 125, ściany sięgają w górę bez końca.
+- **Punkty**: połączenie dwóch owoców rodzaju `k` (od 1) daje `k(k+1)/2`: dwie wiśnie 1 pkt, dwie truskawki 3, dwa winogrona 6, dwa arbuzy 55.
   Dwa arbuzy znikają. Łańcuch nie mnoży punktów. Przykład: dwie wiśnie dają truskawkę (1 pkt), ta dotyka drugiej truskawki i powstaje winogrono (3 pkt), razem 4 pkt.
 - **Łączenie**: w odległości do 0,15 od styku. Nowy owoc powstaje w połowie drogi ze średnią prędkością, z największym promieniem, który się tam mieści (co najmniej 2),
   i rośnie 60 na sekundę; gdy jest ściśnięty o ponad 5% mniejszego promienia, czeka. Dopóki rośnie, nie łączy się. Jeden owoc łączy się najwyżej raz na tick:
