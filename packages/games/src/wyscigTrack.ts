@@ -97,7 +97,10 @@ export const SECTIONS: Record<string, Section> = {
   },
   trampolina: {
     cycle: 1,
-    build: (l) => ({ pads: [{ at: 46, half: [6, 5, 4][l] }], waters: [{ from: 60, to: 108, back: 24 }] }),
+    build: (l) => {
+      const half = [6, 5, 4][l];
+      return { pads: [{ at: 46, half }], waters: [{ from: 46 + half, to: 108, back: 24 }] };
+    },
   },
   [FINAL]: {
     cycle: 1,

@@ -123,7 +123,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Balance of round 1 (bots, seed 77, 60-160 heats per row, so ±4-6 points; assumed errors weak 5, average 3, good 1.5 ticks):
   first at the bridge loses 19% / 39% / 55% with 2 / 4 / 6 average players, but 14% / 23% / 13% in mixed groups. Finishes: weak 78%, average 99%, good 100%. Falls 7.7 / 3.2 / 1.8.
   Tapping all the time or only full jumps never finishes. Open: skill now decides more than in the old gates (25-45% at 4-6); tune only if the movement is accepted.
-  Answer: tuning round 1 of 2 = D-12. Notes of 29-04 and 29-05 below describe the old movement.
+  Answer: tuning round 1 of 2 = D-12. Trampoline fixed after the user read it as impossible: any touch bounces, water starts right behind it; the balance numbers above are from before that fix. Notes of 29-04 and 29-05 below describe the old movement.
 - 29-05 (2026-12-22): `/dev/kurczaki`, `?seed=N` repeats the same tracks. Three heats (one per final) finished at 360×640 without scrolling, and the replay from the input matched the screen.
   Frame work at 4x CPU throttling, headless: p95 1.5 ms, longest 3.4 ms (script time only, not a real phone). Release on up, cancel, lost capture and blur, the second finger and the space bar were checked.
   The production bundle has no trace of the route. Bots live in `wyscigBots.ts`: delete it with the route in 29-12. „Jeszcze raz” moves to the next heat, so heats 3-5 show the hard sections.

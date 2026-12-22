@@ -133,12 +133,15 @@ export function stepRun(run: Run, hold: boolean): Run {
     }
     const fence = course.fences.find((f) => run.x > f.at - FENCE_REACH && run.x < f.at + f.depth + FENCE_REACH);
     if (fence) return hit(run, fence.back, "fence");
-    if (landed !== null) {
-      const pad = course.pads.find((p) => Math.abs(run.x - p.at) <= p.half);
-      const centred = pad ? Math.abs(run.x - pad.at) <= CENTRE : run.log !== null && Math.abs(run.x - logAt(course.logs[run.log], t)) <= CENTRE;
-      const clean = centred || (!pad && isClean(course, landed, run.x));
+    const pad = course.pads.find((p) => Math.abs(run.x - p.at) <= p.half);
+    if (landed !== null || pad) {
+      const centre = pad ? pad.at : run.log !== null ? logAt(course.logs[run.log], t) : null;
+      const clean = landed !== null && (centre !== null ? Math.abs(run.x - centre) <= CENTRE : isClean(course, landed, run.x));
       if (clean) reward(run);
-      if (pad) run.air = { from: run.x, left: BOUNCE, total: BOUNCE, speed: BOUNCE_SPEED };
+      if (pad) {
+        run.air = { from: run.x, left: BOUNCE, total: BOUNCE, speed: BOUNCE_SPEED };
+        run.charge = 0;
+      }
       run.event = pad ? { type: "bounce", clean } : { type: clean ? "clean" : "land" };
     }
     const grain = course.grains.findIndex((g, i) => Math.abs(run.x - g) <= GRAIN_REACH && !run.eaten.includes(i));
