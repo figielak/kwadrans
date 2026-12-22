@@ -18,7 +18,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
-| Minigolf | `minigolf` | 2-6 | 60 s dołek, 15 s odsłona | równoczesna, ukryty stan |
+| Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
 | Sekwencja | `simon` | 1-6 | 300 s | mini-gra |
 | Stoper | `stoper` | 1-6 | 60 s | mini-gra |
@@ -1405,7 +1405,7 @@ Zmierzony symulacją 600 pełnych partii botów na każdą liczbę graczy, z bł
 Wszyscy grają naraz ten sam dołek, każdy własną piłką i we własnym tempie. Gdy skończą wszyscy, pokój ogląda odsłonę i przechodzi do następnego dołka.
 Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`modes`) nie ma.
 
-- 2-6 graczy. Stałe w `minigolf.ts` (w `index.ts` z przedrostkiem `MINIGOLF_`): `PLAY_SECONDS = 60`, `REVEAL_SECONDS = 15`,
+- 2-6 graczy. Stałe w `minigolf.ts` (w `index.ts` z przedrostkiem `MINIGOLF_`): `PLAY_SECONDS = 60`, `REVEAL_SECONDS = 20`,
   `MAX_STROKES = 6`, `FAILED = 7` i stałe toru oraz ruchu podane niżej. Dołki są w `minigolfHoles.ts`.
 - Partia ma `HOLES_PER_LEVEL = 3` dołki z każdej z trzech trudności, razem **9**: najpierw łatwe, potem średnie, na końcu trudne.
   `setup` losuje je przez `rng` z puli 12 (po cztery na trudność), bez powtórek.
@@ -1509,7 +1509,7 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 - Ostatni kończący dołek od razu zaczyna odsłonę, więc jej czas obejmuje też jego ostatnie uderzenie.
 - Klucz `turn()`: `nonce:dołek:faza`. Uderzenia nie odnawiają terminu.
 - `waitingFor`: w `play` ci, którzy nie skończyli dołka, w `reveal` bez „Dalej”, w `over` pusto.
-- Górna granica czekania: liczba dołków × (60 + 15) s.
+- Górna granica czekania: 9 × (60 + 20) s, czyli 12 minut. Odsłona mieści ostatni własny ruch (zwykle do 3 s), powtórkę (do 8 s) i czytanie.
 
 ### Widoki (`playerView`)
 
@@ -1521,6 +1521,12 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 ### Ekran i odbiór
 
-- Pion, mieści się na 360×640: „Dołek 1/3” z nazwą, tor, własna piłka w kolorze gracza. W trakcie gry nie ma tacy, więc tor jest większy; taca z „Dalej” pojawia się w odsłonie.
+- Pion, mieści się na 360×640: „Dołek 1/9” z nazwą, tor, własna piłka w kolorze gracza. W trakcie gry nie ma tacy, więc tor jest większy; taca z „Dalej” pojawia się w odsłonie.
 - Piłka toczy się w prawdziwym czasie według próbek serwera; dopiero potem można celować dalej. Odświeżenie pokazuje stojącą piłkę bez powtórki.
-- Po ukończeniu widać piłki pozostałych i na kogo czekamy. Odsłona (na razie prosta) pokazuje końcowe położenia, uderzenia na dołku i sumę. Przycisk „Dalej”, po ostatnim „Wyniki”.
+- Po ukończeniu widać piłki pozostałych i na kogo czekamy.
+- **Powtórka**: w odsłonie wszystkie piłki ruszają razem ze startu, każda gra swoje uderzenia po kolei z przerwą 0,25 s i krótką smugą. Tempo jest prawdziwe,
+  a powtórka dłuższa niż 8 s jest przyspieszona do 8 s. „Pomiń powtórkę” pokazuje od razu wynik i nie wysyła „Dalej”. Kto kończył ostatni, najpierw widzi koniec własnego uderzenia.
+  Potem widać końcowe położenia (piłki w dołku stają wokół niego), uderzenia na dołku i sumę przy kropkach. Po odświeżeniu i przy ograniczonym ruchu zamiast powtórki są całe tory. Przycisk „Dalej”, po ostatnim „Wyniki”.
+- **Wiatrak**: zamknięte przejście to różowa belka, a skrzydło zasłania je dokładnie przez ten czas. Po puszczeniu wiatrak czeka na odpowiedź serwera i rusza razem z piłką.
+  Gdy gracz skończył i w powtórce wiatrak stoi blady, bo każdy uderzał w innej chwili.
+- Własna woda wibruje jak pomyłka. Trafienie pierwszym uderzeniem ogłasza `Moment`, reszta efektów to pierścienie odbić, plusk i pył.

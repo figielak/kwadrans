@@ -396,7 +396,7 @@ describe("Minigolf: partia", () => {
   test("definicja: 2-6 graczy, bez trybów, rekordu i podglądu na żywo", () => {
     expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["minigolf", "Minigolf", 2, 6]);
     expect([game.modes, game.record, game.live]).toEqual([undefined, undefined, undefined]);
-    expect([PLAY_SECONDS, REVEAL_SECONDS, MAX_STROKES, FAILED]).toEqual([60, 15, 6, 7]);
+    expect([PLAY_SECONDS, REVEAL_SECONDS, MAX_STROKES, FAILED]).toEqual([60, 20, 6, 7]);
   });
 
   test("setup: dziewięć różnych dołków, 3 łatwe, 3 średnie i 3 trudne, wszyscy na starcie", () => {

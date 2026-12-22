@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, rankPlaces, rankResults } from "./core.ts";
+import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
 import { HOLES } from "./minigolfHoles.ts";
 
 export const PLAY_SECONDS = 60;
-export const REVEAL_SECONDS = 15;
+export const REVEAL_SECONDS = 20;
 export const MAX_STROKES = 6;
 /** Wynik dołka bez trafienia: po szóstym uderzeniu albo po czasie. */
 export const FAILED = 7;
+export const HOLES_PER_LEVEL = 3;
 
 export const COURSE_WIDTH = 100;
 export const COURSE_HEIGHT = 125;
@@ -103,7 +104,7 @@ function offset([x1, y1, x2, y2]: Wall, x: number, y: number): Point {
   return [x - x1 - wx * along, y - y1 - wy * along];
 }
 
-function inside(polygon: readonly Point[], x: number, y: number) {
+export function inside(polygon: readonly Point[], x: number, y: number) {
   let odd = false;
   polygon.forEach(([ax, ay], i) => {
     const [bx, by] = polygon[(i + 1) % polygon.length];
@@ -285,7 +286,8 @@ export const minigolf: GameDefinition<State, Move> = {
   moveSchema,
 
   setup: (players, rng) => {
-    const holes = Object.keys(HOLES);
+    const holes = [1, 2, 3].flatMap((level) =>
+      shuffle(Object.values(HOLES).filter((h) => h.level === level).map((h) => h.id), rng).slice(0, HOLES_PER_LEVEL));
     return {
       players,
       nonce: Math.floor(rng() * 2 ** 32),
