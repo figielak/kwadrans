@@ -51,7 +51,7 @@ export interface RybyScene {
 let body: Path2D | undefined;
 let tail: Path2D | undefined;
 
-function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>, ink: RybyInk) {
+export function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>, ink: RybyInk) {
   body ??= new Path2D(FISH_BODY);
   tail ??= new Path2D(FISH_TAIL);
   const k = (FISH_WIDTH[f.size] / 100) * f.scale;
@@ -220,7 +220,7 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
 }
 
 /** Krople i napisy. */
-function drawFx(c: CanvasRenderingContext2D, s: Pick<RybyScene, "drops" | "labels">, ink: RybyInk) {
+export function drawFx(c: CanvasRenderingContext2D, s: Pick<RybyScene, "drops" | "labels">, ink: RybyInk) {
   c.fillStyle = ink.text;
   for (const d of s.drops) {
     c.globalAlpha = Math.min(1, d.life * 1.6) * 0.85;

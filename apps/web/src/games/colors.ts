@@ -58,6 +58,37 @@ export const RYBY_FISH = {
   diver: { body: "#6f8fc9", belly: "#d5e2f2", fin: "#4a63a3" },
   stubborn: { body: "#c98a45", belly: "#f3d9a4", fin: "#8f5a2c" },
 } as const;
+/**
+ * Na ryby: 24 gatunki. `back`, `side`, `belly` to grzbiet, bok i brzuch, `mark` pręgi albo cętki.
+ * Ryby z jednego łowiska różnią się też jasnością i kształtem, więc da się je odróżnić bez barw.
+ */
+export const RYBY_LOOKS = {
+  light: "#ffffff", shade: "#120c0a",
+  ploc: { back: "#5d7686", side: "#b9c8cc", belly: "#eef2ec", fin: "#e8743b", mark: "#5d7686", eye: "#f0502e" },
+  karas: { back: "#7d5a1e", side: "#c8953a", belly: "#ecd08a", fin: "#9c6a2a", mark: "#3a2510", eye: "#f2c14e" },
+  lin: { back: "#33452a", side: "#5d7038", belly: "#a89a4c", fin: "#566848", mark: "#2a3820", eye: "#ff5a3c" },
+  karp: { back: "#6e4d24", side: "#a87d3c", belly: "#e2c078", fin: "#c0623a", mark: "#4a3014", eye: "#f0cf6a" },
+  wzdrega: { back: "#7a7a2c", side: "#dcb848", belly: "#f7e6a4", fin: "#e6291f", mark: "#7a7a2c", eye: "#ffb02e" },
+  amur: { back: "#5c6b52", side: "#9fae8c", belly: "#e2e4cb", fin: "#66705c", mark: "#46523e", eye: "#e8d58a" },
+  wegorz: { back: "#3d4a30", side: "#6f7a42", belly: "#dccf8a", fin: "#66724a", mark: "#2c3622", eye: "#f2c14e" },
+  "zlota-rybka": { back: "#f07a12", side: "#ffb728", belly: "#ffe88c", fin: "#ff9040", mark: "#fff3b8", eye: "#fff6d8" },
+  okon: { back: "#4c6436", side: "#a4b45a", belly: "#f0ecc4", fin: "#ee5a2a", mark: "#26361e", eye: "#ffb02e" },
+  leszcz: { back: "#5f5a48", side: "#a89c78", belly: "#e0d6b4", fin: "#7d776a", mark: "#4a4638", eye: "#ecdca0" },
+  sandacz: { back: "#5a6a5c", side: "#a7b39a", belly: "#ecebd8", fin: "#8d9a7c", mark: "#2f3c34", eye: "#dff0e8" },
+  szczupak: { back: "#3e5a2a", side: "#6b8a3c", belly: "#e4dfa4", fin: "#b0682e", mark: "#dfe08c", eye: "#ffcf3e" },
+  sielawa: { back: "#4f8f9c", side: "#d3e4e4", belly: "#fbfdf8", fin: "#a9c0c2", mark: "#4f8f9c", eye: "#f6e7a8" },
+  bolen: { back: "#3f4f62", side: "#93a4b0", belly: "#dfe6e6", fin: "#96504a", mark: "#33404e", eye: "#ffd65a" },
+  sum: { back: "#3a3b3c", side: "#666457", belly: "#cdbf9e", fin: "#8a8070", mark: "#1f2022", eye: "#e8c860" },
+  "szczupak-widmo": { back: "#5fb4c4", side: "#a8e4e6", belly: "#e8fffa", fin: "#6cc8d8", mark: "#ffffff", eye: "#ff4d6d" },
+  sledz: { back: "#2f6f8e", side: "#b7d0da", belly: "#f4f8f6", fin: "#7f9cab", mark: "#2f6f8e", eye: "#f4e3a0" },
+  makrela: { back: "#1f9a8a", side: "#a8dcd0", belly: "#f6faf2", fin: "#5a8f90", mark: "#0c3a44", eye: "#fff0b0" },
+  fladra: { back: "#7c5c3a", side: "#93704a", belly: "#a5835a", fin: "#6f5233", mark: "#ff8a2e", eye: "#ffd65a" },
+  dorsz: { back: "#7a6a38", side: "#b29c5c", belly: "#f0e8cc", fin: "#7f7044", mark: "#4c3e1c", eye: "#fff0c0" },
+  belona: { back: "#1d6f5e", side: "#8fd0b4", belly: "#f2f8ee", fin: "#4f9480", mark: "#124a40", eye: "#ffe27a" },
+  halibut: { back: "#4a5140", side: "#5f6750", belly: "#737a5e", fin: "#6d745a", mark: "#a9ac88", eye: "#ffd65a" },
+  miecznik: { back: "#33447c", side: "#6f83b8", belly: "#dde3ee", fin: "#4d62a8", mark: "#33447c", eye: "#f2f6ff" },
+  latimeria: { back: "#1f3f9c", side: "#3a66d0", belly: "#6f9cf0", fin: "#2c50b4", mark: "#e6f2ff", eye: "#7ee0c3" },
+} as const;
 /** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
 export const RYBY_WATER = { deep: "rgb(0 0 0 / 0.38)", shore: "rgb(255 255 255 / 0.05)", wave: "rgb(255 255 255 / 0.09)" } as const;
 
