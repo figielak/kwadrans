@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { type AuthContext, type Client, type ClientPrivate, CloseCode, connectClientToRoom, getMessageBytes, matchMaker, Protocol } from "@colyseus/core";
 import { WebSocketClient } from "@colyseus/ws-transport";
-import { GAMES, type KapsleView, type MinigolfView, PLAYER_COLORS, type SloikView, type RoomView } from "@kwadrans/games";
+import { GAMES, type KapsleView, type MinigolfView, PLAYER_COLORS, type PoprawkaView, type SloikView, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Faza 13: pokoje przeżywają restart serwera. Restart to tutaj: zapis wszystkich pokoi (`saveRooms`), zamknięcie ich
@@ -186,6 +186,27 @@ describe("restart w trakcie partii", () => {
     expect(game(c1)).toMatchObject({ phase: "aim", round: 2, replay: null, rounds: [score], score });
     expect(game(c2)).toEqual(game(c1));
     expect(view(c1).game!.msLeft).toBe(25_000);
+  });
+
+  test("Poprawka: restart po dobraniu zostawia ręce, dobraną kartę i czas, a karta dalej jest tajna", async () => {
+    const { roomId, seats: [p1, p2] } = await open(2);
+    const game = (seat: Seat) => view(seat).game!.view as PoprawkaView;
+    send(p1, "pickGame", { gameId: "poprawka" });
+    send(p2, "ready", { ready: true });
+    send(p1, "start");
+    const stamp = { nonce: game(p1).nonce, turn: 1 };
+    send(p1, "move", { type: "draw", ...stamp });
+    await tick(5000);
+    expect(await restart([roomId], [p1, p2], 30_000)).toBe(1);
+    const b1 = await back(roomId, p1);
+    const b2 = await back(roomId, p2);
+    expect(game(b1)).toEqual(game(p1));
+    expect(game(b1)).toMatchObject({ phase: "drawn", drawn: game(b1).hand.at(-1) });
+    expect(game(b2)).toEqual(game(p2));
+    expect(game(b2).drawn).toBeNull();
+    expect(view(b1).game).toMatchObject({ msLeft: 20_000, waitingFor: [p1.sessionId] });
+    send(b1, "move", { type: "pass", ...stamp });
+    expect(game(b2)).toMatchObject({ phase: "play", turn: 2, current: p2.sessionId });
   });
 
   test("Minigolf: restart w grze zachowuje piłki i tory, w odsłonie nie liczy dołka drugi raz", async () => {
