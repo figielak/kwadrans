@@ -47,6 +47,9 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
 - 29:D-11 Chickens pass through each other. Rivals come through `live` (2/s): `(heat - 1) * 2000 + position`, position 0-1999, drawn about 0.7 s late and pale during my own run.
   This is decoration, places come only from the server. After the finish and for the observer the whole world is drawn 0.7 s late, so obstacles and chickens agree.
 
+- 29:D-12 (user, 2026-12-22, replaces D-04, D-05, D-06) The chicken runs by itself; holding crouches and charges, releasing jumps. Five obstacles that each ask something else, a streak for clean landings,
+  grain, and a collapsing bridge as the only final. Source: `ZASADY-GIER.md` §16. The input format and the replay (D-03, D-08) stay. D-10 (choosing a final) has nothing to choose now: decide again in 29-07.
+
 ## Tasks
 - [x] **29-01 Specify the run**
   Add the table row and the next free numbered section “Wyścig kurczaków” to `ZASADY-GIER.md`, modelled on §15 Minigolf (`ZASADY-GIER.md:1403`): units, tick order, zones, grounds,
@@ -116,6 +119,8 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Accept: `pnpm typecheck && pnpm test` and `pnpm --filter web build` pass. No push, leave the dev servers running.
 
 ## Notes
+- 29-06 verdict 1 (user, 2026-12-22): obstacles are trivial and all the same with another look, holding does not engage, the final is like the rest, too little reward; seeing the others live is good.
+  Answer: tuning round 1 of 2 = D-12. Notes of 29-04 and 29-05 below describe the old movement.
 - 29-05 (2026-12-22): `/dev/kurczaki`, `?seed=N` repeats the same tracks. Three heats (one per final) finished at 360×640 without scrolling, and the replay from the input matched the screen.
   Frame work at 4x CPU throttling, headless: p95 1.5 ms, longest 3.4 ms (script time only, not a real phone). Release on up, cancel, lost capture and blur, the second finger and the space bar were checked.
   The production bundle has no trace of the route. Bots live in `wyscigBots.ts`: delete it with the route in 29-12. „Jeszcze raz” moves to the next heat, so heats 3-5 show the hard sections.

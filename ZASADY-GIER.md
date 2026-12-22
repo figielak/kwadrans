@@ -1537,87 +1537,76 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 ## 16. Wyścig kurczaków (`wyscig-kurczakow`)
 
-Wszyscy biegną naraz tym samym torem, każdy swoim kurczakiem. Trzymasz palec: kurczak przyspiesza. Puszczasz: hamuje.
-Przeszkody otwierają się i zamykają w stałym rytmie, trafienie odrzuca do tyłu, a ostatnia przeszkoda może jeszcze odwrócić kolejność.
+Wszyscy biegną naraz tym samym torem, każdy swoim kurczakiem. Kurczak biegnie sam, a palec skacze: trzymanie to przykuc i ładowanie skoku, puszczenie to wybicie.
+Każda przeszkoda pyta o co innego, czyste lądowania dają coraz większy zryw, a na końcu wali się most.
 
-**Stan prac:** ta sekcja opisuje na razie sam bieg, czyli jedną gonitwę jednego kurczaka. Zasady partii (gonitwy, fazy, ruchy, punkty, remis,
-wybór finału, limit czasu) dojdą w zadaniu 29-07, a do tego czasu gry nie ma w `GAMES`.
+**Stan prac:** ta sekcja opisuje na razie sam bieg, czyli jedną gonitwę jednego kurczaka. Zasady partii (gonitwy, fazy, ruchy, punkty, remis, limit czasu)
+dojdą w zadaniu 29-07, a do tego czasu gry nie ma w `GAMES`.
 
-- Stałe biegu są w `wyscig-kurczakow.ts`, przeszkody i budowa toru w `wyscigTrack.ts` (w `index.ts` z przedrostkiem `WYSCIG_` albo `wyscig`).
+- Stałe biegu są w `wyscig-kurczakow.ts`, przeszkody w `wyscigTrack.ts` (w `index.ts` z przedrostkiem `WYSCIG_` albo `wyscig`).
 - Kurczaki przenikają przez siebie, więc bieg zależy tylko od toru i własnego palca.
 
-### Miary i krok
+### Miary i ruch
 
-- Tor to linia. Położenie kurczaka to jego **środek**, liczony od startu (0) w górę. W kodzie wszystko jest liczbą całkowitą w **tysięcznych jednostki**;
-  niżej są jednostki (j.). Kurczak zajmuje `HALF_BODY = 3` j. w przód i w tył od środka.
-- Czas biegnie w tyknięciach, `TICKS_PER_SECOND = 60`. Gonitwa ma tyknięcia od 0 do 2699: `RUN_TICKS = 2700`, czyli 45 s.
-- Prędkość jest w tysięcznych j. na tyknięcie: najwyżej `MAX_SPEED = 750` (45 j./s), przyspieszenie `ACCEL = 21`, hamowanie `BRAKE = 50` na tyknięcie.
-- Działania to tylko `+ - * /` na liczbach całkowitych, a po starcie gonitwy nic nie jest losowe, więc telefon i serwer liczą to samo co do tyknięcia.
+- Położenie to **środek** kurczaka liczony od startu (0). W kodzie to liczby całkowite w **tysięcznych jednostki**, niżej są jednostki (j.).
+  Czas biegnie w tyknięciach, 60 na sekundę. Gonitwa ma tyknięcia 0-2699 (`RUN_TICKS = 2700`, 45 s).
+- Działania to `+ - * /` i zaokrąglenie w dół, po starcie nic nie jest losowe, więc telefon i serwer liczą to samo co do tyknięcia.
+- **Bieg**: kurczak sam rozpędza się o `ACCEL = 40` tysięcznych na tyknięcie do swojego tempa. Tempo to `PACE = 650` (39 j./s) i `PACE_STEP = 40` więcej za każdy stopień serii.
+- **Przykuc** (trzymanie na ziemi): prędkość spada o `CROUCH = 30` na tyknięcie, aż do zera, a ładunek rośnie o 1, najwyżej do `MAX_CHARGE = 40`. Z tempa 650 kurczak przejeżdża w przykucu jeszcze około 6,8 j.
+- **Skok** (puszczenie): leci `HOP = 12` j. i `CHARGE_STEP = 0,55` j. za każdy punkt ładunku, czyli od 12,55 do 34 j., z prędkością swojego tempa. W powietrzu palec nic nie zmienia;
+  kto trzyma przy lądowaniu, ten od razu ładuje następny skok.
 
-Kolejność w tyknięciu `t`:
+Kolejność w tyknięciu `t`: palec → ogłuszenie, lot albo ziemia (kłoda wiezie, przykuc, wybicie albo bieg) → młoty → podłoże pod kurczakiem (tylko na ziemi) → most → meta.
+Meta w tyknięciu `t` to czas `t + 1`. Po wybiciu pierwszy odcinek lotu jest w tym samym tyknięciu.
 
-1. **Palec**: jeśli `t` jest na liście zmian, trzymanie zmienia się na przeciwne. Przed pierwszą zmianą palec jest puszczony.
-2. **Ogłuszenie albo prędkość**: ogłuszony kurczak stoi, a licznik ogłuszenia maleje o 1. W przeciwnym razie prędkość rośnie o 21 (trzymanie, najwyżej do 750)
-   albo maleje o hamowanie podłoża (puszczony, najniżej do 0).
-3. **Ruch**: położenie zmienia się o nową prędkość, a na taśmociągu dodatkowo o jej ruch wstecz. Podłoże to to, na którym środek był przed ruchem.
-4. **Trafienie**: jeśli jakaś część kurczaka jest w strefie zamkniętej w tyknięciu `t`.
-5. **Meta**: jeśli nie było trafienia, a środek jest na mecie albo za nią, bieg kończy się z czasem `t + 1` tyknięć.
+### Wpadka
 
-### Strefa i podłoże
+Trafiony albo mokry kurczak wraca na miejsce powrotu tej przeszkody z prędkością 0, traci całą serię i jest ogłuszony przez `STUN = 45` tyknięć. Miejsca powrotu leżą zawsze na zwykłej ziemi.
 
-Są tylko dwie mechaniki.
+### Przeszkody
 
-- **Strefa** ma początek `at`, głębokość `depth`, cykl `cycle`, czas zamknięcia `closed`, odrzut `knock` i przesunięcie `offset`.
-  Jest zamknięta, gdy `(t + offset) mod cycle < closed`, a otwarta przez resztę cyklu.
-- Kurczak jest w strefie, gdy jego przód (środek + 3) jest **za** jej początkiem, a tył (środek − 3) **przed** jej końcem. Samo zetknięcie z krawędzią to jeszcze nie trafienie.
-- **Trafienie**: kurczak ląduje środkiem w `at − knock` z prędkością 0 i jest ogłuszony przez `STUN = 55` tyknięć (około 0,9 s). Nie słucha wtedy palca, ale zmiany palca się liczą:
-  kto trzyma, ten po ogłuszeniu od razu biegnie. Miejsca lądowania leżą zawsze poza strefami i podłożami, więc trafienia nie idą seriami.
-- **Podłoże** ma początek i koniec, liczy się środek kurczaka (z początkiem, bez końca). **Taśmociąg** cofa o 0,25 j. na tyknięcie, także stojącego.
-  **Kałuża** zmniejsza hamowanie z 50 do 8; przyspiesza się w niej zwyczajnie.
-- Na `WARN = 24` tyknięcia przed zamknięciem ekran ostrzega. Na wynik to nie wpływa.
+Liczby liczone od początku odcinka (`SECTION = 130` j.), trzy poziomy trudności po ukośniku.
 
-### Odcinki
+| Odcinek | `id` | O co pyta | Dane |
+|---|---|---|---|
+| Rzeka | `rzeka` | długość skoku | woda od 40 szeroka na 16/20/24 i od 90 szeroka na 22/26/30; ziarno na 88 |
+| Kłody | `klody` | ruchomy cel | woda 35-105, kłody o połowie długości 8/7/6 wokół 54 i 82, pływają o 3/5/7 j. w obie strony w cyklu 240, druga przesunięta o 80 |
+| Płotki | `plotki` | rytm | 3/4/5 płotków od 34 co 24/20/18 j., grube na 2; ziarno 9 j. za drugim |
+| Młot | `mlot` | chwila | młoty 10 j. w cyklu 120: jeden na 70, na poziomie 2 i 3 dwa na 45 i 90 (drugi przesunięty o 60); zamknięte przez 60/70/78 tyknięć |
+| Trampolina | `trampolina` | celność | trampolina wokół 46 o połowie długości 6/5/4, za nią woda 60-108, za szeroka na zwykły skok |
+| Finał: Walący się most | `most` | wszystko naraz, bez czekania | patrz niżej |
 
-Odcinek ma `SECTION = 130` j., a `at` liczy się od jego początku. Wartości stref: `at`, `depth`, `cycle`, `closed`, `knock`.
+- **Woda**: wpada kurczak, którego środek jest nad nią na ziemi (z początkiem, bez końca). Powrót: Rzeka 24 i 76, Kłody 20, Trampolina 24.
+- **Kłoda** trzyma kurczaka, którego środek jest najwyżej o połowę długości od jej środka. Na kłodzie się nie biega: kłoda wiezie, a skoczyć można w dowolnej chwili.
+- **Płotek** trafia kurczaka na ziemi, którego środek jest bliżej niż 2 j. od płotka. W powietrzu nie trafia. Powrót 12 j. przed płotkiem.
+- **Młot** jest zamknięty, gdy `(t + offset) mod cycle < closed`, i trafia także w locie: każdą część kurczaka (3 j. w przód i w tył od środka), samo zetknięcie nie. Powrót 15 j. przed młotem.
+- **Trampolina** wybija tylko tego, kto na nią **wyląduje**: leci `BOUNCE = 72` j. z prędkością `BOUNCE_SPEED = 1000`. Kto po niej przebiegnie, wbiega do wody.
+- **Walący się most** (160 j. z metą na końcu): od 20 deski, przerwy 13, 17, 21 / 14, 19, 24 / 15, 21, 27, między nimi deski po 18 j. Gdy kurczak wejdzie na most,
+  od 12 j. za jego początkiem rusza zawał i goni go z prędkością `COLLAPSE = 420`. Kto stoi na ziemi, gdy zawał go dogoni, albo wpadnie w przerwę, wraca na 10, przed most, a zawał zaczyna się od nowa.
+  Każdy ma swój zawał, więc cudzy bieg nikomu nie szkodzi. Ziarno leży 2 j. przed ostatnią przerwą.
 
-| Odcinek | `id` | Dane |
-|---|---|---|
-| Młot | `mlot` | strefa 70, 10, 130, 52, 15 |
-| Dwa młoty | `dwa-mloty` | strefy 45, 8, 110, 40, 14 i 90, 8, 110, 40, 14, druga przesunięta o 55 |
-| Bramka | `bramka` | strefa 70, 6, 150, 75, 12 |
-| Ulica | `ulica` | strefa 60, 12, 110, 34, 17 |
-| Dwupasmówka | `dwupasmowka` | strefy 45, 12, 120, 38, 17 i 90, 12, 110, 34, 15, druga przesunięta o 30; między pasami wysepka |
-| Taśmociąg | `tasmociag` | taśma 30-80, potem bramka 100, 6, 150, 75, 12 |
-| Kałuża | `kaluza` | kałuża 35-60, zaraz za nią młot 64, 10, 130, 52, 32 |
-| Finał: Wielki młot | `wielki-mlot` | strefa 100, 12, 190, 128, 85 |
-| Finał: Brama | `brama` | strefa 100, 8, 190, 130, 85 |
-| Finał: Autostrada | `autostrada` | strefy 90, 10, 180, 106, 80 i 102, 10, 180, 106, 80, druga przesunięta o 160 |
+### Seria
 
-- „Przesunięta o n” znaczy, że `offset` drugiej strefy to `offset` odcinka + n.
-- Finał jest długo zamknięty i odrzuca daleko, żeby reszta mogła dogonić prowadzącego, a jego błąd coś znaczył. Zwykłe odcinki odrzucają mało, żeby stawka biegła blisko siebie.
-- Każdy odcinek i każdy finał da się przejść bez trafienia, w jakiejkolwiek chwili cyklu kurczak do niego wejdzie. Sprawdza to test, który szuka takiego przejścia.
+- **Czyste lądowanie** daje stopień serii: najwyżej `CLEAN = 5` j. za przeskoczoną wodą, przerwą, płotkiem albo młotem, a na kłodzie i trampolinie najwyżej 2,5 j. od środka.
+- **Ziarno** też daje stopień. Zbiera je tylko kurczak na ziemi, najwyżej 1,5 j. od niego, raz na gonitwę.
+- Seria ma najwyżej `MAX_STREAK = 5` stopni (tempo 850) i trwa do wpadki. Długość skoku od niej nie zależy.
 
 ### Tor
 
-- `START = 30` j. pustego startu, 5 różnych odcinków w losowej kolejności, finał i meta: 30 + 6 × 130 = **810 j.** Bez zatrzymania to 1098 tyknięć, czyli 18,3 s.
-- W gonitwach 1 i 2 nie ma Dwupasmówki ani Taśmociągu, więc jest w nich zawsze pozostałe pięć odcinków. Od gonitwy 3 losowanych jest 5 z 7.
-- Finał jest podany z góry, nie losowany razem z torem.
-- Każdy odcinek ma własne `offset`, wylosowane z całego wspólnego cyklu jego stref. Wszystko losuje serwer z `rng` przed startem gonitwy. Tor w stanie to lista `{ id, offset }`.
+- `START = 30` j. pustego startu, wszystkie pięć odcinków w losowej kolejności i most: 30 + 5 × 130 + 160 = **840 j.**
+- Poziom rośnie z gonitwą: 1: sam pierwszy, 2: pierwszy albo drugi, 3: drugi, 4: drugi albo trzeci, 5: trzeci. Losowanie osobne dla każdego odcinka i mostu.
+- Każdy odcinek ma `offset` wylosowany z jego cyklu. Wszystko losuje serwer z `rng` przed gonitwą. Tor w stanie to lista `{ id, level, offset }`.
+- Każdy odcinek na każdym poziomie da się przejść bez wpadki w każdej chwili cyklu; sprawdza to test, który szuka takiego przejścia.
 
 ### Zapis palca
 
-- Bieg opisuje rosnąca lista tyknięć, w których palec zmienił stan: pierwsze to naciśnięcie, drugie puszczenie i tak dalej.
-- Poprawna lista (`isRunInput`) ma najwyżej `MAX_CHANGES = 800` pozycji, same liczby całkowite od 0 do 2699, każda większa od poprzedniej. Pusta też jest poprawna: kurczak stoi.
-- Serwer odtwarza bieg z listy i sam liczy wynik: `finish` (czas mety w tyknięciach albo `null`), `distance` (położenie na końcu, na mecie długość toru) i `hits` (liczba trafień).
-  Zmiany po mecie nic nie znaczą. Zmieniony klient mógłby policzyć idealny bieg; serwer pilnuje tylko tego, żeby wynik wynikał z zapisu.
+- Bieg opisuje rosnąca lista tyknięć, w których palec zmienił stan: pierwsze to naciśnięcie. Poprawna (`isRunInput`) ma najwyżej `MAX_CHANGES = 800` liczb całkowitych od 0 do 2699. Pusta też jest poprawna.
+- Serwer odtwarza bieg i sam liczy `finish` (tyknięcia albo `null`), `x` na końcu i `hits`. Zmieniony klient mógłby policzyć idealny bieg; serwer pilnuje tylko tego, żeby wynik wynikał z zapisu.
 
 ### Przykłady
 
-- **Rozpęd**: po 35 tyknięciach prędkość to 735, po 36 już 750, a kurczak jest 13,98 j. dalej.
-- **Hamowanie przed strefą**: z pełnej prędkości kurczak staje po 15 tyknięciach i 5,25 j. Przed zamkniętym młotem na 70 ostatnia dobra chwila na puszczenie to środek na 61,75:
-  staje na 67, a przód dotyka 70 i nic się nie dzieje. Puszczenie na 62 kończy się na 67,25, czyli trafieniem i lądowaniem na 55.
-- **Tyknięcie zamknięcia**: Młot z `offset = 0` jest zamknięty w tyknięciach 0-51, otwarty w 52-129 i znów zamknięty od 130. Kto w tyknięciu 130 po ruchu ma środek na 83 albo dalej, przeszedł.
-  Kto ma go na 82,75, dostaje, choć w tyknięciu 129 był bezpieczny.
-- **Stanie na taśmie**: kurczak stojący na 50 cofa się o 0,25 j. na tyknięcie. Po 80 tyknięciach jest na 30, czyli jeszcze na taśmie, po 81 na 29,75 i tam zostaje.
-  Pełnym pędem jedzie po taśmie 0,5 j. na tyknięcie.
-- **Koniec czasu**: tyknięcie 2699 jest ostatnie. Kto minie metę w nim, ma czas 2700 (45,00 s) i ukończył. Kto stoi wtedy na 640, ma `finish: null` i `distance` 640 j.
+- **Skok**: trzymanie przez 10 tyknięć to 12 + 5,5 = 17,5 j. lotu, czyli przy tempie 650 27 tyknięć.
+- **Rzeka 16 j. od 40**: wybicie na 39 z ładunkiem 10 kończy się na 56,5, więc 0,5 j. za wodą: czysto. Z ładunkiem 40 ląduje na 73: sucho, ale bez serii, a ładowanie kosztowało czas.
+- **Trampolina**: lądowanie na 46 to czyste odbicie i lot na 118, za wodę kończącą się na 108.
+- **Most**: zawał rusza 12 j. za wejściem i robi 25,2 j. na sekundę, a kurczak biegnie 39. Jeden pełny przykuc przed każdą przerwą jeszcze się mieści, czekanie już nie.
+- **Koniec czasu**: tyknięcie 2699 jest ostatnie; kto nie minął mety, ma `finish: null` i miejsce, w którym stoi.
