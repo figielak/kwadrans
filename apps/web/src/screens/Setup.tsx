@@ -111,7 +111,7 @@ export function CupSetup({ view, me, dropped, send, onLeave }: Props) {
             <p className="font-mono text-xs text-fg-muted tabular-nums">2-6 os. · ok. 8 min</p>
           </div>
         </div>
-        <p className="text-sm leading-snug">Wszystkie Zawody po kolei, w losowej kolejności. Za każdą grę punkt za każdego pokonanego rywala, a przy remisie na szczycie dogrywka.</p>
+        <p className="text-sm leading-snug">Wszystkie Zawody w losowej kolejności. Punkt za każdego pokonanego rywala, a przy remisie na szczycie dogrywka.</p>
         <ul className="flex flex-col gap-1.5">
           {ZAWODY_IDS.map((id) => {
             const GameIcon = ICONS[id] ?? Play;

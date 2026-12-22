@@ -494,7 +494,7 @@ function Reveal({ view, me, players, waitingFor, dropped, onMove }: Props) {
   const place = (n: number) => 1 + rows.filter((r) => r.points > n).length;
   const mine = rows.find((r) => r.id === me);
   const length = wyscigCourseOf(view.track).length;
-  const title = mine ? `${mine.finish === null ? "Bez mety" : "Meta!"} ${place(mine.points)}. miejsce` : rows[0].points > rows[1].points ? `Gonitwę wygrywa ${nick(rows[0].id)}` : "Remis w gonitwie";
+  const title = mine ? `${mine.finish === null ? "Bez mety ·" : "Meta!"} ${place(mine.points)}. miejsce` : rows[0].points > rows[1].points ? `Gonitwę wygrywa ${nick(rows[0].id)}` : "Remis w gonitwie";
   const color = players.find((p) => p.id === me)?.color;
   return (
     <>

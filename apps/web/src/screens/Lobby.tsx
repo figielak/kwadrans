@@ -180,7 +180,7 @@ function CupTile({ dim, onClick }: { dim: boolean; onClick: () => void }) {
       <Medal size={26} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm leading-tight font-bold">Igrzyska</span>
-        <span className="text-xs text-fg-muted">Wszystkie Zawody po kolei, w skrócie</span>
+        <span className="text-xs text-fg-muted">Wszystkie Zawody w skrócie</span>
       </span>
       <span className="font-mono text-[11px] text-fg-muted tabular-nums">2-{MAX_PLAYERS} os.</span>
     </button>

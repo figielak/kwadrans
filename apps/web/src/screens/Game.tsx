@@ -503,7 +503,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         {/* Sam tytuł (gra solo bez widocznego limitu) nie potrzebuje kafla. */}
         {!ownHeader && (
           <header className={`flex flex-col ${compact ? "tile gap-2 p-3" : `gap-3 ${!t && !timer && pillsHidden && !dots && seated ? "" : "tile p-4"}`}`}>
-            {t && (
+            {t && !(t.cup && compact) && (
               <p className="label">
                 {t.cup ? "Igrzyska" : "Turniej"} · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}
                 {view.phase === "over" && !tournamentOver && ` · ${def.name}`}
@@ -516,9 +516,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               ) : (
                 // W zwiniętym nagłówku tytuł ma zerową podstawę: długi status zawija się obok ikon, zamiast spychać je do drugiej linii (W04).
                 <h1
-                  className={`min-w-0 origin-left break-words ${compact ? "flex-1 basis-0 text-base" : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
+                  className={`min-w-0 origin-left break-words ${compact ? `flex-1 basis-0 text-base ${t?.cup ? "leading-tight" : ""}` : "text-xl"} font-bold ${headline === me ? "animate-[title-pop_0.5s_cubic-bezier(0.2,0.8,0.4,1)]" : ""}`}
                   style={{ color: headline ? winnerColor : myTurn ? myColor : undefined }}
                 >
+                  {/* Zawody mieszczą się na 360×640 co do piksela, więc w Igrzyskach numer gry stoi nad tytułem w tym samym wierszu, co ikony. */}
+                  {t?.cup && compact && <span className="label block text-xs leading-none">Igrzyska · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}</span>}
                   {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0 ? waitingTitle(game.waitingFor.length) : status}
                 </h1>
               )}
