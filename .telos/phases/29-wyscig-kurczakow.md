@@ -48,7 +48,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   This is decoration, places come only from the server. After the finish and for the observer the whole world is drawn 0.7 s late, so obstacles and chickens agree.
 
 ## Tasks
-- [ ] **29-01 Specify the run**
+- [x] **29-01 Specify the run**
   Add the table row and the next free numbered section “Wyścig kurczaków” to `ZASADY-GIER.md`, modelled on §15 Minigolf (`ZASADY-GIER.md:1403`): units, tick order, zones, grounds,
   hits, all sections and finals, track building, input format. Mark match rules as added in 29-07.
   Accept: worked examples for braking into a zone, a hit on the closing tick, the belt while standing and the 45 s end. No undefined number.

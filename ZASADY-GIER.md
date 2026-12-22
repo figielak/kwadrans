@@ -19,6 +19,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
+| Wyścig kurczaków (w budowie) | `wyscig-kurczakow` | 2-6 | dojdzie z zasadami partii (29-07) | równoczesna |
 | Refleks | `refleks` | 1-6 | 60 s | mini-gra |
 | Sekwencja | `simon` | 1-6 | 300 s | mini-gra |
 | Stoper | `stoper` | 1-6 | 60 s | mini-gra |
@@ -1533,3 +1534,89 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
   Gdy gracz skończył i w odsłonie wiatrak stoi blady. Każdy uderza w innej chwili, więc piłka rywala może przejechać przez belkę zamkniętą u mnie.
 - Własna woda wibruje jak pomyłka, a własne trafienie krótko (`cup`). Trafienie sypie konfetti w kolorze gracza, za pierwszym razem większe, u rywala małe.
   Uderzona piłka ściska się i ciągnie smugę, najmocniejsze odbicie własnej piłki raz drga torem, reszta to pierścienie odbić, plusk i pył.
+
+## 16. Wyścig kurczaków (`wyscig-kurczakow`)
+
+Wszyscy biegną naraz tym samym torem, każdy swoim kurczakiem. Trzymasz palec: kurczak przyspiesza. Puszczasz: hamuje.
+Przeszkody otwierają się i zamykają w stałym rytmie, trafienie odrzuca do tyłu, a ostatnia przeszkoda może jeszcze odwrócić kolejność.
+
+**Stan prac:** ta sekcja opisuje na razie sam bieg, czyli jedną gonitwę jednego kurczaka. Zasady partii (gonitwy, fazy, ruchy, punkty, remis,
+wybór finału, limit czasu) dojdą w zadaniu 29-07, a do tego czasu gry nie ma w `GAMES`.
+
+- Stałe biegu są w `wyscig-kurczakow.ts`, przeszkody i budowa toru w `wyscigTrack.ts` (w `index.ts` z przedrostkiem `WYSCIG_` albo `wyscig`).
+- Kurczaki przenikają przez siebie, więc bieg zależy tylko od toru i własnego palca.
+
+### Miary i krok
+
+- Tor to linia. Położenie kurczaka to jego **środek**, liczony od startu (0) w górę. W kodzie wszystko jest liczbą całkowitą w **tysięcznych jednostki**;
+  niżej są jednostki (j.). Kurczak zajmuje `HALF_BODY = 3` j. w przód i w tył od środka.
+- Czas biegnie w tyknięciach, `TICKS_PER_SECOND = 60`. Gonitwa ma tyknięcia od 0 do 2699: `RUN_TICKS = 2700`, czyli 45 s.
+- Prędkość jest w tysięcznych j. na tyknięcie: najwyżej `MAX_SPEED = 750` (45 j./s), przyspieszenie `ACCEL = 21`, hamowanie `BRAKE = 50` na tyknięcie.
+- Działania to tylko `+ - * /` na liczbach całkowitych, a po starcie gonitwy nic nie jest losowe, więc telefon i serwer liczą to samo co do tyknięcia.
+
+Kolejność w tyknięciu `t`:
+
+1. **Palec**: jeśli `t` jest na liście zmian, trzymanie zmienia się na przeciwne. Przed pierwszą zmianą palec jest puszczony.
+2. **Ogłuszenie albo prędkość**: ogłuszony kurczak stoi, a licznik ogłuszenia maleje o 1. W przeciwnym razie prędkość rośnie o 21 (trzymanie, najwyżej do 750)
+   albo maleje o hamowanie podłoża (puszczony, najniżej do 0).
+3. **Ruch**: położenie zmienia się o nową prędkość, a na taśmociągu dodatkowo o jej ruch wstecz. Podłoże to to, na którym środek był przed ruchem.
+4. **Trafienie**: jeśli jakaś część kurczaka jest w strefie zamkniętej w tyknięciu `t`.
+5. **Meta**: jeśli nie było trafienia, a środek jest na mecie albo za nią, bieg kończy się z czasem `t + 1` tyknięć.
+
+### Strefa i podłoże
+
+Są tylko dwie mechaniki.
+
+- **Strefa** ma początek `at`, głębokość `depth`, cykl `cycle`, czas zamknięcia `closed`, odrzut `knock` i przesunięcie `offset`.
+  Jest zamknięta, gdy `(t + offset) mod cycle < closed`, a otwarta przez resztę cyklu.
+- Kurczak jest w strefie, gdy jego przód (środek + 3) jest **za** jej początkiem, a tył (środek − 3) **przed** jej końcem. Samo zetknięcie z krawędzią to jeszcze nie trafienie.
+- **Trafienie**: kurczak ląduje środkiem w `at − knock` z prędkością 0 i jest ogłuszony przez `STUN = 45` tyknięć (0,75 s). Nie słucha wtedy palca, ale zmiany palca się liczą:
+  kto trzyma, ten po ogłuszeniu od razu biegnie. Miejsca lądowania leżą zawsze poza strefami i podłożami, więc trafienia nie idą seriami.
+- **Podłoże** ma początek i koniec, liczy się środek kurczaka (z początkiem, bez końca). **Taśmociąg** cofa o 0,25 j. na tyknięcie, także stojącego.
+  **Kałuża** zmniejsza hamowanie z 50 do 8; przyspiesza się w niej zwyczajnie.
+- Na `WARN = 24` tyknięcia przed zamknięciem ekran ostrzega. Na wynik to nie wpływa.
+
+### Odcinki
+
+Odcinek ma `SECTION = 130` j., a `at` liczy się od jego początku. Wartości stref: `at`, `depth`, `cycle`, `closed`, `knock`.
+
+| Odcinek | `id` | Dane |
+|---|---|---|
+| Młot | `mlot` | strefa 70, 10, 130, 52, 22 |
+| Dwa młoty | `dwa-mloty` | strefy 45, 8, 110, 40, 20 i 90, 8, 110, 40, 20, druga przesunięta o 55 |
+| Bramka | `bramka` | strefa 70, 6, 150, 75, 12 |
+| Ulica | `ulica` | strefa 60, 12, 110, 34, 26 |
+| Dwupasmówka | `dwupasmowka` | strefy 45, 12, 120, 38, 26 i 90, 12, 110, 34, 22, druga przesunięta o 30; między pasami wysepka |
+| Taśmociąg | `tasmociag` | taśma 30-80, potem bramka 100, 6, 150, 75, 12 |
+| Kałuża | `kaluza` | kałuża 35-60, zaraz za nią młot 64, 10, 130, 52, 32 |
+| Finał: Wielki młot | `wielki-mlot` | strefa 70, 12, 170, 105, 50 |
+| Finał: Brama | `brama` | strefa 70, 8, 180, 120, 40 |
+| Finał: Autostrada | `autostrada` | strefy 60, 10, 150, 62, 50 i 72, 10, 150, 62, 50, druga przesunięta o 130 |
+
+- „Przesunięta o n” znaczy, że `offset` drugiej strefy to `offset` odcinka + n.
+- Każdy odcinek i każdy finał da się przejść bez trafienia, w jakiejkolwiek chwili cyklu kurczak do niego wejdzie. Sprawdza to test, który szuka takiego przejścia.
+
+### Tor
+
+- `START = 30` j. pustego startu, 5 różnych odcinków w losowej kolejności, finał i meta: 30 + 6 × 130 = **810 j.** Bez zatrzymania to 1098 tyknięć, czyli 18,3 s.
+- W gonitwach 1 i 2 nie ma Dwupasmówki ani Taśmociągu, więc jest w nich zawsze pozostałe pięć odcinków. Od gonitwy 3 losowanych jest 5 z 7.
+- Finał jest podany z góry, nie losowany razem z torem.
+- Każdy odcinek ma własne `offset`, wylosowane z całego wspólnego cyklu jego stref. Wszystko losuje serwer z `rng` przed startem gonitwy. Tor w stanie to lista `{ id, offset }`.
+
+### Zapis palca
+
+- Bieg opisuje rosnąca lista tyknięć, w których palec zmienił stan: pierwsze to naciśnięcie, drugie puszczenie i tak dalej.
+- Poprawna lista (`isRunInput`) ma najwyżej `MAX_CHANGES = 800` pozycji, same liczby całkowite od 0 do 2699, każda większa od poprzedniej. Pusta też jest poprawna: kurczak stoi.
+- Serwer odtwarza bieg z listy i sam liczy wynik: `finish` (czas mety w tyknięciach albo `null`), `distance` (położenie na końcu, na mecie długość toru) i `hits` (liczba trafień).
+  Zmiany po mecie nic nie znaczą. Zmieniony klient mógłby policzyć idealny bieg; serwer pilnuje tylko tego, żeby wynik wynikał z zapisu.
+
+### Przykłady
+
+- **Rozpęd**: po 35 tyknięciach prędkość to 735, po 36 już 750, a kurczak jest 13,98 j. dalej.
+- **Hamowanie przed strefą**: z pełnej prędkości kurczak staje po 15 tyknięciach i 5,25 j. Przed zamkniętym młotem na 70 ostatnia dobra chwila na puszczenie to środek na 61,75:
+  staje na 67, a przód dotyka 70 i nic się nie dzieje. Puszczenie na 62 kończy się na 67,25, czyli trafieniem i lądowaniem na 48.
+- **Tyknięcie zamknięcia**: Młot z `offset = 0` jest zamknięty w tyknięciach 0-51, otwarty w 52-129 i znów zamknięty od 130. Kto w tyknięciu 130 po ruchu ma środek na 83 albo dalej, przeszedł.
+  Kto ma go na 82,75, dostaje, choć w tyknięciu 129 był bezpieczny.
+- **Stanie na taśmie**: kurczak stojący na 50 cofa się o 0,25 j. na tyknięcie. Po 80 tyknięciach jest na 30, czyli jeszcze na taśmie, po 81 na 29,75 i tam zostaje.
+  Pełnym pędem jedzie po taśmie 0,5 j. na tyknięcie.
+- **Koniec czasu**: tyknięcie 2699 jest ostatnie. Kto minie metę w nim, ma czas 2700 (45,00 s) i ukończył. Kto stoi wtedy na 640, ma `finish: null` i `distance` 640 j.
