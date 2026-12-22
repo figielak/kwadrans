@@ -80,7 +80,6 @@ Skrypty zachowania (kod 1 przy błędzie, dwa naraz tylko z różnym `PORT0`): `
 | Plik | Stan | Wysokość treści |
 |---|---|---|
 | `nowosci-01.png` + `-cale` | lista wersji | 8476 px |
-| `nowosci-02-otwarta.png` | rozwinięta starsza wersja (`skrypt/wieczor.mjs`) | |
 
 ## Profil
 
