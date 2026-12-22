@@ -170,6 +170,30 @@ describe("fizyka", () => {
     expect(jar.score).toBe(4);
   });
 
+  test("połączenie nie wystrzeliwuje sąsiadów: w górę najwyżej 40 na sekundę, na boki 80, nic z wnętrza nie wylatuje nad brzeg", () => {
+    let up = 0;
+    let side = 0;
+    const thrown: string[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const { queue } = fresh([A], seed);
+      const drops = randomDrops(queue, 120, 70, seed);
+      const jar = createJar();
+      const inside = new Set<number>();
+      for (let i = 0; !jar.over && jar.tick < 120 * 70; step(jar)) {
+        if (drops[i]?.[1] === jar.tick) dropFruit(jar, queue[i], drops[i++][0]);
+        for (let k = 0; k < jar.n; k++) {
+          up = Math.max(up, jar.vy[k]);
+          side = Math.max(side, Math.abs(jar.vx[k]));
+          if (jar.y[k] + jar.r[k] < JAR_HEIGHT - 10) inside.add(jar.id[k]);
+          else if (inside.has(jar.id[k]) && jar.y[k] - jar.r[k] > JAR_HEIGHT) thrown.push(`${seed}: ${jar.id[k]}`);
+        }
+      }
+    }
+    expect(up).toBeLessThanOrEqual(40);
+    expect(side).toBeLessThanOrEqual(80);
+    expect(thrown).toEqual([]);
+  });
+
   test("dwa arbuzy znikają i dają 55 punktów", () => {
     const jar = pile([9, 50], [9, 50]);
     expect(jar.n).toBe(0);

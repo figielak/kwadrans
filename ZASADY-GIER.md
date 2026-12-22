@@ -391,7 +391,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   uspokojenie słoika po ostatnim owocu albo 18 000 ticków (300 s). Punkty zdobyte do tej chwili zostają. Zrzuty po końcu są ignorowane.
 - **Fizyka** (`step`): stały krok 1/60 s, 4 podkroki, tylko `+ - * /`, `Math.sqrt`, `min` i `max`, więc telefon i serwer liczą to samo.
   Grawitacja 600, masa proporcjonalna do promienia, tarcie 0,35, opór toczenia 0,3, tłumienie stykających się 1/s, odbicie 0,1 powyżej 40 na sekundę,
-  prędkość najwyżej 600, wypychanie 0,2 głębokości na podkrok i najwyżej 80 na sekundę, luz 0,03, margines szukania styków 1.
+  prędkość najwyżej 600, ale w górę 40, a na boki 80: bez tego rosnący owoc wystrzeliwał sąsiadów ze słoika. Wypychanie 0,2 głębokości na podkrok i najwyżej 80 na sekundę, luz 0,03, margines szukania styków 1.
   Słoik zasypia (staje), gdy przez 20 ticków każdy owoc jest wolniejszy niż 1,5 na sekundę i żaden nie rośnie; budzi go następny zrzut.
   Liczniki przepełnienia biegną także we śnie.
 - Jeden ruch z `drops`: lista `[x, tick]`, `x` w dziesiątych części jednostki. Serwer odtwarza całą próbę (`replay`) i sam liczy wynik.
