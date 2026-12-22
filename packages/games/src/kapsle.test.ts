@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CUP_ID } from "./turniej.ts";
 import { createRng, type Rng } from "./core.ts";
 import {
   AIM_SECONDS,
@@ -1062,7 +1063,7 @@ describe("limity", () => {
 });
 
 describe("widok", () => {
-  const FIELDS = ["layout", "myShot", "next", "nonce", "phase", "players", "positions", "ready", "replay", "round", "rounds", "score"];
+  const FIELDS = ["count", "layout", "myShot", "next", "nonce", "phase", "players", "positions", "ready", "replay", "round", "rounds", "score"];
 
   test("ma tylko znane pola, w każdej fazie i dla każdego", () => {
     const s = fixed(TWO);
@@ -1140,4 +1141,17 @@ describe("zapis", () => {
       }
     }
   });
+});
+
+test("Igrzyska: cztery rundy zamiast ośmiu, zwykła partia bez zmian", () => {
+  const players = ["ania", "bartek"];
+  const rounds = (mode?: string) => {
+    const rng = createRng(3);
+    let state = game.setup(players, rng, mode);
+    expect((game.playerView(state, "") as { count: number }).count).toBe(mode ? 4 : 8);
+    while (state.phase !== "over") for (const p of game.waitingFor(state)) state = game.applyMove(state, p, game.timeoutMove!(state, p, rng), rng);
+    return state.rounds.length;
+  };
+  expect(rounds(CUP_ID)).toBe(4);
+  expect(rounds()).toBe(8);
 });

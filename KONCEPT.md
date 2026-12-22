@@ -95,6 +95,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Licytacja na ślepo | `licytacja` | 2-6 | odkryta nagroda, wszyscy naraz kładą zakrytą kartę 1-15, równe karty się znoszą, pula przechodzi dalej, 15 rund |
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |
 | Minigolf | `minigolf` | 2-6 | wszyscy naraz ten sam dołek własną piłką i we własnym tempie, piłki rywali widać na żywo; 9 dołków z 12, wygrywa najmniej uderzeń |
+| Wyścig kurczaków | `wyscig-kurczakow` | 2-6 | wszyscy biegną naraz tym samym torem i widzą się na żywo; przytrzymanie ładuje skok, puszczenie skacze, na końcu wali się most; 5 gonitw, ostatnia ×2 |
 | Państwa-miasta | `panstwa-miasta` | 2-6 | wszyscy piszą naraz, STOP, głosowanie; limit per faza (`turn()`) |
 | Owocowy słoik | `sloik` | 1-6 | te same 120 owoców, dwa jednakowe łączą się w większy, przepełniony słoik kończy grę; do 5 minut, także solo |
 | Klocki | `klocki` | 1-6 | układanka 7×7 na tych samych 48 klockach, pełne rzędy i kolumny znikają, kilka linii naraz daje dużo więcej; do 4 minut, także solo |
@@ -117,6 +118,15 @@ pojedyncze gry zapisują się jak zwykle.
 
 **Szybka seria** (`quickSeries`, główny przycisk w dolnym pasku, tylko gospodarz w lobby) to ten sam turniej o stałej długości `QUICK_SERIES_LENGTH = 5`:
 bez ekranu ustawień i bez gotowości gości, grają wszyscy w pokoju (do 6). Pełny Turniej z ustawieniami zostaje.
+
+### 2.5 Zawody i Igrzyska
+
+**Zawody** (`ZAWODY_IDS`: Kapsle, Minigolf, Wyścig kurczaków) to gry główne, w których wszyscy grają naraz i liczy się pokonanie innych w tej jednej partii, a nie rekord.
+Mają własną grupę na początku lobby. Nie mają rekordów i nie wchodzą do Turnieju, Szybkiej serii ani wyzwania dnia.
+
+**Igrzyska** (`pickCup`, gospodarz) to turniej ze wszystkich Zawodów po kolei, 2-6 graczy: losowa kolejność, bez ustawień, każda gra w krótszej wersji (`setup` z trybem `igrzyska`),
+punkty, dogrywka i „Dalej” jak w Turnieju. Goście potwierdzają gotowość na osobnym ekranie (`CupSetup`). Zwycięzca trafia do rankingu pod `id` `igrzyska`, a partie w historii mają rodzaj `cup`.
+Zasady: `ZASADY-GIER.md` §18.
 
 ## 3. Architektura
 
@@ -159,7 +169,7 @@ interface GameDefinition<State, Move> {
   turnSeconds?: number;                 // limit tury
   turn?(state: State): { key: string; seconds: number }; // limit zależny od fazy, licznik od nowa przy zmianie key
   timeoutMove?(state: State, player: PlayerId, rng: Rng): Move;  // ruch za gracza po limicie
-  live?: { kind: "score" | "round" | "survival"; total?: number }; // dekoracyjny podgląd rywali, total dla round
+  live?: { kind: "score" | "round" | "survival" | "position"; total?: number }; // dekoracyjny podgląd rywali, total dla round
   record?: { lower: boolean; score(state, player): number; tie?: { lower: boolean; score(state, player): number } }; // mini-gry: wynik do rankingu rekordów i drugie kryterium
 }
 ```
@@ -193,7 +203,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   `RoomView.evening` niesie tylko liczbę partii, unikalne id rozegranych gier, gotową tabelę i tytuły; historia nie idzie przez sieć.
   Liczba wpisów widoku nie rośnie od kolejnych partii tych samych osób i gier. Dotychczasowe `scores` i ranking wygranych pozostają.
 - **Historia partii** (`history.ts`, tabele `matches` i `match_players`, trzymane bezterminowo): każda partia, także solo, przerwana i walkower, w chwili końca:
-  gra, tryb, rodzaj (solo, pokój, turniej, szybka seria), źródło (gospodarz, głosowanie, rewanż, turniej; solo: lista, losowa, wyzwanie dnia, rekordy, podane przez klienta jako etykieta),
+  gra, tryb, rodzaj (solo, pokój, turniej, szybka seria, Igrzyska), źródło (gospodarz, głosowanie, rewanż, turniej; solo: lista, losowa, wyzwanie dnia, rekordy, podane przez klienta jako etykieta),
   początek i koniec, czy minęła instrukcja, obserwatorzy, wynik partii (`completed`, `walkover`, `aborted`, `stopped` po „Przerwij”), liczba reakcji, czy to próba wyzwania dnia
   ze wspólnym układem (`daily`), a dla każdego, kto siedział przy stole na starcie: nick, miejsce (wychodzący bez miejsca), wygrana (tylko przy 2+ osobach),
   wynik rekordu mini-gry z drugim kryterium (`tie`) i liczba ruchów zegara. Starsze wiersze mają `daily = 0` i `tie` puste. Zamknięcie pokoju przez serwer partii nie zapisuje.
@@ -259,7 +269,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
 - **Reakcje**: sześć emotek (`REACTIONS`, wiadomość `react: { index }`) od każdego w pokoju, także obserwatora, w trakcie partii i po niej; serwer rozsyła `react: { id, index }` wszystkim, także nadawcy.
   Osobny limit 3/s, poza limitem 10 wiadomości/s, więc emotki nie zjadają ruchów; bez pełnego `update()`. Emotka pokazuje się duża nad planszą, z nickiem nadawcy. Ta sama od co najmniej dwóch osób w 3 s to wspólny śmiech: wybucha na całym ekranie z krótką wibracją.
   Pasek otwiera przycisk w nagłówku (w Kampus Tour u góry planszy), w trakcie partii i po niej (po partii nie stoi nad tacą, żeby wynik mieścił się na ekranie); zostaje otwarty na serię, zamyka go dotknięcie obok albo 4 s bezczynności.
-  Po ważnej chwili (`Moment`, wypadnięcie kapsla, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, zamiana rąk w Poprawce, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
+  Po ważnej chwili (`Moment`, wypadnięcie kapsla, upadek na moście w Wyścigu kurczaków, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, zamiana rąk w Poprawce, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
 - Limit 3 pokoi na IP (pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
 
 **Platforma (skorupa)** jest wspólna dla wszystkich gier: pokoje z 4-znakowym kodem
@@ -281,7 +291,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
   `places` podaje miejsca z remisami (oba z jednego komparatora przez `ranked`), z których turniej liczy punkty.
   Kolor liter, Liczenie, Inny element, Obrót i Literówka dzielą `quiz.ts` i `Quiz.tsx` (Dziesiątki biorą z nich walidację i tabelę wyników), a Policz kropki i Kąt ekran `Szacowanie.tsx`. Pasek statystyk w trakcie partii to wspólne `Stats` (ui.tsx). Odświeżenie w trakcie = partia od nowa.
 
-- **Podgląd rywali (`live`)**: mini-gra deklaruje rodzaj w `GameDefinition.live`; brak pola oznacza ciszę podczas pomiaru.
+- **Podgląd rywali (`live`)**: mini-gra albo Wyścig kurczaków deklaruje rodzaj w `GameDefinition.live`; brak pola oznacza ciszę podczas pomiaru.
   Klient wysyła `live: { value }` (liczba całkowita 0–9999), a serwer osobnym kanałem przekazuje `live: { id, value }` wszystkim pozostałym w pokoju,
   także obserwatorom. Nadawca nie dostaje własnej wiadomości, nie ma pełnego `update()` ani wiadomości `room` po `live`.
   Własny limit wynosi 2/s na gracza, niezależnie od limitu 10/s dla ruchów; nadmiar przepada. Kanał działa tylko podczas partii z co najmniej dwoma grającymi,
@@ -298,6 +308,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
   | `round` | Tabela Schultego | znaleziona liczba, 25 |
   | `round` | Sudoku | uzupełnione pole, 10 |
   | `round` | Tort, Nożyczki, Odcień | etap, po 5 |
+  | `position` | Wyścig kurczaków (gra główna) | numer gonitwy i położenie na torze w jednej liczbie; rysuje je sama gra |
   | brak (6) | Refleks, Stój!, Stoper, Przytrzymaj, Za zasłoną, Rytm | cisza podczas pomiaru |
 
 - **Rekordy**: po każdej skończonej mini-grze (także solo i w turnieju) serwer zapisuje wynik każdego gracza jako jedną liczbę

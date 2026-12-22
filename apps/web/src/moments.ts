@@ -145,6 +145,7 @@ const QUICK: Record<string, number[]> = {
   chinczyk: [0, 1, 3],
   kapsle: [0, 1, 3],
   minigolf: [4, 0, 2],
+  "wyscig-kurczakow": [0, 1, 2],
   licytacja: [0, 2, 4],
   podrobka: [0, 3, 4],
   poprawka: [0, 3, 2],

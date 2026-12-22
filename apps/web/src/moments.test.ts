@@ -290,7 +290,7 @@ describe("podsunięte emotki", () => {
   afterEach(() => void vi.useRealTimers());
 
   test("każda gra dostaje trzy różne emotki z zestawu", () => {
-    for (const id of ["memory", "statki", "chinczyk", "kampus-tour", "simon", "kapsle", "minigolf", "licytacja", "podrobka", "poprawka"]) {
+    for (const id of ["memory", "statki", "chinczyk", "kampus-tour", "simon", "kapsle", "minigolf", "wyscig-kurczakow", "licytacja", "podrobka", "poprawka"]) {
       expect(new Set(quickFor(id)).size, id).toBe(3);
       for (const i of quickFor(id)) expect(REACTIONS[i], id).toBeDefined();
     }

@@ -94,6 +94,8 @@ export const ROOM_MESSAGES = {
   pickGame: z.object({ gameId: z.string().nullable() }),
   // Wybór turnieju i zmiana liczby gier (gospodarz); zakres sprawdza cleanConfig.
   pickTournament: z.object({ length: z.number() }),
+  // Igrzyska (gospodarz): wszystkie Zawody po kolei, bez ustawień.
+  pickCup: z.unknown(),
   // Życzenie gościa w lobby: gra, w którą chce zagrać; null zdejmuje życzenie.
   wish: z.object({ id: z.string().nullable() }),
   // Szybka seria (gospodarz): od razu QUICK_SERIES_LENGTH losowych mini-gier dla wszystkich w pokoju.

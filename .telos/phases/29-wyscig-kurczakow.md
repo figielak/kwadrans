@@ -47,66 +47,71 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
 - 29:D-11 Chickens pass through each other. Rivals come through `live` (2/s): `(heat - 1) * 2000 + position`, position 0-1999, drawn about 0.7 s late and pale during my own run.
   This is decoration, places come only from the server. After the finish and for the observer the whole world is drawn 0.7 s late, so obstacles and chickens agree.
 
+- 29:D-12 (user, 2026-12-22, replaces D-04, D-05, D-06) The chicken runs by itself; holding crouches and charges, releasing jumps. Five obstacles that each ask something else, a streak for clean landings,
+  grain, and a collapsing bridge as the only final. Source: `ZASADY-GIER.md` §17. The input format and the replay (D-03, D-08) stay. D-10 (choosing a final) has nothing to choose now: decide again in 29-07.
+- 29:D-13 (user, 2026-12-22, changes D-01, D-02 and D-10) Kapsle, Minigolf and this game form a lobby group „Zawody”: rivalry inside one match, not records. „Igrzyska” (`pickCup`) plays all three in short versions
+  (4 rounds, 3 holes, 3 heats) on the tournament engine, with its own ranking `igrzyska`. Source: `ZASADY-GIER.md` §18. Choosing a final is dropped: there is one final.
+
 ## Tasks
-- [ ] **29-01 Specify the run**
+- [x] **29-01 Specify the run**
   Add the table row and the next free numbered section “Wyścig kurczaków” to `ZASADY-GIER.md`, modelled on §15 Minigolf (`ZASADY-GIER.md:1403`): units, tick order, zones, grounds,
   hits, all sections and finals, track building, input format. Mark match rules as added in 29-07.
   Accept: worked examples for braking into a zone, a hit on the closing tick, the belt while standing and the 45 s end. No undefined number.
-- [ ] **29-02 Write the failing run tests**
+- [x] **29-02 Write the failing run tests**
   `packages/games/src/wyscig-kurczakow.test.ts`, header with the Polish checklist. Full speed after about 36 ticks, stop after 15, closing boundary to the tick, landing place, stun,
   belt and puddle, finish tick, distance, end at 2700. Stepping and `replay` give the same state. `isRunInput` rejects not ascending, negative, fractional, out-of-range and over 800 entries.
   Data: landings lie outside zones and grounds, and a search proves that every section and final can be passed without a hit from every tick of its cycle.
   Track: same seed same track, five different sections, limits of heats 1-2.
   Accept: red only because the module is missing. Commit `test(29-02)`.
-- [ ] **29-03 Implement the run**
+- [x] **29-03 Implement the run**
   `packages/games/src/wyscig-kurczakow.ts` (`createTrack(rng, heat, final)`, `createRun`, `stepRun`, `replayRun`, `isRunInput`) and the data in `wyscigTrack.ts`, like `minigolfHoles.ts`.
   Export with `Wyscig` names from `packages/games/src/index.ts`, not yet in `GAMES`.
   Accept: 29-02 passes, `pnpm run typecheck` passes, a replay of 2700 ticks takes under 5 ms on this machine.
-- [ ] **29-04 Tune the windows with bots**
+- [x] **29-04 Tune the windows with bots**
   Script in the session scratchpad over the real run: weak, average and good bots with an error of timing, and one that always holds. At least 1000 heats per mix of 2, 4 and 6.
   Gates: the average bot finishes at least 90% of heats; the first at the final loses the heat in 25-45% of cases at 4-6 players and at least 20% at two;
   always holding beats the average bot in at most 5% of heats. Change `ZASADY-GIER.md` and tests first, then constants. If one skill level wins almost always, widen the windows.
   Accept: a table in Notes, gates met on fresh seeds.
-- [ ] **29-05 Build the dev-only run**
-  `apps/web/src/games/WyscigKurczakow.tsx` with drawing in `wyscigDraw.ts`, route `/dev/kurczaki` in `apps/web/src/main.tsx` guarded and lazy like `/dev/ryby`.
+- [x] **29-05 Build the dev-only run**
+  `apps/web/src/games/WyscigKurczakow.tsx` with drawing in `wyscigDraw.ts`, route `/dev/kurczaki` in `apps/web/src/main.tsx` behind `import.meta.env.DEV && location.pathname === "/dev/kurczaki"` and loaded with `lazy`.
   Canvas 2D, loop with an accumulator as in `Sloik.tsx:225-255`. The track runs up the screen, the camera shows about 130 units, 95 of them ahead. Five pale bots, 3-2-1, 45 s, „Jeszcze raz”.
   The whole track is the hold area: pointer capture, release on `pointerup`, `pointercancel`, `lostpointercapture`, hidden tab and lost focus, `touch-none select-none`, no context menu,
   second finger ignored, space bar on a computer. Closed zones read without colour (lowered hammer, shut wings, car in the lane); the warning is a shadow and a twitch for `WARN` ticks.
   A hit: an arc, feathers, shaking off, vibration `mistake`. „Na styk!” when passing under 6 ticks before closing, no points. The final dims the sides.
   Accept: a heat finishes at 360×640 without scrolling, p95 frame work under 8 ms at 4x CPU throttling, and the production bundle does not contain `dev/kurczaki`.
-- [ ] **29-06 Decide on the movement**
+- [x] **29-06 Decide on the movement**
   Tell the user it is ready and leave the dev servers running. Questions: after a hit, do you want to try again at once; do you know why the chicken was hit;
   does the final keep you in suspense; is it still fun after five heats? At most two tuning rounds.
   Accept: the answer is in Notes. If the movement does not please, stop: drop the phase with `telos`, remove the module, screen, route and rules section.
-- [ ] **29-07 Specify and test the match**
+- [x] **29-07 Specify and test the match**
   Rules first in `ZASADY-GIER.md` (phases, moves, points, tie, picking, timeout), then failing tests, checklist from `ZASADY.md` §2 with 2 and 6 players:
   points per heat, double fifth heat, not finished by distance, sum of times, tie on top, picker and tie of pickers, `pick` after `next` or by someone else, default final,
   second result, wrong heat, `pass` from a client, timeouts of several people in one phase (D-07), `turn().key` not changed by a rival's result, the same view for `""`.
   Add the game to `index.test.ts` and a strategy to `zapis.test.ts:17`.
   Accept: red only because the definition is missing. Commit `test(29-07)`.
-- [ ] **29-08 Implement and register the match**
+- [x] **29-08 Implement and register the match**
   `GameDefinition` in the module from 29-03. State: `players`, `nonce`, `heat`, `phase`, `track`, `results`, `points`, `ticks`, `options`, `picker`, `choice`, `ready`. Register in `GAMES`.
   Accept: `pnpm --filter @kwadrans/games test` passes, including `zapis.test.ts`.
-- [ ] **29-09 Add the live position**
+- [x] **29-09 Add the live position**
   New kind `position` in `GameDefinition.live` (`core.ts:46`) and `apps/web/src/live.ts:6`; `liveDots` draws no fraction for it. The test at `packages/games/src/index.test.ts:85` says today that
   main games have no `live`: change it on purpose, first, together with the table in `KONCEPT.md`. Pass `liveStore` from `Game.tsx:72` to the game; `LiveContext` alone only sends.
   Values of another heat are ignored, and a rival moves smoothly between the last two.
   Accept: tests for encoding, an old heat and smoothing in a pure helper; no change to `LobbyRoom.ts`.
-- [ ] **29-10 Connect the run to the room**
+- [x] **29-10 Connect the run to the room**
   Mount in `Game.tsx`. The start of a heat is counted once from the first `msLeft` (`now + msLeft - 52 s`) and kept in `sessionStorage` under `nonce:heat` with the input.
   Refresh: catch up to now without drawing, standing from the refresh on. Send the result again until it is seen in `results`. At 45 s send the input as it is.
   A side bar shows the whole track with all markers; six chickens on narrow lanes with initials, mine larger in the middle in the player's colour.
   Accept: two players finish a heat in `/dev?n=2`; a refresh in a run does not restart it; an offline moment during the run changes nothing after reconnect.
-- [ ] **29-11 Build the reveal and the end**
+- [x] **29-11 Build the reveal and the end**
   Table of the heat: place, time or distance, points, sum; the two finals as cards for the picker, „{nick} wybiera finał” for the rest, „Dalej”, then `WaitingNote`.
   Sums on the header dots keep the value from before the heat until the reveal (`SCORE_ON_DOTS`). End: `RoundTable` with heats in columns. No gendered forms („Meta! 3. miejsce”).
   With reduced motion the chickens and obstacles still move, feathers and shakes disappear.
   Accept: the reveal with 6 players fits at 360×640 with the action in the tray.
-- [ ] **29-12 Finish lists and documents**
+- [x] **29-12 Finish lists and documents**
   `Lobby.tsx` (`ICONS`, `BLURBS`, `BOARD_GAMES`), `howToPlay.ts`, `format.ts`, `header.ts`, `vibrate.ts`, `moments.ts` and the tests that list games. Remove the dev route.
   Documents: `KONCEPT.md` §1, §2.2 and the `live` table, `ZASADY.md` §5 (canvas exception), `DESIGN.md`, `README.md`, `POMYSLY-NA-GRY.md`.
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **29-13 Check the room, size and balance**
+- [x] **29-13 Check the room, size and balance**
   `LobbyRoom.test.ts` and `LobbyRoom.restore.test.ts`: six results in a row, a forged time ignored, timeout for several people, restart in `run` and `reveal`, takeover by nick,
   a picker who left the connection, walkover, rematch, 800 inputs under the 32 KB message limit. Full matches with bots: lead changes in the fifth heat, ties, match length.
   Accept: no change to `LobbyRoom.ts`; sizes, replay time and balance in Notes.
@@ -116,6 +121,36 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Accept: `pnpm typecheck && pnpm test` and `pnpm --filter web build` pass. No push, leave the dev servers running.
 
 ## Notes
+- 29-06 accepted (user, 2026-12-22: „Tak jest okej”) after the rebuild of D-12.
+- 29-13 (2026-12-22): 6 results, forged time, timeout, 800 inputs, walkover, five idle heats with a tie, rematch, restart in run and reveal pass. `LobbyRoom.ts` changed only for Igrzyska.
+  Full matches with bots (26-78 matches per row, assumed errors, so only a rough guide): 3.1-3.8 min. The only leader after heat 4 loses the match in 9 / 34 / 50% with 2 / 4 / 6 average players,
+  0 / 14 / 15% in mixed groups. Good players win 84 / 62 / 38%. Skill decides more than in the old gates; no tie on top in any match.
+- 29-14 (2026-12-22): headless 360×640 with bots over the real server: five heats at 2 with a refresh in heat 2, 6 players, 4 with an observer, Igrzyska. No console errors, the server repeats the screen to the tick.
+  Fixed: the Igrzyska line in the header pushed Kapsle and Minigolf 14-20 px past the screen. Not checked: a real phone, a hidden tab, 500 ms of delay.
+- 29-06 verdict 1 (user, 2026-12-22): obstacles are trivial and all the same with another look, holding does not engage, the final is like the rest, too little reward; seeing the others live is good.
+  Balance of round 1 (bots, seed 77, 60-160 heats per row, so ±4-6 points; assumed errors weak 5, average 3, good 1.5 ticks):
+  first at the bridge loses 19% / 39% / 55% with 2 / 4 / 6 average players, but 14% / 23% / 13% in mixed groups. Finishes: weak 78%, average 99%, good 100%. Falls 7.7 / 3.2 / 1.8.
+  Tapping all the time or only full jumps never finishes. Open: skill now decides more than in the old gates (25-45% at 4-6); tune only if the movement is accepted.
+  Answer: tuning round 1 of 2 = D-12. Trampoline fixed after the user read it as impossible: any touch bounces, water starts right behind it; the balance numbers above are from before that fix. Notes of 29-04 and 29-05 below describe the old movement.
+- 29-05 (2026-12-22): `/dev/kurczaki`, `?seed=N` repeats the same tracks. Three heats (one per final) finished at 360×640 without scrolling, and the replay from the input matched the screen.
+  Frame work at 4x CPU throttling, headless: p95 1.5 ms, longest 3.4 ms (script time only, not a real phone). Release on up, cancel, lost capture and blur, the second finger and the space bar were checked.
+  The production bundle has no trace of the route. Bots live in `wyscigBots.ts`: delete it with the route in 29-12. „Jeszcze raz” moves to the next heat, so heats 3-5 show the hard sections.
+- 29-04 (2026-12-22) changed the numbers of D-04 and D-05; `ZASADY-GIER.md` §17 is the source. `STUN` 45 → 55, knock on normal sections 14-17 (puddle 32),
+  finals moved to 90-100 with knock 80-85 and cycles 180-190. The puddle hammer is at 64 and the gate after the belt at 100, both free in D-05.
+- 29-04 bots on the real run, fresh seeds 20261 and 555, 3000-8000 heats per row. Error of timing: weak 11, average 7, good 3 ticks (assumed, not measured on people).
+
+  | Mix | First at the final loses | Always holding beats average | Average finishes |
+  |---|---|---|---|
+  | 2 average | 21.1% | 3.0% | 99.6% |
+  | 2 mixed | 19.8% | 2.6% | 99.6% |
+  | 4 average | 36.2% | 3.1% | 99.6% |
+  | 4 mixed | 34.5% | 2.7% | 99.5% |
+  | 6 average | 44.3% | 2.8% | 99.6% |
+  | 6 mixed | 44.5% | 2.9% | 99.7% |
+
+  Median heat 26.6 / 25.5 / 24.2 s, hits 2.2 / 1.7 / 1.2 for weak / average / good. A good player wins 63% at two mixed and 28% at six.
+  The gates at the final are met on the edge: 2 mixed is 0.2 points under 20% (noise ±0.6), and one seed gave 45.2% at six. Two and six players move together, so widening one breaks the other.
+- 29-03: a replay of 2700 ticks takes about 2 ms cold and 0.1 ms warm.
 - Assumed: the user ran `/telos:plan 29` without changes after three questions were put to them, so no contact between chickens, the double last heat with the picked final,
   and the early dev-only build count as accepted.
 - Assumed: all numbers in D-04 to D-07. A typical match is 3.5-4 min, the worst case 5 × (55 + 12) s, about 5.6 min.

@@ -60,3 +60,11 @@ export const RYBY_FISH = {
 } as const;
 /** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
 export const RYBY_WATER = { deep: "rgb(0 0 0 / 0.38)", shore: "rgb(255 255 255 / 0.05)", wave: "rgb(255 255 255 / 0.09)" } as const;
+
+/** Wyścig kurczaków: dziób i grzebień, drewno i żelazo, trampolina, ziarno, przepaść. Kurczak ma kolor gracza. */
+export const WYSCIG = {
+  beak: "#ffb02e", comb: "#ff5a4a", eye: "#1a1411",
+  wood: "#a8713c", woodDark: "#6e4522", woodLight: "#c98f55", iron: "#b9c2cc", ironDark: "#6b7580",
+  pad: "#e8663d", padLight: "#ffd9a0", grain: "#ffd75e", foam: "#cfe6ee",
+  white: "#ffffff", shade: "#0f0906",
+} as const;

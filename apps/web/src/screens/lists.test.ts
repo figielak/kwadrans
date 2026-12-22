@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAMES, isMainGame, MINI_GAME_IDS, nickKey, PLAYER_COLORS, type RoomView } from "@kwadrans/games";
+import { createCup, GAMES, isMainGame, MINI_GAME_IDS, nickKey, PLAYER_COLORS, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { BLURBS, ICONS, Lobby, Players, wishDots } from "./Lobby.tsx";
 import { MiniGameGrid, SECTIONS } from "./MiniGames.tsx";
-import { Setup, TournamentSetup } from "./Setup.tsx";
+import { CupSetup, Setup, TournamentSetup } from "./Setup.tsx";
 
 // Setup przez MiniGames i net.ts czyta `location` już przy imporcie; testy idą w node.
 vi.hoisted(() => {
@@ -96,15 +96,31 @@ test("11-06: status, kolor i etykieta limitu korzystają z jednej informacji o r
   expect(game.match(/\bsimultaneous\b/g)!.length).toBeGreaterThanOrEqual(4);
 });
 
-test("Kapsle są wśród gier planszowych dla 2-6 osób i mają instrukcję", () => {
+test("Zawody: Kapsle, Minigolf i Wyścig kurczaków stoją razem na początku listy dla 2-6 osób", () => {
   for (const n of [2, 6]) {
     const html = lobby(n);
-    expect(html.indexOf("Kapsle")).toBeGreaterThan(html.indexOf("Planszowe"));
-    expect(html.indexOf("Kapsle")).toBeLessThan(html.indexOf("Towarzyskie"));
+    for (const name of ["Kapsle", "Minigolf", "Wyścig kurczaków"]) {
+      expect(html.indexOf(name)).toBeGreaterThan(html.indexOf(">Zawody<"));
+      expect(html.indexOf(name)).toBeLessThan(html.indexOf("Planszowe"));
+    }
   }
   expect(ICONS.kapsle).toBeDefined();
   expect(setupHtml("kapsle")).toContain(BLURBS.kapsle);
   expect(setupHtml("kapsle")).toContain("Jak grać");
+});
+
+test("Igrzyska: kafel tylko u gospodarza, a ekran przed startem podaje skrócone gry", () => {
+  expect(lobby(2)).toContain("Igrzyska");
+  expect(lobby(2, "p2")).not.toContain("Igrzyska");
+  const base = { code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: null, mode: null, seats: [], markedBy: {}, scores: {}, game: null, wishes: {}, vote: null, evening: { games: 0, played: [], table: [], titles: [] } };
+  const view = {
+    ...base,
+    players: ["p1", "p2"].map((id, i) => ({ id, nick: `Gracz ${i + 1}`, color: PLAYER_COLORS[i], connected: true, ready: true })),
+    tournament: createCup(ZAWODY_IDS),
+  } as unknown as RoomView;
+  const html = renderToStaticMarkup(createElement(CupSetup, { view, me: "p1", dropped: false, send: () => {}, onLeave: () => {} }));
+  for (const id of ZAWODY_IDS) expect(html).toContain(GAMES[id].name);
+  expect(html).toMatch(/4 rundy.*3 dołki.*3 gonitwy/);
 });
 
 test("18-05: Licytacja w lobby ma nazwę, ikonę, opis i limit 2-6, a nie jest mini-grą ani grą z rekordem", () => {

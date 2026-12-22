@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng, GAMES } from "./index.ts";
+import { createRng, CUP_ID, GAMES, ZAWODY_IDS } from "./index.ts";
 
 // Zapis pokoi (faza 13): stan każdej gry musi przetrwać JSON.stringify i JSON.parse bez zmiany znaczenia.
 // Dwie partie z tym samym ziarnem: jedna w pamięci, druga po każdym ruchu zapisana i odczytana jak z bazy.
@@ -26,6 +26,11 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const shot = { type: "stroke", nonce, hole, tick: 0, angle: Math.floor(rng() * 3600), power: 1 + Math.floor(rng() * 100) };
     return [1, 2, 3, 4, 5, 6].map((stroke) => ({ ...shot, stroke }));
   },
+  "wyscig-kurczakow": (rng, state) => {
+    const { nonce, heat } = state as { nonce: number; heat: number };
+    const input = [...new Set(Array.from({ length: 60 }, () => Math.floor(rng() * 2700)))].sort((a, b) => a - b);
+    return [{ type: "result", nonce, heat, input }];
+  },
   podrobka: (_, state) => {
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
@@ -39,7 +44,8 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 };
 
 const CASES = Object.values(GAMES).flatMap((game) =>
-  (game.modes ?? [undefined]).map((mode) => ({ game, mode: mode?.id, name: mode ? `${game.name} (${mode.name})` : game.name })),
+  // Zawody mają też ukryty tryb skrócony: Igrzyska.
+  [...(game.modes ?? [undefined]), ...(ZAWODY_IDS.includes(game.id) ? [{ id: CUP_ID, name: "Igrzyska" }] : [])].map((mode) => ({ game, mode: mode?.id, name: mode ? `${game.name} (${mode.name})` : game.name })),
 );
 
 describe.each(CASES)("$name: stan przeżywa zapis", ({ game, mode }) => {

@@ -11,6 +11,7 @@ Game rules as pure functions, registry, room messages, tournament, evening, hist
 - `packages/games/src/lobby.ts:29-74` — `RoomView`; `ROOM_MESSAGES` further down
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - `packages/games/src/kapsle.ts` — `simulate`, `pointsAt`
+- `wyscig-kurczakow.ts` — `stepRun`, `replayRun`; `wyscigTrack.ts` — sections; `ZAWODY_IDS` and `createCup` — Igrzyska
 - `minigolf.ts` — `roll`; `klocki.ts` — `replay`; `poprawka.ts` — `CARDS` (id = secret), `playCard`, `arrange`
 - `packages/games/src/profil.ts` — match-history, profile (`Duel`, `Profile.daily`) and report types
 - Patterns to copy: turn-based `piec-w-rzedzie.ts`; hidden state `statki.ts`; simultaneous phases with `turn()` `licytacja.ts`; mini game `stoper.ts`; shared quiz `quiz.ts`

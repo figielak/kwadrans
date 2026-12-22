@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
+import { CUP_ID } from "./turniej.ts";
 
 export const ROUNDS = 8;
+/** Rundy w Igrzyskach. */
+export const SHORT_ROUNDS = 4;
 export const AIM_SECONDS = 25;
 export const REVEAL_SECONDS = 10;
 
@@ -385,6 +388,8 @@ export type State = {
 export type View = Omit<State, "schedule" | "layouts" | "rest" | "shots"> & {
   myShot: Shot | null;
   layout: Layout;
+  /** Liczba rund w partii. */
+  count: number;
   /** Układ następnej rundy, w ostatniej null. */
   next: Layout | null;
 };
@@ -433,9 +438,10 @@ export const kapsle: GameDefinition<State, Move> = {
   stateVersion: 2,
   moveSchema,
 
-  setup: (players, rng) => {
-    const schedule = shuffle(Array.from({ length: ROUNDS }, (_, i) => START_RADII[i % START_RADII.length]), rng);
-    const order = LAYOUT_ORDERS[Math.floor(rng() * LAYOUT_ORDERS.length)];
+  setup: (players, rng, mode) => {
+    const count = mode === CUP_ID ? SHORT_ROUNDS : ROUNDS;
+    const schedule = shuffle(Array.from({ length: ROUNDS }, (_, i) => START_RADII[i % START_RADII.length]), rng).slice(0, count);
+    const order = LAYOUT_ORDERS[Math.floor(rng() * LAYOUT_ORDERS.length)].slice(0, count);
     const layouts = order.map((id) => (id === "tarcza" ? TARGET : id === "pierscien" ? RING : islands(players.length, Math.floor(rng() * players.length))));
     return {
       players,
@@ -470,7 +476,7 @@ export const kapsle: GameDefinition<State, Move> = {
     }
     const ready = state.players.filter((p) => p === player || state.ready.includes(p));
     if (ready.length < state.players.length) return { ...state, ready };
-    if (state.round === ROUNDS) return { ...state, phase: "over", ready: [] };
+    if (state.round === state.layouts.length) return { ...state, phase: "over", ready: [] };
     return { ...state, phase: "aim", round: state.round + 1, positions: nextPositions(state), rest: [], ready: [], replay: null };
   },
 
@@ -479,6 +485,7 @@ export const kapsle: GameDefinition<State, Move> = {
     nonce: state.nonce,
     phase: state.phase,
     round: state.round,
+    count: state.layouts.length,
     layout: state.layouts[state.round - 1],
     next: state.layouts[state.round] ?? null,
     positions: state.positions,

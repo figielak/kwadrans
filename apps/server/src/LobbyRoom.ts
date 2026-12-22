@@ -10,6 +10,8 @@ import {
   cleanNick,
   COUNTDOWN_SECONDS,
   create,
+  createCup,
+  CUP_ID,
   createRng,
   dailyGame,
   dailySeed,
@@ -44,7 +46,9 @@ import {
   roomCode,
   soloState,
   type RoomView,
+  reset,
   TOURNAMENT_ID,
+  ZAWODY_IDS,
   titles,
   type Tournament,
   winner,
@@ -274,7 +278,8 @@ export class LobbyRoom extends Room {
 
     // Wybór turnieju albo zmiana liczby gier; jak zmiana trybu, kasuje gotowość gości. Zaznaczone gry zostają.
     this.on("pickTournament", (client, { length }) => {
-      const { must = [], skip = [] } = this.tournament?.config ?? {};
+      // Igrzyska mają własne gry, więc przejście z nich zaczyna Turniej od czystych ustawień.
+      const { must = [], skip = [] } = (this.tournament?.cup ? null : this.tournament?.config) ?? {};
       const config = cleanConfig({ length, must, skip }, MINI_GAME_IDS);
       if (!this.isHost(client) || this.phase !== "lobby" || !config) return;
       this.dropPicked();
@@ -282,6 +287,19 @@ export class LobbyRoom extends Room {
       // Miejsca dostają wszyscy tylko przy wyborze turnieju; zmiana ustawień nie rusza tych, których gospodarz przesadził.
       if (!this.tournament) this.seats = [...this.players.keys()];
       this.tournament = create(config);
+      this.gameId = null;
+      this.mode = null;
+      this.resetReady();
+    });
+
+    // Igrzyska: wszystkie Zawody po kolei w skróconej wersji. Ustawień nie ma, zostają miejsca i gotowość.
+    this.on("pickCup", (client) => {
+      if (!this.isHost(client) || this.phase !== "lobby") return;
+      this.dropPicked();
+      this.quick = false;
+      this.markedBy = {};
+      this.seats = [...this.players.keys()].slice(0, MAX_PLAYERS);
+      this.tournament = createCup(ZAWODY_IDS);
       this.gameId = null;
       this.mode = null;
       this.resetReady();
@@ -310,7 +328,7 @@ export class LobbyRoom extends Room {
 
     // Gry turnieju zaznacza każdy w pokoju; spory rozstrzygają gracze między sobą, nie aplikacja.
     this.on("markGame", (client, { id, mark: state }) => {
-      if (!this.players.has(client.sessionId) || this.phase !== "lobby" || !this.tournament) return;
+      if (!this.players.has(client.sessionId) || this.phase !== "lobby" || !this.tournament || this.tournament.cup) return;
       const config = mark(this.tournament.config, id, state, MINI_GAME_IDS);
       if (!config) return;
       this.tournament = create(config);
@@ -359,11 +377,11 @@ export class LobbyRoom extends Room {
     this.on("start", (client) => {
       const def = this.gameId ? GAMES[this.gameId] : undefined;
       if (!this.isHost(client) || this.phase !== "lobby" || (!def && !this.tournament)) return;
-      if (this.seats.length < (def?.minPlayers ?? 1) || this.seats.length > this.maxSeats()) return;
+      if (this.seats.length < (def?.minPlayers ?? this.tournamentMin()) || this.seats.length > this.maxSeats()) return;
       if (this.seats.some((id) => id !== this.hostId && !this.players.get(id)?.ready)) return;
       this.wishes = {};
       if (def) return this.startMatch(def);
-      this.tournament = begin(this.tournament!, MINI_GAME_IDS, newRng());
+      this.tournament = begin(this.tournament!, this.tournamentPool(), newRng());
       this.startTournamentGame();
     });
 
@@ -819,17 +837,26 @@ export class LobbyRoom extends Room {
     this.disarm();
     if (!this.tournament) return;
     // Powrót na ekran turnieju: ustawienia zostają, tabela i lista gier nie.
-    this.tournament = create(this.tournament.config);
+    this.tournament = reset(this.tournament);
     this.gameId = null;
+    this.mode = null;
+  }
+
+  /** Gry, z których składa się seria, i najmniej osób, które mogą ją grać. */
+  private tournamentPool() {
+    return this.tournament?.cup ? [...ZAWODY_IDS] : MINI_GAME_IDS;
+  }
+  private tournamentMin() {
+    return this.tournament?.cup ? 2 : 1;
   }
 
   /** Następna gra turnieju: po „Dalej” od wszystkich albo po NEXT_SECONDS. Po końcu turnieju to rewanż z nowym losowaniem. */
   private startTournamentGame() {
-    // Zostali sami oglądający: nie ma komu grać.
-    if (this.seats.length === 0) return this.toLobby();
-    if (isDone(this.tournament!)) this.tournament = begin(this.tournament!, MINI_GAME_IDS, newRng());
+    // Zostali sami oglądający (w Igrzyskach: jedna osoba): nie ma komu grać.
+    if (this.seats.length < this.tournamentMin()) return this.toLobby();
+    if (isDone(this.tournament!)) this.tournament = begin(this.tournament!, this.tournamentPool(), newRng());
     this.gameId = this.tournament!.games[this.tournament!.index];
-    this.mode = null;
+    this.mode = this.tournament!.cup ? CUP_ID : null;
     this.resetReady();
     this.startMatch(GAMES[this.gameId], INTRO_SECONDS, false, "tournament");
   }
@@ -1047,12 +1074,12 @@ export class LobbyRoom extends Room {
       return;
     }
     // Turniej: punkty z miejsc (gra przerwana nie ma rankingu, więc nie daje punktów); wygrana w pokoju liczy się za cały turniej.
-    this.tournament = advance(this.tournament, this.seats, gamePlaces, MINI_GAME_IDS, rng);
+    this.tournament = advance(this.tournament, this.seats, gamePlaces, this.tournamentPool(), rng);
     if (isDone(this.tournament)) {
       const champion = winner(this.tournament, this.seats);
       if (!champion) return;
       this.scores[champion] = (this.scores[champion] ?? 0) + 1;
-      return win(TOURNAMENT_ID, champion);
+      return win(this.tournament.cup ? CUP_ID : TOURNAMENT_ID, champion);
     }
     this.arm("next", NEXT_SECONDS * 1000);
   }
@@ -1096,7 +1123,7 @@ export class LobbyRoom extends Room {
   }
 
   private matchKind(): MatchKind {
-    return this.solo ? "solo" : this.tournament ? (this.quick ? "quick" : "tournament") : "room";
+    return this.solo ? "solo" : this.tournament ? (this.tournament.cup ? "cup" : this.quick ? "quick" : "tournament") : "room";
   }
 
   /** Licznik raportu gier; błąd bazy nic w pokoju nie zmienia. */

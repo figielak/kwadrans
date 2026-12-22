@@ -51,12 +51,13 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `warning-soft` | `warning` 14% | tło pigułki czasu w ostatnich sekundach i błędnie dotkniętego pola |
 | `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
-| `grass` | `#2c4433` | murawa toru w Minigolfie, tylko tło planszy |
+| `grass` | `#2c4433` | murawa toru w Minigolfie i Wyścigu kurczaków, tylko tło planszy |
 | `felt` | `#213a31` | sukno stołu w Poprawce, tylko tło planszy |
-| `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
+| `water` | `#24506e` | woda w Minigolfie i Wyścigu kurczaków, tylko pole planszy |
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
 Owocowy słoik rysuje się na Canvas 2D; kolory owoców i szkła są w `games/colors.ts` (`SLOIK_*`), a tekst i linie biorą tokeny z CSS.
+Tak samo Wyścig kurczaków: drewno, żelazo, trampolina i ziarno w `WYSCIG`, kurczak w kolorze gracza.
 
 Papier (tylko gry karciane, patrz 3.4):
 

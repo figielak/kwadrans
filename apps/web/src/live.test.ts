@@ -36,6 +36,13 @@ describe("liveDots: gry na punkty", () => {
     expect(a).toEqual({ id: "a", fraction: 0.25, done: false });
     expect(b).toEqual({ id: "b", fraction: 1, done: true });
   });
+
+  test("położenie na torze rysuje gra, kropka mówi tylko, kto skończył", () => {
+    expect(liveDots({ live: { kind: "position" } }, room(["a", "b"], ["a"]), { a: 2850 }, noProgress)).toEqual([
+      { id: "a", done: false },
+      { id: "b", done: true },
+    ]);
+  });
 });
 
 describe("createLiveStore: magazyn wartości poza Reactem", () => {

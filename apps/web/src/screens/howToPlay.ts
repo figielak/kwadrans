@@ -10,6 +10,7 @@ import {
   KAPSLE_REVEAL_SECONDS,
   KAPSLE_RINGS,
   KAPSLE_ROUNDS,
+  KAPSLE_SHORT_ROUNDS,
   KRESKI_TURN_SECONDS,
   LICYTACJA_CHOOSE_SECONDS,
   LICYTACJA_HAND,
@@ -27,6 +28,8 @@ import {
   POPRAWKA_KOLOKWIUM_DRAW,
   POPRAWKA_MIN_TURNS,
   POPRAWKA_TURN_SECONDS,
+  WYSCIG_HEATS,
+  WYSCIG_SHORT_HEATS,
 } from "@kwadrans/games";
 
 /** Karta „Jak grać”: cel, przebieg, punktacja i nieoczywiste pułapki. Treść dla gracza, nie kopia ZASADY-GIER.md. */
@@ -34,7 +37,7 @@ export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
   kapsle: {
-    goal: `Zdobądź najwięcej punktów w ${KAPSLE_ROUNDS} rundach. Zatrzymaj kapsel na najlepszym polu.`,
+    goal: `Zdobądź najwięcej punktów w ${KAPSLE_ROUNDS} rundach (w Igrzyskach w ${KAPSLE_SHORT_ROUNDS}). Zatrzymaj kapsel na najlepszym polu.`,
     flow: [
       "Przeciągnij palcem w dowolnym miejscu planszy w kierunku strzału. Im dalej przeciągniesz, tym mocniej strzelisz.",
       `Masz ${KAPSLE_AIM_SECONDS} s. Tylko ty widzisz swoją strzałkę i możesz ją poprawiać, aż wybierzesz „Strzel”. „Zostań” nie rusza kapsla.`,
@@ -49,11 +52,28 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Kto wypadł przez lukę, ma 0 pkt i wraca na start.",
     ],
   },
+  "wyscig-kurczakow": {
+    goal: `Zdobądź najwięcej punktów w ${WYSCIG_HEATS} gonitwach (w Igrzyskach w ${WYSCIG_SHORT_HEATS}). Kurczak biegnie sam, ty skaczesz.`,
+    flow: [
+      "Przytrzymaj palec w dowolnym miejscu toru: kurczak przykuca i ładuje skok. Puść, a skoczy tam, gdzie leży pierścień.",
+      "Rzekę i płotki przeskakujesz, na kłodach jedziesz, młot trzeba przeczekać, a trampolina sama przerzuca przez szeroką wodę.",
+      "Na końcu wali się most: deski spadają za tobą, więc nie czekaj. Upadek cofa na jego początek.",
+    ],
+    scoring: [
+      "Za każdą gonitwę punkt za każdego, kto był za tobą, a w ostatniej dwa. Kto nie dobiegnie w 45 s, liczy się według odległości.",
+      "Przy równych punktach wygrywa mniejsza suma czasów.",
+    ],
+    watch: [
+      "Lądowanie w jasnym pasie tuż za przeszkodą albo na środku kłody daje zryw. Ziarno też. Wpadka zeruje cały zryw.",
+      "Młot trafia także w locie.",
+      "Rywali widzisz z małym opóźnieniem, o miejscach decydują czasy.",
+    ],
+  },
   minigolf: {
     goal: "Umieść piłkę w dołku jak najmniejszą liczbą uderzeń.",
     flow: [
       "Odciągnij palec do tyłu jak w procy i puść: piłka poleci w przeciwną stronę. Im dalej odciągniesz, tym mocniej. Wróć palcem, żeby anulować.",
-      `Dołków jest dziewięć, coraz trudniejszych. Wszyscy grają ten sam naraz, każdy we własnym tempie, najwyżej ${MINIGOLF_PLAY_SECONDS} s.`,
+      `Dołków jest dziewięć (w Igrzyskach trzy), coraz trudniejszych. Wszyscy grają ten sam naraz, każdy we własnym tempie, najwyżej ${MINIGOLF_PLAY_SECONDS} s.`,
       "Piłki rywali widzisz na żywo i przenikają przez twoją. Gdy skończą wszyscy, widać, kto wygrał dołek i kto prowadzi.",
     ],
     scoring: [

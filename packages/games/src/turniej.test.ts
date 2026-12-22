@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { createRng, GAMES } from "./index.ts";
-import { advance, begin, cleanConfig, create, DEFAULT_LENGTH, draw, gamePoints, isDone, mark, MIN_LENGTH, NEXT_SECONDS, standings, tablePlaces, TOURNAMENT_ID, type Tournament, winner } from "./turniej.ts";
+import { createRng, GAMES, ZAWODY_IDS } from "./index.ts";
+import { advance, begin, cleanConfig, create, createCup, CUP_ID, DEFAULT_LENGTH, draw, gamePoints, isDone, mark, MIN_LENGTH, NEXT_SECONDS, standings, tablePlaces, TOURNAMENT_ID, type Tournament, winner } from "./turniej.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - turniej to seria mini-gier, nie gra z rejestru; `id` "turniej" służy tylko rankingowi,
@@ -22,6 +22,39 @@ const started = (games: string[], cfg = config(games.length)): Tournament => ({ 
 /** Rozgrywa kolejne gry z podanymi miejscami (null = gra przerwana). */
 const play = (t: Tournament, players: string[], ...rounds: (Record<string, number> | null)[]) =>
   rounds.reduce((s, places, i) => advance(s, players, places, POOL, createRng(i + 1)), t);
+
+describe("Igrzyska", () => {
+  test("wszystkie Zawody w losowej kolejności, własne id rankingu, bez rekordu w grach", () => {
+    expect(ZAWODY_IDS).toEqual(["kapsle", "minigolf", "wyscig-kurczakow"]);
+    for (const id of ZAWODY_IDS) {
+      expect(GAMES[id]).toMatchObject({ minPlayers: 2, maxPlayers: 6 });
+      expect(GAMES[id].record).toBeUndefined();
+    }
+    expect(CUP_ID).toBe("igrzyska");
+    expect(GAMES[CUP_ID]).toBeUndefined();
+    const orders = new Set(Array.from({ length: 60 }, (_, seed) => begin(createCup(ZAWODY_IDS), ZAWODY_IDS, createRng(seed)).games.join()));
+    expect(orders.size).toBe(6);
+    expect(begin(createCup(ZAWODY_IDS), ZAWODY_IDS, createRng(1))).toMatchObject({ cup: true, index: 0, points: [] });
+  });
+
+  test("remis na szczycie dolosowuje jedną dogrywkę z tych samych gier, a rewanż zostaje Igrzyskami", () => {
+    let t = begin(createCup(ZAWODY_IDS), ZAWODY_IDS, createRng(1));
+    const round = (places: Record<string, number>) => (t = advance(t, [A, B], places, ZAWODY_IDS, createRng(2)));
+    round({ [A]: 1, [B]: 2 });
+    round({ [A]: 2, [B]: 1 });
+    round({ [A]: 1, [B]: 1 });
+    expect(t.games).toHaveLength(4);
+    expect(ZAWODY_IDS).toContain(t.games[3]);
+    round({ [A]: 1, [B]: 2 });
+    expect(isDone(t)).toBe(true);
+    expect(winner(t, [A, B])).toBe(A);
+    expect(begin(t, ZAWODY_IDS, createRng(3))).toMatchObject({ cup: true, games: { length: 3 } });
+  });
+
+  test("zwykły turniej nie jest Igrzyskami", () => {
+    expect(begin(create(config(3)), POOL, createRng(1)).cup).toBeUndefined();
+  });
+});
 
 test("turniej nie jest grą z rejestru", () => {
   expect(TOURNAMENT_ID).toBe("turniej");

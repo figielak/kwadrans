@@ -44,8 +44,8 @@ export interface GameDefinition<State, Move> {
   /** Zamiast turnSeconds: limit zależny od fazy. Odlicza od nowa tylko przy zmianie key (np. STOP w Państwach-miastach). */
   turn?(state: State): { key: string; seconds: number };
   timeoutMove?(state: State, player: PlayerId, rng: Rng): Move;
-  /** Dekoracyjny podgląd rywali, poza stanem zasad i wynikami; `round` podaje liczbę etapów w `total`. */
-  live?: { kind: "score" | "round" | "survival"; total?: number };
+  /** Dekoracyjny podgląd rywali, poza stanem zasad i wynikami; `round` podaje liczbę etapów w `total`, `position` to miejsce na torze, które rysuje sama gra. */
+  live?: { kind: "score" | "round" | "survival" | "position"; total?: number };
   /**
    * Mini-gry: główny wynik gracza po końcu partii jako liczba, do rankingu rekordów; `lower` = mniej znaczy lepiej.
    * `tie` to drugie kryterium, którym gra rozstrzyga remisy (np. średnia reakcji); wynik nieskończony znaczy „brak”.

@@ -1,7 +1,7 @@
 import { type Duel, type HistoryRow, nickKey } from "@kwadrans/games";
 
 const MONTHS = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
-const KIND: Record<HistoryRow["kind"], string | null> = { solo: "solo", room: null, tournament: "turniej", quick: "szybka seria" };
+const KIND: Record<HistoryRow["kind"], string | null> = { solo: "solo", room: null, tournament: "turniej", quick: "szybka seria", cup: "Igrzyska" };
 const CO_PLAYERS = 3;
 
 /** „3 listopada 2026”. */

@@ -27,6 +27,7 @@ import {
   Path,
   HandPalm,
   Balloon,
+  Bird,
   HandTap,
   HandWaving,
   type Icon,
@@ -34,6 +35,7 @@ import {
   LineSegment,
   MagnifyingGlass,
   MapTrifold,
+  Medal,
   Metronome,
   NumberCircleZero,
   NumberSquareOne,
@@ -55,13 +57,13 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView } from "@kwadrans/games";
+import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useState } from "react";
 import { Duels } from "./Duels.tsx";
 import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
 
-/** Gry główne z planszą; reszta, także nowe, trafia do „Towarzyskich”. */
-const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "kapsle", "minigolf", "klocki", "sloik"]);
+/** Gry główne z planszą (Zawody mają własną grupę); reszta, także nowe, trafia do „Towarzyskich”. */
+const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "klocki", "sloik"]);
 
 type MainGame = { name: string; minPlayers: number; maxPlayers: number };
 
@@ -107,8 +109,9 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   // Gry, do których brakuje osób, dalej można wybrać, więc stoją na końcu swojej grupy.
   const fitting = main.filter((g) => count <= g.maxPlayers).sort((a, b) => Number(count < a.minPlayers) - Number(count < b.minPlayers));
   const groups = [
+    { title: "Zawody", games: fitting.filter((g) => ZAWODY_IDS.includes(g.id)) },
     { title: "Planszowe", games: fitting.filter((g) => BOARD_GAMES.has(g.id)) },
-    { title: "Towarzyskie", games: fitting.filter((g) => !BOARD_GAMES.has(g.id)) },
+    { title: "Towarzyskie", games: fitting.filter((g) => !BOARD_GAMES.has(g.id) && !ZAWODY_IDS.includes(g.id)) },
   ].filter((group) => group.games.length > 0);
   const note = tooManyNote(main.filter((g) => count > g.maxPlayers), count);
 
@@ -136,6 +139,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
       {groups.map(({ title, games }) => (
         <section key={title}>
           <h2 className="label mb-2">{title}</h2>
+          {title === "Zawody" && isHost && <CupTile dim={alone} onClick={() => send("pickCup")} />}
           <div className="grid grid-cols-3 gap-2">
             {games.map((g) => (
               <GameTile
@@ -166,6 +170,20 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
         )}
       </StickyBar>
     </Screen>
+  );
+}
+
+/** Igrzyska: cała grupa Zawodów naraz, więc szeroki kafel nad jej grami. */
+function CupTile({ dim, onClick }: { dim: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className={`tile mb-2 flex min-h-16 w-full items-center gap-3 p-3 text-left transition-[transform,opacity] duration-180 active:scale-[0.98] ${dim ? "opacity-60" : ""}`} onClick={onClick}>
+      <Medal size={26} aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm leading-tight font-bold">Igrzyska</span>
+        <span className="text-xs text-fg-muted">Wszystkie Zawody w skrócie</span>
+      </span>
+      <span className="font-mono text-[11px] text-fg-muted tabular-nums">2-{MAX_PLAYERS} os.</span>
+    </button>
   );
 }
 
@@ -478,6 +496,7 @@ export function StartBar({ view, me, send, note, aside }: { view: RoomView; me: 
 
 /** To, co gospodarz wybrał do grania: gra albo turniej (wszyscy w pokoju, także solo). */
 export function picked(view: RoomView): { name: string; minPlayers: number; maxPlayers: number } | undefined {
+  if (view.tournament?.cup) return { name: "Igrzyska", minPlayers: 2, maxPlayers: MAX_PLAYERS };
   if (view.tournament) return { name: "Turniej", minPlayers: 1, maxPlayers: MAX_PLAYERS };
   return view.gameId ? GAMES[view.gameId] : undefined;
 }
@@ -556,6 +575,7 @@ export const ICONS: Record<string, Icon> = {
   poprawka: CardsThree,
   kapsle: Target,
   minigolf: Golf,
+  "wyscig-kurczakow": Bird,
   refleks: Lightning,
   simon: SquaresFour,
   stoper: Timer,
@@ -608,6 +628,7 @@ export const BLURBS: Record<string, string> = {
   poprawka: "Dokładasz kartę pasującą przedmiotem albo symbolem, wygrywa pierwsza pusta ręka.",
   licytacja: "Wszyscy naraz licytują nagrodę zakrytą kartą, a równe karty się znoszą.",
   kapsle: "Strzelacie kapslami jednocześnie w pola z punktami, które co rundę się zmieniają.",
+  "wyscig-kurczakow": "Kurczak biegnie sam, ty ładujesz skoki przez rzekę, płotki i walący się most.",
   minigolf: "Każdy trafia do tego samego dołka swoją piłką, wygrywa najmniej uderzeń.",
   sloik: "Upuszczacie te same owoce, każdy do swojego słoika, a dwa jednakowe łączą się w większy.",
   klocki: "Układacie te same klocki, każdy na swojej planszy, a pełny rząd albo kolumna znika.",

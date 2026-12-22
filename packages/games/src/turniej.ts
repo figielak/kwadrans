@@ -2,6 +2,8 @@ import { type PlayerId, type Rng, shuffle } from "./core.ts";
 
 /** Klucz rankingu w SQLite. Turniej nie jest grą z rejestru GAMES: to seria mini-gier prowadzona przez pokój. */
 export const TOURNAMENT_ID = "turniej";
+/** Igrzyska: ta sama seria, ale z Zawodów (gier równoczesnych bez rekordu) i bez ustawień. Klucz rankingu i zarazem tryb skrócony, podawany do `setup`. */
+export const CUP_ID = "igrzyska";
 export const MIN_LENGTH = 3;
 export const DEFAULT_LENGTH = 8;
 /** Tyle widać wyniki gry i tabelę, zanim następna gra ruszy sama. */
@@ -15,6 +17,8 @@ export interface Config {
 }
 
 export interface Tournament {
+  /** Igrzyska zamiast Turnieju mini-gier. */
+  cup?: true;
   config: Config;
   /** Wylosowane gry w kolejności rozgrywania; puste przed startem. Dogrywka dopisuje jedną na końcu. */
   games: string[];
@@ -58,6 +62,12 @@ export function mark(config: Config, id: string, state: Mark, pool: string[]): C
 
 export const create = (config: Config): Tournament => ({ config, games: [], index: 0, points: [], extra: false });
 
+/** Igrzyska: każda gra z puli raz, w losowej kolejności. */
+export const createCup = (pool: readonly string[]): Tournament => ({ ...create({ length: pool.length, must: [...pool], skip: [] }), cup: true });
+
+/** Te same ustawienia od początku: powrót na ekran przed startem. */
+export const reset = (t: Tournament): Tournament => ({ ...create(t.config), ...(t.cup && { cup: true }) });
+
 /** Gry turnieju: wszystkie „na pewno” i losowe z reszty puli, w potasowanej kolejności. */
 export function draw({ length, must, skip }: Config, pool: string[], rng: Rng): string[] {
   const rest = pool.filter((id) => !must.includes(id) && !skip.includes(id));
@@ -65,7 +75,7 @@ export function draw({ length, must, skip }: Config, pool: string[], rng: Rng): 
 }
 
 /** Start (i rewanż): nowe losowanie, tabela od zera. */
-export const begin = (t: Tournament, pool: string[], rng: Rng): Tournament => ({ ...create(t.config), games: draw(t.config, pool, rng) });
+export const begin = (t: Tournament, pool: string[], rng: Rng): Tournament => ({ ...reset(t), games: draw(t.config, pool, rng) });
 
 /** Punkty za grę: liczba graczy ze ściśle gorszym miejscem. */
 export function gamePoints(places: Record<PlayerId, number>, players: PlayerId[]): Record<PlayerId, number> {

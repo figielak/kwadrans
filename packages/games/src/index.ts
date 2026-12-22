@@ -44,6 +44,7 @@ import { sloik } from "./sloik.ts";
 import { wieza } from "./wieza.ts";
 import { wPamieci } from "./w-pamieci.ts";
 import { zakupy } from "./zakupy.ts";
+import { wyscigKurczakow } from "./wyscig-kurczakow.ts";
 import { zaslona } from "./zaslona.ts";
 
 export * from "./core.ts";
@@ -94,6 +95,7 @@ export {
   RIM as KAPSLE_RIM,
   RINGS as KAPSLE_RINGS,
   ROUNDS as KAPSLE_ROUNDS,
+  SHORT_ROUNDS as KAPSLE_SHORT_ROUNDS,
   SAMPLE_SECONDS as KAPSLE_SAMPLE_SECONDS,
   START_CLEARANCE as KAPSLE_START_CLEARANCE,
   START_RADII as KAPSLE_START_RADII,
@@ -143,6 +145,39 @@ export {
   type View as MinigolfView,
 } from "./minigolf.ts";
 export { HOLES as MINIGOLF_HOLES } from "./minigolfHoles.ts";
+export {
+  CENTRE as WYSCIG_CENTRE,
+  CLEAN as WYSCIG_CLEAN,
+  jumpLength as wyscigJumpLength,
+  MAX_CHARGE as WYSCIG_MAX_CHARGE,
+  MAX_STREAK as WYSCIG_MAX_STREAK,
+  PACE as WYSCIG_PACE,
+  RUN_TICKS as WYSCIG_RUN_TICKS,
+  STUN as WYSCIG_STUN,
+  TICKS_PER_SECOND as WYSCIG_TICKS_PER_SECOND,
+  createRun as createWyscigRun,
+  createTrack as createWyscigTrack,
+  replayRun as replayWyscigRun,
+  stepRun as stepWyscigRun,
+  HEATS as WYSCIG_HEATS,
+  livePosition as wyscigLivePosition,
+  liveValue as wyscigLiveValue,
+  RUN_SECONDS as WYSCIG_RUN_SECONDS,
+  SHORT_HEATS as WYSCIG_SHORT_HEATS,
+  type HitKind as WyscigHitKind,
+  type Move as WyscigMove,
+  type Result as WyscigResult,
+  type Run as WyscigRun,
+  type View as WyscigView,
+} from "./wyscig-kurczakow.ts";
+export {
+  courseOf as wyscigCourseOf,
+  isClosed as isWyscigClosed,
+  logAt as wyscigLogAt,
+  type Course as WyscigCourse,
+  type Hammer as WyscigHammer,
+  type Track as WyscigTrack,
+} from "./wyscigTrack.ts";
 export {
   ANSWER_MAX as PM_ANSWER_MAX,
   CATEGORIES as PM_CATEGORIES,
@@ -350,6 +385,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
   [minigolf.id]: minigolf,
+  [wyscigKurczakow.id]: wyscigKurczakow,
 });
 
 /** Gry, w które można grać samemu: wszystkie z rekordami, także dłuższe (`long`). */
@@ -357,6 +393,9 @@ export const SOLO_GAME_IDS = Object.keys(GAMES).filter((id) => GAMES[id].minPlay
 
 /** Id mini-gier (gry solo bez dłuższych): pula turnieju, wyzwania dnia i losowania oraz lista na ekranie mini-gier. */
 export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
+
+/** Zawody: wszyscy grają naraz i widzą się nawzajem, liczy się pokonanie innych, nie rekord. Grupa kafli w lobby i skład Igrzysk. */
+export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
 
 /** Gra główna: stoi w lobby jako osobny kafel i ma ekran przed partią. Dłuższa gra solo też nią jest. */
 export const isMainGame = (id: string) => id in GAMES && !MINI_GAME_IDS.includes(id);

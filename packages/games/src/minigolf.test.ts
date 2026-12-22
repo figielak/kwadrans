@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { CUP_ID } from "./turniej.ts";
 import { createRng } from "./core.ts";
 import {
   arrange, BALL_RADIUS, BOUNCE, CAPTURE_SPEED, type Course, CUP_RADIUS, CYCLE_TICKS, DECELERATION, FAILED, FULL_DRAG, inside, MAX_SECONDS, MAX_SPEED, MAX_STROKES,
@@ -611,4 +612,12 @@ describe("Minigolf: co widać", () => {
     s = finish(s, B, 3);
     expect(view(s, A).total).toEqual({ [A]: 2, [B]: 3 });
   });
+});
+
+test("Igrzyska: trzy dołki, po jednym z każdej trudności", () => {
+  for (let seed = 0; seed < 20; seed++) {
+    const { holes } = game.setup(["ania", "bartek"], createRng(seed), CUP_ID);
+    expect(holes.map((id) => HOLES[id].level)).toEqual([1, 2, 3]);
+    expect(game.setup(["ania", "bartek"], createRng(seed)).holes).toHaveLength(9);
+  }
 });
