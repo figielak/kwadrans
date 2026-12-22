@@ -6,9 +6,9 @@ Platform screens: Home, Lobby, Setup, game shell, mini games, Records, Profile, 
 Changelog, How to play, and shared UI pieces.
 
 ## Entry points
-- `apps/web/src/screens/Game.tsx`: `:51` `MAIN_SCORE` (result per main game, also hero rows), `:75` `SCORE_ON_DOTS`, `:884` `SIMULTANEOUS`, `:891` `isSimultaneous`, `:972` `OverActions`, `:1065` `NextActions`
+- `apps/web/src/screens/Game.tsx`: `:51` `MAIN_SCORE`, `:75` `SCORE_ON_DOTS`, `:884` `SIMULTANEOUS`, `:891` `isSimultaneous`, `:972` `OverActions`, `:1065` `NextActions`
 - `apps/web/src/screens/header.ts` — `myPhaseTitle`, `waitingTitle`
-- `apps/web/src/screens/Lobby.tsx:670` `ICONS`, `:776` `TASKS`, `:725` `BLURBS` (main games: one sentence, 22-10)
+- `apps/web/src/screens/Lobby.tsx:670` `ICONS`, `:776` `TASKS`, `:725` `BLURBS`
 - `apps/web/src/screens/howToPlay.ts:38` — `HOW_TO_PLAY` cards
 - `apps/web/src/screens/ui.tsx` — `Screen`, `StickyBar`, `Sheet`, `ResultHero`, `ScoreTable`, `RoundTable`, `Intro`, `WaitingNote` (`:1105`)
 - `apps/web/src/screens/MiniGames.tsx:68` `MiniTile`, `:113` `MiniGameGrid`, `:192` `ForYou`; `apps/web/src/screens/forYou.ts:24` `forYouNow`
