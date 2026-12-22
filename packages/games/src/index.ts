@@ -268,6 +268,7 @@ export {
   createTrip as createRybyTrip,
   type Fish as RybyFish,
   type Haul as RybyHaul,
+  type HaulFish as RybyHaulFish,
   haulPhase as rybyHaulPhase,
   type HaulStatus as RybyHaulStatus,
   isHaulInput as isRybyHaulInput,
@@ -279,14 +280,16 @@ export {
   type Temperament as RybyTemperament,
   TICKS_PER_SECOND as RYBY_TICKS_PER_SECOND,
 } from "./ryby.ts";
-export { type SpeciesId as RybySpeciesId } from "./rybyGatunki.ts";
+export { medal as rybyMedal, type SpeciesId as RybySpeciesId, speciesOf as rybySpecies } from "./rybyGatunki.ts";
 export {
   act as rybyAct,
   type Action as RybyAction,
   actionSchema as rybyActionSchema,
   type AlbumEntry as RybyAlbumEntry,
+  type Catch as RybyCatch,
   type Event as RybyEvent,
   newSave as newRybySave,
+  type PlayerState as RybyPlayerState,
   type PublicSave as RybyPublicSave,
   publicSave as rybyPublicSave,
   readSave as readRybySave,

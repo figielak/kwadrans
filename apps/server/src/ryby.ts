@@ -1,13 +1,11 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPublicSave, rybyPublicSave, type RybyRefusal,
+  newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRefusal,
 } from "@kwadrans/games";
 
 /** Krótki, bo przepisuje się go z ekranu; przed zgadywaniem chroni limit błędnych prób w `rybyApi.ts`. */
 const CODE_LENGTH = 6;
-
-export type RybyState = { nick: string; save: RybyPublicSave; album: RybyAlbumEntry[] };
 
 /** Losowość ryb z systemu, a nie z ziarna 32-bitowego, które dałoby się odgadnąć z kilku rzutów. */
 const rng = () => randomInt(2 ** 32) / 2 ** 32;
@@ -115,7 +113,7 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
       return code;
     },
 
-    state(id: number): RybyState {
+    state(id: number): RybyPlayerState {
       const album = selectAlbum.all(id) as RybyAlbumEntry[];
       return { nick: profile(id).nick, save: rybyPublicSave(loadSave(id), new Set(album.map((entry) => entry.species))), album };
     },

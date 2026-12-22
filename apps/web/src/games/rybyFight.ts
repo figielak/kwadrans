@@ -1,4 +1,4 @@
-import { createRybyHaul, RYBY_MAX_DISTANCE, type RybyFish, type RybyHaul, rybyHaulPhase, stepRybyHaul } from "@kwadrans/games";
+import { createRybyHaul, RYBY_MAX_DISTANCE, type RybyHaul, type RybyHaulFish, rybyHaulPhase, stepRybyHaul } from "@kwadrans/games";
 import { VIBRATE } from "../vibrate.ts";
 import type { Fx } from "./rybyFx.ts";
 
@@ -8,15 +8,16 @@ import type { Fx } from "./rybyFx.ts";
 export const DANGER = 80;
 /** Tyle ticków trzymania w szarpnięciu jeszcze liczy się jako unik. */
 const DODGE_SLIP = 6;
-const LOST: Record<string, [title: string, reason: string]> = {
+export const LOST: Record<"snapped" | "slack" | "timeout", [title: string, reason: string]> = {
   snapped: ["Żyłka pękła", "Puść, gdy ryba szarpie."],
   slack: ["Ryba się zerwała", "Żyłka była za luźna."],
   timeout: ["Ryba uciekła", "Hol trwał za długo."],
 };
 
-export type Fight = { haul: RybyHaul; slips: number; dodges: number };
+/** `ticks`: zapis dotknięć dla serwera, czyli ticki, w których palec na przemian trzyma i puszcza. */
+export type Fight = { haul: RybyHaul; slips: number; dodges: number; held: boolean; ticks: number[] };
 
-export const createFight = (fish: RybyFish): Fight => ({ haul: createRybyHaul(fish), slips: 0, dodges: 0 });
+export const createFight = (fish: RybyHaulFish, rod: number): Fight => ({ haul: createRybyHaul(fish, rod), slips: 0, dodges: 0, held: false, ticks: [] });
 export const phaseOf = ({ haul }: Fight) => rybyHaulPhase(haul.fish, haul.tick);
 export const isHot = ({ haul }: Fight) => haul.tension >= DANGER;
 /** Odległość od 0 do 1. */
@@ -27,10 +28,11 @@ export function stepFight(s: Fight, down: boolean): Fight {
   const haul = stepRybyHaul(s.haul, down);
   const slips = before === "jerk" ? s.slips + (down ? 1 : 0) : 0;
   const ended = before === "jerk" && rybyHaulPhase(haul.fish, haul.tick) !== "jerk";
-  return { haul, slips, dodges: ended ? (slips <= DODGE_SLIP ? s.dodges + 1 : 0) : s.dodges };
+  const ticks = down === s.held ? s.ticks : [...s.ticks, s.haul.tick];
+  return { haul, held: down, ticks, slips, dodges: ended ? (slips <= DODGE_SLIP ? s.dodges + 1 : 0) : s.dodges };
 }
 
-export const outcomeOf = ({ haul }: Fight) => (haul.status === "fighting" ? null : { landed: haul.status === "landed", snapped: haul.status === "snapped", lost: LOST[haul.status] ?? null });
+export const outcomeOf = ({ haul }: Fight) => (haul.status === "fighting" ? null : { landed: haul.status === "landed", snapped: haul.status === "snapped" });
 
 export function textOf(s: Fight): { text: string; alarm?: boolean } {
   const phase = phaseOf(s);

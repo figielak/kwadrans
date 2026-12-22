@@ -1,22 +1,32 @@
-import { createRng, createRybyTrip, RYBY_CASTS, RYBY_POINTS, type RybyFish, type RybySize, type RybyTemperament } from "@kwadrans/games";
-import { type CSSProperties, useEffect, useState } from "react";
-import { hintOnce } from "../net.ts";
+import { RYBY_CASTS, type RybyAction, type RybyCatch, type RybyEvent, type RybyHaulFish, type RybyPlayerState, type RybySize, rybySpecies, type RybyTemperament } from "@kwadrans/games";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { savedNick } from "../net.ts";
+import { plural } from "../screens/format.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { RYBY_FISH } from "./colors.ts";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
+import { LOST } from "./rybyFight.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { Hol, Water } from "./RybyHol.tsx";
-import { LESSON_PICK, withLessons } from "./rybyNauka.ts";
-import { type Catch, isTrophy, praise } from "./rybyShow.ts";
+import { LESSON_PICK } from "./rybyNauka.ts";
+import { type Answer, readPending, rybyNet, writePending } from "./rybyNet.ts";
+import { isTrophy, praise } from "./rybyShow.ts";
 
-// Prototyp „Na ryby” (faza 26), ukryta strona /dev/ryby: poza `GAMES`, bez zapisu wyników.
+// „Na ryby” na zapisie z serwera (faza 27), na razie pod ukrytym adresem /dev/ryby. Ekran tylko pokazuje stan i wysyła akcje.
 
-/** Tyle dobiegają punkty złowionej ryby. */
+/** Tyle dobiegają monety za złowioną rybę. */
 const COUNT_MS = 500;
+const OFFLINE = "Brak połączenia, próbuję dalej…";
 
-const SIZE_NAME: Record<RybySize, string> = { small: "Mała ryba", medium: "Średnia ryba", big: "Duża ryba" };
+type Trip = NonNullable<RybyPlayerState["save"]["trip"]>;
+type Casts = (RybyCatch | null)[];
+
 const SHADOW_NAME: Record<RybySize, string> = { small: "Mały cień", medium: "Średni cień", big: "Duży cień" };
-const SIZE_ORDER: Record<RybySize, number> = { small: 0, medium: 1, big: 2 };
+/** Długość w centymetrach, po polsku. */
+const cm = (mm: number) => `${(mm / 10).toLocaleString("pl")} cm`;
+/** Samo słowo, bo liczba obok dobiega osobno. */
+const coinWord = (n: number) => plural(n, "moneta", "monety", "monet").split(" ")[1];
+const sum = (casts: Casts) => casts.reduce((all, c) => all + (c?.coins ?? 0), 0);
 /** Sposób pływania zdradza temperament. `label` mówi to samo czytnikowi ekranu. */
 const SWIM: Record<RybyTemperament, { className: string; label: string }> = {
   calm: { className: "animate-[ryby-calm_10s_ease-in-out_infinite]", label: "płynie spokojnie" },
@@ -33,25 +43,28 @@ function Shadow({ size, className = "" }: { size: RybySize; className?: string }
   );
 }
 
-function Pick({ fish, cast, onPick }: { fish: RybyFish[]; cast: number; onPick: (fish: RybyFish) => void }) {
+function Pick({ trip, busy, onPick }: { trip: Trip; busy: boolean; onPick: (size: RybySize) => void }) {
   return (
     <Water>
       <div className="absolute inset-0 flex flex-col">
-        {fish.map((f, i) => (
+        {trip.shadows.map(({ size, temperament, unseen }, i) => (
           <button
-            key={f.size}
+            key={size}
             type="button"
+            disabled={busy}
             className="@container relative min-h-12 w-full grow overflow-hidden text-left"
-            aria-label={`${SHADOW_NAME[f.size]}, ${SWIM[f.temperament].label}, ${RYBY_POINTS[f.size].join("-")} pkt`}
-            onClick={() => onPick(f)}
+            aria-label={`${SHADOW_NAME[size]}, ${SWIM[temperament].label}${unseen ? ", nowy gatunek" : ""}`}
+            onClick={() => onPick(size)}
           >
             {/* Przesunięcie w czasie, żeby cienie nie płynęły równo. */}
-            <span className={`absolute top-1/2 left-0 -mt-5 block w-fit ${SWIM[f.temperament].className}`} style={{ animationDelay: `${-1.7 * (i + 1) - cast}s` }}>
-              <Shadow size={f.size} />
+            <span className={`absolute top-1/2 left-0 -mt-5 block w-fit ${SWIM[temperament].className}`} style={{ animationDelay: `${-1.7 * (i + 1) - trip.catches.length}s` }}>
+              <Shadow size={size} />
             </span>
-            <span className="absolute right-3 bottom-2 font-mono text-xs font-bold tabular-nums" aria-hidden>
-              {RYBY_POINTS[f.size].join("-")} pkt
-            </span>
+            {unseen && (
+              <span className="absolute right-3 bottom-2 rounded-chip bg-bg px-2 py-1 text-xs font-bold" aria-hidden>
+                Nie ma w albumie
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -59,7 +72,7 @@ function Pick({ fish, cast, onPick }: { fish: RybyFish[]; cast: number; onPick: 
   );
 }
 
-/** Punkty dobiegają do wyniku; przy ograniczonym ruchu stoją od razu. */
+/** Monety dobiegają do wyniku; przy ograniczonym ruchu stoją od razu. */
 function CountUp({ to }: { to: number }) {
   const [shown, setShown] = useState(reducedMotion ? to : 0);
   useEffect(() => {
@@ -75,30 +88,40 @@ function CountUp({ to }: { to: number }) {
   return <>{shown}</>;
 }
 
-function Outcome({ hauls }: { hauls: Catch[] }) {
-  const last = hauls[hauls.length - 1];
-  const { fish, landed } = last;
-  const extra = praise(hauls);
-  const [title, reason] = last.lost ?? [SIZE_NAME[fish.size], null];
+type Result = { casts: Casts; event: RybyEvent | null; distance: number; reloaded: boolean };
+
+function Outcome({ casts, event, distance, reloaded }: Result) {
+  const fish = casts[casts.length - 1];
+  const extra = reloaded ? null : praise(casts, distance);
+  const [title, reason] = fish
+    ? [rybySpecies(fish.species).name, cm(fish.mm)]
+    : reloaded
+      ? ["Ryba uciekła", "Strona zamknęła się w trakcie holu."]
+      : event?.type === "lost"
+        ? LOST[event.reason]
+        : ["Ryba uciekła", ""];
   return (
     <Water>
       <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-4 text-center" role="status">
-        {landed ? <CaughtFish fish={fish} pop={isTrophy(fish)} /> : <Shadow size={fish.size} className="opacity-50" />}
+        {fish ? <CaughtFish fish={fish} /> : <Shadow size="medium" className="opacity-50" />}
         <p className="mt-2 text-2xl font-extrabold">{title}</p>
-        {reason && <p>{reason}</p>}
-        <p className="font-mono text-4xl font-bold tabular-nums" aria-label={`${score(last)} pkt`}>
-          {landed ? <>+<CountUp to={fish.points} /></> : 0} <span className="text-lg">pkt</span>
-        </p>
-        {extra && <p className={`mt-1 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${landed ? "text-success" : ""}`}>{extra}</p>}
+        <p className={fish ? "font-mono text-lg font-bold tabular-nums" : ""}>{reason}</p>
+        {fish && (
+          <p className="font-mono text-4xl font-bold tabular-nums" aria-label={`Monety: ${fish.coins}`}>
+            +<CountUp to={fish.coins} /> <span className="text-lg">{coinWord(fish.coins)}</span>
+          </p>
+        )}
+        {extra && <p className={`mt-1 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>}
       </div>
     </Water>
   );
 }
 
-function CaughtFish({ fish, pop }: { fish: RybyFish; pop: boolean }) {
-  const colors = RYBY_FISH[fish.temperament];
+function CaughtFish({ fish }: { fish: RybyCatch }) {
+  const { size, temperament } = rybySpecies(fish.species);
+  const colors = RYBY_FISH[temperament];
   return (
-    <svg viewBox="0 0 100 40" width={FISH_WIDTH[fish.size] * 1.3} className={pop ? "animate-[record-pop_0.6s_ease-out]" : ""} style={{ "--glow": "var(--color-success)" } as CSSProperties} aria-hidden>
+    <svg viewBox="0 0 100 40" width={FISH_WIDTH[size] * 1.3} className={isTrophy(fish) ? "animate-[record-pop_0.6s_ease-out]" : ""} style={{ "--glow": "var(--color-success)" } as CSSProperties} aria-hidden>
       <clipPath id="ryby-body">
         <path d={FISH_BODY} />
       </clipPath>
@@ -110,34 +133,31 @@ function CaughtFish({ fish, pop }: { fish: RybyFish; pop: boolean }) {
   );
 }
 
-const score = (haul: Catch) => (haul.landed ? haul.fish.points : 0);
-
-function Summary({ hauls }: { hauls: Catch[] }) {
-  const best = hauls
-    .filter((h) => h.landed)
-    .map((h) => h.fish)
-    .sort((a, b) => SIZE_ORDER[b.size] - SIZE_ORDER[a.size] || b.points - a.points)[0];
+function Summary({ casts }: { casts: Casts }) {
+  const best = casts.filter((c) => c !== null).sort((a, b) => b.coins - a.coins)[0];
   return (
     <section className="flex grow flex-col gap-3.5">
       <div className="tile p-4 text-center">
         <p className="label">Cała wyprawa</p>
-        <p className="mt-1 font-mono text-4xl font-bold tabular-nums">{hauls.reduce((sum, h) => sum + score(h), 0)} pkt</p>
+        <p className="mt-1 font-mono text-4xl font-bold tabular-nums">
+          +{sum(casts)} <span className="text-lg">{coinWord(sum(casts))}</span>
+        </p>
       </div>
       <div className="tile p-4">
-        <p className="label">Największa ryba</p>
+        <p className="label">Najcenniejsza ryba</p>
         {best ? (
           <p className="mt-2 flex items-center justify-between gap-3 font-bold">
-            {SIZE_NAME[best.size]}
-            <span className="font-mono tabular-nums">{best.points} pkt</span>
+            {rybySpecies(best.species).name}
+            <span className="font-mono tabular-nums">{cm(best.mm)}</span>
           </p>
         ) : (
           <p className="mt-2">Tym razem żadna</p>
         )}
       </div>
       <ol className="grid grid-cols-5 gap-2" aria-label="Kolejne rzuty">
-        {hauls.map((h, i) => (
-          <li key={i} className={`rounded-chip bg-surface py-3 text-center font-mono font-bold tabular-nums ${score(h) ? "" : "text-fg-muted"}`}>
-            {score(h)}
+        {casts.map((c, i) => (
+          <li key={i} className={`rounded-chip bg-surface py-3 text-center font-mono font-bold tabular-nums ${c ? "" : "text-fg-muted"}`}>
+            {c?.coins ?? 0}
           </li>
         ))}
       </ol>
@@ -145,82 +165,177 @@ function Summary({ hauls }: { hauls: Catch[] }) {
   );
 }
 
-/** `?seed=` powtarza tę samą wyprawę przy każdym „Jeszcze raz”; bez niego każda jest nowa. */
-function newSeed(): number {
-  const fixed = new URLSearchParams(location.search).get("seed");
-  return fixed && /^\d+$/.test(fixed) ? Number(fixed) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0];
-}
-function newTrip(teach: boolean) {
-  const seed = newSeed();
-  const rng = createRng(seed);
-  const casts = createRybyTrip(rng);
-  return { seed, teach, casts: teach ? withLessons(casts, rng) : casts, waits: casts.map(() => 1000 + rng() * 2000) };
-}
-
-/** Nauka tylko w pierwszej wyprawie na urządzeniu; `?nauka` włącza ją znowu. */
-const firstTrip = () => newTrip(hintOnce("ryby") || new URLSearchParams(location.search).has("nauka"));
-
-type Phase = { type: "pick" } | { type: "fight"; fish: RybyFish } | { type: "outcome" } | { type: "summary" };
-
-function Trip() {
-  const [trip, setTrip] = useState(firstTrip);
-  const [hauls, setHauls] = useState<Catch[]>([]);
-  const [phase, setPhase] = useState<Phase>({ type: "pick" });
-  // W wyniku rzutu licznik stoi jeszcze na tym, który się skończył.
-  const cast = phase.type === "outcome" ? hauls.length - 1 : hauls.length;
-  const total = hauls.reduce((sum, h) => sum + score(h), 0);
-
-  function again() {
-    setTrip(newTrip(false));
-    setHauls([]);
-    setPhase({ type: "pick" });
-  }
-
-  return (
-    <>
-      {phase.type !== "summary" && <Hud label="Rzut" value={`${cast + 1}/${RYBY_CASTS}`} total={total} />}
-      {phase.type === "pick" && <Pick key={cast} fish={trip.casts[cast]} cast={cast} onPick={(fish) => setPhase({ type: "fight", fish })} />}
-      {phase.type === "fight" && (
-        <Hol
-          fish={phase.fish}
-          waitMs={trip.waits[cast]}
-          lesson={trip.teach ? cast : null}
-          onEnd={(result) => {
-            setHauls((all) => [...all, result]);
-            setPhase({ type: "outcome" });
-          }}
-        />
-      )}
-      {phase.type === "outcome" && <Outcome hauls={hauls} />}
-      {phase.type === "summary" && <Summary hauls={hauls} />}
-      {phase.type === "pick" && (
-        <StickyBar className="mt-auto">
-          <p className="flex min-h-13.5 w-full items-center justify-center gap-3 text-center font-semibold">
-            {(trip.teach && LESSON_PICK[cast]) || "Wybierz cień"} <span className="font-mono text-[11px] text-fg-muted tabular-nums">seed {trip.seed}</span>
-          </p>
-        </StickyBar>
-      )}
-      {phase.type === "outcome" && <Action onClick={() => setPhase({ type: hauls.length === RYBY_CASTS ? "summary" : "pick" })}>{hauls.length === RYBY_CASTS ? "Wyniki" : "Dalej"}</Action>}
-      {phase.type === "summary" && <Action onClick={again}>Jeszcze raz</Action>}
-    </>
-  );
-}
-
-const Hud = ({ label, value, total }: { label: string; value: string; total: number }) => (
+const Hud = ({ cast, coins }: { cast: number; coins: number }) => (
   <Stats
     items={[
-      { label, value },
-      { label: "Punkty", value: <span key={total} className="animate-[stone-pop_0.35s_ease-out]">{total}</span> },
+      { label: "Rzut", value: `${cast}/${RYBY_CASTS}` },
+      { label: "Monety", value: <span key={coins} className="animate-[stone-pop_0.35s_ease-out]">{coins}</span> },
     ]}
   />
 );
-const Action = ({ onClick, children }: { onClick: () => void; children: string }) => (
+const Action = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: string }) => (
   <StickyBar className="mt-auto">
-    <button type="button" className="btn btn-primary w-full" onClick={onClick}>
+    <button type="button" className="btn btn-primary w-full" onClick={onClick} disabled={disabled}>
       {children}
     </button>
   </StickyBar>
 );
+const Note = ({ children }: { children: ReactNode }) => (
+  <StickyBar className="mt-auto">
+    <p className="flex min-h-13.5 w-full items-center justify-center text-center font-semibold" role="status">
+      {children}
+    </p>
+  </StickyBar>
+);
+
+/** `idle`: wybór cienia albo brzeg, zależnie od stanu z serwera. `casts` to rzuty wyprawy sprzed tego holu. */
+type Phase =
+  | { type: "loading" | "idle" | "broken" }
+  | { type: "fight"; id: number; fish: RybyHaulFish; rod: number; waitMs: number; lesson: number | null; casts: Casts; ended: false | "landed" | "lost" }
+  | ({ type: "outcome" } & Result)
+  | { type: "summary"; casts: Casts };
+
+/** Wynik holu z odpowiedzi serwera; null, gdy ten hol rozliczyło już inne urządzenie. */
+function resultOf({ events, refusal }: Answer, before: Casts, distance: number, reloaded: boolean): Result | null {
+  if (refusal) return null;
+  const event = events[0] ?? null;
+  const fish = event?.type === "caught" ? { species: event.species, mm: event.mm, coins: event.coins } : null;
+  return { casts: [...before, fish], event, distance, reloaded: reloaded && !fish };
+}
+
+function Game() {
+  const [state, setState] = useState<RybyPlayerState | null>(null);
+  const [phase, setPhase] = useState<Phase>({ type: "loading" });
+  const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const answer = useRef<Promise<Answer> | null>(null);
+
+  const send = async (action: RybyAction) => {
+    const got = await rybyNet.send(action, savedNick() || "Wędkarz", () => setSlow(true));
+    setSlow(false);
+    return got;
+  };
+  const broken = () => setPhase({ type: "broken" });
+  /** Po holu: pokazuje wynik, a gdy rozliczył go kto inny, wraca do bieżącego stanu. */
+  const settle = (got: Answer, before: Casts, distance: number, reloaded = false) => {
+    writePending(null);
+    setState(got.state);
+    const result = resultOf(got, before, distance, reloaded);
+    setPhase(result ? { type: "outcome", ...result } : { type: "idle" });
+  };
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const loaded = await rybyNet.load(() => alive && setSlow(true));
+      if (!alive) return;
+      setSlow(false);
+      setState(loaded);
+      const trip = loaded?.save.trip;
+      if (!trip?.hooked) return setPhase({ type: "idle" });
+      // Strona zamknęła się w trakcie holu: wysyłamy niepotwierdzony wynik, a bez niego oddajemy rybę.
+      const pending = readPending();
+      const { id } = trip.hooked;
+      const got = await send({ type: "finish", haul: id, ticks: pending?.haul === id ? pending.ticks : [] });
+      if (alive) settle(got, trip.catches, 100, pending?.haul !== id);
+    })().catch(() => alive && broken());
+    return () => void (alive = false);
+  }, []);
+
+  /** Akcja spoza holu; przycisk czeka na odpowiedź. */
+  const act = async (action: RybyAction) => {
+    setBusy(true);
+    try {
+      const { state: next } = await send(action);
+      setState(next);
+      const { trip, gear } = next.save;
+      // Także po odmowie: gdy przepadła tylko odpowiedź, stan mówi, że ryba już czeka na haczyku.
+      if (action.type === "pick" && trip?.hooked && trip.fish) {
+        const { id, waitMs } = trip.hooked;
+        setPhase({ type: "fight", id, fish: trip.fish, rod: gear.rod, waitMs, lesson: trip.lessons ? trip.catches.length : null, casts: trip.catches, ended: false });
+      } else setPhase({ type: "idle" });
+    } catch {
+      broken();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const coins = state?.save.coins ?? 0;
+  const trip = state?.save.trip ?? null;
+
+  if (phase.type === "loading") return <Note>{slow ? OFFLINE : "Wczytuję…"}</Note>;
+  if (phase.type === "broken")
+    return (
+      <>
+        <p className="tile p-4">Nie udało się wczytać gry. Odśwież stronę.</p>
+        <Action onClick={() => location.reload()}>Odśwież</Action>
+      </>
+    );
+  if (phase.type === "fight")
+    return (
+      <>
+        <Hud cast={phase.casts.length + 1} coins={coins} />
+        <Hol
+          key={phase.id}
+          fish={phase.fish}
+          rod={phase.rod}
+          waitMs={phase.waitMs}
+          lesson={phase.lesson}
+          waiting={phase.ended && (slow ? OFFLINE : phase.ended === "landed" ? "Ważenie…" : "Chwila…")}
+          onResult={(ticks) => {
+            writePending({ haul: phase.id, ticks });
+            answer.current = send({ type: "finish", haul: phase.id, ticks });
+            // Błąd obsłuży `onEnd`; tu tylko nie może zostać bez opieki.
+            answer.current.catch(() => {});
+          }}
+          onEnd={(distance) => {
+            setPhase({ ...phase, ended: distance === 0 ? "landed" : "lost" });
+            answer.current?.then((got) => settle(got, phase.casts, distance)).catch(broken);
+          }}
+        />
+      </>
+    );
+  if (phase.type === "outcome") {
+    const over = phase.casts.length === RYBY_CASTS;
+    return (
+      <>
+        <Hud cast={phase.casts.length} coins={coins} />
+        <Outcome {...phase} />
+        <Action onClick={() => setPhase(over ? { type: "summary", casts: phase.casts } : { type: "idle" })}>{over ? "Wyniki" : "Dalej"}</Action>
+      </>
+    );
+  }
+  if (phase.type === "summary")
+    return (
+      <>
+        <Summary casts={phase.casts} />
+        <Action onClick={() => setPhase({ type: "idle" })}>Na brzeg</Action>
+      </>
+    );
+  if (trip) {
+    const cast = trip.catches.length;
+    return (
+      <>
+        <Hud cast={cast + 1} coins={coins} />
+        <Pick key={cast} trip={trip} busy={busy} onPick={(size) => void act({ type: "pick", size })} />
+        <Note>{slow ? OFFLINE : (trip.lessons && LESSON_PICK[cast]) || "Wybierz cień"}</Note>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="tile p-4 text-center">
+        <p className="label">Monety</p>
+        <p className="mt-1 font-mono text-4xl font-bold tabular-nums">{coins}</p>
+      </div>
+      {slow && <p className="text-center font-semibold" role="status">{OFFLINE}</p>}
+      <Action disabled={busy} onClick={() => void act({ type: "startTrip", water: "staw" })}>
+        Łów w stawie
+      </Action>
+    </>
+  );
+}
 
 export function Ryby() {
   return (
@@ -228,7 +343,7 @@ export function Ryby() {
       <header className="flex min-h-12 items-center">
         <h1 className="screen-title">Na ryby</h1>
       </header>
-      <Trip />
+      <Game />
     </Screen>
   );
 }

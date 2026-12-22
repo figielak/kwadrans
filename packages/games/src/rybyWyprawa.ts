@@ -25,7 +25,9 @@ export type Event =
 type Hooked = { id: number; size: Size; at: number; waitMs: number };
 export type Trip = {
   water: Water;
-  /** Tajne ryby bieżącego rzutu w kolejności `SIZES`. */
+  /** Pierwsza wyprawa profilu: pierwsze rzuty uczą holu. */
+  lessons: boolean;
+  /** Tajne ryby bieżącego rzutu, najwyżej jedna każdej wielkości, od najmniejszej. */
   shadows: HiddenFish[];
   hooked: Hooked | null;
   /** Skończone rzuty, null to stracona ryba. */
@@ -51,7 +53,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 ]);
 export type Action = z.infer<typeof actionSchema>;
 
-/** `phase`: nie teraz, `water`: brak łódki, `input`: zepsuty zapis holu, `early`: szybciej niż hol, `coins`: za mało monet, `max`: nie ma lepszego. */
+/** `phase`: nie teraz, `water`: brak łódki, `input`: zepsuty zapis holu albo cień, którego nie ma, `early`: szybciej niż hol, `coins`: za mało monet, `max`: nie ma lepszego. */
 export type Refusal = "phase" | "water" | "input" | "early" | "coins" | "max";
 export type Outcome = { save: Save; events: Event[] };
 type Result = Outcome | { refusal: Refusal };
@@ -71,16 +73,30 @@ export function readSave(value: unknown): Save {
 }
 
 const refuse = (refusal: Refusal): Result => ({ refusal });
-const hookedFish = ({ shadows }: Trip, { size }: Hooked) => shadows[SIZES.indexOf(size)];
+const fishOf = ({ shadows }: Trip, size: Size) => shadows.find(({ species }) => speciesOf(species).size === size);
+function hookedFish(trip: Trip, { size }: Hooked): HiddenFish {
+  const fish = fishOf(trip, size);
+  if (!fish) throw new Error("Zepsuty zapis Na ryby: brak ryby na haczyku");
+  return fish;
+}
+
+/** Rzut o numerze `cast` od 0. W nauce dwa pierwsze mają po jednej małej rybie: najpierw samo trzymanie, potem puszczanie przy szarpnięciu. */
+function nextCast(water: Water, gear: Gear, lessons: boolean, cast: number, rng: Rng): HiddenFish[] {
+  const fish = drawCast(water, gear, rng);
+  if (!lessons || cast > 1) return fish;
+  return [cast === 0 ? { ...fish[0], jerks: [] } : fish[0]];
+}
 
 function startTrip(save: Save, water: Water, rng: Rng): Result {
   if (save.trip) return refuse("phase");
   if (!isOpen(water, save.gear)) return refuse("water");
-  return { save: { ...save, trip: { water, shadows: drawCast(water, save.gear, rng), hooked: null, catches: [] } }, events: [] };
+  const lessons = save.hauls === 0;
+  return { save: { ...save, trip: { water, lessons, shadows: nextCast(water, save.gear, lessons, 0, rng), hooked: null, catches: [] } }, events: [] };
 }
 
 function pick(save: Save, size: Size, rng: Rng, now: number): Result {
   if (!save.trip || save.trip.hooked) return refuse("phase");
+  if (!fishOf(save.trip, size)) return refuse("input");
   const id = save.hauls + 1;
   return { save: { ...save, hauls: id, trip: { ...save.trip, hooked: { id, size, at: now, waitMs: between(WAIT_MS, rng) } } }, events: [] };
 }
@@ -107,7 +123,7 @@ function finish(save: Save, haul: number, ticks: number[], rng: Rng, now: number
     save: {
       ...save,
       coins: save.coins + (caught?.coins ?? 0),
-      trip: over ? null : { ...trip, shadows: drawCast(trip.water, save.gear, rng), hooked: null, catches },
+      trip: over ? null : { ...trip, shadows: nextCast(trip.water, save.gear, trip.lessons, catches.length, rng), hooked: null, catches },
       last: { haul, events },
     },
     events,
@@ -144,6 +160,7 @@ export type PublicSave = {
   gear: Gear;
   trip: {
     water: Water;
+    lessons: boolean;
     /** `unseen`: gatunku nie ma w albumie; pole jest tylko na łowisku z echosondą. */
     shadows: { size: Size; temperament: Temperament; unseen?: boolean }[];
     hooked: { id: number; size: Size; waitMs: number } | null;
@@ -153,21 +170,25 @@ export type PublicSave = {
   } | null;
 };
 
+/** Wszystko, co serwer mówi graczowi o jego postępie. */
+export type PlayerState = { nick: string; save: PublicSave; album: AlbumEntry[] };
+
 /** Widok gracza: cienie bez gatunku i długości, liczby holu dopiero po wyborze. `album`: gatunki, które gracz już złowił. */
 export function publicSave({ coins, gear, trip }: Save, album: ReadonlySet<SpeciesId>): PublicSave {
   if (!trip) return { coins, gear, trip: null };
-  const { water, hooked, catches } = trip;
+  const { water, lessons, hooked, catches } = trip;
   const shadows = trip.shadows.map(({ species }) => {
     const { size, temperament } = speciesOf(species);
     return hasSonar(water, gear) ? { size, temperament, unseen: !album.has(species) } : { size, temperament };
   });
-  if (!hooked) return { coins, gear, trip: { water, shadows, hooked: null, fish: null, catches } };
+  if (!hooked) return { coins, gear, trip: { water, lessons, shadows, hooked: null, fish: null, catches } };
   const fish = haulFish(hookedFish(trip, hooked));
   return {
     coins,
     gear,
     trip: {
       water,
+      lessons,
       shadows,
       hooked: { id: hooked.id, size: hooked.size, waitMs: hooked.waitMs },
       // Klasa do udźwignięcia jest dla holu obojętna, a odróżniałaby legendarną od pospolitej o tym samym cieniu.

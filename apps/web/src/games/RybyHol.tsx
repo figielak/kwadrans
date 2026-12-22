@@ -1,4 +1,4 @@
-import type { RybyFish } from "@kwadrans/games";
+import type { RybyHaulFish } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
@@ -6,7 +6,6 @@ import { drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
 import { createFight, DANGER, distanceOf, type Fight, isHot, outcomeOf, phaseOf, react, stepFight, textOf } from "./rybyFight.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
 import { lessonText } from "./rybyNauka.ts";
-import type { Catch } from "./rybyShow.ts";
 import { fitCanvas } from "./sloikDraw.ts";
 
 const TICK = 1000 / 60;
@@ -63,15 +62,29 @@ function useHold() {
   return [down, on] as const;
 }
 
-/** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. `lesson` to numer rzutu w nauce. */
-export function Hol({ fish, waitMs, lesson, onEnd }: { fish: RybyFish; waitMs: number; lesson: number | null; onEnd: (result: Catch) => void }) {
+type Props = {
+  fish: RybyHaulFish;
+  rod: number;
+  waitMs: number;
+  /** Numer rzutu w nauce. */
+  lesson: number | null;
+  /** Zdanie po holu, gdy wynik jeszcze nie wrócił z serwera. */
+  waiting: string | false;
+  /** Hol rozstrzygnięty: zapis dotknięć rusza na serwer, zanim ryba wyskoczy z wody. */
+  onResult: (ticks: number[]) => void;
+  /** Koniec lotu albo ucieczki; `distance` od 0 do 100. */
+  onEnd: (distance: number) => void;
+};
+
+/** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. */
+export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<{ text: string; alarm?: boolean }>({ text: "Czekaj na branie…" });
   const [hot, setHot] = useState(false);
   const [down, on] = useHold();
-  const end = useRef(onEnd);
-  end.current = onEnd;
+  const calls = useRef({ onResult, onEnd });
+  calls.current = { onResult, onEnd };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -82,7 +95,7 @@ export function Hol({ fish, waitMs, lesson, onEnd }: { fish: RybyFish; waitMs: n
     resize.observe(canvas);
     fitCanvas(canvas);
     const fx = createFx();
-    const fresh = createFight(fish);
+    const fresh = createFight(fish, rod);
     const startAt = distanceOf(fresh);
 
     let state: Fight | null = null;
@@ -133,6 +146,7 @@ export function Hol({ fish, waitMs, lesson, onEnd }: { fish: RybyFish; waitMs: n
         }
         const result = outcomeOf(state);
         if (result) {
+          calls.current.onResult(state.ticks);
           fx.freeze(FREEZE_MS);
           if (result.landed) navigator.vibrate?.(VIBRATE.cup);
           else navigator.vibrate?.(VIBRATE.mistake);
@@ -230,14 +244,14 @@ export function Hol({ fish, waitMs, lesson, onEnd }: { fish: RybyFish; waitMs: n
       }
       if (hotNow !== wasHot) setHot((wasHot = hotNow));
 
-      if (result && over >= (reducedMotion ? 400 : result.landed ? LEAP_MS : ESCAPE_MS)) return end.current({ fish, landed: result.landed, distance: distance * 100, lost: result.lost });
+      if (result && over >= (reducedMotion ? 400 : result.landed ? LEAP_MS : ESCAPE_MS)) return calls.current.onEnd(distance * 100);
       raf = requestAnimationFrame(frame);
     });
     return () => {
       cancelAnimationFrame(raf);
       resize.disconnect();
     };
-  }, [fish, waitMs, lesson]);
+  }, [fish, rod, waitMs, lesson]);
 
   return (
     <div className="flex grow touch-none flex-col gap-3.5 select-none [-webkit-touch-callout:none]" {...on}>
@@ -245,7 +259,7 @@ export function Hol({ fish, waitMs, lesson, onEnd }: { fish: RybyFish; waitMs: n
         <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Woda, wędka i ryba na żyłce" />
         <p className={`absolute inset-x-3 top-3 flex h-10 items-center justify-center gap-2 text-lg font-bold ${status.alarm ? "rounded-chip bg-bg text-warning-text" : ""}`} role="status">
           {status.alarm && <Warning size={22} weight="fill" aria-hidden />}
-          {status.text}
+          {waiting || status.text}
         </p>
       </Water>
       <div>

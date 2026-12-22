@@ -1,26 +1,22 @@
-import { RYBY_POINTS, type RybyFish } from "@kwadrans/games";
+import { type RybyCatch, rybyMedal } from "@kwadrans/games";
 
-/** Koniec holu; `distance` od 0 do 100. */
-export type Catch = { fish: RybyFish; landed: boolean; distance: number; lost: [title: string, reason: string] | null };
-
-/** Górna część zakresu punktów wielkości, od której ryba jest okazem. */
-const TROPHY = 0.8;
 /** Tak blisko brzegu przegrana to „prawie”. */
 const NEAR = 15;
 
-export const isTrophy = ({ size, points }: RybyFish) => {
-  const [min, max] = RYBY_POINTS[size];
-  return points >= min + (max - min) * TROPHY;
-};
+/** Okaz: srebrny albo złoty medal w swoim gatunku. */
+export function isTrophy({ species, mm }: RybyCatch) {
+  const medal = rybyMedal(species, mm);
+  return medal === "silver" || medal === "gold";
+}
 
-/** Jedna linia pochwały pod wynikiem ostatniego rzutu, od najrzadszej; null, gdy nie ma czego świętować. */
-export function praise(hauls: Catch[]): string | null {
-  const last = hauls[hauls.length - 1];
-  if (!last.landed) return last.distance <= NEAR ? "Była tuż przy brzegu!" : null;
-  if (isTrophy(last.fish)) return "Okaz!";
-  const before = hauls.slice(0, -1).filter((h) => h.landed);
-  if (before.length && before.every((h) => h.fish.points < last.fish.points)) return "Najlepsza w tej wyprawie!";
+/** Jedna linia pochwały pod ostatnim rzutem wyprawy, od najrzadszej; null, gdy nie ma czego świętować. `distance`: gdzie skończył się hol, od 0 do 100. */
+export function praise(casts: (RybyCatch | null)[], distance: number): string | null {
+  const last = casts[casts.length - 1];
+  if (!last) return distance <= NEAR ? "Była tuż przy brzegu!" : null;
+  if (isTrophy(last)) return "Okaz!";
+  const before = casts.slice(0, -1).filter((c) => c !== null);
+  if (before.length && before.every((c) => c.coins < last.coins)) return "Najcenniejsza w tej wyprawie!";
   let row = 0;
-  while (hauls[hauls.length - 1 - row]?.landed) row++;
+  while (casts[casts.length - 1 - row]) row++;
   return row >= 3 ? `${row} z rzędu!` : null;
 }

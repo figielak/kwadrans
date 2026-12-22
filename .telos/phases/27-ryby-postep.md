@@ -85,7 +85,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Limits per IP from `cf-connecting-ip`: 60 new profiles (a whole class shares one campus address) and 10 wrong codes per hour; 10 actions/s per profile.
   Dev: proxy `/api/ryby` to :2567 in `apps/web/vite.config.ts`, so that the cookie is same-origin.
   Accept: tests over real HTTP cover the cookie flags, a second device by code, a wrong code, both limits and a repeated result.
-- [ ] **27-08 Play the trip against the server**
+- [x] **27-08 Play the trip against the server**
   `apps/web/src/games/rybyNet.ts` (fetch, retry of the same result after a lost connection) and `Ryby.tsx` on server data instead of `createRybyTrip`.
   `RybyHol.tsx` records the hold/release ticks. After landing the catch waits for the server's answer behind the leap, at most as „Ważenie…”.
   Reopening returns to the unfinished trip. Lessons from `rybyNauka.ts` move to the server's first trip of a profile, with their tests.
@@ -156,7 +156,12 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   the nick is refreshed by every started trip. 401 means no profile, 429 a limit, 404 a wrong code. After 10 wrong codes even a right one waits an hour on that address.
 - 27-07: Colyseus answers every origin with `Access-Control-Allow-Credentials: true`, also on our routes. The router removes these headers and refuses requests whose
   `Sec-Fetch-Site` is another site. Found only by driving the real server, since the test app has no Colyseus.
-- For 27-08: when the answer to the very first trip is lost, the retry makes a second, empty profile; harmless, but do not send two at once.
+- 27-08: `rybyNet.ts` retries every request until the server answers. A finished haul waits in `localStorage` (`mg.ryby.pending`) until it is confirmed, so it also survives
+  closing the page offline; without it the reopened page gives the fish up. Lessons are decided by the server (`trip.lessons`, a profile with no hauls yet).
+  A bot played at 360×640 against a real server: offline for 5 s at the result, a reload in the middle of a haul, a lost answer and a page closed before sending. No fish or coins lost or doubled
+  (only the reload during the haul costs the fish, D-07). Not checked on a phone.
+- For 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
+  The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
 - 27-05: the shares were compared with the same bots without the length effect (1500 fish per look). Against the table of 26-04 the rebuilt good bot lands big jerky fish
   less often (71% now, 78% without length, 91% there): most of it is the bot, since the haul constants did not change. Judge miecznik by hand in 27-08.
