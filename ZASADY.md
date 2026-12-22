@@ -313,7 +313,7 @@ animacja tylko go dogania na ekranie.
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję | `0.35s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki) | `0.3s` |
-  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, raz przy wejściu | `0.6s` |
+  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu mistrz wskakuje przez `stone-pop` | `0.6s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 

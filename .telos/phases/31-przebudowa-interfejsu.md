@@ -73,7 +73,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   Accept: common screen criteria.
 - [x] **31-13 Rebuild records** (Claude; `redesign-existing-projects`; needs 12)
   `Records.tsx` (`GameCard:205`, `Target:271`, `Records:310`, `Wins:453`) with the top match view. Readability first, little motion. Accept: common screen criteria.
-- [ ] **31-14 Rebuild the profile and the evening summary** (Claude; `redesign-existing-projects`; needs 13)
+- [x] **31-14 Rebuild the profile and the evening summary** (Claude; `redesign-existing-projects`; needs 13)
   `Profile.tsx`, `Evening.tsx`, and `Changelog.tsx` only for shared parts. Accept: common screen criteria.
 - [ ] **31-15 Check everything and close the documents** (Claude; `playwright-cli`; needs 14)
   Full "after" set by `spis.md`; compare screens with each other: buttons, trays, spacing, motion. Walk home → room → pick → match → result → vote → evening, then again with reduced motion.
@@ -113,3 +113,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-13 result: L-58..L-63 and D-16 done. Tabs are named „Najlepsze wyniki” and „Wygrane partie”: Klocki and Owocowy słoik have records but are main games in the lobby, so „Mini-gry” / „Gry główne” would mislead.
   `screens/records.ts` splits the games (every game in one place); `Row` and `Place` in `Records.tsx` are shared by both tabs. The records tab is 2.8k px instead of 6k. `fetchRanking` returns null on error.
   Checks: `design/przebudowa/skrypt/rekordy.mjs` (exits 1 on failure).
+- 31-14 result: L-64..L-72 done. `titleBlocks` and `podiumDelays` in `evening.ts`, `highlight` in `profile.ts`, shared `ShowAll` in `Records.tsx`. Every `CHANGELOG` entry has a `title`; the entry of 31-15 needs one too.
+  The reveal of the evening is CSS only, so it blocks nothing instead of being skippable; `EveningTable` lost its unused `onNick`.
+  Checks: `design/przebudowa/skrypt/wieczor.mjs` (exits 1 on failure).

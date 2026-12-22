@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ArrowLeft, ArrowUp, CaretDown, CaretRight, Check, HandTap, Hourglass, ShareNetwork, SignOut, Smiley, Sparkle, Star, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowUp, CaretDown, Check, HandTap, Hourglass, ShareNetwork, SignOut, Smiley, Sparkle, Star, Timer, Trophy, Warning, WifiSlash, X } from "@phosphor-icons/react";
 import { REACTIONS, type RoomView } from "@kwadrans/games";
 import { createContext, type CSSProperties, type MouseEvent, type ReactNode, type Ref, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -16,8 +16,8 @@ import { plural } from "./format.ts";
  * Tabela wieczoru: punkty za wszystkie partie w pokoju. Tylko przy 2+ grach, zwięzła (jeden wiersz na osobę, bez tytułów),
  * żeby przy wynikach nie była większa od bohatera. Remis dzieli miejsce; kto wyszedł, zostaje i jest przygaszony.
  */
-/** `line`: moja sytuacja jednym zdaniem nad tabelą (po partii). `onNick` (podsumowanie wieczoru): wiersz otwiera profil gracza. */
-export function EveningTable({ evening, present, meKey, line, onNick }: { evening: RoomView["evening"]; present: string[]; meKey: string; line?: string | null; onNick?: (nick: string) => void }) {
+/** `line`: moja sytuacja jednym zdaniem nad tabelą (po partii). */
+export function EveningTable({ evening, present, meKey, line }: { evening: RoomView["evening"]; present: string[]; meKey: string; line?: string | null }) {
   if (evening.games < 2 || evening.table.length === 0) return null;
   const places = evening.table.map((r) => 1 + evening.table.filter((o) => o.points > r.points).length);
   return (
@@ -30,27 +30,15 @@ export function EveningTable({ evening, present, meKey, line, onNick }: { evenin
       <ol className="flex flex-col gap-0.5 text-sm">
         {evening.table.map((r, i) => (
           <li key={r.key} className={present.includes(r.key) ? "" : "text-fg-muted"}>
-            {(() => {
-              const row = (
-                <>
-                  <span className="w-5 font-mono text-fg-muted tabular-nums">{places[i]}.</span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {r.nick}
-                    {r.key === meKey && <span className="text-fg-muted"> (ty)</span>}
-                    {!present.includes(r.key) && <span className="text-xs"> · wyszedł</span>}
-                  </span>
-                  <span className="font-mono font-semibold tabular-nums">{r.points}</span>
-                </>
-              );
-              return onNick ? (
-                <button type="button" className="flex min-h-12 w-full items-center gap-2 text-left" aria-label={`Profil: ${r.nick}, ${r.points} pkt`} onClick={() => onNick(r.nick)}>
-                  {row}
-                  <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">{row}</div>
-              );
-            })()}
+            <div className="flex items-center gap-2">
+              <span className="w-5 font-mono text-fg-muted tabular-nums">{places[i]}.</span>
+              <span className="min-w-0 flex-1 truncate">
+                {r.nick}
+                {r.key === meKey && <span className="text-fg-muted"> (ty)</span>}
+                {!present.includes(r.key) && <span className="text-xs"> · wyszedł</span>}
+              </span>
+              <span className="font-mono font-semibold tabular-nums">{r.points}</span>
+            </div>
           </li>
         ))}
       </ol>

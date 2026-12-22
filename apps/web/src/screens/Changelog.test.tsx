@@ -146,6 +146,14 @@ describe("changelog", () => {
     }
   });
 
+  test("31-14: każda wersja ma własny tytuł, rozwinięta jest tylko najnowsza", () => {
+    expect(new Set(CHANGELOG.map((e) => e.title)).size).toBe(CHANGELOG.length);
+    const html = renderToStaticMarkup(<Changelog onBack={() => {}} />);
+    expect(html.match(/<details/g)).toHaveLength(CHANGELOG.length - 1);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html.indexOf(CHANGELOG[0].changes[0])).toBeLessThan(html.indexOf("<details"));
+  });
+
   test("ekran pokazuje wersję, datę i opis zmian", () => {
     const t = text(renderToStaticMarkup(<Changelog onBack={() => {}} />));
     for (const s of ["Co nowego", "Wróć", "1.0.0", "6 listopada 2026", "Dodanie changelogu"]) expect(t).toContain(s);

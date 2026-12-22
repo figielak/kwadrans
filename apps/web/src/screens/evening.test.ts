@@ -1,7 +1,7 @@
 import { CloseCode } from "@colyseus/sdk";
 import type { RoomView } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { champions, shareText, shouldSummarize } from "./evening.ts";
+import { champions, podiumDelays, shareText, shouldSummarize, titleBlocks } from "./evening.ts";
 
 type Evening = RoomView["evening"];
 const evening = (table: [string, number][], games = 3, titles: Evening["titles"] = []): Evening => ({
@@ -63,4 +63,27 @@ describe("shouldSummarize", () => {
     expect(shouldSummarize(room(3, true), CloseCode.CONSENTED)).toBe(false);
     expect(shouldSummarize(null, CloseCode.CONSENTED)).toBe(false);
   });
+});
+
+describe("titleBlocks", () => {
+  const all = [
+    { title: "Najwięcej zwycięstw", nick: "Ala", detail: "2" },
+    { title: "Najlepsza seria", nick: "Ala", detail: "2" },
+    { title: "Największy powrót", nick: "Ala", detail: "3 pkt" },
+  ];
+  test("jedna osoba ma jeden blok z odrobioną stratą na czele, żaden tytuł nie ginie", () => {
+    const [block, ...more] = titleBlocks(evening([["Ala", 5], ["Bob", 3]], 3, all));
+    expect(more).toEqual([]);
+    expect(block).toMatchObject({ nick: "Ala", title: "Największy powrót", feat: "Strata 3 pkt odrobiona" });
+    expect(block.rest.map((t) => t.title)).toEqual(["Najlepsza seria", "Najwięcej zwycięstw"]);
+  });
+  test("każdy zdobywca ma swój blok, a seria z jednej partii nie wyprzedza wygranych", () => {
+    const blocks = titleBlocks(evening([["Ala", 5], ["Bob", 3]], 3, [{ ...all[0], detail: "1" }, { ...all[1], detail: "1" }, { ...all[2], nick: "Bob" }]));
+    expect(blocks.map((b) => [b.nick, b.feat])).toEqual([["Ala", "1 samodzielna wygrana"], ["Bob", "Strata 3 pkt odrobiona"]]);
+  });
+});
+
+test("podiumDelays: od ostatniego miejsca, remis razem, sześć osób poniżej 2 s", () => {
+  expect(podiumDelays([7, 7, 4, 0])).toEqual([240, 240, 120, 0]);
+  expect(Math.max(...podiumDelays([6, 5, 4, 3, 2, 1])) + 400 + 350).toBeLessThan(2000);
 });

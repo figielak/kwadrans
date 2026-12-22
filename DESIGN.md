@@ -206,8 +206,10 @@ Do skopiowania: wynik ma jednego bohatera w kolorze zwycięzcy; reszta ekranu ni
 ### 3.6 Podsumowanie wieczoru
 
 Ekran do udostępnienia. Medal: kwadrat 56 px w kolorze mistrza z trofeum, podpis „Mistrz wieczoru”, imię 40 px w kolorze mistrza, linia mono „9 partii · 2 h 14 min”.
-Tabela to podium: słupki w kolorach graczy rosnące od dołu, punkty mono nad słupkiem, nick pod nim.
-Tytuły wieczoru to kafle `surface` z paskiem 4 px w kolorze bohatera po lewej, ikoną w kwadracie, podpisem i nickiem w jego kolorze.
+Tabela to podium: słupki w kolorach graczy rosnące od dołu, punkty mono nad słupkiem, nick pod nim, a pod całością podpis „Dotknij słupka, żeby zobaczyć profil”. Od siedmiu osób (ktoś wyszedł, ktoś doszedł) to lista wierszy 48 px z poziomym słupkiem.
+Odsłona: słupki rosną od ostatniego miejsca co 120 ms, a medal i imię mistrza wskakują na końcu (całość do 1,4 s). To samo CSS, więc niczego nie blokuje; po powrocie z profilu się nie powtarza.
+Tytuły wieczoru są po osobie, jeden kafel `surface` na zdobywcę: ikona w kwadracie 44 px w jego kolorze, podpis z tytułem i nickiem, najciekawszy wyczyn 700 („Strata 3 pkt odrobiona”), a pozostałe tytuły jedną linią 12 px. Kolejność: powrót, seria, zwycięstwa.
+Długi nick mistrza łamie się w środku słowa; przy ponad trzech współliderach imiona mają 28 px.
 Taca: „Na start” z obrysem i wypełnione „Udostępnij”.
 
 ### 3.7 Rekordy
@@ -218,6 +220,13 @@ przyciskiem gry z obrysem i „Ranking” obok. Nowy gracz ma tam „Dobre na po
 Wiersz: ikona bez tła, w pierwszej linii pełna nazwa gry i moje miejsce, w drugiej lider z wynikiem mono i moja liczba zawsze z podpisem („strata 123 ms”, „przewaga 14 ms”). Otwarty jest jeden naraz.
 Rozwinięty: najpierw przycisk gry, potem do dziesięciu wierszy (mój w moim kolorze) i „Pokaż rekordową partię” jako link. Przycisk mówi, co zrobi: „Zagraj solo” ze strony głównej, „Wybierz dla pokoju” u gospodarza.
 Wygrane partie: te same wiersze, gra zwinięta do lidera i mojego bilansu („ty 1 z 3”), rozwinięta pokazuje cały ranking.
+
+### 3.8 Profil i Co nowego
+
+Profil: awatar 64 px z inicjałem na `raised` (bez koloru, bo kolor należy do pokoju), nick 28 px, „Gra od …” i ołówek 48 px („Zmień nick”) na własnym. Pod nim kafel `raised` z koroną i jedną najmocniejszą rzeczą 22 px, 800:
+„Prowadzisz w 7 grach” z nazwami trzech, bez rekordów wygrane wieczory, potem seria. Dopiero dalej trzy liczby („Partie”, „Wygrane wieczory”, „Seria 1. miejsc”) i listy po pięć pozycji z „Pokaż wszystkie” (`ShowAll`, też w Rekordach).
+Wygrane w grach głównych mają pucharek, a nad listą stoi objaśnienie „wygrane z partii”. Pusty własny profil ma „Wróć do wyboru gry”.
+Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym temat; numer i data to druga linia. Starsze wersje to gęsta lista „Wcześniej”, zwinięta do tytułu, numeru i daty.
 
 ## 4. Stany
 

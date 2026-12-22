@@ -1,4 +1,5 @@
-import { type Duel, type HistoryRow, nickKey } from "@kwadrans/games";
+import { type Duel, type HistoryRow, nickKey, type Profile } from "@kwadrans/games";
+import { plural } from "./format.ts";
 
 const MONTHS = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
 const KIND: Record<HistoryRow["kind"], string | null> = { solo: "solo", room: null, tournament: "turniej", quick: "szybka seria", cup: "Igrzyska" };
@@ -57,4 +58,15 @@ export function duelLines(duels: Duel[], meKey: string, nicks: Record<string, st
     .filter((line) => line.nick !== undefined)
     .sort((x, y) => y.matches - x.matches)
     .map(({ matches: _, ...line }) => line);
+}
+
+/** Jedna najmocniejsza rzecz na górze profilu (L-67): rekordy, potem wygrane wieczory, potem seria; bez nich nic. `led` to nazwy gier z pierwszym miejscem. */
+export function highlight({ evenings, bestStreak }: Pick<Profile, "evenings" | "bestStreak">, led: string[], own: boolean): { text: string; detail: string } | null {
+  if (led.length > 0) {
+    const more = led.length - 3;
+    return { text: `${own ? "Prowadzisz" : "Prowadzi"} w ${plural(led.length, "grze", "grach", "grach")}`, detail: led.slice(0, 3).join(", ") + (more > 0 ? ` i jeszcze ${more}` : "") };
+  }
+  if (evenings.won > 0) return { text: plural(evenings.won, "wygrany wieczór", "wygrane wieczory", "wygranych wieczorów"), detail: "Najwięcej punktów przy stole" };
+  if (bestStreak >= 2) return { text: `${plural(bestStreak, "raz", "razy", "razy")} z rzędu na 1. miejscu`, detail: "Najlepsza seria w partiach z innymi" };
+  return null;
 }

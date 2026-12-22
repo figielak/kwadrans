@@ -511,9 +511,7 @@ export function Records({
                 <div className="flex items-center justify-between gap-3">
                   <SectionTitle title="Nikt jeszcze nie grał" count={shelf.fresh.length} />
                   {shelf.fresh.length > FRESH_SHOWN && (
-                    <button type="button" className="-mr-2 min-h-12 px-2 text-sm text-fg-muted underline underline-offset-4" aria-expanded={allFresh} aria-controls="bez-wynikow" onClick={() => setAllFresh(!allFresh)}>
-                      {allFresh ? "Zwiń" : "Pokaż wszystkie"}
-                    </button>
+                    <ShowAll open={allFresh} controls="bez-wynikow" what="gry, w które nikt jeszcze nie grał" onClick={() => setAllFresh(!allFresh)} />
                   )}
                 </div>
                 {play && <p className="text-sm text-fg-muted">{play.busy ? "Uruchamianie…" : play.hint}</p>}
@@ -542,6 +540,14 @@ export function Records({
     </Screen>
   );
 }
+
+/** „Pokaż wszystkie” przy nagłówku długiej listy (Rekordy, Profil); czytnik słyszy, której listy dotyczy. */
+export const ShowAll = ({ open, controls, what, onClick }: { open: boolean; controls: string; what: string; onClick: () => void }) => (
+  <button type="button" className="-mr-2 min-h-12 min-w-12 px-2 text-sm text-fg-muted underline underline-offset-4" aria-expanded={open} aria-controls={controls} onClick={onClick}>
+    {open ? "Zwiń" : "Pokaż wszystkie"}
+    <span className="sr-only">: {what}</span>
+  </button>
+);
 
 const SectionTitle = ({ title, count }: { title: string; count?: number }) => (
   <h2 className="section-title">

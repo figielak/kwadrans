@@ -44,7 +44,7 @@ test("F4-071/F4-072: Rekordy bez tła pól formularza, link rozwinięcia neutral
   const records = read("screens/Records.tsx");
   expect(records).not.toContain("bg-surface-inset");
   expect(records).not.toContain('className="-mr-2 min-h-12 px-2 text-sm" style={{ color }}');
-  expect(records).toContain('className="-mr-2 min-h-12 px-2 text-sm text-fg-muted underline underline-offset-4"');
+  expect(records).toContain('className="-mr-2 min-h-12 min-w-12 px-2 text-sm text-fg-muted underline underline-offset-4"');
 });
 
 test("F4-123: siatki skalują się do szerokości", () => {

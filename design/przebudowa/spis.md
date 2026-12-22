@@ -77,6 +77,7 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | Plik | Stan | Wysokość treści |
 |---|---|---|
 | `nowosci-01.png` + `-cale` | lista wersji | 8476 px |
+| `nowosci-02-otwarta.png` | rozwinięta starsza wersja (`skrypt/wieczor.mjs`) | |
 
 ## Profil
 
@@ -85,6 +86,7 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 | `profil-01-wlasny.png` + `-cale` | własny | 2365 px |
 | `profil-02-rywal.png` + `-cale` | cudzy, z rankingu | 2279 px |
 | `profil-03-pusty.png` | własny, bez partii | 640 px |
+| `profil-04-dlugi-nick.png` | pusty, nick z 16 szerokich znaków (`skrypt/wieczor.mjs`) | |
 
 ## Rekordy
 
@@ -129,6 +131,8 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 |---|---|---|
 | `wieczor-01-dwie.png` + `-cale` | 2 osoby, 3 partie | 654 px |
 | `wieczor-02-szesc.png` + `-cale` | 6 osób, 2 partie | 654 px |
+| `wieczor-03-dlugi-nick.png` | mistrz z długim nickiem (`skrypt/wieczor.mjs`) | |
+| `wieczor-04-siedem.png` | 7 osób w tabeli, lista zamiast podium (`skrypt/wieczor.mjs`) | |
 
 ## Wynik mini-gry
 

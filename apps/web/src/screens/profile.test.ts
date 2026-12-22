@@ -1,6 +1,6 @@
 import type { HistoryRow } from "@kwadrans/games";
 import { describe, expect, it } from "vitest";
-import { historyLine, matchesWord, resultOf, since } from "./profile.ts";
+import { highlight, historyLine, matchesWord, resultOf, since } from "./profile.ts";
 
 const now = new Date();
 const at = new Date(now.getFullYear(), 0, 5, 9, 7).getTime();
@@ -55,5 +55,18 @@ describe("profil: teksty", () => {
     const solo = { players: [{ key: "ala", nick: "Ala", place: 1, left: false }] };
     expect(resultOf(row({ ...solo, score: 12 }), format)).toMatchObject({ text: "12 ms", mono: true });
     expect(resultOf(row({ ...solo, gameId: "stoper" }), format)).toMatchObject({ text: "ukończona", muted: true });
+  });
+});
+
+describe("highlight: jedna najmocniejsza rzecz", () => {
+  const stats = { evenings: { won: 2, played: 7 }, bestStreak: 5 };
+  it("rekordy przed wieczorami, a te przed serią", () => {
+    expect(highlight(stats, ["Refleks", "Kąt", "Balon", "Mapa", "Tort"], true)).toEqual({ text: "Prowadzisz w 5 grach", detail: "Refleks, Kąt, Balon i jeszcze 2" });
+    expect(highlight(stats, ["Refleks"], false)).toEqual({ text: "Prowadzi w 1 grze", detail: "Refleks" });
+    expect(highlight(stats, [], true)?.text).toBe("2 wygrane wieczory");
+    expect(highlight({ ...stats, evenings: { won: 0, played: 3 } }, [], true)?.text).toBe("5 razy z rzędu na 1. miejscu");
+  });
+  it("bez osiągnięć nic", () => {
+    expect(highlight({ evenings: { won: 0, played: 1 }, bestStreak: 1 }, [], true)).toBeNull();
   });
 });

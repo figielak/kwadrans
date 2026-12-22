@@ -1,15 +1,17 @@
-import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play } from "@phosphor-icons/react";
-import { GAMES, type HistoryRow, SOLO_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
+import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play, Trophy } from "@phosphor-icons/react";
+import { GAMES, type HistoryRow, initials, SOLO_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import { fetchHistory, fetchProfile, fetchRecords } from "../net.ts";
 import { Changelog, VERSION } from "./Changelog.tsx";
 import { ICONS } from "./Lobby.tsx";
-import { historyLine, matchesWord, resultOf, since } from "./profile.ts";
-import { formatBest, plural } from "./Records.tsx";
+import { highlight, historyLine, matchesWord, resultOf, since } from "./profile.ts";
+import { formatBest, plural, ShowAll } from "./Records.tsx";
 import { Screen } from "./ui.tsx";
 
 const PAGE = 20;
 const GAMES_SHOWN = 5;
+/** Gra z wygranymi do policzenia; w pozostałych liczą się same partie. */
+const isMain = (id: string) => (GAMES[id]?.minPlayers ?? 1) > 1;
 
 /**
  * Profil gracza po nicku, publiczny jak rankingi. Rywala otwiera się z listy „Z kim grasz”, a „Wróć” cofa o jeden profil.
@@ -51,8 +53,10 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [records, setRecords] = useState<Record<string, RecordRow[]> | null>(null);
+  /** undefined do odpowiedzi serwera, null, gdy nie odpowie. */
+  const [records, setRecords] = useState<Record<string, RecordRow[]> | null>();
   const [allGames, setAllGames] = useState(false);
+  const [allRecords, setAllRecords] = useState(false);
   /** „Co nowego” otwarte z profilu: dane i doczytana historia zostają na powrót. */
   const [news, setNews] = useState(false);
 
@@ -81,7 +85,8 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
     const at = records && standing(records[id] ?? [], shownNick, GAMES[id].record!);
     return at ? [{ id, ...at }] : [];
   }).sort((a, b) => a.place - b.place || b.of - a.of);
-  const led = places.filter((p) => p.place === 1).length;
+  const led = places.filter((p) => p.place === 1).map((p) => GAMES[p.id].name);
+  const best = profile && highlight(profile, led, own);
 
   return (
     <Screen name={`profile:${visit}`} dropped={dropped}>
@@ -89,19 +94,22 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
       </button>
-      <header className="flex items-start gap-3">
+      <header className="flex items-center gap-3">
+        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-[28px] font-extrabold" aria-hidden>
+          {initials([shownNick])[0]}
+        </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate screen-title">{shownNick}</h1>
+          <h1 className="screen-title wrap-anywhere">{shownNick}</h1>
           {profile && (
-            <p className="text-sm text-fg-muted">
-              Gra od {since(profile.firstAt)} · {plural(profile.days, "dzień", "dni", "dni")} gry
+            <p className="flex flex-wrap gap-x-3 text-sm text-fg-muted">
+              <span>Gra od {since(profile.firstAt)}</span>
+              <span>{plural(profile.days, "dzień", "dni", "dni")} gry</span>
             </p>
           )}
         </div>
         {onEditNick && (
-          <button type="button" className="btn btn-ghost shrink-0 px-3" onClick={onEditNick}>
-            <PencilSimple size={18} aria-hidden />
-            Zmień nick
+          <button type="button" className="btn btn-ghost size-12 min-h-12 shrink-0 self-start p-0" aria-label="Zmień nick" onClick={onEditNick}>
+            <PencilSimple size={20} aria-hidden />
           </button>
         )}
       </header>
@@ -115,14 +123,35 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
       {profile === null && (
         <p className="text-sm text-fg-muted">{own ? "Nie masz jeszcze żadnej partii. Zagraj, a tu pojawi się twoja historia." : "Ten nick nie ma jeszcze żadnej partii."}</p>
       )}
+      {/* Tylko z ekranu głównego (tam jest „Zmień nick”): powrót prowadzi wprost do wyboru gry. */}
+      {profile === null && onEditNick && (
+        <button type="button" className="btn btn-ghost w-full" onClick={onBack}>
+          <Play size={18} weight="fill" aria-hidden />
+          Wróć do wyboru gry
+        </button>
+      )}
 
       {profile && (
         <>
+          {/* Rekordy dochodzą osobno: do ich odpowiedzi miejsce stoi puste, żeby nic nie skakało ani się nie podmieniało. */}
+          {records === undefined ? (
+            <div className="min-h-20 rounded-tile bg-raised" aria-hidden />
+          ) : (
+            best && (
+              <section className="flex min-h-20 items-center gap-3 rounded-tile bg-raised px-4 py-3" aria-label="Największe osiągnięcie">
+                <Crown size={32} weight="fill" className="shrink-0 text-gold" aria-hidden />
+                <div className="flex min-w-0 flex-col gap-0.5 leading-tight">
+                  <p className="text-[22px] leading-tight font-extrabold tracking-[-0.02em]">{best.text}</p>
+                  <p className="text-sm text-fg-muted">{best.detail}</p>
+                </div>
+              </section>
+            )
+          )}
           <dl className="grid grid-cols-3 gap-1.5">
             {[
               { label: "Partie", value: String(profile.matches) },
               { label: "Wygrane wieczory", value: String(profile.evenings.won), of: profile.evenings.played },
-              { label: "Najlepsza seria", value: String(profile.bestStreak) },
+              { label: "Seria 1. miejsc", value: String(profile.bestStreak) },
             ].map((item) => (
               <div key={item.label} className="flex flex-col justify-between gap-1 rounded-chip bg-surface px-2.5 py-2">
                 <dt className="text-[11px] leading-tight font-semibold text-fg-muted">{item.label}</dt>
@@ -155,22 +184,27 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
                   Gry
                 </h2>
                 {profile.games.length > GAMES_SHOWN && (
-                  <button type="button" className="-mr-2 min-h-12 px-2 text-sm font-bold text-accent" onClick={() => setAllGames(!allGames)}>
-                    {allGames ? "Zwiń" : "Pokaż wszystkie"}
-                  </button>
+                  <ShowAll open={allGames} controls="profile-games-list" what="gry" onClick={() => setAllGames(!allGames)} />
                 )}
               </div>
-              <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
+              {profile.games.some((g) => isMain(g.gameId)) && (
+                <p className="flex items-center justify-end gap-1 px-3.5 text-xs text-fg-muted" aria-hidden>
+                  <Trophy size={14} weight="fill" /> wygrane z partii
+                </p>
+              )}
+              <ul id="profile-games-list" className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
                 {(allGames ? profile.games : profile.games.slice(0, GAMES_SHOWN)).map((g) => {
                   const GameIcon = ICONS[g.gameId] ?? Play;
-                  const main = (GAMES[g.gameId]?.minPlayers ?? 1) > 1;
                   return (
                     <li key={g.gameId} className="flex min-h-12 items-center gap-3 py-1.5">
                       <GameIcon size={20} className="shrink-0 text-fg-muted" aria-hidden />
                       <span className="min-w-0 flex-1 truncate">{GAMES[g.gameId]?.name ?? g.gameId}</span>
-                      {main ? (
-                        <span role="img" className="font-mono text-[13px] tabular-nums" aria-label={`${g.wins} wygranych z ${g.played} partii`}>
-                          {g.wins} z {g.played}
+                      {isMain(g.gameId) ? (
+                        <span role="img" className="flex items-center gap-1.5 font-mono text-[13px] tabular-nums" aria-label={`${g.wins} wygranych z ${g.played} partii`}>
+                          <Trophy size={14} weight="fill" className="text-fg-muted" aria-hidden />
+                          <span>
+                            {g.wins} z {g.played}
+                          </span>
                         </span>
                       ) : (
                         <span className="font-mono text-[13px] tabular-nums">{matchesWord(g.played)}</span>
@@ -179,18 +213,19 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
                   );
                 })}
               </ul>
-              {profile.games.some((g) => (GAMES[g.gameId]?.minPlayers ?? 1) > 1) && <p className="text-xs text-fg-muted">W grach głównych: wygrane z partii.</p>}
             </section>
           )}
 
           {places.length > 0 && (
             <section className="flex flex-col gap-1" aria-labelledby="profile-records">
-              <h2 id="profile-records" className="flex items-baseline justify-between gap-3">
-                <span className="section-title">Rekordy</span>
-                <span className="text-sm text-fg-muted">{led > 0 ? `prowadzi w ${plural(led, "grze", "grach", "grach")}` : "bez pierwszego miejsca"}</span>
-              </h2>
-              <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
-                {places.slice(0, GAMES_SHOWN).map((p) => {
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="profile-records" className="section-title">
+                  Rekordy <span className="font-mono text-sm font-normal text-fg-muted tabular-nums">{places.length}</span>
+                </h2>
+                {places.length > GAMES_SHOWN && <ShowAll open={allRecords} controls="profile-records-list" what="rekordy" onClick={() => setAllRecords(!allRecords)} />}
+              </div>
+              <ul id="profile-records-list" className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
+                {(allRecords ? places : places.slice(0, GAMES_SHOWN)).map((p) => {
                   const GameIcon = ICONS[p.id] ?? Play;
                   return (
                     <li key={p.id} className="flex min-h-12 items-center gap-3 py-1.5">
@@ -210,7 +245,7 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
           {profile.rivals.length > 0 && (
             <section className="flex flex-col gap-1" aria-labelledby="profile-rivals">
               <h2 id="profile-rivals" className="flex items-baseline justify-between gap-3">
-                <span className="section-title">Z kim gra</span>
+                <span className="section-title">{own ? "Z kim grasz" : "Z kim gra"}</span>
                 <span className="text-xs text-fg-muted">wyżej : niżej</span>
               </h2>
               <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
