@@ -9,6 +9,7 @@ import { act, type Action, actionSchema, newSave, type Outcome, publicSave, read
 // - wyprawa to 10 rzutów: wybór cienia, hol, monety od razu; strata nic nie daje i zużywa rzut,
 // - ten sam wynik wysłany drugi raz dostaje pierwszą odpowiedź i nie płaci ponownie,
 // - wynik szybszy niż hol (tolerancja 1 s) jest odrzucany,
+// - pierwsza wyprawa profilu uczy: dwa rzuty z jedną małą rybą, najpierw bez szarpnięć, od trzeciego zwykły wybór,
 // - sprzęt kupuje się po kolei i poza wyprawą,
 // - `publicSave` nie zdradza gatunku ani długości cieni; echosonda dodaje tylko, że gatunku nie ma jeszcze w albumie.
 
@@ -27,7 +28,8 @@ const refused = (save: Save, action: Action, now = NOW): Refusal | null => {
   const result = act(save, action, createRng(1), now);
   return "refusal" in result ? result.refusal : null;
 };
-const save = (over: Partial<Save> = {}): Save => ({ ...newSave(), ...over });
+/** Gracz po nauce; pierwsza wyprawa profilu ma osobne testy. */
+const save = (over: Partial<Save> = {}): Save => ({ ...newSave(), hauls: 10, ...over });
 const started = (seed = 1, over: Partial<Save> = {}) => ok(save(over), { type: "startTrip", water: "staw" }, NOW, seed).save;
 const picked = (seed = 1, size: Size = "small", over: Partial<Save> = {}) => ok(started(seed, over), { type: "pick", size }).save;
 
@@ -37,7 +39,9 @@ const hookedOf = (s: Save) => {
 };
 const hidden = (s: Save) => {
   if (!s.trip) throw new Error("Brak wyprawy");
-  return s.trip.shadows[SIZES.indexOf(hookedOf(s).size)];
+  const fish = s.trip.shadows.find((f) => speciesOf(f.species).size === hookedOf(s).size);
+  if (!fish) throw new Error("Brak ryby tej wielkości");
+  return fish;
 };
 /** Zapis uważnego holu ryby na haczyku i czas, kiedy najwcześniej się kończy. */
 function haul(s: Save) {
@@ -158,6 +162,57 @@ describe("wyprawa", () => {
     for (const action of [{ type: "pick", size: "small" }, finish, { type: "leaveTrip" }] satisfies Action[]) expect(refused(save(), action)).toBe("phase");
     expect(refused(started(), finish)).toBe("phase");
     expect(refused(picked(), { type: "pick", size: "small" })).toBe("phase");
+  });
+});
+
+describe("nauka w pierwszej wyprawie", () => {
+  /** Rzuty pierwszej wyprawy nowego profilu; każdą rybę oddaje. */
+  const firstTrip = (seed: number) => {
+    let s = ok(newSave(), { type: "startTrip", water: "staw" }, NOW, seed).save;
+    const casts = [];
+    while (s.trip) {
+      casts.push({ shadows: s.trip.shadows, lessons: publicSave(s, NONE).trip?.lessons });
+      s = ok(s, { type: "pick", size: "small" }, NOW, seed + casts.length).save;
+      s = ok(s, lose(s), NOW, seed + 100 * casts.length).save;
+    }
+    return { casts, after: s };
+  };
+
+  test("dwa rzuty mają po jednej małej pospolitej rybie, pierwszą bez szarpnięć, a od trzeciego jest zwykły wybór", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const { casts } = firstTrip(seed);
+      expect(casts).toHaveLength(CASTS);
+      expect(casts.map((c) => c.shadows.length)).toEqual([1, 1, ...Array(CASTS - 2).fill(3)]);
+      for (const { shadows: [fish] } of casts.slice(0, 2)) expect(speciesOf(fish.species)).toMatchObject({ size: "small", rarity: "common" });
+      expect(casts[0].shadows[0].jerks).toEqual([]);
+      expect(casts[1].shadows[0].jerks.length).toBeGreaterThan(0);
+      expect(casts.every((c) => c.lessons)).toBe(true);
+    }
+  });
+
+  test("pierwszą rybę wyciąga samo trzymanie, a druga szarpnie, zanim da się ją wyciągnąć", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const [first, second] = firstTrip(seed).casts.map((c) => c.shadows[0]);
+      expect(replayHaul(haulFish(first), [0], 1).status).toBe("landed");
+      let state = createHaul(haulFish(second), 1);
+      while (state.tick < second.jerks[0].at && state.status === "fighting") state = stepHaul(state, true);
+      expect(state.status).toBe("fighting");
+    }
+  });
+
+  test("w nauce nie ma innych cieni do wyboru", () => {
+    const s = ok(newSave(), { type: "startTrip", water: "staw" }).save;
+    expect([refused(s, { type: "pick", size: "big" }), refused(s, { type: "pick", size: "small" })]).toEqual(["input", null]);
+  });
+
+  test("następna wyprawa jest już bez nauki, także gdy pierwszą przerwano po holu", () => {
+    const after = firstTrip(1).after;
+    const quit = ok(ok(ok(newSave(), { type: "startTrip", water: "staw" }).save, { type: "pick", size: "small" }).save, { type: "leaveTrip" }).save;
+    for (const s of [after, quit]) {
+      const next = ok(s, { type: "startTrip", water: "staw" }).save;
+      expect(next.trip?.shadows).toHaveLength(3);
+      expect(publicSave(next, NONE).trip?.lessons).toBe(false);
+    }
   });
 });
 

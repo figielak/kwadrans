@@ -39,6 +39,12 @@ function ok(ryby: Ryby, id: number, action: RybyAction, now = T): RybyEvent[] {
   if ("refusal" in result) throw new Error(`Odmowa: ${result.refusal}`);
   return result.events;
 }
+/** Profil gracza, który ma już naukę za sobą. */
+function veteran(ryby: Ryby, nick = "Ala") {
+  const { id, key } = ryby.create(nick, T);
+  setSave(id, { ...saveOf(id), hauls: 1 });
+  return { id, key };
+}
 /** Wyciąga małą rybę bez szarpnięć: plan szarpnięć znika z zapisu, więc wystarczy trzymać i raz puścić. */
 function land(ryby: Ryby, id: number, now = T) {
   if (!ryby.state(id).save.trip) ok(ryby, id, { type: "startTrip", water: "staw" }, now);
@@ -142,13 +148,13 @@ describe("łowienie", () => {
 
   it("strata i odmowa nie tworzą ryby, a odmowa nie zmienia zapisu", () => {
     const { ryby } = openStats(path);
-    const { id } = ryby.create("Ala", T);
+    const { id } = veteran(ryby);
     ok(ryby, id, { type: "startTrip", water: "staw" });
     const before = saveOf(id);
     expect(ryby.act(id, { type: "buy", item: "rod" }, T)).toEqual({ refusal: "phase" });
     expect(saveOf(id)).toEqual(before);
     ok(ryby, id, { type: "pick", size: "big" });
-    expect(ok(ryby, id, { type: "finish", haul: 1, ticks: [] })).toEqual([{ type: "lost", reason: "slack" }]);
+    expect(ok(ryby, id, { type: "finish", haul: 2, ticks: [] })).toEqual([{ type: "lost", reason: "slack" }]);
     expect(rows("ryby_fish")).toEqual([]);
   });
 
@@ -170,7 +176,7 @@ describe("łowienie", () => {
 
   it("echosonda porównuje cienie z albumem gracza", () => {
     const { ryby } = openStats(path);
-    const { id } = ryby.create("Ala", T);
+    const { id } = veteran(ryby);
     setSave(id, { ...saveOf(id), gear: { rod: 1, float: 1, boat: 1, sonar: 2 } });
     ok(ryby, id, { type: "startTrip", water: "staw" });
     const unseen = () => ryby.state(id).save.trip?.shadows.map((s) => s.unseen);
@@ -183,7 +189,7 @@ describe("łowienie", () => {
 describe("trwałość", () => {
   it("po ponownym otwarciu pliku zostaje wszystko, także ryba na haczyku", () => {
     const first = openStats(path).ryby;
-    const { id, key } = first.create("Ala", T);
+    const { id, key } = veteran(first);
     land(first, id);
     ok(first, id, { type: "pick", size: "medium" });
     const [state, code] = [first.state(id), first.code(id)];
