@@ -74,13 +74,13 @@ describe("profil", () => {
     expect(JSON.stringify([rows("ryby_keys"), rows("ryby_profiles")])).not.toContain(key);
   });
 
-  it("kod ma 12 znaków z alfabetu pokoi i dodaje drugie urządzenie do tego samego profilu", () => {
+  it("kod ma 6 znaków z alfabetu pokoi i dodaje drugie urządzenie do tego samego profilu", () => {
     const { ryby } = openStats(path);
     const { id, key } = ryby.create("Ala", T);
     const code = ryby.code(id);
-    expect(code).toHaveLength(12);
+    expect(code).toHaveLength(6);
     expect([...code].every((c) => ROOM_CODE_ALPHABET.includes(c))).toBe(true);
-    const second = ryby.link(` ${code.slice(0, 4).toLowerCase()}-${code.slice(4, 8)} ${code.slice(8)} `, T);
+    const second = ryby.link(` ${code.slice(0, 3).toLowerCase()}-${code.slice(3)} `, T);
     expect(second?.id).toBe(id);
     expect(second?.key).not.toBe(key);
     expect([ryby.find(key, T), ryby.find(second?.key ?? "", T)]).toEqual([id, id]);
@@ -95,7 +95,30 @@ describe("profil", () => {
     const fresh = ryby.renewCode(id);
     expect(fresh).not.toBe(old);
     expect([ryby.code(id), ryby.link(old, T), ryby.link(fresh, T)?.id, ryby.find(key, T)]).toEqual([fresh, null, id, id]);
-    for (const wrong of ["", "ABCD", "0".repeat(12)]) expect(ryby.link(wrong, T)).toBeNull();
+    for (const wrong of ["", "ABCD", "0".repeat(6)]) expect(ryby.link(wrong, T)).toBeNull();
+  });
+});
+
+describe("odłączanie urządzeń", () => {
+  it("odłączone urządzenie traci dostęp, a profil i drugie urządzenie zostają", () => {
+    const { ryby } = openStats(path);
+    const { id, key } = ryby.create("Ala", T);
+    const second = ryby.link(ryby.code(id), T)?.key ?? "";
+    ryby.forget(key);
+    expect([ryby.find(key, T), ryby.find(second, T)]).toEqual([null, id]);
+    expect(ryby.link(ryby.code(id), T)?.id).toBe(id);
+  });
+
+  it("wylogowanie pozostałych zostawia tylko to urządzenie i zmienia kod, a cudzych profili nie rusza", () => {
+    const { ryby } = openStats(path);
+    const { id, key } = ryby.create("Ala", T);
+    const ola = ryby.create("Ola", T);
+    const old = ryby.code(id);
+    const second = ryby.link(old, T)?.key ?? "";
+    const code = ryby.forgetOthers(id, key);
+    expect([ryby.find(key, T), ryby.find(second, T), ryby.link(old, T)]).toEqual([id, null, null]);
+    expect(ryby.link(code, T)?.id).toBe(id);
+    expect(ryby.find(ola.key, T)).toBe(ola.id);
   });
 });
 

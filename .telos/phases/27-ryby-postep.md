@@ -19,7 +19,8 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   three shadows (size, swim) without species or length, and the fight numbers only after picking one. It learns the species after landing.
 - 27:D-04 The owner is a random key in an HttpOnly cookie set by the server (SameSite=Lax, 400 days, renewed on use; Secure in production);
   SQLite holds only its SHA-256. Reason: Safari may delete `localStorage` after 7 days without a visit. The nick is only a label.
-- 27:D-05 The transfer code has 12 characters from the `roomCode` alphabet, is permanent until the player makes a new one, and adds a device
+- 27:D-05 The transfer code has 6 characters from the `roomCode` alphabet (12 until 2026-12-22; the user wants it short: 887 million codes against 10 wrong tries
+  an hour per IP are enough for a game among friends), is permanent until the player makes a new one, and adds a device
   to the same profile. It also rescues progress after cleared data, so a one-time code would not be enough. It is a password: never in
   logs, URLs or `GET` answers other than the owner's own code request.
 - 27:D-06 Every landed fish is one row with an id: species, length in mm, water, time, catcher and owner. The first fish of a species and a longer
@@ -78,9 +79,10 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Accept: `pnpm --filter server exec vitest run src/ryby.test.ts` passes.
 - [ ] **27-07 HTTP API**
   `apps/server/src/rybyApi.ts`, mounted in `index.ts` before `express.static`: `GET /api/ryby` (save, album; empty for a visitor),
-  `POST /api/ryby/action`, `GET` and `POST /api/ryby/code` (show, renew), `POST /api/ryby/link` (enter a code).
+  `POST /api/ryby/action`, `GET` and `POST /api/ryby/code` (show, renew), `POST /api/ryby/link` (enter a code),
+  `POST /api/ryby/unlink` (forget this device) and `POST /api/ryby/unlink-others` (forget the other devices and make a new code), for shared computers.
   A profile is created by the first trip, not by a visit. JSON body up to 32 KB, `Cache-Control: no-store`, no wildcard CORS here.
-  Limits per IP from `cf-connecting-ip`: 20 new profiles and 10 wrong codes per hour; 10 actions/s per profile.
+  Limits per IP from `cf-connecting-ip`: 60 new profiles (a whole class shares one campus address) and 10 wrong codes per hour; 10 actions/s per profile.
   Dev: proxy `/api/ryby` to :2567 in `apps/web/vite.config.ts`, so that the cookie is same-origin.
   Accept: tests over real HTTP cover the cookie flags, a second device by code, a wrong code, both limits and a repeated result.
 - [ ] **27-08 Play the trip against the server**
@@ -105,6 +107,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - [ ] **27-12 Move to another device**
   In the harbour „Przenieś postęp”: my code with copy, „Nowy kod”, and a field for a code. If this device already has progress, say plainly which
   profile stays and ask before switching; the old profile remains reachable by its own code, so show that code first.
+  „Odłącz to urządzenie” shows the code first, then forgets this device; „Wyloguj pozostałe urządzenia” forgets the rest and shows the new code.
   Remind once, after the first gear bought, that the code also saves progress.
   Accept: two browser contexts share one profile by code; a switch never leaves a profile without a shown code.
 - [ ] **27-13 Put it in the app**
