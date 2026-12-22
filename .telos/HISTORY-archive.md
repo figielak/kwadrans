@@ -1,6 +1,8 @@
 # History archive
 
 ## Log
+- 2026-11-05 remove quick: Osobne losowanie trudności na planszę zastąpione potasowanymi kompletami
+- 2026-11-05 remove quick: Losowy cel Stopera i losowe tempo Rytmu dawały nierówne szanse rekordów
 - 2026-11-05 remove 05: turn() w Narysuj koło odnawiał limit po próbie; usunięte w P4-022
 - 2026-11-05 remove quick: Szkice mini-gier w plany/ usunięte; zasady tylko w ZASADY-GIER.md
 - 2026-11-05 decision quick: Nazwy UI zmienione 2026-10-10, id zostały: simon, stroop, kolor, piec-w-rzedzie

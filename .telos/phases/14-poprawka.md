@@ -68,7 +68,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   `GameDefinition` with D-06 to D-09, `POPRAWKA_` constants and `PoprawkaView` exported from `packages/games/src/index.ts`, entry in `GAMES`.
   No `stateVersion`, the game is new. Do not change the tests to fit the code.
   Accept: `pnpm --filter @kwadrans/games test` passes, including `zapis.test.ts`.
-- [ ] **14-06 Check the balance with bots**
+- [x] **14-06 Check the balance with bots**
   Script in the session scratchpad over the real `applyMove`, at least 2000 matches per player count from 2 to 6, a random bot and a planning bot.
   Record turns p10/p50/p90, share ended by the limit, matches without a winner, wins per seat, largest hand, swaps per match.
   Gates: limit reached in under 15% at 6 players, seat spread under 5 points, planning bot clearly ahead of random.
@@ -140,7 +140,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
 
   With random bots 6 players reach the limit in 12.1%. One planning bot against random ones wins 61.9 / 43.5 / 32.3 / 25.7 / 22.2% for 2-6 players.
   Limit and skill gates pass. The seat gate (under 5 points) passes for 3-6 players and for random bots, but fails for 2 planning bots: 5.5 points for the starting seat.
-  The plan has no knob for it and seats rotate on a rematch, so the rules stay as accepted; 14-06 stays open until the user decides.
+  The plan has no knob for it and seats rotate on a rematch, so the rules stay. The user accepted the gap on 2026-12-22.
 - 14-07: the turn ends by itself after Termin zerowy when nothing fits, as D-02 says; it tells the table that no card fitted. A pass after Termin zerowy is „Koniec tury”.
 - 14-09: a rival's Kolokwium always arrives with my turn, so the `turn` vibration would cut `harm` short; `harmedNow` in `vibrate.ts` lets the harm win (all games).
 - 14-10: `heroResult` shows lower-is-better gaps, but the winner has zero cards, so the gap would repeat the count; it is hidden through `FORMAT.gap`.

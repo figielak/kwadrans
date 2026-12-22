@@ -1,18 +1,18 @@
-<!-- telos-area: commit af4b085f6a3b7f2b02e664b562970ebb7e1fc6e4 · 2026-12-21 · paths: packages/games/ -->
+<!-- telos-area: commit 254610e9c10ee55d4ce4063d5adfcb05f1dc7fdc · 2026-12-22 · paths: packages/games/ -->
 # games
 
 ## Purpose
 Game rules as pure functions: contract, `GAMES` registry, every game, room messages, tournament, evening, history types.
 
 ## Entry points
-- `packages/games/src/core.ts:14-52` — `GameDefinition` contract; helpers below it (`createRng`, `ranked`, `standing`, `soloState`, `dailyGame`, `renameId`, `withSum`)
-- `packages/games/src/core.ts:215` `tableRecord`, `:288` `dailySeed`, `:302` `dailyStreak`
-- `packages/games/src/index.ts:186-232` — `GAMES` registry and `MINI_GAME_IDS`
+- `packages/games/src/core.ts:14` — `GameDefinition` contract; helpers below it (`createRng`, `ranked`, `standing`, `soloState`, `dailyGame`, `renameId`, `withSum`)
+- `packages/games/src/core.ts:219` `tableRecord`, `:306` `dailyStreak`
+- `packages/games/src/index.ts:266` — `GAMES` registry and `MINI_GAME_IDS`
 - `packages/games/src/lobby.ts:29-74` — `RoomView`; `ROOM_MESSAGES` further down
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - `packages/games/src/kapsle.ts` — `simulate` (server physics), `pointsAt`
 - `packages/games/src/minigolf.ts` — `roll`
-- `packages/games/src/poprawka.ts` — `CARDS` (id = secret), `playCard` (order of effects), `arrange` for test tables
+- `packages/games/src/poprawka.ts` — `CARDS` (id = secret), `playCard`, `arrange`
 - `packages/games/src/profil.ts` — match-history, profile (`Duel`, `Profile.daily`) and report types
 - Patterns to copy: turn-based `piec-w-rzedzie.ts`; hidden state `statki.ts`; simultaneous phases with `turn()` `licytacja.ts`; mini game `stoper.ts`; shared quiz `quiz.ts`
 
@@ -28,8 +28,7 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 - Mini-game limit is one deadline from the end of the intro; norm L >= max(1.2·T, T+10 s) (04, ZG4-v1).
 - Difficulty comes from shuffled sets, Stoper fixed 10 s, Rytm fixed 100 BPM: equal record chances (05).
 - `MoveContext.source` is set by the server; Kalambury `hint` is legal only from a timeout (P4-027).
-- Daily challenge seed: FNV-1a of `day:gameId`, used only for `setup`; moves still draw from the room `rng` (19-05).
-- `dailyStreak` forgives one missing day when the previous 7 days of the walk had no other miss (19, D-05).
+- Daily challenge seed is used only for `setup` (19-05).
 - Poprawka (14): the clock key is `nonce:turn`, so a timeout must end the whole turn; an extra play is the same turn.
 - Kapsle (23): cap bounce 0.5 only in duels; it ended knockouts.
 
@@ -41,7 +40,7 @@ Game rules as pure functions: contract, `GAMES` registry, every game, room messa
 ## Pitfalls
 - Balance bots need human aim error (±5°, ±15% power).
 - A mini-game `record.score` returns NaN for a player without a result (match in progress or aborted); callers skip NaN (1.7.1).
-- A mini-game timeout must give the worst possible result; "all zeros" or 0 mistakes can beat an honest game (05-03).
+- A mini-game timeout must give the worst possible result; "all zeros" or 0 mistakes can beat an honest game.
 - Check timeout-only moves with `context.source === "timeout"`, never a field in client JSON (05-02).
-- Rejection-sampling generators (W pamięci, Obrót): run 10 000 seeds for hangs (05-52).
+- Rejection-sampling generators (W pamięci, Obrót): run 10 000 seeds for hangs.
 - The dev server restarts on any change here; rooms come back from SQLite, but a changed state shape without a `stateVersion` bump breaks restored matches.
