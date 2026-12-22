@@ -1,11 +1,11 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: none
-Task: none
-Next: /telos:plan
+Phase: 26-ryby-prototyp
+Task: 26-08
+Next: user plays about 20 fish at /dev/ryby and decides: go, rework or drop
 Blockers: none
-Awaiting user: none
+Awaiting user: 26-08
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over
