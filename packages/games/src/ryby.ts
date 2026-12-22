@@ -67,9 +67,9 @@ export type Haul = {
   status: HaulStatus;
 };
 
-const between = ([min, max]: readonly [number, number], rng: Rng) => min + Math.floor(rng() * (max - min + 1));
+export const between = ([min, max]: readonly [number, number], rng: Rng) => min + Math.floor(rng() * (max - min + 1));
 
-function jerkPlan(temperament: Temperament, rng: Rng): Jerk[] {
+export function jerkPlan(temperament: Temperament, rng: Rng): Jerk[] {
   const { gap, ticks } = NATURE[temperament];
   const jerks: Jerk[] = [];
   let at = between([FIRST_JERK, gap[1]], rng);

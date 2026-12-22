@@ -39,7 +39,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Real Polish names; the legendary one of each water may be invented. Coins grow with rarity and length.
   Show the species table to the user before 27-02; names and rarities are cheap to change only now.
   Accept: 24 rows, 8 per water, every size of shadow and every temperament in each water, all three sizes available at every float level.
-- [ ] **27-02 Species, gear and the cast draw**
+- [x] **27-02 Species, gear and the cast draw**
   Tests first in their own commit: `packages/games/src/rybyGatunki.test.ts`, then `rybyGatunki.ts`.
   `SPECIES`, `WATERS`, `GEAR` from 27-01; `drawCast(water, gear, rng)` gives one fish per shadow size with species, length and jerk plan;
   `medal(species, mm)`, `coins(species, mm)`. Reuse `jerkPlan` and `between` from `ryby.ts`.
