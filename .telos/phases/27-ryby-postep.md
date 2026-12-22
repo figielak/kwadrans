@@ -164,6 +164,8 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   closing the page offline; without it the reopened page gives the fish up. Lessons are decided by the server (`trip.lessons`, a profile with no hauls yet).
   A bot played at 360×640 against a real server: offline for 5 s at the result, a reload in the middle of a haul, a lost answer and a page closed before sending. No fish or coins lost or doubled
   (only the reload during the haul costs the fish, D-07). Not checked on a phone.
+- 27-08 after D-11 and D-12: `SAVE_VERSION` 2, an unfinished version-1 trip is dropped and coins stay. `rybySwim.ts` (pure paths) and `RybyWoda.tsx` (water, tapping).
+  Every swimming size was hit with the first touch at 360×640, longest frame 17 ms. The caption counts only common species, so it never hints at a rarer one.
 - 27-08: the user played on a computer: the haul feels balanced and it is clear why a fish is lost, so low tension stays as it is.
 - For 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.

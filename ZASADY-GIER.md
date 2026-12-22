@@ -1792,12 +1792,12 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 
 ### Wyprawa
 
-- Wyprawa to 10 rzutów na jednym łowisku. Jest darmowa, bez limitu dziennego i bez energii; można ją przerwać w każdej chwili.
-- W każdym rzucie pływają trzy cienie: mały, średni i duży. Cień zdradza tylko wielkość i sposób pływania (temperament). Gatunek i długość widać dopiero po wyciągnięciu; echosonda dodaje tylko, że tego gatunku nie ma jeszcze w albumie.
-- Gracz wybiera jeden cień. Po 1-3 s ryba bierze i zaczyna się hol. Dwa pozostałe cienie przepadają.
+- Gracz wybiera otwarte łowisko i łowi, ile chce. Wyprawa nie ma limitu rzutów, jest darmowa, bez limitu dziennego i bez energii; kończy ją powrót na brzeg.
+- W każdym rzucie pływają swobodnie trzy cienie: mały, średni i duży. Cień zdradza tylko wielkość i sposób pływania (temperament). Gatunek i długość widać dopiero po wyciągnięciu; echosonda dodaje tylko, że tego gatunku nie ma jeszcze w albumie.
+- Dotknięcie cienia pokazuje, ile monet dają zwykle pospolite ryby tej wielkości i czy są za ciężkie na wędkę. Nie zdradza to rzadszych gatunków. „Zarzuć” wybiera ten cień. Po 1-3 s ryba bierze i zaczyna się hol. Dwa pozostałe cienie przepadają.
 - Pierwsza wyprawa profilu uczy. W pierwszym rzucie jest jedna mała ryba, która nie szarpie, w drugim jedna mała, która szarpie, a od trzeciego zwykły wybór.
 - Wyciągnięta ryba od razu daje monety i wpis w albumie. Nie ma siatki ani sprzedawania.
-- Stracona ryba nic nie daje i zużywa rzut. Odświeżenie strony w trakcie holu to strata ryby, ale hol skończony bez zasięgu
+- Stracona ryba nic nie daje, a pozostałe cienie i tak przepadają. Odświeżenie strony w trakcie holu to strata ryby, ale hol skończony bez zasięgu
   czeka na urządzeniu i liczy się po powrocie połączenia.
 - Ten sam wynik wysłany drugi raz (zerwane połączenie) dostaje pierwszą odpowiedź i nie płaci ponownie.
 - Wynik przysłany szybciej, niż trwał hol (z tolerancją 1 s), jest odrzucany. Strata nie czeka na zegar, bo nic nie płaci.
@@ -1881,6 +1881,6 @@ Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (re
 
 ### Balans
 
-Symulacja botów (faza 27, świeże ziarna): przeciętny gracz kupuje pierwszy sprzęt po 2-3 wyprawach, a cały (13 zakupów) po około 130, czyli po około 10 godzinach
+Symulacja botów (faza 27, świeże ziarna; wyprawa to tutaj 10 rzutów): przeciętny gracz kupuje pierwszy sprzęt po 2-3 wyprawach, a cały (13 zakupów) po około 130, czyli po około 10 godzinach
 przy 10 s przerwy między rzutami. Między zakupami mija najwyżej około 18 wypraw. Dobry gracz ma cały sprzęt po około 90 wyprawach, a album po około 130.
 Znajomość cieni legendarnych ryb nie przyspiesza albumu, bo to samo daje echosonda. Słabemu graczowi zawsze największy cień nigdzie nie opłaca się najbardziej.

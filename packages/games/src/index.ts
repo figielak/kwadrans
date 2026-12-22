@@ -280,7 +280,7 @@ export {
   type Temperament as RybyTemperament,
   TICKS_PER_SECOND as RYBY_TICKS_PER_SECOND,
 } from "./ryby.ts";
-export { medal as rybyMedal, type SpeciesId as RybySpeciesId, speciesOf as rybySpecies } from "./rybyGatunki.ts";
+export { isOpen as isRybyWaterOpen, medal as rybyMedal, SPECIES as RYBY_SPECIES, type SpeciesId as RybySpeciesId, speciesOf as rybySpecies, type Water as RybyWater, WATERS as RYBY_WATERS } from "./rybyGatunki.ts";
 export {
   act as rybyAct,
   type Action as RybyAction,
@@ -294,6 +294,7 @@ export {
   publicSave as rybyPublicSave,
   readSave as readRybySave,
   type Refusal as RybyRefusal,
+  type Run as RybyRun,
 } from "./rybyWyprawa.ts";
 export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";

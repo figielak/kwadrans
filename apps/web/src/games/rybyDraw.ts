@@ -88,7 +88,7 @@ function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>
   c.restore();
 }
 
-function drawWater(c: CanvasRenderingContext2D, { width, height, time }: RybyScene, ink: RybyInk) {
+export function drawWater(c: CanvasRenderingContext2D, { width, height, time }: Pick<RybyScene, "width" | "height" | "time">, ink: RybyInk) {
   c.fillStyle = ink.water;
   c.fillRect(-20, -20, width + 40, height + 40);
   const depth = c.createLinearGradient(0, 0, 0, height);
