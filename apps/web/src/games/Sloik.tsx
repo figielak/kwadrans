@@ -46,8 +46,9 @@ const JUICE_MS = 550;
 const LABEL_MS = 1000;
 const JOLT_MS = 180;
 const MAX_JUICE = 90;
-/** Od brzoskwini w górę połączenie szarpie słoikiem. */
+/** Od ananasa w górę połączenie szarpie słoikiem. */
 const JOLT_KIND = 7;
+const LAST_KIND = SLOIK_RADII.length - 1;
 
 const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -125,6 +126,8 @@ function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; colo
     let juice: (JuiceDrop & { vx: number; vy: number })[] = [];
     let labels: (Label & { at: number })[] = [];
     let joltAt = -JOLT_MS;
+    /** Pierwszy arbuz próby ma własny napis i pełny wybuch soku. */
+    let grown = false;
     let rest = 0;
     let last = performance.now();
     let seconds = -1;
@@ -155,9 +158,14 @@ function Play({ queue, color, onScore, onRound, onEnd }: { queue: number[]; colo
         pops.set(e.id, now);
         const size = Math.min(11, 5 + e.kind * 0.35 + e.chain * 0.8);
         labels.push({ x: Math.min(88, Math.max(12, e.x)), y: e.y + 3, text: e.chain > 1 ? `+${e.points} ×${e.chain}` : `+${e.points}`, size, life: 1, at: now });
+        const first = e.kind === LAST_KIND && !grown;
+        if (first) {
+          grown = true;
+          labels.push({ x: 50, y: 100, text: "Arbuz!", size: 15, life: 1, at: now });
+        }
         if (reducedMotion) continue;
         if (e.kind >= JOLT_KIND) joltAt = now;
-        const count = Math.min(MAX_JUICE - juice.length, 6 + e.kind);
+        const count = Math.min(MAX_JUICE - juice.length, first ? MAX_JUICE : 6 + e.kind);
         for (let i = 0; i < count; i++) {
           const a = (i / count) * Math.PI * 2 + e.x;
           const speed = 25 + ((i * 7) % 5) * 9;

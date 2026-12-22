@@ -10,7 +10,7 @@ const ms = (n: number) => `${n} ms`;
 const tenthsPercent = (n: number) => `${num(n / 10)}%`;
 
 /** Owocowy słoik: nazwy od najmniejszego; największy owoc z połączenia rozstrzyga remis, a 0 to brak połączeń. */
-const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "mandarynka", "pomarańcza", "jabłko", "gruszka", "brzoskwinia", "ananas", "melon", "arbuz"];
+const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "pomarańcza", "jabłko", "gruszka", "brzoskwinia", "ananas", "melon", "arbuz"];
 
 /**
  * Wynik zapisany tak, jak pokazuje go gra. `gap` osobno tam, gdzie różnica dwóch wyników nie jest wynikiem (Odcień: zgodność w %).

@@ -140,7 +140,7 @@ describe("fizyka", () => {
   });
 
   test("dwa jednakowe owoce łączą się w następny i dają k(k+1)/2 punktów", () => {
-    for (let kind = 0; kind < 10; kind++) {
+    for (let kind = 0; kind < RADII.length - 1; kind++) {
       const jar = pile([kind, 50], [kind, 50]);
       expect(fruits(jar).map((f) => f.kind)).toEqual([kind + 1]);
       expect(fruits(jar)[0].r).toBe(RADII[kind + 1]);
@@ -238,7 +238,7 @@ describe("odtworzenie", () => {
   });
 
   test("zrzuty po przepełnieniu są ignorowane", () => {
-    const drops = randomDrops(queue, 120, MIN_GAP, 3).map(([, tick], i): [number, number] => [RADII[queue[i]] * 10, tick]);
+    const drops = randomDrops(queue, 120, MIN_GAP, 3).map(([, tick], i): [number, number] => [(JAR_WIDTH - RADII[queue[i]]) * 10, tick]);
     const jar = replay(queue, drops);
     expect(jar.over).toBe(true);
     expect(jar.used).toBeLessThan(120);
