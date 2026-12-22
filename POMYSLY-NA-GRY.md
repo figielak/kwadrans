@@ -8,7 +8,7 @@ Ruch powinien być prosty, jego efekt od razu widoczny, a po chwili rozmowy ze z
 | Mam ochotę… | Od czego zacząć | Dlaczego |
 |---|---|---|
 | odpocząć przez pół godziny | [Na ryby](#na-ryby) | Można łowić we własnym tempie i uzupełniać album. |
-| zająć ręce na kilka minut | [Owocowy słoik](#owocowy-słoik) | Jeden ruch potrafi uruchomić całą serię połączeń. |
+| zająć ręce na kilka minut | [Owocowy słoik](ZASADY-GIER.md#owocowy-słoik-sloik) | Jeden ruch potrafi uruchomić całą serię połączeń. |
 | zobaczyć, jak coś rośnie | [Gorączka złota](#gorączka-złota) | Każde ulepszenie pozwala dotrzeć głębiej. |
 | pogadać przy kartach | [Poprawka](#poprawka) | Do wykonania ruchu zwykle wystarczy spojrzeć na ostatnią kartę. |
 | pośmiać się ze znajomymi | [Kapsle](#kapsle) | Wszyscy strzelają jednocześnie i razem oglądają skutki. |
