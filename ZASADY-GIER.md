@@ -1850,6 +1850,7 @@ Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmien
 
 - **Długość** losuje się w milimetrach, tak samo przy każdym sprzęcie: ułamek zakresu to kwadrat losowej liczby z [0, 1), więc długie ryby są rzadkie.
 - **Monety** rosną równo z długością, od najmniejszej do największej liczby gatunku.
+- **Album** pokazuje 24 gatunki według łowisk: najdłuższą rybę, medal i liczbę złowionych. Brakujący gatunek ma sylwetkę i łowisko, bez nazwy i bez podpowiedzi, jak go złowić.
 - **Medal** zależy od miejsca w zakresie długości gatunku: brązowy od 60%, srebrny od 80%, złoty od 95%. Złoto trafia się mniej więcej raz na 40 ryb.
 
 ### Sprzęt

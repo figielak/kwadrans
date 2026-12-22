@@ -1,4 +1,4 @@
-import type { RybyHaulFish, RybySpeciesId } from "@kwadrans/games";
+import { type RybyHaulFish, type RybySpeciesId, rybySpecies } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
@@ -223,7 +223,8 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
             alpha: 1,
             size: fish.size,
             air: splashed,
-            lit: splashed && species ? { species, pose: { phase: time * 24, amp: 0.4 + 1.2 * (1 - p), flap: Math.sin(time * 20) * (1 - p), gape: 0.3 + 0.7 * (1 - p) } } : null,
+            // Legendarna leci jako cień o dziwnym kształcie: kolory pokazuje dopiero odsłona.
+            lit: splashed && species ? { species, dark: !reducedMotion && rybySpecies(species).rarity === "legendary", pose: { phase: time * 24, amp: 0.4 + 1.2 * (1 - p), flap: Math.sin(time * 20) * (1 - p), gape: 0.3 + 0.7 * (1 - p) } } : null,
           };
         } else {
           const p = Math.min(1, over / ESCAPE_MS);

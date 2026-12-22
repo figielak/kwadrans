@@ -1,5 +1,5 @@
 import type { RybySize, RybySpeciesId } from "@kwadrans/games";
-import { RYBY_WATER } from "./colors.ts";
+import { RYBY_LOOKS, RYBY_WATER } from "./colors.ts";
 import { type FishPose, paintFish } from "./rybyLook.ts";
 
 // Scena holu „Na ryby” na Canvas 2D. Rysuje to, co dostanie, i niczego nie liczy z zasad.
@@ -45,7 +45,7 @@ export interface RybyScene {
   /** Zerwana żyłka: 0-1, zwija się do wędki. */
   whip: number | null;
   bobber: { x: number; y: number; sunk: number } | null;
-  fish: { x: number; y: number; angle: number; scale: number; wag: number; alpha: number; size: RybySize; air?: boolean; lit: { species: RybySpeciesId; pose: FishPose } | null } | null;
+  fish: { x: number; y: number; angle: number; scale: number; wag: number; alpha: number; size: RybySize; air?: boolean; lit: { species: RybySpeciesId; pose: FishPose; dark: boolean } | null } | null;
   drops: Drop[];
   ripples: Ripple[];
   labels: Label[];
@@ -66,7 +66,7 @@ export function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["
   c.scale(k, Math.cos(f.angle) < 0 ? -k : k);
   if (f.lit) {
     c.translate(-50, 0);
-    paintFish(c, f.lit.species, f.lit.pose);
+    paintFish(c, f.lit.species, f.lit.pose, f.lit.dark ? ink.bg : undefined);
   } else {
     c.translate(-50, -20);
     c.fillStyle = ink.bg;
@@ -77,6 +77,48 @@ export function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["
     c.fill(tail);
     c.restore();
     c.fill(body);
+  }
+  c.restore();
+}
+
+/** Ryba ze środkiem w (x, y); `turn` ujemne obraca ją w lewo. */
+export function placeFish(c: CanvasRenderingContext2D, id: RybySpeciesId, x: number, y: number, length: number, angle: number, turn: number, pose: FishPose, silhouette?: string) {
+  c.save();
+  c.translate(x, y);
+  c.scale(turn, 1);
+  c.rotate(angle);
+  c.scale(length / 100, length / 100);
+  c.translate(-50, 0);
+  paintFish(c, id, pose, silhouette);
+  c.restore();
+}
+
+/** Poświata ryby i jej iskry; `sparks` 0 zostawia samą poświatę. */
+export function drawGlow(c: CanvasRenderingContext2D, id: RybySpeciesId, x: number, y: number, r: number, time: number, power: number, sparks = power) {
+  const { side } = RYBY_LOOKS[id];
+  const light = c.createRadialGradient(x, y, 0, x, y, r);
+  light.addColorStop(0, side);
+  light.addColorStop(1, `${side}00`);
+  c.save();
+  c.globalAlpha *= (0.34 + 0.07 * Math.sin(time * 2.2)) * power;
+  c.fillStyle = light;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.restore();
+  c.save();
+  c.fillStyle = RYBY_LOOKS.light;
+  for (let i = 0; i < 9; i++) {
+    const life = (time * 0.45 + i * 0.37) % 1;
+    const a = i * 2.4;
+    const size = Math.sin(life * Math.PI) * 4.5;
+    const [sx, sy] = [x + Math.cos(a) * r * 0.68, y + Math.sin(a) * r * 0.36 - life * 16];
+    c.globalAlpha = sparks * Math.sin(life * Math.PI);
+    c.beginPath();
+    c.moveTo(sx, sy - size);
+    c.quadraticCurveTo(sx, sy, sx + size, sy);
+    c.quadraticCurveTo(sx, sy, sx, sy + size);
+    c.quadraticCurveTo(sx, sy, sx - size, sy);
+    c.quadraticCurveTo(sx, sy, sx, sy - size);
+    c.fill();
   }
   c.restore();
 }

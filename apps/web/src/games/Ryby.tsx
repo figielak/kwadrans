@@ -1,19 +1,21 @@
 import {
-  isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyCatch, type RybyEvent, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
+  isRybyWaterOpen, RYBY_SPECIES, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
 } from "@kwadrans/games";
 import { CaretRight, Lock } from "@phosphor-icons/react";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
-import { CAUGHT_LENGTH, FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
+import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { LOST } from "./rybyFight.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
+import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
+import { RybyMedal } from "./RybyMedal.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
 import { type Answer, readPending, rybyNet, writePending } from "./rybyNet.ts";
-import { Ryba } from "./RybyRyba.tsx";
-import { isTrophy, lookOf, praise } from "./rybyShow.ts";
+import { Odslona } from "./RybyOdslona.tsx";
+import { albumNews, cm, lookOf, praise, WATER_NAME } from "./rybyShow.ts";
 import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 
 // „Na ryby” na zapisie z serwera (faza 27), na razie pod ukrytym adresem /dev/ryby. Ekran tylko pokazuje stan i wysyła akcje.
@@ -23,8 +25,6 @@ const COUNT_MS = 500;
 const OFFLINE = "Brak połączenia, próbuję dalej…";
 
 type Trip = NonNullable<RybyPlayerState["save"]["trip"]>;
-/** Długość w centymetrach, po polsku. */
-const cm = (mm: number) => `${(mm / 10).toLocaleString("pl")} cm`;
 /** Samo słowo, bo liczba obok dobiega osobno. */
 const coinWord = (n: number) => plural(n, "moneta", "monety", "monet").split(" ")[1];
 
@@ -54,37 +54,32 @@ function CountUp({ to }: { to: number }) {
 
 type Result = { before: RybyRun; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
 
-function Outcome({ before, fish, event, distance, reloaded }: Result) {
-  const extra = reloaded ? null : praise(before, fish, distance);
-  const [title, reason] = fish
-    ? [rybySpecies(fish.species).name, cm(fish.mm)]
-    : reloaded
-      ? ["Ryba uciekła", "Strona zamknęła się w trakcie holu."]
-      : event?.type === "lost"
-        ? LOST[event.reason]
-        : ["Ryba uciekła", ""];
+function Outcome({ before, fish, event, distance, reloaded, album }: Result & { album: readonly RybyAlbumEntry[] }) {
+  const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance));
+  const badge = extra && <p className={`mt-2 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>;
+  if (fish)
+    return (
+      <Odslona fish={fish}>
+        <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
+          <span className="font-mono text-lg font-bold tabular-nums">{cm(fish.mm)}</span>
+          <RybyMedal species={fish.species} mm={fish.mm} />
+        </p>
+        <p className="mt-1 font-mono text-4xl font-bold tabular-nums" aria-label={`Monety: ${fish.coins}`}>
+          +<CountUp to={fish.coins} /> <span className="text-lg">{coinWord(fish.coins)}</span>
+        </p>
+        {badge}
+      </Odslona>
+    );
+  const [title, reason] = reloaded ? ["Ryba uciekła", "Strona zamknęła się w trakcie holu."] : event?.type === "lost" ? LOST[event.reason] : ["Ryba uciekła", ""];
   return (
     <Water>
       <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-4 text-center" role="status">
-        {fish ? <CaughtFish fish={fish} /> : <Shadow size="medium" className="opacity-50" />}
+        <Shadow size="medium" className="opacity-50" />
         <p className="mt-2 text-2xl font-extrabold">{title}</p>
-        <p className={fish ? "font-mono text-lg font-bold tabular-nums" : ""}>{reason}</p>
-        {fish && (
-          <p className="font-mono text-4xl font-bold tabular-nums" aria-label={`Monety: ${fish.coins}`}>
-            +<CountUp to={fish.coins} /> <span className="text-lg">{coinWord(fish.coins)}</span>
-          </p>
-        )}
-        {extra && <p className={`mt-1 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>}
+        <p>{reason}</p>
+        {badge}
       </div>
     </Water>
-  );
-}
-
-function CaughtFish({ fish }: { fish: RybyCatch }) {
-  return (
-    <div className={`-my-3 ${isTrophy(fish) ? "animate-[record-pop_0.6s_ease-out]" : ""}`} style={{ "--glow": "var(--color-success)" } as CSSProperties}>
-      <Ryba id={fish.species} length={CAUGHT_LENGTH[rybySpecies(fish.species).size]} />
-    </div>
   );
 }
 
@@ -146,17 +141,23 @@ function Cast({ trip, chosen, rod, note, busy, onCast }: { trip: Trip; chosen: R
   );
 }
 
-const WATER_NAME: Record<RybyWater, string> = { staw: "Staw", jezioro: "Jezioro", glebina: "Głębina" };
 const BOAT_NEEDED: Record<RybyWater, string> = { staw: "", jezioro: "Potrzebna łódź wiosłowa", glebina: "Potrzebna łódź motorowa" };
 
 /** Brzeg: wybór łowiska. Zastępnik portu ze sklepem (27-11). */
-function Shore({ save, busy, onStart }: { save: RybyPlayerState["save"] | undefined; busy: boolean; onStart: (water: RybyWater) => void }) {
+function Shore({ save, album, busy, onAlbum, onStart }: { save: RybyPlayerState["save"] | undefined; album: readonly RybyAlbumEntry[]; busy: boolean; onAlbum: () => void; onStart: (water: RybyWater) => void }) {
   return (
     <>
       <div className="tile p-4 text-center">
         <p className="label">Monety</p>
         <p className="mt-1 font-mono text-4xl font-bold tabular-nums">{save?.coins ?? 0}</p>
       </div>
+      <button type="button" data-spot="album" className="tile press flex min-h-16 items-center justify-between gap-3 p-4 text-left" onClick={onAlbum}>
+        <span className="text-lg font-bold">Album</span>
+        <span className="flex items-center gap-2 font-mono font-bold tabular-nums">
+          {album.length}/{RYBY_SPECIES.length}
+          <CaretRight size={22} weight="bold" aria-hidden />
+        </span>
+      </button>
       <h2 className="section-title">Gdzie łowisz?</h2>
       <ul className="grid gap-2.5">
         {RYBY_WATERS.map((water) => {
@@ -207,7 +208,7 @@ function resultOf({ events, refusal }: Answer, before: RybyRun, distance: number
   return { before, fish, event, distance, reloaded: reloaded && !fish };
 }
 
-function Game() {
+function Game({ onAlbum }: { onAlbum: (album: readonly RybyAlbumEntry[]) => void }) {
   const [state, setState] = useState<RybyPlayerState | null>(null);
   const [phase, setPhase] = useState<Phase>({ type: "loading" });
   const [busy, setBusy] = useState(false);
@@ -306,7 +307,7 @@ function Game() {
     return (
       <>
         {trip && <Hud run={trip} coins={coins} />}
-        <Outcome {...phase} />
+        <Outcome {...phase} album={state?.album ?? []} />
         <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
       </>
     );
@@ -339,19 +340,24 @@ function Game() {
   }
   return (
     <>
-      <Shore save={state?.save} busy={busy} onStart={(water) => void act({ type: "startTrip", water })} />
+      <Shore save={state?.save} album={state?.album ?? []} busy={busy} onAlbum={() => onAlbum(state?.album ?? [])} onStart={(water) => void act({ type: "startTrip", water })} />
       {slow && <p className="text-center font-semibold" role="status">{OFFLINE}</p>}
     </>
   );
 }
 
 export function Ryby() {
+  const [album, setAlbum] = useState<readonly RybyAlbumEntry[] | null>(null);
   return (
-    <Screen dropped={false}>
-      <header className="flex min-h-12 items-center">
-        <h1 className="screen-title">Na ryby</h1>
-      </header>
-      <Game />
+    <Screen name={album ? "ryby-album" : "ryby"} dropped={false}>
+      {album && <RybyAlbum album={album} onBack={() => setAlbum(null)} />}
+      {/* Gra zostaje pod albumem, żeby powrót nie wczytywał jej od nowa. */}
+      <div className={album ? "hidden" : "contents"}>
+        <header className="flex min-h-12 items-center">
+          <h1 className="screen-title">Na ryby</h1>
+        </header>
+        <Game onAlbum={setAlbum} />
+      </div>
     </Screen>
   );
 }

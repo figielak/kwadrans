@@ -1,6 +1,6 @@
 import type { RybyCatch } from "@kwadrans/games";
 import { expect, test } from "vitest";
-import { isTrophy, lookOf, praise } from "./rybyShow.ts";
+import { albumNews, isTrophy, lookOf, praise } from "./rybyShow.ts";
 
 /** Płoć ma od 120 do 350 mm. */
 const fish = (coins: number, mm = 150): RybyCatch => ({ species: "ploc", mm, coins });
@@ -30,4 +30,13 @@ test("podpis cienia liczy się z pospolitych, więc nie zdradza rzadkiej ani leg
   expect(lookOf("staw", "big", 1)).toEqual({ coins: [26, 60], heavy: true });
   expect(lookOf("staw", "big", 2).heavy).toBe(false);
   expect(lookOf("jezioro", "big", 2)).toEqual({ coins: [52, 120], heavy: true });
+});
+
+test("album: nowy gatunek, potem dłuższa ryba, z odmianą nazwy", () => {
+  const entry = (species: RybyCatch["species"], count: number, mm: number) => ({ species, count, mm, firstAt: 0 });
+  expect(albumNews(fish(10), [entry("karp", 2, 500), entry("ploc", 1, 150)])).toBe("Nowy gatunek! 2/24");
+  expect(albumNews(fish(10, 200), [entry("ploc", 2, 200)])).toBe("Twoja największa płoć");
+  expect(albumNews({ species: "szczupak", mm: 900, coins: 80 }, [entry("szczupak", 3, 900)])).toBe("Twój największy szczupak");
+  expect(albumNews({ species: "szczupak-widmo", mm: 1200, coins: 80 }, [entry("szczupak-widmo", 2, 1200)])).toBe("Twój największy Szczupak Widmo");
+  expect(albumNews(fish(10, 150), [entry("ploc", 2, 200)])).toBe(null);
 });

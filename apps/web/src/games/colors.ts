@@ -82,6 +82,8 @@ export const RYBY_LOOKS = {
   miecznik: { back: "#33447c", side: "#6f83b8", belly: "#dde3ee", fin: "#4d62a8", mark: "#33447c", eye: "#f2f6ff" },
   latimeria: { back: "#1f3f9c", side: "#3a66d0", belly: "#6f9cf0", fin: "#2c50b4", mark: "#e6f2ff", eye: "#7ee0c3" },
 } as const;
+/** Na ryby: medale za długość; obok zawsze stoi słowo. Nie `gold` z tokenów, bo ten ma tylko korona lidera. */
+export const RYBY_MEDALS = { bronze: "#d08a5a", silver: "#ccd6dc", gold: "#ffd24a" } as const;
 /** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
 export const RYBY_WATER = { deep: "rgb(0 0 0 / 0.38)", shore: "rgb(255 255 255 / 0.05)", wave: "rgb(255 255 255 / 0.09)" } as const;
 

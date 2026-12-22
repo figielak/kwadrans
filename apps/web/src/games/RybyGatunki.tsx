@@ -1,16 +1,16 @@
-import { RYBY_SPECIES, RYBY_WATERS, rybySpecies, type RybySpeciesId, type RybyTemperament, type RybyWater } from "@kwadrans/games";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { RYBY_LOOKS } from "./colors.ts";
-import { drawFish, drawFx, drawWater, FISH_WIDTH, type RybyInk, rybyInk } from "./rybyDraw.ts";
+import { RYBY_SPECIES, RYBY_WATERS, rybySpecies, type RybySpeciesId, type RybyTemperament } from "@kwadrans/games";
+import { type ReactNode, useCallback, useRef, useState } from "react";
+import { drawFish, drawFx, drawGlow, drawWater, FISH_WIDTH, placeFish } from "./rybyDraw.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
-import { FISH_BOX, type FishPose, LOOKS, paintFish } from "./rybyLook.ts";
+import { Film, type Frame } from "./RybyFilm.tsx";
+import { FISH_BOX, type FishPose, LOOKS } from "./rybyLook.ts";
+import { Odslona } from "./RybyOdslona.tsx";
 import { Ryba } from "./RybyRyba.tsx";
+import { cm, WATER_NAME } from "./rybyShow.ts";
 import { swim } from "./rybySwim.ts";
-import { fitCanvas } from "./sloikDraw.ts";
 
 // Wzornik 24 gatunków (27-09): /dev/ryby/gatunki, tylko w `pnpm dev`. Rysuje tym samym kodem co gra, więc to, co tu widać, trafi do holu i albumu.
 
-const WATER_NAME: Record<RybyWater, string> = { staw: "Staw", jezioro: "Jezioro", glebina: "Głębina" };
 const RARITY_NAME = { common: "pospolita", uncommon: "niepospolita", rare: "rzadka", legendary: "legendarna" } as const;
 const SWIM: Record<RybyTemperament, string> = { calm: "spokojna", jerky: "nerwowa", diver: "nurkująca", stubborn: "uparta" };
 /** Uderzenia ogonem w radianach na sekundę. */
@@ -20,93 +20,9 @@ const MODES = [
   { id: "swim", name: "Pływa" },
   { id: "fight", name: "Szarpie" },
   { id: "leap", name: "Wyskok" },
-  { id: "caught", name: "Złowiona" },
+  { id: "show", name: "Odsłona" },
 ] as const;
 type Mode = (typeof MODES)[number]["id"];
-
-type Frame = (c: CanvasRenderingContext2D, view: { width: number; height: number; time: number; dt: number; ink: RybyInk }) => void;
-
-/** Canvas z własną pętlą; `still` rysuje jedną klatkę w chwili `at`. */
-function Film({ draw, still = false, at = 0, className, label }: { draw: Frame; still?: boolean; at?: number; className: string; label?: string }) {
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const c = canvas?.getContext("2d");
-    if (!canvas || !c) return;
-    const ink = rybyInk(canvas);
-    const start = performance.now();
-    let last = start;
-    const paint = (now: number, time: number) => {
-      const width = canvas.clientWidth;
-      if (!canvas.width || !canvas.height) return;
-      const ratio = canvas.width / width;
-      c.setTransform(ratio, 0, 0, ratio, 0, 0);
-      c.clearRect(0, 0, width, canvas.clientHeight);
-      draw(c, { width, height: canvas.clientHeight, time, dt: Math.min(100, Math.max(0, now - last)), ink });
-      last = now;
-    };
-    const resize = new ResizeObserver(() => {
-      fitCanvas(canvas);
-      if (still) paint(last, at);
-    });
-    resize.observe(canvas);
-    fitCanvas(canvas);
-    let raf = 0;
-    if (still) paint(start, at);
-    else
-      raf = requestAnimationFrame(function frame(now) {
-        paint(now, Math.max(0, now - start) / 1000);
-        raf = requestAnimationFrame(frame);
-      });
-    return () => {
-      cancelAnimationFrame(raf);
-      resize.disconnect();
-    };
-  }, [draw, still, at]);
-  return <canvas ref={ref} className={className} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} />;
-}
-
-/** Ryba ze środkiem w (x, y); `turn` ujemne obraca ją w lewo. */
-function place(c: CanvasRenderingContext2D, id: RybySpeciesId, x: number, y: number, length: number, angle: number, turn: number, pose: FishPose, silhouette?: string) {
-  c.save();
-  c.translate(x, y);
-  c.scale(turn, 1);
-  c.rotate(angle);
-  c.scale(length / 100, length / 100);
-  c.translate(-50, 0);
-  paintFish(c, id, pose, silhouette);
-  c.restore();
-}
-
-/** Poświata i iskry legendarnej ryby. */
-function glow(c: CanvasRenderingContext2D, id: RybySpeciesId, x: number, y: number, r: number, time: number, power: number) {
-  const { side } = RYBY_LOOKS[id];
-  const light = c.createRadialGradient(x, y, 0, x, y, r);
-  light.addColorStop(0, side);
-  light.addColorStop(1, `${side}00`);
-  c.save();
-  c.globalAlpha *= (0.34 + 0.07 * Math.sin(time * 2.2)) * power;
-  c.fillStyle = light;
-  c.fillRect(x - r, y - r, r * 2, r * 2);
-  c.restore();
-  c.save();
-  c.fillStyle = RYBY_LOOKS.light;
-  for (let i = 0; i < 9; i++) {
-    const life = (time * 0.45 + i * 0.37) % 1;
-    const a = i * 2.4;
-    const size = Math.sin(life * Math.PI) * 4.5;
-    const [sx, sy] = [x + Math.cos(a) * r * 0.68, y + Math.sin(a) * r * 0.36 - life * 16];
-    c.globalAlpha = power * Math.sin(life * Math.PI);
-    c.beginPath();
-    c.moveTo(sx, sy - size);
-    c.quadraticCurveTo(sx, sy, sx + size, sy);
-    c.quadraticCurveTo(sx, sy, sx, sy + size);
-    c.quadraticCurveTo(sx, sy, sx - size, sy);
-    c.quadraticCurveTo(sx, sy, sx, sy - size);
-    c.fill();
-  }
-  c.restore();
-}
 
 const FIGHT_S = 0.9;
 const LEAP_S = 0.85;
@@ -141,19 +57,15 @@ function scene(id: RybySpeciesId, mode: Mode): Frame {
       const length = big * 0.72;
       beat(BEAT[temperament]);
       const [fx0, fy0] = [length / 2 + s.x * (width - length), height * 0.3 + s.y * height * 0.4];
-      if (LOOKS[id].glow) glow(c, id, fx0, fy0, length * 0.75, time, s.depth);
+      if (LOOKS[id].glow) drawGlow(c, id, fx0, fy0, length * 0.75, time, s.depth);
       c.globalAlpha = 0.35 + 0.65 * s.depth;
       // Przy zawracaniu ryba zwęża się, ale nigdy nie znika.
       const turn = Math.sign(s.turn || 1) * Math.max(0.12, Math.abs(s.turn));
-      place(c, id, fx0, fy0, length * (0.8 + 0.2 * s.depth), s.tilt, turn, { phase, amp: 1, flap: Math.sin(time * 3), gape: 0.12 + 0.12 * Math.sin(time * 4) });
+      placeFish(c, id, fx0, fy0, length * (0.8 + 0.2 * s.depth), s.tilt, turn, { phase, amp: 1, flap: Math.sin(time * 3), gape: 0.12 + 0.12 * Math.sin(time * 4) });
     } else if (mode === "fight") {
       const wild = (time % 2.2) / 2.2 < 0.45 ? 1 : 0.3;
       beat(8 + wild * 22);
-      place(c, id, x + Math.sin(time * 16) * wild * 9, y + Math.cos(time * 13) * wild * 6, big * 0.8, -0.18 + Math.sin(time * 18) * wild * 0.16, 1, { phase, amp: 1 + wild * 0.7, flap: Math.sin(time * 22) * wild, gape: 0.5 + 0.5 * wild });
-    } else if (mode === "caught") {
-      beat(3.2);
-      if (LOOKS[id].glow) glow(c, id, x, y, big * 0.75, time, 1);
-      place(c, id, x, y + Math.sin(time * 1.8) * 4, big, Math.sin(time * 1.3) * 0.03, 1, { phase, amp: 0.55, flap: Math.sin(time * 2.6) * 0.7, gape: 0.35 + 0.35 * Math.sin(time * 3) });
+      placeFish(c, id, x + Math.sin(time * 16) * wild * 9, y + Math.cos(time * 13) * wild * 6, big * 0.8, -0.18 + Math.sin(time * 18) * wild * 0.16, 1, { phase, amp: 1 + wild * 0.7, flap: Math.sin(time * 22) * wild, gape: 0.5 + 0.5 * wild });
     } else {
       const low = { x: x - width * 0.1, y: height * 0.74 };
       if (time < FIGHT_S) {
@@ -169,9 +81,9 @@ function scene(id: RybySpeciesId, mode: Mode): Frame {
         const length = FISH_WIDTH[size] + (big - FISH_WIDTH[size]) * easeOut(p);
         const at = { x: low.x + (x - low.x) * easeOut(p), y: low.y + (y - low.y) * easeOut(p) - Math.sin(Math.PI * p) * height * 0.2 };
         beat(30 * (1 - p) + 3.2);
-        if (LOOKS[id].glow && settled) glow(c, id, at.x, at.y, big * 0.75, settled, Math.min(1, settled * 2));
+        if (LOOKS[id].glow && settled) drawGlow(c, id, at.x, at.y, big * 0.75, settled, Math.min(1, settled * 2));
         // Rzadkie obracają się w locie: raz, a legendarne dwa razy.
-        place(c, id, at.x, at.y, length, -0.9 * (1 - easeOut(p)) + Math.sin(p * Math.PI * 3) * 0.3 * (1 - p), Math.cos(easeOut(p) * spin * Math.PI * 2) || 0.01, {
+        placeFish(c, id, at.x, at.y, length, -0.9 * (1 - easeOut(p)) + Math.sin(p * Math.PI * 3) * 0.3 * (1 - p), Math.cos(easeOut(p) * spin * Math.PI * 2) || 0.01, {
           phase, amp: 0.55 + 1.3 * (1 - p), flap: Math.sin(time * (26 * (1 - p) + 2.6)), gape: 0.35 + 0.65 * (1 - p),
         });
       }
@@ -187,7 +99,7 @@ const cardPose = (temperament: RybyTemperament, time: number): FishPose => ({ ph
 
 function Card({ id, moving, silhouette, chosen, onChoose }: { id: RybySpeciesId; moving: boolean; silhouette: boolean; chosen: boolean; onChoose: () => void }) {
   const { name, rarity, temperament } = rybySpecies(id);
-  const draw = useCallback<Frame>((c, { width, height, time }) => place(c, id, width / 2 + 1, height / 2, CARD, 0, 1, cardPose(temperament, time)), [id, temperament]);
+  const draw = useCallback<Frame>((c, { width, height, time }) => placeFish(c, id, width / 2 + 1, height / 2, CARD, 0, 1, cardPose(temperament, time)), [id, temperament]);
   const box = { width: (CARD * FISH_BOX.width) / 100, height: (CARD * FISH_BOX.height) / 100 };
   return (
     <li>
@@ -217,8 +129,16 @@ function Stage({ id, mode, onMode }: { id: RybySpeciesId; mode: Mode; onMode: (m
   if (film.key !== key) setFilm({ key, draw: scene(id, mode) });
   return (
     <section className="grid gap-3" aria-label="Podgląd">
-      <div className="relative h-60 overflow-hidden rounded-tile bg-water lg:h-80">
-        <Film key={film.key} draw={film.draw} still={reducedMotion} at={FIGHT_S + LEAP_S + 1} className="absolute inset-0 size-full" label={`${name}, ${MODES.find((m) => m.id === mode)?.name}`} />
+      <div className="flex h-96 flex-col">
+        {mode === "show" ? (
+          <Odslona key={key} fish={{ species: id, mm: mm[1], coins: 0 }}>
+            <p className="mt-1 font-mono text-lg font-bold tabular-nums">{cm(mm[1])}</p>
+          </Odslona>
+        ) : (
+          <div className="relative grow overflow-hidden rounded-tile bg-water">
+            <Film key={film.key} draw={film.draw} still={reducedMotion} at={FIGHT_S + LEAP_S + 1} className="absolute inset-0 size-full" label={`${name}, ${MODES.find((m) => m.id === mode)?.name}`} />
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-2xl font-extrabold">{name}</h2>

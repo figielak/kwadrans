@@ -1,4 +1,8 @@
-import { RYBY_SPECIES, type RybyCatch, rybyMedal, type RybyRun, type RybySize, type RybyWater } from "@kwadrans/games";
+import { RYBY_SPECIES, type RybyAlbumEntry, type RybyCatch, rybyMedal, type RybyRun, type RybySize, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
+
+export const WATER_NAME: Record<RybyWater, string> = { staw: "Staw", jezioro: "Jezioro", glebina: "Głębina" };
+/** Długość w centymetrach, po polsku. */
+export const cm = (mm: number) => `${(mm / 10).toLocaleString("pl")} cm`;
 
 /** Tak blisko brzegu przegrana to „prawie”. */
 const NEAR = 15;
@@ -15,6 +19,18 @@ export function praise(before: Pick<RybyRun, "best" | "row">, fish: RybyCatch | 
   if (isTrophy(fish)) return "Okaz!";
   if (before.best && before.best.coins < fish.coins) return "Najcenniejsza w tej wyprawie!";
   return before.row >= 2 ? `${before.row + 1} z rzędu!` : null;
+}
+
+/** Gatunki rodzaju żeńskiego: „twoja największa płoć”. */
+const FEMININE = new Set<RybySpeciesId>(["ploc", "wzdrega", "zlota-rybka", "sielawa", "makrela", "fladra", "belona", "latimeria"]);
+
+/** Co ta ryba zmieniła w albumie; `album` jest już po połowie. Null, gdy nic. */
+export function albumNews({ species, mm }: RybyCatch, album: readonly RybyAlbumEntry[]): string | null {
+  const entry = album.find((e) => e.species === species);
+  if (!entry || entry.mm !== mm) return null;
+  if (entry.count === 1) return `Nowy gatunek! ${album.length}/${RYBY_SPECIES.length}`;
+  const { name, rarity } = rybySpecies(species);
+  return `${FEMININE.has(species) ? "Twoja największa" : "Twój największy"} ${rarity === "legendary" ? name : name.toLowerCase()}`;
 }
 
 /** Czego się spodziewać po cieniu tej wielkości. Liczone tylko z pospolitych, żeby nie zdradzać rzadszych gatunków. */
