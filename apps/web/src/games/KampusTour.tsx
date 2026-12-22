@@ -247,8 +247,14 @@ function useStage() {
   const [stage, setStage] = useState(read);
   useEffect(() => {
     const update = () => setStage(read());
+    // Przy wejściu do gry telefon potrafi na jedną klatkę poszerzyć okno i wrócić bez `resize`; scena zmierzona wtedy wychodziła za ekran.
+    const size = new ResizeObserver(update);
+    size.observe(document.documentElement);
     addEventListener("resize", update);
-    return () => removeEventListener("resize", update);
+    return () => {
+      size.disconnect();
+      removeEventListener("resize", update);
+    };
   }, []);
   return stage;
 }
