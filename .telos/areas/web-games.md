@@ -26,7 +26,7 @@ Per-game UI: main game boards, the 30 mini games, shared quiz and estimation scr
 - Tile preview is the intro `Preview` frozen by `.still`, not `animation: none` (empty frames, 19-03); Koło and Refleks use `STILL_AT`.
 - End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line (21-03).
 
-- Poprawka: the hand stays in the tray and pickers replace the button row; the pile shrinks above 12 cards so the last-card mark stays visible.
+- Poprawka: the hand stays in the tray and pickers replace the button row; the table takes the free height (min 136 px). `poprawkaShow.ts` derives flights, marks and streak from the public event; the size container is an inner `absolute inset-0` layer, because `cqh` is 0 on a flex-stretched element in Chromium.
 - Minigolf: `minigolfShow.ts` replays server samples.
 - Kapsle: `track` replays server samples with CSS `linear()`.
 

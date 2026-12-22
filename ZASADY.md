@@ -244,11 +244,21 @@ animacja tylko go dogania na ekranie.
 
   | Keyframes | Rola | Czasy |
   |---|---|---|
-  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, ścianka, karta Memory, karta Poprawki na stosie i nowa w ręce, znacznik, nowa wygrana) oraz wiersz odsłony wyników, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, ścianka, karta Memory, znacznik, nowa wygrana) oraz wiersz odsłony wyników, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `ring-pulse` | to można wybrać (pionek, karta, „Jeszcze raz” po prośbie innych), w pętli | `1.2s` |
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
+  | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
+  | `poprawka-wave` | Poprawka: uderzenie karty rozchodzi się po suknie kołem w kolorze grającego, przy karcie z efektem dalej | `0.5s` |
+  | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
+  | `poprawka-draw` | Poprawka: nowa karta wpada do mojej ręki znad stołu | `0.45s` |
+  | `poprawka-stamp` | Poprawka: pieczątka skutku („+2”, pauza, zamiana, „×2”) wbija się i gaśnie | `1.4s` |
+  | `poprawka-hit` | Poprawka: miejsce osoby trafionej cudzą kartą drga, nie ekran | `0.4s` |
+  | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
+  | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
+  | `poprawka-slam` | Poprawka: ostatnia karta spada na środek ekranu | `0.45s` |
+  | `poprawka-confetti` | Poprawka: konfetti w kolorze zwycięzcy spod ostatniej karty | `1.2s` |
   | `golf-splash` | Minigolf: plusk wody i pył piasku, koło rośnie i gaśnie | `0.5s` |
   | `golf-drop` | Minigolf: piłka wpada do dołka i maleje | `0.25s` |
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
@@ -318,6 +328,7 @@ animacja tylko go dogania na ekranie.
   Kapsle: obie osie interpoluje CSS `linear()` w chwilach z powtórki serwera. Zegar pokazuje wypadnięcia i kończy powtórkę.
   Zderzenia, ich siłę i drgnięcia stołu liczy z tej samej powtórki `kapsleShow.ts`, a w czasie ustawia je `animation-delay`. Wybity przez rywala dostaje raz `harm`.
   „Pomiń powtórkę” pokazuje ostatnią klatkę bez wysyłania „Dalej”. Po powrocie lub przy ograniczonym ruchu od razu widać wynik rundy.
+  Poprawka: loty, pieczątki i serię liczy `poprawkaShow.ts` z ostatniego jawnego zdarzenia; następne zdarzenie zastępuje pokaz, a przyciski działają od razu.
   Odsłona wyników tak samo: dotknięcie gdziekolwiek stawia od razu wszystkie wiersze i tytuł, przyciski działają od początku, a odświeżenie w `over` pokazuje całość bez pokazu.
   Wyjątek: Statki po pudle trzymają stary układ plansz przez 1,2 s (`SWAP_MS`), zanim plansze się zamienią i pojawi się
   przycisk strzału; bez tego broniący nie widział, gdzie padł strzał.
@@ -354,6 +365,7 @@ animacja tylko go dogania na ekranie.
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji i własna woda w Minigolfie | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |
+  | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób | 30 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
@@ -361,7 +373,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątek: dołek w Minigolfie). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie i karta z efektem w Poprawce). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

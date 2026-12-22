@@ -212,11 +212,11 @@ describe("ręka i stół", () => {
   test("ostatnia karta ma znacznik z nickiem", () => {
     const html = board(table({ [A]: fill(3), [B]: fill(1, 3), [C]: fill(2, 4) }), A);
     expect(html.match(/data-last=/g)).toHaveLength(1);
-    expect(html).toMatch(/Bartek<\/span><span[^>]*>ostatnia karta/);
+    expect(html).toMatch(/data-seat="p2"(?:(?!data-seat).)*data-last="p2"[^>]*>ostatnia karta/);
   });
 
   test("zastany stan nie animuje się", () => {
-    expect(board(table({ [A]: fill(3), [B]: fill(2, 3) }), A)).not.toContain("stone-pop");
+    expect(board(table({ [A]: fill(3), [B]: fill(2, 3) }), A)).not.toContain("animate-");
   });
 
   test("koniec: ręce wszystkich, miejsca z serwera, bez akcji", () => {

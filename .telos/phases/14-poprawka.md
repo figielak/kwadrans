@@ -148,3 +148,5 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
 - 14-12: Playwright at 360×640 through the real screens: 2 players with an observer, 6 players (reshuffle, 4 swaps, 82 turns), 2 hoarding players up to the 90-turn limit (a tie),
   refresh in `drawn`, timeout in `drawn` and `play`, rematch with a rotated start, a rival leaving, reduced motion, 18 cards with a last-card mark. No page errors, no horizontal or vertical scroll.
   A timeout in `extra`, a restart in `drawn` and a takeover by nick are covered by room tests, not in the browser. With 6 players the observer is covered by `viewFor` (the room holds 6).
+- After the user's review (screen dull, no reward): the list layout became a table with rivals around it, card flights, stamps, a streak and a finale. Rules and messages unchanged.
+  Checked at 360×640 with 2 and 6 players, an observer, a table squeezed to 136 px, 18 cards, reduced motion; buttons under the finale stay tappable.

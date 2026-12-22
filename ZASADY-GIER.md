@@ -1627,7 +1627,8 @@ Fazy: `play`, `drawn` (po dobraniu), `extra` (po Terminie zerowym), `over`. Każ
 
 ### Ekran i odbiór
 
-- Pion, 360×640. U góry stos, obowiązujący przedmiot, kierunek i talia, pod nimi jedna linia ostatniego zdarzenia; liczby kart na kropkach w nagłówku.
+- Pion, 360×640. U góry stół: rywale dookoła z wachlarzami zakrytych kart, na środku talia i stos, wokół strzałki kierunku; pod nim obowiązujący przedmiot i jedna linia ostatniego zdarzenia; liczby kart także na kropkach w nagłówku.
+- Pokaz ruchu (`poprawkaShow.ts`) bierze się tylko z jawnego zdarzenia, więc nie zdradza nic ponad widok. „Seria” liczy moje zagrania z rzędu bez dobierania; to ozdoba ekranu, nie wynik, i po odświeżeniu zaczyna się od nowa.
   Ręka w tacy na dole: 6 kolumn, 18 kart w 3 rzędach bez przewijania, każde pole min. 48 px, sortowanie po przedmiocie i symbolu.
 - Przedmiot to ikona i litera, przyciemniony tusz tylko pomaga; w skali szarości karta musi być tak samo czytelna. Kolor na platformie oznacza gracza.
 - Dotknięcie unosi kartę, drugi przycisk ją zagrywa („Zagraj”, „Dobierz”, „Zostaw”). Karty bez przedmiotu pytają o przedmiot, a Przepisywanie także o osobę.

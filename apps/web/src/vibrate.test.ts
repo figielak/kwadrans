@@ -35,6 +35,10 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(new RegExp(`\\| moja piłka w dołku Minigolfa[^|]*\\| ${VIBRATE.cup} \\|`));
   });
 
+  test("Poprawka: karta z efektem trafia w rywala, wzór z ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| moja karta z efektem[^|]*\\| ${VIBRATE.strike} \\|`));
+  });
+
   test("gry wibrują tylko wzorami z VIBRATE", () => {
     for (const file of files(src)) expect(readFileSync(file, "utf8"), file).not.toMatch(/navigator\.vibrate\?\.\((?!VIBRATE\.)/);
   });

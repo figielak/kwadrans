@@ -52,6 +52,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `success` | `#7ee0c3` | gotowość, „Nowy rekord!” (10,5:1) |
 | `gold` | `#f2c14e` | korona lidera (tylko korona, nie tekst ani tła) |
 | `grass` | `#2c4433` | murawa toru w Minigolfie, tylko tło planszy |
+| `felt` | `#213a31` | sukno stołu w Poprawce, tylko tło planszy |
 | `water` | `#24506e` | woda w Minigolfie, tylko pole planszy |
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
@@ -162,6 +163,10 @@ a po własnym „Dalej” notka `WaitingNote`: „Czekamy na: Zuza” albo przy 
 
 Poprawka: na karcie u góry stoi przedmiot, zawsze ikona i litera (M, F, C, P), pod nim ocena albo ikona efektu; karta bez przedmiotu ma gwiazdkę. Tusz przedmiotu jest ciemny i tylko pomaga,
 bo kolor na platformie znaczy gracza, więc karta musi być tak samo czytelna w skali szarości. Ręka to 6 kolumn po 52 px, do trzech rzędów; niepasujące karty są przyciemnione.
+Stół to owalne sukno (`felt`) z rantem `line`: rywale siedzą dookoła od mojej lewej zgodnie z zegarem, każdy z wachlarzem zakrytych kart w swoim kolorze, nickiem i liczbą.
+Na środku talia i rozrzucony stos, wokół strzałki kierunku w kolorze osoby z turą. Stół bierze całe wolne miejsce nad tacą, od 136 px (ręka w trzech rzędach) wzwyż.
+Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje pieczątkę, loty i drgnięcie trafionego miejsca, a ostatnia karta wypełnia ekran. Pasujące karty w ręce wystają o 4 px.
+Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
 Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
 
 Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka); plansze i gry na czas zostają płaskie.

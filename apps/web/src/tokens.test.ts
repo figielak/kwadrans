@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { PLAYER_COLORS } from "@kwadrans/games";
 import { KAMPUS_CORNERS, KAMPUS_GROUPS } from "./games/colors.ts";
 
 // P4-050: wspólna klasa akcji gracza, tokeny w swoich rolach, drugi znak właściciela i wyboru, nazwane wyjątki treści.
@@ -93,6 +94,15 @@ describe("tokeny w swoich rolach", () => {
     for (const c of Object.values(KAMPUS_CORNERS)) expect(ratio(c, token("line")), c).toBeGreaterThanOrEqual(3);
     expect(ratio(token("fg-subtle"), token("surface"))).toBeGreaterThanOrEqual(3);
     expect(read("games/KampusTour.tsx")).toContain('TILE_RING = "inset 0 0 0 1px var(--color-fg-subtle)"');
+  });
+
+  test("Poprawka: kolory graczy co najmniej 3:1 na suknie stołu", () => {
+    const felt = css.match(/--color-felt: (#[0-9a-f]{6});/)![1];
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const c of PLAYER_COLORS) expect((lum(c) + 0.05) / (lum(felt) + 0.05), c).toBeGreaterThanOrEqual(3);
   });
 
   test("Kampus Tour: pola do wyboru w kolorze gracza, nie akcentu", () => {

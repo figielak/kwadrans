@@ -14,6 +14,8 @@ export const VIBRATE = {
   record: [30, 50, 30],
   /** Moja piłka w dołku Minigolfa. */
   cup: 30,
+  /** Moja karta z efektem trafia w rywala (Poprawka). */
+  strike: 25,
   /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */
   laugh: [20, 40, 20],
 };
@@ -55,5 +57,15 @@ export function useHarm(key: string | null) {
     if (key === null) return;
     harmAt = performance.now();
     navigator.vibrate?.(VIBRATE.harm);
+  }, [key]);
+}
+
+/** Moje uderzenie w rywala: krótko, raz na nowy klucz; zdarzenie zastane przy wejściu nie wibruje. */
+export function useStrike(key: string | null) {
+  const seen = useRef(key);
+  useEffect(() => {
+    if (seen.current === key) return;
+    seen.current = key;
+    if (key !== null) navigator.vibrate?.(VIBRATE.strike);
   }, [key]);
 }

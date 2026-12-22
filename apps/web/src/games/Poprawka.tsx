@@ -1,4 +1,4 @@
-import { ArrowClockwise, ArrowCounterClockwise, ArrowLeft, ArrowsClockwise, Asterisk, Atom, Bed, BookOpen, Check, Exam, Flask, type Icon, Lightning, MathOperations, SealWarning, Student, Swap } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowsClockwise, Asterisk, Atom, Bed, BookOpen, Check, Exam, Fire, Flask, type Icon, Lightning, MathOperations, SealWarning, Student, Swap } from "@phosphor-icons/react";
 import {
   type LobbyPlayer,
   POPRAWKA_CARDS,
@@ -14,10 +14,12 @@ import {
   poprawkaTurnLimit,
   type PoprawkaView,
 } from "@kwadrans/games";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { plural } from "../screens/format.ts";
 import { StickyBar, useFresh } from "../screens/ui.tsx";
-import { useHarm } from "../vibrate.ts";
+import { useHarm, useStrike } from "../vibrate.ts";
+import { advance, DECK, LAND_MS, type Mark, type Memo, PILE, scatter, seatSpots, showOf, type Spot, strikeKey } from "./poprawkaShow.ts";
 
 interface Props {
   view: PoprawkaView;
@@ -165,52 +167,221 @@ function Face({ id, big = false }: { id: number; big?: boolean }) {
           <Asterisk size={big ? 22 : 15} weight="bold" />
         )}
       </span>
-      {effect ? <effect.Icon size={big ? 40 : 23} weight="fill" /> : <span className={`font-mono leading-none font-semibold tabular-nums ${big ? "text-4xl" : "text-lg"}`}>{grade(symbol)}</span>}
-      {big && effect && <span className="px-1 text-center text-xs leading-tight font-bold">{effect.name}</span>}
+      {effect ? <effect.Icon size={big ? 40 : 23} weight="fill" /> : <span className={`font-mono leading-none font-semibold tabular-nums ${big ? "text-[min(2rem,22cqh)]" : "text-lg"}`}>{grade(symbol)}</span>}
+      {big && effect && <span className="px-1 text-center text-[10px] leading-tight font-bold">{effect.name}</span>}
     </span>
   );
 }
 
-/** Stos z wierzchnią kartą; obok to, co musi pasować, kierunek i talia. `small`: ręka w trzech rzędach, stos oddaje jej miejsce. */
-function Table({ view, nick, fresh, small }: { view: PoprawkaView; nick: Nick; fresh: boolean; small: boolean }) {
-  const { name, Icon } = SUBJECT[view.subject];
-  const Turn = view.dir === 1 ? ArrowClockwise : ArrowCounterClockwise;
-  const symbol = POPRAWKA_CARDS[view.top].symbol;
+const MARK: Record<Mark, Icon | null> = { draw: null, skip: Bed, turn: ArrowsClockwise, extra: Lightning, swap: Swap };
+
+/** Droga lotu w procentach stołu, więc działa przy każdej jego wysokości. */
+const path = (from: Spot, to: Spot) => ({ "--dx": `${from.x - to.x}cqw`, "--dy": `${from.y - to.y}cqh` });
+const place = ({ x, y }: Spot): CSSProperties => ({ left: `${x}%`, top: `${y}%` });
+
+/** Wachlarz zakrytych kart: od razu widać, kto jest blisko końca. Powyżej 9 kart gęstnieje, dokładna liczba stoi obok nicku. */
+function Fan({ count, last }: { count: number; last: boolean }) {
+  const shown = Math.min(count, 9);
+  const step = Math.min(13, 72 / Math.max(1, shown));
   return (
-    <div className={`flex items-center gap-5 px-1 ${small ? "" : "py-2"}`}>
-      <div
-        key={view.top}
-        data-top={view.top}
-        role="img"
-        aria-label={`Na stosie: ${cardName(view.top)}`}
-        className={`paper-card flex ${small ? "h-24" : "h-31"} w-24 shrink-0 items-center justify-center ${fresh ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
-      >
-        <Face id={view.top} big />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="label">Pasuje</span>
-        <span data-subject={view.subject} className="flex items-center gap-1.5 text-lg leading-tight font-bold">
-          <Icon size={22} weight="bold" className="shrink-0" aria-hidden="true" />
-          <span>
-            {name}
-            {POPRAWKA_CARDS[view.top].subject && <span className="font-normal text-fg-muted"> albo {EFFECT[symbol]?.name ?? grade(symbol)}</span>}
-          </span>
+    <span className={`relative block h-7 w-16 ${last ? "animate-[poprawka-last_1.2s_ease-in-out_infinite]" : ""}`} aria-hidden="true">
+      {Array.from({ length: shown }, (_, i) => (
+        <span key={i} className="card-back absolute top-0.5 left-1/2 -ml-2 h-6 w-4 origin-[50%_170%]" style={{ transform: `rotate(${(i - (shown - 1) / 2) * step}deg)` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Rywal przy stole: wachlarz, nick i liczba kart; w swojej turze w pigułce swojego koloru. */
+function Seat({ id, at, view, player, hit, asleep }: { id: string; at: Spot; view: PoprawkaView; player: LobbyPlayer | undefined; hit: boolean; asleep: boolean }) {
+  const count = view.counts[id];
+  const last = count === 1;
+  const turn = view.current === id;
+  return (
+    <div data-seat={id} className="absolute w-19 -translate-x-1/2 -translate-y-1/2" style={{ ...place(at), "--pc": player?.color } as CSSProperties}>
+      <div className={`flex flex-col items-center ${asleep ? "opacity-50" : ""} ${hit ? "animate-[poprawka-hit_0.4s_ease-out]" : ""}`} style={hit ? { animationDelay: `${LAND_MS}ms` } : undefined}>
+        <span className="relative">
+          <Fan count={count} last={last} />
+          {/* Na karcie, nie pod nickiem: przy niskim stole stos zasłoniłby napis. */}
+          {last && (
+            <span data-last={id} className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-fg px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-bg">
+              ostatnia karta
+            </span>
+          )}
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-sm">
-          <Turn size={16} weight="bold" className="shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            <span className="text-fg-muted">Potem </span>
-            {nick(nextPlayer(view))}
-          </span>
-        </span>
-        <span className="text-xs text-fg-muted">
-          Talia <span className="font-mono tabular-nums">{view.deck}</span> · tura{" "}
-          <span className="font-mono tabular-nums">
-            {view.turn}/{poprawkaTurnLimit(view.players.length)}
-          </span>
+        <span className={`relative flex max-w-full items-center gap-1 rounded-full px-1.5 text-xs leading-4.5 ${turn ? "font-bold text-bg" : "bg-surface text-fg"}`} style={turn ? { backgroundColor: player?.color } : undefined}>
+          <span className="truncate">{player?.nick ?? "?"}</span>
+          <span className="font-mono tabular-nums">{count}</span>
         </span>
       </div>
     </div>
+  );
+}
+
+/** Stół: rywale dookoła, talia, rozrzucony stos i strzałki kierunku. Skutki ostatniego ruchu lecą nad nim, tylko gdy są świeże. */
+function Table({ view, me, players, memo, fresh }: { view: PoprawkaView; me: string; players: LobbyPlayer[]; memo: Memo; fresh: boolean }) {
+  const spots = seatSpots(view.players, me);
+  const colorOf = (id: string) => players.find((p) => p.id === id)?.color;
+  const { event } = view;
+  const show = event && fresh ? showOf(event, view.players, me) : null;
+  const strong = !!show && (show.marks.length > 0 || memo.combo > 1);
+  const turnColor = colorOf(view.current);
+  return (
+    <div className="relative max-h-84 min-h-34 w-full flex-1">
+      {/* Osobna warstwa: na elemencie rozciąganym przez flex Chromium liczy cqh jako 0. */}
+      <div className="card-table absolute inset-0">
+      <div className="card-felt absolute inset-x-3 inset-y-1.5" aria-hidden="true" />
+      {/* Kierunek: strzałki po obwodzie w kolorze osoby z turą; Zmiana planu przewraca je na drugą stronę. */}
+      <svg data-dir={view.dir} viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-x-[21%] top-[29%] overflow-visible h-[62%] w-[58%] transition-transform duration-500" style={{ transform: `scaleX(${view.dir})`, color: turnColor }} aria-hidden="true">
+        <g fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke">
+          <path d="M4 62 A47 47 0 0 1 32 7" vectorEffect="non-scaling-stroke" />
+          <path d="M68 7 A47 47 0 0 1 96 62" vectorEffect="non-scaling-stroke" />
+          <path d="M25 5 L33 6.5 L29 17" vectorEffect="non-scaling-stroke" />
+          <path d="M89 57 L96 64 L100 53" vectorEffect="non-scaling-stroke" />
+        </g>
+      </svg>
+
+      {view.players.filter((id) => id !== me).map((id) => (
+        <Seat
+          // Trafienie montuje miejsce od nowa, żeby drugie z rzędu też drgnęło.
+          key={show?.hit.includes(id) ? `${id}:${event!.seq}` : id}
+          id={id}
+          at={spots[id]}
+          view={view}
+          player={players.find((p) => p.id === id)}
+          hit={!!show?.hit.includes(id)}
+          asleep={event?.skipped === id}
+        />
+      ))}
+
+      <div className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1" style={place(DECK)}>
+        <span className="relative block h-[min(4.25rem,44cqh)] w-[min(3rem,31cqh)]" aria-hidden="true">
+          {[2, 1, 0].filter((i) => view.deck > i * 8).map((i) => (
+            <span key={i} className="card-back absolute inset-0" style={{ transform: `translate(${i * 2}px, ${i * 2}px)` }} />
+          ))}
+        </span>
+        <span role="img" className="font-mono text-[11px] leading-none text-fg tabular-nums" aria-label={`Talia: ${view.deck}`}>
+          {view.deck}
+        </span>
+      </div>
+
+      {show?.from && (
+        <span
+          key={`wave${event!.seq}`}
+          className="absolute -mt-8 -ml-8 size-16 animate-[poprawka-wave_0.5s_ease-out_both] rounded-full border-3"
+          style={{ ...place(PILE), borderColor: colorOf(event!.player), "--reach": strong ? 3.4 : 2, animationDelay: `${LAND_MS - 60}ms` } as CSSProperties}
+          aria-hidden="true"
+        />
+      )}
+      {memo.pile.map((entry, i) => {
+        const { angle, x, y } = scatter(entry);
+        const top = i === memo.pile.length - 1;
+        const landing = top && !!show?.from;
+        return (
+          <div
+            key={entry.seq}
+            data-top={top ? entry.id : undefined}
+            role={top ? "img" : undefined}
+            aria-label={top ? `Na stosie: ${cardName(entry.id)}` : undefined}
+            aria-hidden={top ? undefined : true}
+            className="absolute"
+            style={{ ...place(PILE), marginLeft: x, marginTop: y, zIndex: i }}
+          >
+            <div className="-translate-x-1/2 -translate-y-1/2">
+              <div
+                className={`paper-card flex h-[min(6.25rem,62cqh)] w-[min(4.75rem,47cqh)] items-center justify-center ${top ? "" : "paper-dim"} ${landing ? "animate-[poprawka-land_0.4s_ease-in]" : ""}`}
+                style={{ transform: `rotate(${angle}deg)`, "--rot": `${angle}deg`, ...(landing && path(show!.from!, PILE)) } as CSSProperties}
+              >
+                <Face id={entry.id} big />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      {show && (
+        <div key={event!.seq} className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
+          {show.flights.map(({ from, to, delay }, i) => (
+            <span key={i} className="absolute -mt-5 -ml-3.5" style={place(to)}>
+              <span className="card-back block h-10 w-7 animate-[poprawka-deal_0.45s_ease-in-out_both]" style={{ ...path(from, to), animationDelay: `${delay}ms` } as CSSProperties} />
+            </span>
+          ))}
+          {show.marks.map(({ at, mark, text, delay }, i) => {
+            const Sign = MARK[mark];
+            return (
+              <span key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={place(at)}>
+                <span className="flex animate-[poprawka-stamp_1.4s_ease-out_both] items-center gap-1 rounded-chip bg-fg px-2.5 py-1 font-mono text-2xl leading-none font-extrabold text-bg tabular-nums" style={{ animationDelay: `${delay}ms` }}>
+                  {Sign ? <Sign size={30} weight="fill" /> : text}
+                  {mark === "extra" && memo.combo > 1 && `×${memo.combo}`}
+                </span>
+              </span>
+            );
+          })}
+          {memo.combo > 1 && show.marks.every((m) => m.mark !== "extra") && (
+            <span className="absolute -translate-x-1/2 -translate-y-1/2" style={place({ x: 76, y: 42 })}>
+              <span className="block animate-[poprawka-stamp_1.4s_ease-out_both] rounded-chip bg-fg px-2.5 py-1 font-mono text-2xl leading-none font-extrabold text-bg tabular-nums" style={{ animationDelay: `${LAND_MS}ms` }}>
+                ×{memo.combo}
+              </span>
+            </span>
+          )}
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}
+
+/** Pod stołem: co teraz pasuje i co się przed chwilą stało. */
+function Status({ view, nick }: { view: PoprawkaView; nick: Nick }) {
+  const { name, Icon } = SUBJECT[view.subject];
+  const { symbol, subject } = POPRAWKA_CARDS[view.top];
+  return (
+    <div className="flex flex-col gap-0.5">
+      <p data-subject={view.subject} className="flex items-center gap-1.5 leading-6">
+        <span className="text-sm text-fg-muted">Pasuje</span>
+        <Icon size={20} weight="bold" className="shrink-0" aria-hidden="true" />
+        <span className="min-w-0 truncate font-bold">
+          {name}
+          {subject && <span className="font-normal text-fg-muted"> albo {EFFECT[symbol]?.name ?? grade(symbol)}</span>}
+        </span>
+        <span role="img" className="ml-auto shrink-0 font-mono text-xs text-fg-muted tabular-nums" aria-label={`Tura ${view.turn} z ${poprawkaTurnLimit(view.players.length)}`}>
+          {view.turn}/{poprawkaTurnLimit(view.players.length)}
+        </span>
+      </p>
+      <p className="min-h-5 text-sm leading-5" role="status" data-event>
+        {view.event ? eventText(view.event, nick, view.players.length === 2) : "Dołóż ten sam przedmiot albo symbol."}
+      </p>
+    </div>
+  );
+}
+
+const CONFETTI = Array.from({ length: 36 }, (_, i) => {
+  const angle = i * 2.4;
+  const far = 90 + ((i * 47) % 130);
+  return { x: Math.cos(angle) * far, y: Math.sin(angle) * far * 1.3, delay: 250 + (i % 5) * 25 };
+});
+
+/** Ostatnia karta uderza w środek ekranu, zanim widać wynik. Nic nie blokuje: dotknięcia przechodzą do przycisków pod spodem. */
+function Finale({ card, name, color }: { card: number; name: string; color: string | undefined }) {
+  return createPortal(
+    <div className="pointer-events-none fixed inset-0 z-50 flex animate-[poprawka-finale_1.8s_ease-out_forwards] flex-col items-center justify-center gap-8 bg-bg" style={{ "--pc": color } as CSSProperties} aria-hidden="true">
+      <div className="relative">
+        {CONFETTI.map(({ x, y, delay }, i) => (
+          <span
+            key={i}
+            className="absolute top-1/2 left-1/2 h-3 w-2 animate-[poprawka-confetti_1.2s_ease-out_both]"
+            style={{ backgroundColor: i % 3 === 2 ? "var(--color-fg)" : color, "--dx": `${x}px`, "--dy": `${y}px`, animationDelay: `${delay}ms` } as CSSProperties}
+          />
+        ))}
+        <div className="paper-card paper-win relative flex h-44 w-34 animate-[poprawka-slam_0.45s_ease-in] items-center justify-center" style={{ transform: "rotate(-6deg)" }}>
+          <Face id={card} big />
+        </div>
+      </div>
+      <p className="max-w-full truncate px-4 text-3xl font-extrabold" style={{ color }}>
+        {name} bez kart!
+      </p>
+    </div>,
+    document.body,
   );
 }
 
@@ -223,6 +394,8 @@ interface HandProps {
   onMove: (move: PoprawkaMove) => void;
   /** Karty, które przyszły na oczach gracza (dobranie, zamiana). */
   isNew?: (id: number) => boolean;
+  /** Moje zagrania z rzędu bez dobierania; pokazywane od trzech. */
+  streak?: number;
 }
 
 /** Rząd akcji: „Dobierz” i „Zagraj”, a przy karcie bez przedmiotu w tym samym miejscu wybór przedmiotu, potem osoby. Bez hooków, żeby dało się go sprawdzić bez DOM. */
@@ -312,16 +485,22 @@ export function Actions({ view, me, players, draft, onDraft, onMove }: HandProps
 
 /** Ręka w tacy: 6 kolumn, do 18 kart w trzech rzędach, po przedmiocie i symbolu. Bez hooków, żeby dało się ją sprawdzić bez DOM. */
 export function HandControls(props: HandProps) {
-  const { view, me, players, draft, onDraft, isNew = () => false } = props;
+  const { view, me, players, draft, onDraft, isNew = () => false, streak = 0 } = props;
   const { active, fitting, card } = options(view, me, draft);
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "?";
   const color = players.find((p) => p.id === me)?.color;
   return (
     <StickyBar className="mt-auto">
       <div className="flex w-full flex-col gap-2.5">
-        <p className="min-h-5 text-sm leading-5" data-hint>
-          {hint(view, me, draft, nick)}
-        </p>
+        <div className="flex min-h-5 items-center justify-between gap-2 text-sm leading-5">
+          <p data-hint>{hint(view, me, draft, nick)}</p>
+          {streak >= 3 && card === null && (
+            <span key={streak} data-streak={streak} className={`flex shrink-0 items-center gap-1 rounded-full px-2 font-bold text-bg ${isNew(-streak) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} style={{ backgroundColor: color }}>
+              <Fire size={14} weight="fill" aria-hidden="true" />
+              Seria <span className="font-mono tabular-nums">{streak}</span>
+            </span>
+          )}
+        </div>
         <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Twoja ręka" style={{ "--pc": color } as CSSProperties}>
           {/* Id rosną po przedmiocie, potem po symbolu, a karty bez przedmiotu są na końcu. */}
           {[...view.hand].sort((a, b) => a - b).map((id) => {
@@ -332,7 +511,9 @@ export function HandControls(props: HandProps) {
                 key={id}
                 type="button"
                 data-card={id}
-                className={`paper-card relative flex h-13 items-center justify-center transition-transform duration-180 ${on ? "paper-lift" : active && !fits ? "paper-dim" : ""} ${isNew(id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
+                className={`paper-card relative flex h-13 items-center justify-center transition-transform duration-180 ${on ? "paper-lift" : active ? (fits ? "-translate-y-1" : "paper-dim") : ""} ${isNew(id) ? "animate-[poprawka-draw_0.45s_ease-out_backwards]" : ""}`}
+                // Opóźnienie stałe dla karty: zmienione w trakcie cofnęłoby animację.
+                style={isNew(id) ? { animationDelay: `${LAND_MS + (id % 5) * 50}ms` } : undefined}
                 aria-pressed={on}
                 aria-label={`${cardName(id)}${active && !fits ? ", nie pasuje" : ""}`}
                 disabled={!fits}
@@ -383,34 +564,31 @@ function Final({ view, players, me, nick, places }: { view: PoprawkaView; player
 
 export function PoprawkaBoard({ view, me, players, onMove, places, draft, onDraft }: Props & { draft: Draft; onDraft: (draft: Draft) => void }) {
   // Zastane po wejściu albo odświeżeniu leży od razu; animuje się tylko to, co stało się przy graczu.
-  const pile = useFresh([view.top]);
-  const hand = useFresh(view.hand);
+  const seq = view.event?.seq ?? 0;
+  const events = useFresh([seq]);
+  const memoRef = useRef<Memo | null>(null);
+  const memo = (memoRef.current = advance(memoRef.current, view, me));
+  // Seria jako ujemny klucz obok id kart: jeden licznik nowości na rękę.
+  const hand = useFresh([...view.hand, -memo.streak]);
   useHarm(harmKey(view, me));
+  useStrike(strikeKey(view, me));
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "?";
-  const seated = view.players.includes(me);
 
-  if (view.phase === "over") return <Final view={view} players={players} me={me} nick={nick} places={places} />;
+  if (view.phase === "over") {
+    const winner = view.players.find((id) => view.counts[id] === 0);
+    return (
+      <>
+        {winner && events.isNew(seq) && <Finale card={view.top} name={nick(winner)} color={players.find((p) => p.id === winner)?.color} />}
+        <Final view={view} players={players} me={me} nick={nick} places={places} />
+      </>
+    );
+  }
 
-  const small = view.hand.length > 12;
-  const last = view.players.filter((id) => view.counts[id] === 1);
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <Table view={view} nick={nick} fresh={pile.isNew(view.top)} small={small} />
-      <p className={`${small ? "min-h-5" : "min-h-10"} text-sm leading-5`} role="status" data-event>
-        {view.event ? eventText(view.event, nick, view.players.length === 2) : "Dołóż kartę z tym samym przedmiotem albo symbolem."}
-      </p>
-      {last.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {last.map((id) => (
-            <li key={id} data-last={id} className="flex max-w-full items-center gap-1.5 rounded-chip bg-surface px-2.5 py-1.5 text-sm font-semibold">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true" />
-              <span className="min-w-0 truncate">{nick(id)}</span>
-              <span className="shrink-0">ostatnia karta</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {seated && <HandControls view={view} me={me} players={players} draft={draft} onDraft={onDraft} onMove={onMove} isNew={hand.isNew} />}
+    <div className="flex flex-1 flex-col gap-2">
+      <Table view={view} me={me} players={players} memo={memo} fresh={events.isNew(seq)} />
+      <Status view={view} nick={nick} />
+      {view.players.includes(me) && <HandControls view={view} me={me} players={players} draft={draft} onDraft={onDraft} onMove={onMove} isNew={hand.isNew} streak={memo.streak} />}
     </div>
   );
 }
