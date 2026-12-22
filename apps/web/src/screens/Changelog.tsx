@@ -4,6 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.13.0",
+    date: "2026-12-22",
+    changes: [
+      "Nowa gra Minigolf dla 2-6 osób: odciągasz palec jak w procy, puszczasz i piłka leci. Dziewięć dołków, wygrywa najmniej uderzeń",
+      "Wszyscy grają naraz ten sam dołek, każdy swoją piłką i we własnym tempie. Cudze piłki widać dopiero, gdy skończysz, a potem cały pokój ogląda wspólną powtórkę",
+      "Dołki losują się z dwunastu i są coraz trudniejsze: woda, piasek, wiatrak, portal i przyspieszacze, a na trudnych wybierasz między ryzykiem a drogą naokoło",
+    ],
+  },
+  {
     version: "1.12.0",
     date: "2026-12-21",
     changes: [

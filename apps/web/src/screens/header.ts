@@ -5,6 +5,7 @@ const PHASE_TITLES: Record<string, Record<string, string>> = {
   statki: { placing: "Ustaw statki" },
   podrobka: { write: "Twoja odpowiedź", vote: "Głosowanie", summary: "Odsłona" },
   licytacja: { reveal: "Odsłona" },
+  minigolf: { play: "Twój dołek", reveal: "Odsłona" },
   kapsle: { aim: "Twój strzał", reveal: "Odsłona" },
 };
 

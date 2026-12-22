@@ -65,7 +65,7 @@ O wyborze sposobu synchronizacji decyduje to, **czy gracze mogą wpływać na ru
 | Przebieg gry | Przykład | Jak obsłużyć rozgrywkę |
 |---|---|---|
 | Stan zmienia się po decyzji gracza lub upływie tury | Chińczyk, karcianki | Zachować obecny model `GameDefinition`. Serwer rozlicza ruch i wysyła każdemu jego widok. |
-| Po strzale gracze czekają na wynik | Kapsle, minigolf turowy | Serwer oblicza cały ruch, w tym zderzenia i punkty. Telefon odtwarza tor ruchu z przesłanych próbek. |
+| Po strzale gracz czeka na wynik | Kapsle, Minigolf | Serwer oblicza cały ruch, w tym zderzenia i punkty. Telefon odtwarza tor ruchu z przesłanych próbek. |
 | Świat zmienia się sam, a gracze mogą w każdej chwili zareagować | Obrona zamku | Dodać pętlę symulacji w Colyseus. Wysyłać zmiany stanu, a na telefonie płynnie odtwarzać ruch między aktualizacjami. |
 
 **Grafika i fizyka.** React pozostaje przy lobby, sterowaniu i wynikach. Do prostych plansz wystarczą SVG i CSS.

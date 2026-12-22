@@ -40,7 +40,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(43);
+  expect(Object.keys(GAMES)).toHaveLength(44);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -224,6 +224,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     podrobka: ["write", "vote", "summary"],
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],
+    minigolf: ["play", "reveal"],
   };
   for (const [id, phases] of Object.entries(expected)) expect([...visited[id]].sort(), id).toEqual([...phases].sort());
 });

@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-05 decision quick: Nazwy UI zmienione 2026-10-10, id zostały: simon, stroop, kolor, piec-w-rzedzie
 - 2026-11-05 decision quick: Stoper ma stały cel 10 s (dawniej losowy 6-14 s), Rytm stałe 100 BPM (dawniej 70-130): równe szanse rekordów
 - 2026-11-05 decision quick: apps/server bez bezpośredniego zod: druga kopia @colyseus/core daje seat reservation expired
 - 2026-11-05 decision quick: Balans Kampus Tour: start 200 zł +20 zł za miejsce, kieszonkowe 40 zł, bez kompletu poziom 1, MPK bez kieszonkowego (2026-10-07)
