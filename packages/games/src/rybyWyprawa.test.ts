@@ -95,7 +95,7 @@ describe("wyprawa", () => {
       const { landed, action, end } = haul(before);
       if (!landed) continue;
       const { species, mm } = hidden(before);
-      const { save: after, events } = ok(before, action, end);
+      const { save: after, events } = ok(before, action, end, seed + 100);
       const paid = coins(species, mm);
       expect(events).toEqual([{ type: "caught", species, mm, coins: paid }]);
       expect(after.coins).toBe(before.coins + paid);
@@ -269,7 +269,8 @@ describe("widok gracza", () => {
   test("nigdzie nie ma gatunku ani długości cieni, przed holem i w jego trakcie", () => {
     for (let seed = 1; seed <= 100; seed++) {
       for (const s of [started(seed, rich), picked(seed, "medium", rich)]) {
-        const text = JSON.stringify(publicSave(s));
+        // Szarpnięcia są jawne, a ich ticki mogą się przypadkiem równać czyjejś długości.
+        const text = JSON.stringify(publicSave(s), (key, value: unknown) => (key === "jerks" ? undefined : value));
         for (const { species, mm } of s.trip?.shadows ?? []) {
           expect(text).not.toContain(species);
           expect(text).not.toContain(`:${mm}`);
