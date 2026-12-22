@@ -53,6 +53,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Trzy kubki | `kubki` | 1-6 | 180 s | mini-gra |
 | Owocowy słoik | `sloik` | 1-6 | 360 s | dłuższa gra solo, schemat mini-gry |
 | Klocki | `klocki` | 1-6 | 300 s | dłuższa gra solo, schemat mini-gry |
+| Na ryby | `ryby` | 1 | brak | solo z zapisem postępu, poza pokojami |
 
 Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały stare: Sekwencja = `simon`, Kolor liter = `stroop`,
 Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, więc `id` nie wolno zmieniać.
@@ -1782,3 +1783,88 @@ Każda jest zwykłą grą główną dla 2-6 osób z własnymi zasadami; Zawody t
 - Ustawień nie ma. Gospodarz wybiera Igrzyska, goście potwierdzają gotowość. Między grami „Dalej” albo 15 s. Gdy zostanie jedna osoba, pokój wraca do lobby.
 - Zwycięzca ma osobny ranking pod `igrzyska`; pojedyncze gry zapisują się jak zwykle, także do punktów wieczoru.
 - Najdłużej trwają około 11 minut (Kapsle 2,3, Minigolf 3,6, Wyścig 3,4 i przerwy), zwykle 6-8.
+
+## 19. Na ryby (`ryby`)
+
+Gra solo z zapisem postępu: łowisz, płacisz monetami za lepszy sprzęt i zapełniasz album 24 gatunków z trzech łowisk.
+To nie jest `GameDefinition` ani pokój: nie ma partii, rywali ani limitu tury. Zasady są w `ryby.ts` (hol), `rybyGatunki.ts` (gatunki, sprzęt, losowanie)
+i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwarza z zapisu dotknięć.
+
+### Wyprawa
+
+- Wyprawa to 10 rzutów na jednym łowisku. Jest darmowa, bez limitu dziennego i bez energii; można ją przerwać w każdej chwili.
+- W każdym rzucie pływają trzy cienie: mały, średni i duży. Cień zdradza tylko wielkość i sposób pływania (temperament). Gatunek i długość widać dopiero po wyciągnięciu.
+- Gracz wybiera jeden cień. Po 1-3 s ryba bierze i zaczyna się hol. Dwa pozostałe cienie przepadają.
+- Wyciągnięta ryba od razu daje monety i wpis w albumie. Nie ma siatki ani sprzedawania.
+- Stracona ryba nic nie daje i zużywa rzut. Odświeżenie strony w trakcie holu to strata ryby.
+- Ten sam wynik wysłany drugi raz (zerwane połączenie) dostaje pierwszą odpowiedź i nie płaci ponownie.
+- Wynik przysłany szybciej, niż trwał hol (z tolerancją 1 s), jest odrzucany. Strata nie czeka na zegar, bo nic nie płaci.
+
+### Hol
+
+- Liczy się krokami 1/60 s. Trzymanie palca napina żyłkę i przyciąga rybę, puszczenie luzuje żyłkę i pozwala rybie odpłynąć.
+- Napięcie ma zakres 0-100 i zaczyna od 30. Pełne przez 36 kroków z rzędu (0,6 s) zrywa żyłkę, zerowe przez 120 kroków z rzędu (2 s) uwalnia rybę.
+- Ryba co jakiś czas szarpie i wtedy napięcie rośnie dużo szybciej. Każde szarpnięcie jest zapowiedziane 24 kroki (0,4 s) wcześniej.
+- Odległość 0 to ryba w podbieraku. Po 60 s nierozstrzygnięta ryba ucieka.
+- Wielkość cienia daje odległość na start (40, 65, 90) i siłę (0,75, 1, 1,25). Temperament daje sposób walki:
+  spokojna szarpie rzadko, nerwowa często i krótko, nurkująca rzadko, ale długo i odpływa, uparta mocno napina żyłkę cały czas.
+- Długość zmienia siłę ryby najwyżej o 10%: najkrótsza w gatunku jest o tyle słabsza, najdłuższa o tyle silniejsza.
+- Ryba o klasę cięższa niż wędka szybciej napina żyłkę: hol jest trudny, ale możliwy. O dwie klasy cięższa jest prawie nie do wyciągnięcia.
+  Wędka mocniejsza, niż trzeba, niczego nie ułatwia.
+
+### Gatunki
+
+Każde łowisko ma 4 gatunki pospolite, 2 niepospolite, 1 rzadki i 1 legendarny. Same pospolite mają już wszystkie trzy wielkości i cztery temperamenty,
+więc wybór cienia istnieje od pierwszej wyprawy. Legendarna ryba ma zawsze taki sam cień jak któraś pospolita z tego łowiska, więc nie da się jej rozpoznać przed holem.
+Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmienia.
+
+| Gatunek | `id` | Łowisko | Rzadkość | Cień | Temperament | Klasa | Długość (cm) | Monety |
+|---|---|---|---|---|---|---|---|---|
+| Płoć | `ploc` | Staw | pospolita | mały | nerwowa | 1 | 12-35 | 6-18 |
+| Karaś | `karas` | Staw | pospolita | średni | spokojna | 1 | 15-45 | 14-34 |
+| Lin | `lin` | Staw | pospolita | średni | nurkująca | 1 | 20-60 | 16-36 |
+| Karp | `karp` | Staw | pospolita | duży | uparta | 2 | 35-110 | 26-60 |
+| Wzdręga | `wzdrega` | Staw | niepospolita | mały | spokojna | 1 | 15-38 | 14-40 |
+| Amur | `amur` | Staw | niepospolita | duży | spokojna | 2 | 50-120 | 55-130 |
+| Węgorz | `wegorz` | Staw | rzadka | średni | uparta | 2 | 40-120 | 90-220 |
+| Złota Rybka | `zlota-rybka` | Staw | legendarna | mały | nerwowa | 1 | 8-20 | 500-1200 |
+| Okoń | `okon` | Jezioro | pospolita | mały | nerwowa | 2 | 15-50 | 12-36 |
+| Leszcz | `leszcz` | Jezioro | pospolita | średni | spokojna | 2 | 25-75 | 28-68 |
+| Sandacz | `sandacz` | Jezioro | pospolita | średni | uparta | 2 | 35-100 | 32-72 |
+| Szczupak | `szczupak` | Jezioro | pospolita | duży | nurkująca | 3 | 45-130 | 52-120 |
+| Sielawa | `sielawa` | Jezioro | niepospolita | mały | spokojna | 2 | 14-32 | 28-80 |
+| Boleń | `bolen` | Jezioro | niepospolita | średni | nerwowa | 3 | 40-90 | 70-170 |
+| Sum | `sum` | Jezioro | rzadka | duży | uparta | 4 | 90-250 | 260-620 |
+| Szczupak Widmo | `szczupak-widmo` | Jezioro | legendarna | duży | nurkująca | 4 | 100-160 | 1200-2800 |
+| Śledź | `sledz` | Głębina | pospolita | mały | spokojna | 3 | 15-40 | 22-64 |
+| Makrela | `makrela` | Głębina | pospolita | średni | nerwowa | 3 | 25-60 | 50-120 |
+| Flądra | `fladra` | Głębina | pospolita | średni | uparta | 3 | 20-50 | 52-124 |
+| Dorsz | `dorsz` | Głębina | pospolita | duży | nurkująca | 4 | 40-150 | 95-215 |
+| Belona | `belona` | Głębina | niepospolita | mały | nerwowa | 3 | 45-95 | 50-140 |
+| Halibut | `halibut` | Głębina | niepospolita | duży | uparta | 4 | 70-250 | 200-460 |
+| Miecznik | `miecznik` | Głębina | rzadka | duży | nerwowa | 4 | 150-450 | 480-1150 |
+| Latimeria | `latimeria` | Głębina | legendarna | średni | uparta | 4 | 120-200 | 2200-5000 |
+
+- **Długość** losuje się w milimetrach, tak samo przy każdym sprzęcie: ułamek zakresu to kwadrat losowej liczby z [0, 1), więc długie ryby są rzadkie.
+- **Monety** rosną równo z długością, od najmniejszej do największej liczby gatunku.
+- **Medal** zależy od miejsca w zakresie długości gatunku: brązowy od 60%, srebrny od 80%, złoty od 95%. Złoto trafia się mniej więcej raz na 40 ryb.
+
+### Sprzęt
+
+Sprzęt otwiera, a nie wygrywa: nie zmienia losowania długości ani nie ułatwia holu ryby, do której wędka już pasuje. Kupuje się go po kolei, w porcie, poza wyprawą.
+
+| Poziom | Wędka | Cena | Spławik | Cena | Łódka | Cena |
+|---|---|---|---|---|---|---|
+| 1 | klasa 1 | na start | pospolite | na start | brzeg: Staw | na start |
+| 2 | klasa 2 | 450 | i niepospolite | 400 | wiosłowa: i Jezioro | 1200 |
+| 3 | klasa 3 | 2400 | i rzadkie | 2000 | motorowa: i Głębina | 5000 |
+| 4 | klasa 4 | 6000 | i legendarne | 5500 | | |
+
+Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (resztę dzielą po równo pospolite tej wielkości):
+
+| Spławik | Niepospolity | Rzadki | Legendarny |
+|---|---|---|---|
+| 1 | 0 | 0 | 0 |
+| 2 | 12% | 0 | 0 |
+| 3 | 18% | 4% | 0 |
+| 4 | 24% | 7% | 1% |

@@ -33,7 +33,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   bronze from 60%, silver from 80%, gold from 95% of its range. Rod and float have 4 levels, the boat 3 (shore, rowing boat, motor boat).
 
 ## Tasks
-- [ ] **27-01 Write down the rules and the catalogue**
+- [x] **27-01 Write down the rules and the catalogue**
   New section 19 „Na ryby (`ryby`)” in `ZASADY-GIER.md`: trip, haul (from `ryby.ts` and phase 26), three waters (Staw, Jezioro, Głębina),
   a table of 24 species (name, water, rarity, shadow, temperament, weight class 1-4, length range, coins), gear with prices, medals.
   Real Polish names; the legendary one of each water may be invented. Coins grow with rarity and length.
@@ -117,6 +117,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Accept: every point of Done when has evidence in Notes.
 
 ## Notes
+- 27-01: the user accepted the 24 species, names and rarities (2026-12-22). A legendary fish shares its shadow and swim with a common one of the same water, so it cannot be spotted before the haul.
 - Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.
 - Assumed: after all gear is bought coins keep adding up; the sink is custom looks (34).
 - Assumed: the game is alone on the phone; rivals appear in 28. Until then the flex is only what a friend sees on your screen.
