@@ -81,7 +81,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Tell the user it is ready and leave the dev servers running. Questions: does the shape land where you wanted; does waiting for several lines tempt you;
   do you want to play again after the end? At most two tuning rounds (lift, snap, board size, points).
   Accept: the answer is in Notes. If the game does not please, stop: drop the phase with `telos` and remove the game, its lists, route and rules section.
-- [ ] **30-07 Finish the play screen**
+- [x] **30-07 Finish the play screen**
   Discard: a button of at least 48 px turns on the choice (slots with `ring-pulse`), a tap discards, a second tap on the button cancels. When nothing fits and the discard is left,
   the choice turns on by itself: „Nic nie pasuje. Odrzuć jeden klocek”. Dimmed shapes with an icon. Lines that would close light up under the ghost.
   Clock to the header through `onRound`, as in `Sloik.tsx`. Compare timestamps and recheck on `visibilitychange`, so a hidden tab sends its points before 300 s.

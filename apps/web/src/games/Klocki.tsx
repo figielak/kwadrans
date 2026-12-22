@@ -12,9 +12,15 @@ import {
   klockiStart,
   type KlockiStep,
   type KlockiTrial,
+  type KlockiView,
+  type LobbyPlayer,
 } from "@kwadrans/games";
+import { Prohibit, Trash } from "@phosphor-icons/react";
 import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLive } from "../live.ts";
+import { formatBest, formatTie } from "../screens/format.ts";
+import { Intro, Scores } from "../screens/ui.tsx";
 import { KLOCKI_WOOD } from "./colors.ts";
 import { type Grid, heldAt, LIFT, snap } from "./klockiDrag.ts";
 
@@ -66,16 +72,17 @@ type Ghost = [x: number, y: number] | null;
 interface PlayProps {
   queue: readonly KlockiShapeId[];
   color: string;
-  onEnd: (steps: KlockiStep[], trial: KlockiTrial) => void;
+  onScore: (score: number) => void;
+  onRound?: (msLeft: number | null) => void;
+  onEnd: (steps: KlockiStep[]) => void;
 }
 
 /** Jedna próba: plansza, taca i przeciąganie. Kolejka z pierwszego renderu zostaje do końca. */
-export function Play({ queue, color, onEnd }: PlayProps) {
+function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
   const [trial, setTrial] = useState(() => klockiStart(queue));
   const [held, setHeld] = useState<Held | null>(null);
   const [ghost, setGhost] = useState<Ghost>(null);
   const [choosing, setChoosing] = useState(false);
-  const [seconds, setSeconds] = useState(KLOCKI_TRIAL_MS / 1000);
   const [ended, setEnded] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const heldRef = useRef<HTMLDivElement | null>(null);
@@ -83,9 +90,9 @@ export function Play({ queue, color, onEnd }: PlayProps) {
   const drag = useRef<{ pointer: number; held: Held; x: number; y: number; ghost: Ghost } | null>(null);
   const steps = useRef<KlockiStep[]>([]);
   const lifts = useRef(0);
-  const live = useRef({ trial, onEnd, done: false });
+  const live = useRef({ trial, onScore, onRound, onEnd, done: false });
   live.current.trial = trial;
-  live.current.onEnd = onEnd;
+  Object.assign(live.current, { onScore, onRound, onEnd });
 
   const stuck = !trial.discarded && !trial.tray.some((id) => id && klockiFitsAnywhere(trial.board, id));
   const discarding = !ended && (choosing || stuck);
@@ -101,23 +108,28 @@ export function Play({ queue, color, onEnd }: PlayProps) {
 
   useEffect(() => {
     if (!ended) return;
-    const timer = setTimeout(() => live.current.onEnd(steps.current, live.current.trial), OVER_MS);
+    const timer = setTimeout(() => live.current.onEnd(steps.current), document.hidden ? 0 : OVER_MS);
     return () => clearTimeout(timer);
   }, [ended]);
 
   useEffect(() => {
-    const deadline = performance.now() + KLOCKI_TRIAL_MS;
+    // Zegar ścienny, bo limit pokoju biegnie także wtedy, gdy telefon śpi, a `performance.now()` może wtedy stać.
+    const deadline = Date.now() + KLOCKI_TRIAL_MS;
+    let shown = -1;
     const check = () => {
       if (live.current.done) return;
-      const left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
-      setSeconds(left);
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (left !== shown) live.current.onRound?.(left * 1000);
+      shown = left;
       if (left === 0) finish("Koniec czasu");
     };
+    check();
     const timer = setInterval(check, 250);
     document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
+      live.current.onRound?.(null);
     };
   }, []);
 
@@ -128,6 +140,7 @@ export function Play({ queue, color, onEnd }: PlayProps) {
     live.current.trial = next;
     setTrial(next);
     setChoosing(false);
+    live.current.onScore(next.score);
     if (klockiIsEnded(next)) finish(next.used === queue.length ? "Wszystkie klocki ułożone!" : "Nic już nie pasuje");
   }
 
@@ -203,12 +216,9 @@ export function Play({ queue, color, onEnd }: PlayProps) {
         <span>
           Zostało <b className="ml-1 font-mono text-fg tabular-nums">{KLOCKI_COUNT - trial.used}</b>
         </span>
-        <span>
-          Czas <b className="ml-1 font-mono text-fg tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</b>
-        </span>
       </p>
       <div className="tile relative mx-auto w-full max-w-[calc(100dvh-20.5rem)] p-2">
-        <div ref={boardRef} className="grid aspect-square grid-cols-7" style={{ gap: GAP }} role="img" aria-label="Plansza 7 na 7">
+        <div ref={boardRef} data-board className="grid aspect-square grid-cols-7" style={{ gap: GAP }} role="img" aria-label="Plansza 7 na 7">
           {CELLS.map(({ x, y }) => {
             const taken = (trial.board[y] >> x) & 1;
             const shaded = !taken && shadow && (shadow.board[y] >> x) & 1;
@@ -229,37 +239,44 @@ export function Play({ queue, color, onEnd }: PlayProps) {
           })}
         </div>
         {ended && (
-          <p className="absolute inset-x-4 top-[38%] rounded-card bg-bg/85 p-3 text-center text-lg font-bold" role="status">
+          <p data-ended className="absolute inset-x-4 top-[38%] rounded-card bg-bg/85 p-3 text-center text-lg font-bold" role="status">
             {ended}
           </p>
         )}
       </div>
       {/* Przycisk rozdziela planszę i tacę: palec nad tacą jest za nisko na cień, więc samo dotknięcie klocka nigdy go nie kładzie. */}
       <button type="button" className="btn btn-ghost" disabled={trial.discarded || !!ended} aria-pressed={discarding} onClick={() => setChoosing((on) => !on)}>
-        {trial.discarded ? "Odrzucenie zużyte" : stuck ? "Nic nie pasuje. Odrzuć jeden klocek" : choosing ? "Dotknij klocka do odrzucenia" : "Odrzuć klocek (raz)"}
+        {!stuck && <Trash size={20} aria-hidden />}
+        {trial.discarded ? "Odrzucenie zużyte" : stuck ? "Nic nie pasuje. Odrzuć jeden klocek" : choosing ? "Dotknij klocka albo tu, żeby wrócić" : "Odrzuć jeden klocek"}
       </button>
       <div className="grid grid-cols-3 gap-2">
-        {trial.tray.map((id, slot) => (
-          <div
-            key={slot}
-            data-slot={slot}
-            data-shape={id ?? undefined}
-            className="flex h-[84px] touch-none items-center justify-center rounded-card bg-surface"
-            style={discarding && id ? { outline: `2px solid ${color}`, outlineOffset: -2 } : undefined}
-            onPointerDown={(e) => lift(e, slot)}
-            onPointerMove={move}
-            onPointerUp={drop}
-            onPointerCancel={(e) => drop(e, true)}
-            onLostPointerCapture={(e) => drop(e, true)}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            {id && (
-              <span className={held?.slot === slot ? "opacity-0" : klockiFitsAnywhere(trial.board, id) ? "" : "opacity-35"}>
-                <Shape id={id} pitch={TRAY_PITCH} gap={2} color={KLOCKI_WOOD} />
-              </span>
-            )}
-          </div>
-        ))}
+        {trial.tray.map((id, slot) => {
+          const fit = !!id && klockiFitsAnywhere(trial.board, id);
+          return (
+            <div
+              key={slot}
+              data-slot={slot}
+              data-shape={id ?? undefined}
+              role="img"
+              aria-label={id ? `Klocek ${slot + 1} z 3${fit ? "" : ", nigdzie się nie mieści"}` : "Puste miejsce"}
+              className={`relative flex h-[84px] touch-none items-center justify-center rounded-card bg-surface ${discarding && id ? "animate-[ring-pulse_1.2s_ease-in-out_infinite]" : ""}`}
+              style={discarding && id ? { color, outline: `2px solid ${color}`, outlineOffset: -2 } : undefined}
+              onPointerDown={(e) => lift(e, slot)}
+              onPointerMove={move}
+              onPointerUp={drop}
+              onPointerCancel={(e) => drop(e, true)}
+              onLostPointerCapture={(e) => drop(e, true)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {id && (
+                <span className={held?.slot === slot ? "opacity-0" : fit ? "" : "opacity-35"}>
+                  <Shape id={id} pitch={TRAY_PITCH} gap={2} color={KLOCKI_WOOD} />
+                </span>
+              )}
+              {id && !fit && <Prohibit size={18} weight="bold" className="absolute top-1.5 right-1.5 text-fg-muted" aria-hidden />}
+            </div>
+          );
+        })}
       </div>
       {held &&
         createPortal(
@@ -269,5 +286,55 @@ export function Play({ queue, color, onEnd }: PlayProps) {
           document.body,
         )}
     </section>
+  );
+}
+
+interface Props {
+  view: KlockiView;
+  me: string;
+  players: LobbyPlayer[];
+  ranking?: string[];
+  onMove: (move: { type: "result"; moves: KlockiStep[] }) => void;
+  onRound?: (msLeft: number | null) => void;
+}
+
+export function Klocki({ view, me, players, ranking, onMove, onRound }: Props) {
+  const playing = view.players.includes(me) && !(me in view.results);
+  const [phase, setPhase] = useState<"intro" | "play" | "sent">("intro");
+  const [score, setScore] = useState(0);
+  useLive(score);
+  const person = (id: string) => players.find((p) => p.id === id);
+
+  if (!playing || phase === "sent") {
+    const rows = (ranking ?? view.players).map((id) => {
+      const r = view.results[id];
+      return { id, nick: person(id)?.nick ?? "Gracz", color: person(id)?.color, me: id === me, score: r ? `${formatBest("klocki", r.score)} (${formatTie("klocki", r.left)})` : null };
+    });
+    return <Scores rows={rows} />;
+  }
+
+  if (phase === "intro") {
+    return (
+      <Intro
+        preview={<Preview />}
+        time={`${KLOCKI_COUNT} klocków, najwyżej 4 minuty`}
+        task="Przeciągnij klocek na planszę. Pełny rząd albo kolumna znika"
+        score="Linia to 10 pkt, dwie naraz 40, trzy 90"
+        onStart={() => setPhase("play")}
+      />
+    );
+  }
+
+  return (
+    <Play
+      queue={view.queue}
+      color={person(me)?.color ?? "var(--color-fg)"}
+      onScore={setScore}
+      onRound={onRound}
+      onEnd={(moves) => {
+        setPhase("sent");
+        onMove({ type: "result", moves });
+      }}
+    />
   );
 }
