@@ -81,9 +81,8 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   `ryby.ts`, its test, `Ryby.tsx`, the route and exports, and mark 27 and 28 as dropped.
   Accept: the decision is in HISTORY and ROADMAP matches it.
 - [x] **26-09 Try three other mechanics** (added after the user's first rounds: rework before 26-07)
-  At `/dev/ryby` a menu opens Zacięcie (tap in the zone of a ring), Przeciąganie (drag against the fish), W głąb (dodge on the way down,
-  collect on the way up) and the old hold for comparison; `?gra=zaciecie|przeciaganie|glebia|trzymanie` opens one directly.
-  Rules: `apps/web/src/games/rybyProby.ts`. Haul scene shared by three of them: `RybyHol.tsx` with `rybyMechaniki.ts`; dive: `RybyGlebia.tsx`.
+  At `/dev/ryby` a menu opens Zacięcie (tap in the zone of a ring), Przeciąganie (keep the finger on a drifting zone) and the old hold for comparison; `?gra=zaciecie|przeciaganie|trzymanie` opens one directly.
+  Rules: `apps/web/src/games/rybyProby.ts`. Haul scene shared by all: `RybyHol.tsx` with `rybyMechaniki.ts`. W głąb (dive and collect) was tried and removed.
   Accept: every mechanic can be played to the end at 360×640; the user picks one, then the others are removed and 26-07 follows for the winner.
 
 ## Notes
@@ -142,3 +141,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
 - 26-09, first bot numbers (180 fish or 60 dives per bot; weak / average / good). Zacięcie, big fish landed: 21 / 70 / 99%, haul about 5 s.
   Przeciąganie before a later raise of `TUG_STRENGTH`: 74 / 100 / 100%, 14 s. W głąb: 71 / 128 / 199 points per dive, 9 / 13 / 17 s.
   Przeciąganie was not measured again after the raise.
+- 26-09, user's verdict after playing: W głąb is out (removed). Przeciąganie rebuilt on request: the zone drifts in random directions all the time,
+  the finger has to stay on it, charge grows inside and drops outside. Full charge is a surge; an empty charge loses the fish (added by Claude, there was no way to lose otherwise).
+  Bots, landed small / medium / big: weak 94 / 33 / 0%, average 100 / 99 / 78%, good 100 / 100 / 100%, finger held still 50 / 8 / 0%.
+  This replaces the earlier Przeciąganie numbers. Still to choose: Zacięcie, Przeciąganie or the old hold.
