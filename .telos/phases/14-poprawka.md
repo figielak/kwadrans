@@ -45,7 +45,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   means a player. Icons: `MathOperations`, `Atom`, `Flask`, `BookOpen` (all in the installed Phosphor). No layout or art of the known card game.
 
 ## Tasks
-- [ ] **14-01 Specify the rules**
+- [x] **14-01 Specify the rules**
   Add the table row and the next free numbered section “Poprawka (`poprawka`)” to `ZASADY-GIER.md`, modelled on §13 Licytacja (`ZASADY-GIER.md:1158`):
   deck, fitting, turn, effects in order, empty deck, limits, places, moves, views, screen. Name every constant. Record the 25 s exception and its reason.
   Accept: worked examples for Warunek as the last card, a swap when nobody has fewer cards, Kolokwium at 17 cards, an empty deck, and the turn limit with a tie.
