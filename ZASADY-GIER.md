@@ -1808,8 +1808,9 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 - Odległość 0 to ryba w podbieraku. Po 60 s nierozstrzygnięta ryba ucieka.
 - Wielkość cienia daje odległość na start (40, 65, 90) i siłę (0,75, 1, 1,25). Temperament daje sposób walki:
   spokojna szarpie rzadko, nerwowa często i krótko, nurkująca rzadko, ale długo i odpływa, uparta mocno napina żyłkę cały czas.
-- Długość zmienia siłę ryby najwyżej o 10%: najkrótsza w gatunku jest o tyle słabsza, najdłuższa o tyle silniejsza.
-- Ryba o klasę cięższa niż wędka szybciej napina żyłkę: hol jest trudny, ale możliwy. O dwie klasy cięższa jest prawie nie do wyciągnięcia.
+- Długość zmienia siłę ryby najwyżej o 10%: najkrótsza w gatunku jest o tyle słabsza, najdłuższa o tyle silniejsza, a typowa ma siłę bez zmian (pięć stopni co 5%).
+- Ryba o klasę cięższa niż wędka napina żyłkę 1,25 raza szybciej: hol jest trudny, ale możliwy. O dwie klasy cięższa napina ją 2,5 raza szybciej,
+  o trzy 4 razy, i jest prawie nie do wyciągnięcia.
   Wędka mocniejsza, niż trzeba, niczego nie ułatwia.
 
 ### Gatunki
@@ -1867,4 +1868,9 @@ Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (re
 | 1 | 0 | 0 | 0 |
 | 2 | 12% | 0 | 0 |
 | 3 | 18% | 4% | 0 |
-| 4 | 24% | 7% | 1% |
+| 4 | 24% | 7% | 0,8% |
+
+### Balans
+
+Symulacja botów (faza 27, świeże ziarna): przeciętny gracz kupuje pierwszy sprzęt po 2-3 wyprawach, a cały po około 50. Dobry gracz zapełnia album
+po około 150 wyprawach, a gdy wie, pod jakim cieniem kryją się legendarne, po około 70. Słabemu graczowi zawsze największy cień nigdzie nie opłaca się najbardziej.

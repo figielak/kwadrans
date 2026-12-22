@@ -25,7 +25,7 @@ export type Gear = Record<GearItem, number>;
 const ODDS: Record<Exclude<Rarity, "common">, readonly number[]> = {
   uncommon: [0, 0.12, 0.18, 0.24],
   rare: [0, 0, 0.04, 0.07],
-  legendary: [0, 0, 0, 0.01],
+  legendary: [0, 0, 0, 0.008],
 };
 
 /** `weight`: klasa, czyli poziom wędki, która udźwignie rybę. `mm` i `coins`: zakresy od najkrótszej do najdłuższej. */
@@ -119,10 +119,11 @@ export function lengthShare(id: SpeciesId, mm: number): number {
 /**
  * To, co z ryby widzi hol. Siła rośnie z długością w pięciu stopniach co 5%, a nie płynnie,
  * bo klient dostaje te liczby przed końcem holu i nie może z nich odczytać długości.
+ * Pierwiastek odwraca losowanie długości, więc przeciętna ryba ma siłę 1, a hol jest tak trudny jak w strojeniu.
  */
 export function haulFish({ species, mm, jerks }: HiddenFish): HaulFish {
   const { size, temperament, weight } = speciesOf(species);
-  return { size, temperament, weight, jerks, vigor: (18 + Math.round(lengthShare(species, mm) * 4)) / 20 };
+  return { size, temperament, weight, jerks, vigor: (18 + Math.round(Math.sqrt(lengthShare(species, mm)) * 4)) / 20 };
 }
 
 export function medal(id: SpeciesId, mm: number): Medal | null {

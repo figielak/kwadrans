@@ -59,7 +59,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   zod schemas of the actions live here; `apps/server` must not import zod.
   Cover: D-07 with a repeated result, too few coins, a closed water, an action in the wrong phase, no secret anywhere in `publicSave`.
   Accept: the test file passes.
-- [ ] **27-05 Simulate progress and tune**
+- [x] **27-05 Simulate progress and tune**
   Throwaway script in the session scratchpad with the bots from 26-03 (weak, average, good); fresh seeds for the final run.
   Targets: first purchase after 2-3 trips (average); all gear after 40-60 trips (average, about 4-5 hours); the common and uncommon fish of
   the pond within 15 trips; the full album after 120-200 trips (good), with every species reached; always the biggest shadow is not best
@@ -124,6 +124,23 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-04: one entry point `act(save, action, rng, now)`. Every haul has a number that never repeats (`hauls`), and `last` keeps the answer of the last settled one, so a repeated
   result works also after the trip ended. Only a landed fish waits for the clock: a loss pays nothing, so after a reload the client can give the haul up at once with `ticks: []`.
   The shop is closed during a trip. `publicSave` hides the weight class the rod can carry, because it would tell a legendary fish from its common twin.
+- 27-05, final numbers on fresh seeds (31 and 32, 60 players each; weak 40). The bots play every haul through `act`. Changed: legendary 1% -> 0.8% of casts,
+  strength centred on the typical length. Prices and coins stayed as in 27-01.
+
+  | Target | Result (median, p10-p90) | Met |
+  |---|---|---|
+  | first purchase after 2-3 trips (average) | 3 (2-3) | yes |
+  | all gear after 40-60 trips (average) | 50 (47-53) | yes |
+  | about 4-5 hours for it | 3.0 h with 4 s between casts, about 3.8 h with 10 s | no, a bit shorter |
+  | common and uncommon of the pond within 15 trips | average 6 (5-9), good 4-5 (3-6); weak 78 | yes, not for weak |
+  | full album after 120-200 trips (good) | 148 and 153 (86-242), all 24 species reached | yes |
+  | the biggest shadow is not best for the weak bot | small or medium best on every water and gear | yes |
+  | a matching rod keeps the landed shares within 10 points | length changes them by at most 8 points | yes, see below |
+
+- 27-05: a good player who knows which shadow hides each legendary fish fills the album in 68 trips (51-117). Friends will tell each other, so expect something between.
+  The average bot needs about 205 trips; 2 of 60 did not finish in 500, because the bot stays on one water until its album is full.
+- 27-05: the shares were compared with the same bots without the length effect (1500 fish per look). Against the table of 26-04 the rebuilt good bot lands big jerky fish
+  less often (71% now, 78% without length, 91% there): most of it is the bot, since the haul constants did not change. Judge miecznik by hand in 27-08.
 - Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.
 - Assumed: after all gear is bought coins keep adding up; the sink is custom looks (34).
 - Assumed: the game is alone on the phone; rivals appear in 28. Until then the flex is only what a friend sees on your screen.
