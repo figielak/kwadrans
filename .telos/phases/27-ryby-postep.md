@@ -98,7 +98,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Parametric drawing in `rybyDraw.ts`: body shape, fins, pattern and colours per species, used on the canvas and as SVG. Colours in `games/colors.ts`.
   The shadow in water still shows only size and swim. Legendary fish get their own shape.
   Accept: a contact sheet of all 24 at 92 px, each pair in one water told apart also in greyscale; shown to the user.
-- [ ] **27-10 The reveal and the album**
+- [x] **27-10 The reveal and the album**
   Outcome: species name, length in cm, medal, coins, and one line: „Nowy gatunek!”, „Twój największy szczupak” or praise from `rybyShow.ts`.
   Rare and legendary fish get a longer show; the first tap ends it. Album: three waters, 24 cards, silhouettes for missing ones,
   my longest fish, medal, number caught; a missing card says where it lives, not how to get it.
@@ -169,6 +169,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-08: the user played on a computer: the haul feels balanced and it is clear why a fish is lost, so low tension stays as it is.
 - 27-09: `rybyLook.ts` holds the 24 looks as data and one list of shapes for canvas and SVG (`RybyRyba.tsx`, also silhouettes for the album). The user accepted all 24 on `/dev/ryby/gatunki`
   (dev only; the page also has motion samples for the reveal of 27-10: glow, sparks, turns of rare fish). A caught fish stays a shadow until the server names it. Not checked on a phone.
+- 27-10: `RybyOdslona.tsx` (reveal), `RybyAlbum.tsx`, `albumNews` in `rybyShow.ts`. A legendary fish leaps as a dark shape of its species and gets colours only in the reveal. The album line is computed from the
+  album after the catch, so it also works after a lost answer. Missing cards hide the name and rarity. Checked at 360×640 with mocked server answers: 7 fish, three show frames, empty/partial/full album,
+  first tap ends the show without pressing „Dalej”, reduced motion stands still. Not checked on a phone. The album opens from the shore; keep the entry when 27-11 builds the harbour.
 - For 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
