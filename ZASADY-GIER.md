@@ -1569,7 +1569,7 @@ Liczby liczone od początku odcinka (`SECTION = 130` j.), trzy poziomy trudnośc
 
 | Odcinek | `id` | O co pyta | Dane |
 |---|---|---|---|
-| Rzeka | `rzeka` | długość skoku | woda od 40 szeroka na 16/20/24 i od 90 szeroka na 22/26/30; ziarno na 88 |
+| Rzeka | `rzeka` | długość skoku | woda od 40 szeroka na 16/20/24 i od 90 szeroka na 18/22/26; ziarno na 88 |
 | Kłody | `klody` | ruchomy cel | woda 35-105, kłody o połowie długości 8/7/6 wokół 54 i 82, pływają o 3/5/7 j. w obie strony w cyklu 240, druga przesunięta o 80 |
 | Płotki | `plotki` | rytm | 3/4/5 płotków od 34 co 24/20/18 j., grube na 2; ziarno 9 j. za drugim |
 | Młot | `mlot` | chwila | młoty 10 j. w cyklu 120: jeden na 70, na poziomie 2 i 3 dwa na 45 i 90 (drugi przesunięty o 60); zamknięte przez 60/70/78 tyknięć |
@@ -1581,8 +1581,8 @@ Liczby liczone od początku odcinka (`SECTION = 130` j.), trzy poziomy trudnośc
 - **Płotek** trafia kurczaka na ziemi, którego środek jest bliżej niż 2 j. od płotka. W powietrzu nie trafia. Powrót 12 j. przed płotkiem.
 - **Młot** jest zamknięty, gdy `(t + offset) mod cycle < closed`, i trafia także w locie: każdą część kurczaka (3 j. w przód i w tył od środka), samo zetknięcie nie. Powrót 15 j. przed młotem.
 - **Trampolina** wybija tylko tego, kto na nią **wyląduje**: leci `BOUNCE = 72` j. z prędkością `BOUNCE_SPEED = 1000`. Kto po niej przebiegnie, wbiega do wody.
-- **Walący się most** (160 j. z metą na końcu): od 20 deski, przerwy 13, 17, 21 / 14, 19, 24 / 15, 21, 27, między nimi deski po 18 j. Gdy kurczak wejdzie na most,
-  od 12 j. za jego początkiem rusza zawał i goni go z prędkością `COLLAPSE = 420`. Kto stoi na ziemi, gdy zawał go dogoni, albo wpadnie w przerwę, wraca na 10, przed most, a zawał zaczyna się od nowa.
+- **Walący się most** (160 j. z metą na końcu): od 20 deski, przerwy 13, 17, 21 / 14, 19, 24 / 15, 21, 27, między nimi deski po 16 j. Gdy kurczak wejdzie na most,
+  od 12 j. za jego początkiem rusza zawał i goni go z prędkością `COLLAPSE = 450`. Kto stoi na ziemi, gdy zawał go dogoni, albo wpadnie w przerwę, wraca na 10, przed most, a zawał zaczyna się od nowa.
   Każdy ma swój zawał, więc cudzy bieg nikomu nie szkodzi. Ziarno leży 2 j. przed ostatnią przerwą.
 
 ### Seria
@@ -1608,5 +1608,5 @@ Liczby liczone od początku odcinka (`SECTION = 130` j.), trzy poziomy trudnośc
 - **Skok**: trzymanie przez 10 tyknięć to 12 + 5,5 = 17,5 j. lotu, czyli przy tempie 650 27 tyknięć.
 - **Rzeka 16 j. od 40**: wybicie na 39 z ładunkiem 10 kończy się na 56,5, więc 0,5 j. za wodą: czysto. Z ładunkiem 40 ląduje na 73: sucho, ale bez serii, a ładowanie kosztowało czas.
 - **Trampolina**: lądowanie na 46 to czyste odbicie i lot na 118, za wodę kończącą się na 108.
-- **Most**: zawał rusza 12 j. za wejściem i robi 25,2 j. na sekundę, a kurczak biegnie 39. Jeden pełny przykuc przed każdą przerwą jeszcze się mieści, czekanie już nie.
+- **Most**: zawał rusza 12 j. za wejściem i robi 27 j. na sekundę, a kurczak biegnie 39. Jeden pełny przykuc przed każdą przerwą jeszcze się mieści, czekanie już nie.
 - **Koniec czasu**: tyknięcie 2699 jest ostatnie; kto nie minął mety, ma `finish: null` i miejsce, w którym stoi.

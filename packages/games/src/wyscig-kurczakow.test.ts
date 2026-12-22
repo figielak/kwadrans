@@ -163,18 +163,18 @@ describe("Wyścig kurczaków: przeszkody", () => {
 describe("Wyścig kurczaków: walący się most", () => {
   const c = course({ bridge: { from: 20_000, to: 160_000, back: 10_000 } });
 
-  test("zawał rusza dopiero po wejściu, 12 j. za początkiem, i robi 0,42 j. na tyknięcie", () => {
+  test("zawał rusza dopiero po wejściu, 12 j. za początkiem, i robi 0,45 j. na tyknięcie", () => {
     const run = runAt(c, { x: 19_000 });
     expect(stepRun(run, false).front).toBeNull();
-    expect(stepRun(run, false).front).toBe(8420);
-    expect(steps(run, 10, false).front).toBe(12_620);
+    expect(stepRun(run, false).front).toBe(8450);
+    expect(steps(run, 10, false).front).toBe(12_950);
   });
 
   test("kto czeka, tego zawał dogania: powrót przed most i nowy zawał", () => {
     const run = runAt(c, { x: 20_000, v: 0 });
     while (!run.hits) stepRun(run, true);
     expect(run).toMatchObject({ x: 10_000, front: null, event: { type: "hit", kind: "bridge" } });
-    expect(run.tick).toBe(29);
+    expect(run.tick).toBe(27);
   });
 
   test("w locie zawał nie szkodzi, za mostem też nie", () => {
@@ -204,7 +204,7 @@ describe("Wyścig kurczaków: zapis palca", () => {
     const rng = createRng(29);
     for (let seed = 1; seed <= 20; seed++) {
       const c = courseOf(createTrack(createRng(seed), 1 + (seed % 5)));
-      const copy = structuredClone(c);
+      const before = structuredClone(c);
       const input: number[] = [];
       const live = createRun(c);
       let hold = false;
@@ -217,7 +217,7 @@ describe("Wyścig kurczaków: zapis palca", () => {
       }
       expect(isRunInput(input)).toBe(true);
       expect(replayRun(c, Object.freeze(input))).toEqual(live);
-      expect(c).toEqual(copy);
+      expect(c).toEqual(before);
       expect(Number.isInteger(live.x)).toBe(true);
     }
   });
@@ -232,24 +232,33 @@ describe("Wyścig kurczaków: zapis palca", () => {
 const alone = (id: string, level: number, offset = 0): Course => courseOf({ sections: [{ id, level, offset }] }, 0);
 const CASES = Object.keys(SECTIONS).flatMap((id) => Array.from({ length: LEVELS }, (_, level) => [id, level] as const));
 
-/** Szuka przejścia bez wpadki. Znaleziona droga jest prawdziwa, bo liczy ją `stepRun`. */
+const copy = (run: Run): Run => ({ ...run, air: run.air && { ...run.air }, eaten: [...run.eaten] });
+
+/** Szuka przejścia bez wpadki całymi skokami: ile biec, ile trzymać. Znaleziona droga jest prawdziwa, bo liczy ją `stepRun`. */
 function passable(c: Course): boolean {
-  const DECISION = 3;
   const seen = new Set<string>();
-  const stack: Run[] = [createRun(c)];
-  while (stack.length) {
-    const run = stack.pop()!;
-    for (const hold of [true, false]) {
-      const next = steps({ ...run, air: run.air && { ...run.air }, eaten: [...run.eaten] }, DECISION, hold);
-      if (next.finish !== null) return true;
-      if (next.hits || next.tick >= 900) continue;
-      const key = [next.tick, Math.round(next.x / 700), Math.round(next.v / 100), next.charge, next.air ? Math.round(next.air.left / 700) : -1].join();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      stack.push(next);
+  const search = (start: Run): boolean => {
+    const key = `${start.tick}:${start.x}`;
+    if (seen.has(key) || start.tick > 900) return false;
+    seen.add(key);
+    // Na kłodzie bieg to czekanie, więc wystarczy trzymać.
+    for (const running = copy(start); running.tick - start.tick < 240; stepRun(running, false)) {
+      if (running.finish !== null) return true;
+      if (running.hits) return false;
+      if ((running.tick - start.tick) % 2) continue;
+      const holding = copy(running);
+      for (let hold = 1; hold <= 160; hold++) {
+        if (stepRun(holding, true).hits) break;
+        if (hold % 3 !== 1) continue;
+        const flying = copy(holding);
+        do stepRun(flying, false);
+        while (flying.air && flying.finish === null);
+        if (!flying.hits && (flying.finish !== null || (flying.x > start.x + 5000 && search(flying)))) return true;
+      }
     }
-  }
-  return false;
+    return false;
+  };
+  return search(createRun(c));
 }
 
 describe("Wyścig kurczaków: dane odcinków", () => {
