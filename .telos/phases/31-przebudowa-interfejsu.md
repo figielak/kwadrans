@@ -35,7 +35,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   Look at every screenshot and at `apps/web/src/screens/` without `Statystyki.tsx`. Judge hierarchy, layout, readability, and whether picking a game and results feel rewarding.
   Finding: screen, file and line, problem, proposal, weight (high/medium/low); at most 5 per screen; at the end the 3 changes worth most.
   Write `design/przebudowa/audyt-claude.md`. Accept: every screen of `spis.md` is covered, no code changed.
-- [ ] **31-03 Audit the layout and touch, Codex** (user starts it; needs 01, can run beside 02)
+- [x] **31-03 Audit the layout and touch, Codex** (user starts it; needs 01, can run beside 02)
   a) The same prompt as 02 into `audyt-codex.md`, without opening `audyt-claude.md`.
   b) Then `mobile-native` and `accessibility` on the same screens, `index.css` and `apps/web/index.html` into `audyt-dotyk.md`,
   separating what the code proves from what needs a real phone.
