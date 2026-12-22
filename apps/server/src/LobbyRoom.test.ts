@@ -2399,6 +2399,31 @@ describe("Wyścig kurczaków w pokoju", () => {
     r.send(0, "move", move);
     expect(view(r).results.p1).toBeDefined();
   });
+
+  test("wyjście w trakcie: we dwoje walkower, a we troje koniec bez zwycięzcy", async () => {
+    const duo = await drawing(2, "wyscig-kurczakow");
+    await duo.room.onLeave(duo.clients[1], CloseCode.CONSENTED);
+    expect(duo.snapshot()).toMatchObject({ phase: "over", game: { result: { winner: "p1" }, places: null } });
+    const trio = await drawing(3, "wyscig-kurczakow");
+    await trio.room.onLeave(trio.clients[1], CloseCode.CONSENTED);
+    expect(trio.snapshot().phase).toBe("over");
+    expect(trio.snapshot().game!.result?.winner).toBeUndefined();
+  });
+
+  test("po pięciu gonitwach bez ruchu jest remis, a rewanż zaczyna nową partię od pierwszej", async () => {
+    const r = await drawing(2, "wyscig-kurczakow");
+    const { nonce } = view(r);
+    for (let heat = 1; heat <= 5; heat++) {
+      expect(view(r)).toMatchObject({ phase: "run", heat });
+      vi.advanceTimersByTime(55_000);
+      vi.advanceTimersByTime(12_000);
+    }
+    expect(r.snapshot()).toMatchObject({ phase: "over", game: { places: { p1: 1, p2: 1 } } });
+    expect(r.snapshot().game!.result?.winner).toBeUndefined();
+    for (const i of [0, 1]) r.send(i, "rematch", {});
+    expect(view(r)).toMatchObject({ phase: "run", heat: 1, total: { p1: 0, p2: 0 } });
+    expect(view(r).nonce).not.toBe(nonce);
+  });
 });
 
 describe("Igrzyska", () => {
