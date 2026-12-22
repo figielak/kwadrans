@@ -71,7 +71,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   Gates: casual median at least 3 times the random one; casual finishes the set in 60-90% of games; risky beats safe in the median but finishes less often.
   Also measure ties of two different bots on the same order. Change `ZASADY-GIER.md` and tests first, then values.
   Accept: a table in Notes and all gates met.
-- [ ] **30-05 Build the plain playable board**
+- [x] **30-05 Build the plain playable board**
   `apps/web/src/games/Klocki.tsx`: board, tray, dragging as in D-11, one compact line with points and shapes left. Pointer capture, one pointer at a time, `pointercancel` returns the shape,
   `touch-none select-none`. The position goes to the DOM by ref, React state changes only with the ghost cell. The geometry (finger → ghost) is a pure tested function.
   Dev-only route `/dev/klocki` in `apps/web/src/main.tsx`, behind `import.meta.env.DEV && location.pathname === "/dev/klocki"` and loaded with `lazy`, solo with a new seed per game and „Jeszcze raz”.
@@ -140,6 +140,9 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
 - 30-04 open gate: casual finishing 60-90%. It depends on how the bot is defined (1000 seeds): 35% (sees 40%, one blind move in 8), 59% (70%, 1 in 16),
   63% (70%, 1 in 25), 67% (70%, 1 in 50). The first model, which could also overlook a closing move, gave 7-56% and at most 3.4× random.
   No rule was changed to please a bot: compare with real games at 30-06, then close 30-04 or ease the set.
+- 30-05 measured at 360×640 on `/dev/klocki`: board 296 px, cells 40 px, slots 104×84 px, no scrolling. All corners and the bottom row reached by touch.
+  The discard button sits between the board and the tray on purpose: with the tray right under the board, a mere tap on a shape already had a ghost in the bottom row and placed it.
+  Closing lines already light up under the ghost and the choice already turns on when stuck, both planned for 30-07. The room header may leave less height: measure it in 30-07.
 - Risk: the feel of the drag and the fun of waiting for several lines. Bots prove neither, hence the stop at 30-06.
 - Risk: waiting for several lines may be the one best style. Recheck in 30-04.
 - Risk: up to 4 minutes slows down a tournament and Szybka seria. Accepted, check in `/statystyki` after release.
