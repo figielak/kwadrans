@@ -45,7 +45,7 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `fg-subtle` | `#8a7766` | tylko nieistotne detale: separatory „·”, znalezione liczby (3,9:1, poniżej progu tekstu) |
 | `accent` | `#ff9e80` | główna akcja platformy, focus, znak aplikacji, linki, seria dni, odliczanie 3-2-1 (8,2:1 na `surface`) |
 | `accent-ink` | `#2b120a` | tekst na akcencie (8,8:1) |
-| `accent-soft` | akcent 12% | tło serii dni, ikony gry na ekranie gry, wygranej opcji głosowania, podświetlenie w podglądzie |
+| `accent-soft` | akcent 12% | tło serii dni, ikony gry na ekranie gry, podświetlenie w podglądzie |
 | `warning` | `#ff4d6d` | pasek i ramka ostrzeżenia (ostatnie sekundy), zawsze z ikoną albo tekstem |
 | `warning-text` | `#ff8399` | tekst i ikona ostrzeżenia, pomyłka, „znoszą się” (7,0:1 na `surface`) |
 | `warning-soft` | `warning` 14% | tło pigułki czasu w ostatnich sekundach i błędnie dotkniętego pola |
@@ -125,9 +125,12 @@ Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, c
 Kod pokoju jest plakatem: mono 46 px na środku nagłówka, nad nim mały podpis, po bokach „Wróć” i „Udostępnij”.
 Gracze to rząd zaokrąglonych kwadratów 56 px (pięć kolumn, ostatnia to przerywane „Zaproś”). Gospodarz ma koronę `gold` w kółku `bg` w rogu awatara.
 Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem próbki wolnych kolorów (48 px, wybrana z pierścieniem `fg`).
-Nowy gracz wjeżdża krótką animacją. Pod rzędem pigułka pojedynku `surface` („Ty : Ola 7:4”, kropki w kolorach, wynik mono).
-Gry to siatka 3×2 kafli `surface` 92 px: ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
-Taca: „Start” z obrysem i wypełniona „Szybka seria”.
+Nowy gracz wskakuje (`stone-pop`). Bilans pojedynku stoi pod awatarem rywala (mono 11 px), pod rzędem podpis „Pojedynki · ty pierwszy”.
+Mini-gry i Turniej to dwa niskie kafle 56 px w jednym rzędzie.
+Gry to siatka kafli `surface` po trzy w rzędzie: scenka (`GameScene`), nazwa i zakres osób mono na dole, bez koloru na grę. Scenka dotkniętego kafla leci na swoje miejsce na ekranie gry.
+Taca gospodarza: sam ma wypełnione „Zaproś znajomych” i serię z obrysem, od dwóch osób wypełnione „Rozpocznij serię · 5 gier” z dopiskiem „Wszyscy od razu”.
+Nad nim, gdy są życzenia, jeden przewijany rząd „Goście chcą zagrać” (chipy `raised` 48 px z inicjałami i liczbą): w tacy, bo widać go z każdego miejsca listy i nie przesuwa kafli pod palcem.
+Głosowanie „Inna gra” (`Vote.tsx`): tytuł „Głosuj na grę”, pigułka i pasek czasu, trzy karty `raised` na całą szerokość ze scenką 112 px, inicjałami głosujących i liczbą; mój głos ma obrys, ptaszka i zdanie „Twój głos · …”.
 Lista mini-gier: „Dla was teraz” to jeden rząd trzech kafli z powodem (11 px, do dwóch linii), najwyżej jedna trzecia ekranu; trójka zmienia się dopiero po partii albo ze składem. Pod nim przyklejone skróty kategorii (48 px, bieżąca na `raised`).
 Kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu, w dolnej linii miejsce gracza (pierwsze z koroną `gold`) albo „Bez wyniku”; wybrany ma wewnętrzny obrys 2 px i ptaszka w moim kolorze i jako jedyny się animuje.
 Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 96 px, na który leci miniatura z kafla, nazwa 18 px, zadanie w kilku słowach (`TASKS`, bez ucięcia), rekord stołu albo gry i „Losuj” obok „Zagraj”.
@@ -221,11 +224,11 @@ Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, j
 | czekamy na mnie | poświata i ramka 3 px w moim kolorze dookoła ekranu | wybór karty w Licytacji |
 | czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione; przy kilku osobach sama liczba) | „Czekasz na: Bartek i Zuza” (rewanż), „Czekamy na 5 osób” |
 | czyta zasady, rozłączony | puste kółko `bg` z inicjałem w kolorze gracza, bez przejścia koloru; rozłączony ma też przerywany obrys | kropki nagłówka |
-| za mało osób na grę | przygaszona sama ikona, nazwa w `fg-muted`, tekst zawsze w pełnym kryciu | kafle gier w lobby |
+| za mało osób na grę | przygaszona sama scenka, nazwa w `fg-muted`, tekst zawsze w pełnym kryciu | kafle gier w lobby |
 | życzenie gościa | kółko 20 px w kolorze gracza z inicjałem jak na jego awatarze w rogu kafla; od czterech osób dwa kółka i „+N” | lobby, lista mini-gier |
 | gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | kropki nagłówka w Licytacji, lista na ekranie gry |
 | wybrany element gracza | wypełnienie albo pierścień w kolorze gracza | wybrana karta, własny głos, własny awatar |
-| wybrana opcja głosowania | obrys 2 px w kolorze gracza; wygrana: obrys akcentu i tło akcentu 14%, pozostałe krycie 40% | „Inna gra” |
+| wybrana opcja głosowania | obrys 2 px w kolorze gracza i ptaszek; wygrana karta podjeżdża na górę ekranu nowej gry i gaśnie | „Inna gra” |
 | ostatnie sekundy | `warning-soft`, obrys `warning`, ikona i tekst `warning-text`; pasek czasu w `warning` | pigułka czasu, pasek wyboru karty |
 | pomyłka | krótkie drżenie, tło `warning-soft`, licznik błędów z ikoną X | pole Schultego |
 | znalezione / zużyte | puste pole z obrysem `line` i liczbą `fg-subtle`; zagrana karta jako wgłębienie | Schulte, ręka Licytacji |

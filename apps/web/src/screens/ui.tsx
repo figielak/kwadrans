@@ -57,8 +57,20 @@ export function EveningTable({ evening, present, meKey, onNick }: { evening: Roo
   );
 }
 
+/** Sekundy do końca liczone od odebrania wiadomości, jak w Countdown: zegary telefonu i serwera się różnią. */
+export function useSeconds(msLeft: number) {
+  const deadline = useMemo(() => Date.now() + msLeft, [msLeft]);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
 /**
- * Karty głosowania „Inna gra”: ikona, nazwa i kropki głosujących w ich kolorach, trzy w jednym rzędzie (też w poziomym Kampus Tour).
+ * Głosowanie w poziomym oknie Kampus Tour, gdzie obrócenie telefonu na 10 s nie ma sensu; inne gry mają `VoteStage` (Vote.tsx).
+ * Karty: ikona, nazwa i kropki głosujących w ich kolorach, trzy w jednym rzędzie (też w poziomym Kampus Tour).
  * Własny wybór ma obrys w moim kolorze. Obserwator widzi te same karty bez dotyku.
  */
 export function VoteCards({ options, votes, nicks, colors, msLeft, me, seated, onVote }: {
@@ -71,19 +83,13 @@ export function VoteCards({ options, votes, nicks, colors, msLeft, me, seated, o
   seated: boolean;
   onVote: (id: string) => void;
 }) {
-  // Czas liczony od odebrania wiadomości, jak w Countdown: zegary telefonu i serwera się różnią.
-  const deadline = useMemo(() => Date.now() + msLeft, [msLeft]);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, []);
-  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const seconds = useSeconds(msLeft);
+  const chosen = options.find((o) => o.id === votes[me]);
   return (
     <div className="flex w-full basis-full flex-col gap-2" role="group" aria-label="Głosowanie na następną grę">
-      <p className="flex justify-between text-sm" role="status">
-        <span className="font-semibold">{seated ? "Co dalej?" : "Głosują gracze"}</span>
-        <span className="font-mono text-fg-muted tabular-nums">{seconds} s</span>
+      <p className="flex justify-between text-sm">
+        <span className="font-semibold">{!seated ? "Głosują gracze" : chosen ? `Twój głos · ${chosen.name}` : "Głosuj na grę"}</span>
+        <span className="font-mono text-fg-muted tabular-nums" role="timer">{seconds} s</span>
       </p>
       <div className="grid grid-cols-3 gap-2">
         {options.map(({ id, name, icon: CardIcon }) => {

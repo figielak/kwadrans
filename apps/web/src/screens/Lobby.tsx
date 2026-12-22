@@ -59,7 +59,10 @@ import {
 } from "@phosphor-icons/react";
 import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Duels } from "./Duels.tsx";
+import { useDuelScores } from "./Duels.tsx";
+import { carry } from "./motion.ts";
+import { GameScene } from "./scenes.tsx";
+import { GuestWish, WishStrip } from "./Wishes.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { onRadioKeys } from "./radios.ts";
 import { roomLink, useShare } from "./share.tsx";
@@ -108,7 +111,6 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   // Gość nie wybiera gry, tylko wskazuje, w co chce grać; drugie dotknięcie zdejmuje życzenie.
   const wish = (id: string) => send("wish", { id: myWish === id ? null : id });
   const count = view.players.length;
-  const hostNick = view.players.find((p) => p.id === view.hostId)?.nick ?? "Gospodarz";
   const main = Object.values(GAMES).filter((g) => isMainGame(g.id));
   // Gry, do których brakuje osób, dalej można wybrać, więc stoją na końcu swojej grupy.
   const fitting = main.filter((g) => count <= g.maxPlayers).sort((a, b) => Number(count < a.minPlayers) - Number(count < b.minPlayers));
@@ -126,7 +128,6 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
       {/* Sam w pokoju kod jest treścią ekranu (trzeba go przekazać); od dwóch osób zwija się do paska, a gry wchodzą w pierwszy ekran. */}
       {alone ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
       <Players view={view} me={me} send={send} />
-      <Duels view={view} me={me} />
 
       {/* Gospodarz: kafle prowadzą do turnieju i listy mini-gier (zbiory, nie pojedyncze gry), gry główne otwierają ekran gry (Setup.tsx).
           Gość dotyka gier, żeby pokazać, w co chce grać (kropka jego koloru); decyduje gospodarz. */}
@@ -134,11 +135,11 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
         <h2 className="sr-only">Zestawy</h2>
         {isHost ? (
           <div className="grid grid-cols-2 gap-2">
-            <Tile icon={GameController} name="Mini-gry" spot="mini" hint={`${MINI_GAMES.length} gier`} onClick={onMini} />
-            <Tile icon={Trophy} name="Turniej" spot="turniej" hint={`1-${MAX_PLAYERS} os.`} onClick={() => send("pickTournament", { length: DEFAULT_LENGTH })} />
+            <SetTile icon={GameController} name="Mini-gry" spot="mini" hint={`${MINI_GAMES.length} gier`} onClick={onMini} />
+            <SetTile icon={Trophy} name="Turniej" spot="turniej" hint="Ustaw liczbę i gry" onClick={() => send("pickTournament", { length: DEFAULT_LENGTH })} />
           </div>
         ) : (
-          <Tile icon={GameController} name="Mini-gry" spot="mini" hint={`${MINI_GAMES.length} gier, także solo`} onClick={onMini} />
+          <SetTile icon={GameController} name="Mini-gry" spot="mini" hint={`${MINI_GAMES.length} gier, także solo`} onClick={onMini} />
         )}
       </section>
       {alone && <p className="text-sm text-fg-muted">Przygaszone gry ruszą, gdy ktoś dołączy.</p>}
@@ -155,9 +156,12 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
                 picked={isHost ? undefined : myWish === g.id}
                 color={view.players.find((p) => p.id === me)?.color}
                 wishes={wishes[g.id]}
-                onClick={() => {
+                onClick={(tile) => {
                   navigator.vibrate?.(VIBRATE.pick);
-                  if (isHost) send("pickGame", { gameId: g.id });
+                  if (isHost) {
+                    carry(tile.querySelector("[data-scene]"));
+                    send("pickGame", { gameId: g.id });
+                  }
                   else wish(g.id);
                 }}
               />
@@ -167,19 +171,40 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
       ))}
       {note && <p className="text-sm text-fg-muted">{note}</p>}
       {/* W tym samym miejscu, gdzie na ekranie gry jest „Zagraj”. */}
-      <StickyBar className="mt-auto">
-        {isHost ? (
-          <button type="button" className="btn btn-primary w-full" onClick={() => send("quickSeries")}>
-            <Lightning size={20} weight="fill" aria-hidden />
-            Szybka seria · {QUICK_SERIES_LENGTH} gier
-          </button>
-        ) : (
-          <TrayNote>
-            <b>{hostNick}</b> wybiera grę. Dotknij tej, w którą chcesz zagrać.
-          </TrayNote>
-        )}
-      </StickyBar>
+      <StickyBar className="mt-auto">{isHost ? <HostTray view={view} send={send} alone={alone} /> : <GuestWish view={view} me={me} send={send} />}</StickyBar>
     </Screen>
+  );
+}
+
+/** Taca gospodarza: sam zaprasza znajomych, a od dwóch osób rozpoczyna serię, która rusza od razu, bez zgłaszania gotowości. */
+function HostTray({ view, send, alone }: { view: RoomView; send: Send; alone: boolean }) {
+  const { element, share } = useShare();
+  if (alone) {
+    return (
+      <>
+        {element}
+        <button type="button" className="btn btn-ghost shrink-0 flex-col gap-0 px-2 leading-tight" onClick={() => send("quickSeries")}>
+          <span className="text-[13px]">Rozpocznij serię</span>
+          <span className="text-[11px] font-normal text-fg-muted">{QUICK_SERIES_LENGTH} gier, teraz sam</span>
+        </button>
+        <button type="button" className="btn btn-primary min-w-0 flex-1 px-2 leading-tight" onClick={() => share(roomLink(view.code), "Skopiowano link do pokoju")}>
+          <ShareNetwork size={20} weight="bold" className="shrink-0" aria-hidden />
+          Zaproś znajomych
+        </button>
+      </>
+    );
+  }
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2.5">
+      <WishStrip view={view} send={send} />
+      <button type="button" className="btn btn-primary w-full flex-col gap-0 leading-tight" onClick={() => send("quickSeries")}>
+        <span className="flex items-center gap-2">
+          <Lightning size={18} weight="fill" aria-hidden />
+          Rozpocznij serię · {QUICK_SERIES_LENGTH} gier
+        </span>
+        <span className="text-xs font-semibold">Wszyscy od razu</span>
+      </button>
+    </div>
   );
 }
 
@@ -222,6 +247,10 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   const kickTarget = view.players.find((p) => p.id === kickId);
   const labels = initials(view.players.map((p) => p.nick));
   const free = view.players.length < MAX_PLAYERS;
+  const duels = useDuelScores(view, me);
+  const duel = (p: LobbyPlayer) => (p.id === me ? undefined : duels[nickKey(p.nick)]);
+  // Kto dołączył przy mnie, wskakuje do rzędu; zastani stoją od razu.
+  const fresh = useFresh(view.players.map((p) => p.id));
 
   const invite = () => share(roomLink(view.code), "Skopiowano link do pokoju");
 
@@ -259,6 +288,11 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
               </span>
               <span className="w-full truncate text-xs leading-tight font-semibold" title={p.nick}>{p.nick}</span>
               {!p.connected && <span className="w-full truncate text-[11px] leading-tight text-fg-muted">rozłączony</span>}
+              {p.connected && duel(p) && (
+                <span role="img" className="font-mono text-[11px] leading-tight font-semibold tabular-nums" aria-label={`Ty : ${p.nick} ${duel(p)!.mine}:${duel(p)!.theirs}`}>
+                  {duel(p)!.mine}:{duel(p)!.theirs}
+                </span>
+              )}
               {mine && p.connected && (
                 <span className="flex items-center gap-1 text-[11px] leading-tight text-fg-muted">
                   ty <PencilSimple size={11} weight="bold" aria-hidden />
@@ -267,7 +301,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
             </>
           );
           return (
-            <li key={p.id} className="min-w-0">
+            <li key={p.id} className={`min-w-0 ${fresh.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
               {mine ? (
                 <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => { setEditing(!editing); setKickId(null); }}>
                   {body}
@@ -293,6 +327,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
           </li>
         )}
       </ul>
+      {view.players.some((p) => p.connected && duel(p)) && <p className="mt-1 text-[11px] text-fg-muted">Pojedynki · ty pierwszy</p>}
       {editing && <ColorPicker view={view} me={me} send={send} onPicked={() => { setEditing(false); own.current?.focus(); }} />}
       {kickTarget && (
         <div className="mt-2 flex flex-col gap-2 rounded-btn bg-surface p-3">
@@ -552,66 +587,76 @@ type Wish = { id: string; nick: string; label: string; color: string };
 /** Tyle kółek 20 px mieści się w kaflu 104 px obok ikony; przy większej liczbie dwa i licznik reszty. */
 const WISHES_SHOWN = 3;
 
-/** Życzenia gości przy grze: kropki ich kolorów w rogu kafla, dla czytników ekranu nicki. */
-export function WishMarks({ wishes, compact }: { wishes?: Wish[]; compact?: boolean }) {
-  if (!wishes?.length) return null;
+/** Kółka z inicjałami chętnych; przy większej liczbie dwa i licznik reszty. */
+export function WishDots({ wishes }: { wishes: Wish[] }) {
   const shown = wishes.length > WISHES_SHOWN ? wishes.slice(0, WISHES_SHOWN - 1) : wishes;
   const mark = "grid size-5 place-items-center rounded-full leading-none font-extrabold";
   return (
+    <span className="flex" aria-hidden>
+      {shown.map((w) => (
+        <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"}`} style={{ backgroundColor: w.color }}>
+          {w.label}
+        </span>
+      ))}
+      {wishes.length > shown.length && <span className={`${mark} bg-bg text-[10px] text-fg`}>+{wishes.length - shown.length}</span>}
+    </span>
+  );
+}
+
+/** Życzenia gości w rogu kafla, dla czytników ekranu nicki. */
+export function WishMarks({ wishes }: { wishes?: Wish[] }) {
+  if (!wishes?.length) return null;
+  return (
     <>
-      <span className={`absolute ${compact ? "bottom-1.5" : "top-1.5"} right-1.5 flex pointer-events-none`} aria-hidden>
-        {shown.map((w) => (
-          <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"}`} style={{ backgroundColor: w.color }}>
-            {w.label}
-          </span>
-        ))}
-        {wishes.length > shown.length && <span className={`${mark} bg-bg text-[10px] text-fg`}>+{wishes.length - shown.length}</span>}
+      <span className="pointer-events-none absolute top-1.5 right-1.5">
+        <WishDots wishes={wishes} />
       </span>
       <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>
     </>
   );
 }
 
-/**
- * Kafel w siatce gier (DESIGN §3.2): `surface`, ikona u góry, nazwa i zakres osób mono na dole, bez koloru na grę.
- * `picked`: wybór gracza (życzenie gościa) jako pierścień w jego kolorze; `dim` przygasza bez blokowania.
- */
-export function Tile({ icon: TileIcon, name, hint, spot, picked, color, dim, wishes, onClick }: { icon: Icon; name: string; hint: string; spot?: string; picked?: boolean; color?: string; dim?: boolean; wishes?: Wish[]; onClick: () => void }) {
+/** Zbiór gier (Mini-gry, Turniej): niski kafel w jednej linii, żeby gry główne weszły w pierwszy widok. */
+function SetTile({ icon: TileIcon, name, hint, spot, onClick }: { icon: Icon; name: string; hint: string; spot: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      aria-pressed={picked}
-      data-spot={spot}
-      className={`tile relative flex min-h-23 min-w-0 flex-col items-start justify-between gap-2 p-3 text-left press`}
-      style={picked ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
-      onClick={onClick}
-    >
-      <TileIcon size={22} weight={picked ? "fill" : "regular"} className={dim ? "opacity-40" : ""} aria-hidden />
-      <span className="flex w-full min-w-0 flex-col gap-0.5">
-        <span className={`text-sm leading-tight font-bold break-words ${dim ? "text-fg-muted" : ""}`}>{name}</span>
-        <span className="font-mono text-[11px] text-fg-muted tabular-nums">{hint}</span>
+    <button type="button" data-spot={spot} className="tile flex min-h-14 w-full min-w-0 items-center gap-2.5 px-3 py-2 text-left press" onClick={onClick}>
+      <TileIcon size={22} className="shrink-0" aria-hidden />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm leading-tight font-bold">{name}</span>
+        <span className="text-[11px] leading-tight text-fg-muted">{hint}</span>
       </span>
-      <WishMarks wishes={wishes} />
     </button>
   );
 }
 
-/** Kafel gry mieszczącej tyle osób; przygaszony (ale do wybrania), gdy graczy brakuje. */
-export function GameTile({ game: g, players, picked, color, wishes, onClick }: { game: { id: string; name: string; minPlayers: number; maxPlayers: number }; players: number; picked?: boolean; color?: string; wishes?: Wish[]; onClick: () => void }) {
+/**
+ * Kafel gry głównej (DESIGN §3.2): scenka, nazwa i zakres osób na `surface`, bez koloru na grę. Za mało osób przygasza scenkę, ale grę dalej da się wybrać.
+ * `picked`: życzenie gościa jako pierścień w jego kolorze i ptaszek.
+ */
+export function GameTile({ game: g, players, picked, color, wishes, onClick }: { game: { id: string; name: string; minPlayers: number; maxPlayers: number }; players: number; picked?: boolean; color?: string; wishes?: Wish[]; onClick: (tile: HTMLElement) => void }) {
   const missing = g.minPlayers - players;
   return (
-    <Tile
-      icon={ICONS[g.id] ?? Play}
-      name={g.name}
-      spot={g.id}
-      // Sam w pokoju tłumaczy to jedno zdanie nad listą, zamiast tego samego podpisu na każdym kaflu.
-      hint={missing > 0 && players > 1 ? `brakuje ${missing} ${missing === 1 ? "gracza" : "graczy"}` : seats(g)}
-      picked={picked}
-      color={color}
-      wishes={wishes}
-      dim={missing > 0}
-      onClick={onClick}
-    />
+    <button
+      type="button"
+      aria-pressed={picked}
+      data-spot={g.id}
+      className={`tile relative flex min-h-23 min-w-0 flex-col items-start gap-1 rounded-btn p-2 text-left press`}
+      style={picked ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
+      onClick={(e) => onClick(e.currentTarget)}
+    >
+      <span data-scene className={`block w-full ${missing > 0 ? "opacity-40" : ""}`}>
+        <GameScene id={g.id} />
+      </span>
+      <span className={`text-sm leading-tight font-bold break-words ${missing > 0 ? "text-fg-muted" : ""}`}>{g.name}</span>
+      {/* Sam w pokoju tłumaczy to jedno zdanie nad listą, zamiast tego samego podpisu na każdym kaflu. */}
+      <span className="mt-auto font-mono text-[11px] text-fg-muted tabular-nums">{missing > 0 && players > 1 ? `brakuje ${missing} ${missing === 1 ? "gracza" : "graczy"}` : seats(g)}</span>
+      {picked && (
+        <span className="absolute top-1.5 left-1.5 grid size-5 place-items-center rounded-full text-bg" style={{ backgroundColor: color ?? "var(--color-fg)" }} aria-hidden>
+          <Check size={12} weight="bold" />
+        </span>
+      )}
+      <WishMarks wishes={wishes} />
+    </button>
   );
 }
 
@@ -761,6 +806,7 @@ const COLOR_NAMES = ["niebieski", "żółty", "zielony", "fioletowy", "morski", 
 function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string; send: Send; onPicked?: () => void }) {
   const mine = view.players.find((p) => p.id === me)?.color;
   const def = picked(view);
+  const labels = initials(view.players.map((p) => p.nick));
   return (
     <div className={def ? "mt-1" : "mt-3"}>
       {/* Same próbki, bez podpisu nad nimi (aria-label zostaje): rozwijają się po dotknięciu własnego awatara. */}
@@ -791,12 +837,13 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
                 }}
               >
                 {color === mine && <Check size={18} weight="bold" className="text-bg" aria-hidden />}
-                {taken && <span aria-hidden>{owner.nick.charAt(0).toUpperCase()}</span>}
+                {taken && <span aria-hidden>{labels[view.players.indexOf(owner)]}</span>}
               </span>
             </button>
           );
         })}
       </div>
+      {PLAYER_COLORS.every((c) => c === mine || view.players.some((p) => p.color === c)) && <p className="mt-1 text-center text-sm text-fg-muted">Wszystkie kolory zajęte</p>}
     </div>
   );
 }

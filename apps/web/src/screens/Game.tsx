@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
 import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
 import { Memory } from "../games/Memory.tsx";
@@ -31,6 +31,8 @@ import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Mo
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
 import { ICONS } from "./Lobby.tsx";
+import { showWinner } from "./motion.ts";
+import { VoteStage } from "./Vote.tsx";
 
 interface Props {
   room: Room;
@@ -231,9 +233,27 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Miejsce na linię najlepszej rundy: stoi w bohaterze, a pisze do niego tabela rund spod „Szczegółów”.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
+  // Głosowanie rozstrzygnięte: zwycięska karta przechodzi nad ekran nowej gry, która już biegnie.
+  const voting = !!view.vote;
+  const voted = useRef(false);
+  useLayoutEffect(() => {
+    const won = voted.current && !voting && view.phase === "playing";
+    voted.current = voting;
+    if (won) return showWinner(def.id);
+  }, [voting]);
+
   // Gra solo ma własne „Wyjdź” nad nagłówkiem.
   const canExit = view.phase === "playing" && !view.solo;
   const exitButton = canExit && <ExitButton view={view} me={me} send={send} onLeave={onLeave} />;
+
+  if (voting && def.id !== "kampus-tour") {
+    return (
+      <Screen name="game" dropped={dropped}>
+        <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
+        <VoteStage view={view} me={me} send={send} reactions={reactable && <div className="flex py-3"><ReactionToggle onReact={react} quick={quickStore} /></div>} />
+      </Screen>
+    );
+  }
 
   // Kampus Tour ma własny, poziomy układ na cały ekran: gracze w rogach, licznik i rewanż w środku planszy.
   if (def.id === "kampus-tour") {

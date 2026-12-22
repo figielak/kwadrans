@@ -116,7 +116,7 @@ Seria mini-gier puszczana po kolei w jednym pokoju, 1-6 graczy. To nie jest gra 
 zwykłym `startMatch` i sumuje punkty (zasady w `turniej.ts` i `ZASADY-GIER.md`). Zwycięzca trafia do rankingu pod `id` `turniej`;
 pojedyncze gry zapisują się jak zwykle.
 
-**Szybka seria** (`quickSeries`, główny przycisk w dolnym pasku, tylko gospodarz w lobby) to ten sam turniej o stałej długości `QUICK_SERIES_LENGTH = 5`:
+**Szybka seria** (`quickSeries`, przycisk „Rozpocznij serię · 5 gier” w tacy, tylko gospodarz w lobby; główny od dwóch osób, bo sam w pokoju ma tam „Zaproś znajomych”) to ten sam turniej o stałej długości `QUICK_SERIES_LENGTH = 5`:
 bez ekranu ustawień i bez gotowości gości, grają wszyscy w pokoju (do 6). Pełny Turniej z ustawieniami zostaje.
 
 ### 2.5 Zawody i Igrzyska
@@ -233,6 +233,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   `RoomView.vote` niesie opcje, głosy i `msLeft`. Komplet głosów albo `VOTE_SECONDS = 10` rozstrzyga (`voteWinner`: najwięcej głosów, remis i brak głosów przez `rng`), a wybrana gra rusza w trybie domyślnym
   zwykłym startem z pełną instrukcją; skończony turniej jest wtedy czyszczony. Rewanż w trakcie głosowania jest ignorowany. Wyjście gracza kasuje jego głos i opcje, na które jest już za mało osób;
   gdy nie zostaje żadna, wszyscy wracają do lobby. Gospodarz może zgasić głosowanie przez „Do lobby”.
+  Karty zajmują cały ekran zamiast wyniku (`VoteStage`), poza Kampus Tour, gdzie zostają w poziomym oknie podsumowania. Zwycięska karta przechodzi nad ekran nowej gry, która już biegnie.
 - W mini-grach (`minPlayers: 1`) przy co najmniej dwóch grających „Start” oznacza gotowość. Komplet gotowości albo upływ 15 s instrukcji
   rozpoczyna wspólne odliczanie 3-2-1; dopiero po nim rusza pełny limit gry. Rewanż skraca instrukcję do 5 s; kolejna gra turnieju ma 15 s.
   Jeden grający czeka bez limitu instrukcji i po „Start” rusza od razu, bez odliczania (także w zwykłym pokoju i turnieju); po godzinie bezczynności pokój jest zamykany.
@@ -241,7 +242,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
 - Gdy gracz z miejscem zniknie z pokoju w trakcie partii (wyjdzie sam albo nie wróci w 10 minut), partia się kończy:
   jeśli został jeden gracz, wygrywa walkowerem; przy większej liczbie kończy się bez zwycięzcy.
 - Lobby: gospodarz wybiera grę i daje start, goście potwierdzają gotowość albo wskazują, w co chcą grać (`wish`, tylko w lobby, `null` kasuje, jedno życzenie na osobę;
-  widać je jako kropkę gracza przy grze, `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
+  widać je jako kółko z inicjałem przy grze, a u gospodarza także w tacy („Goście chcą zagrać”, dotknięcie wybiera grę); gość ma w tacy swoje życzenie i „Cofnij”; `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
   zwija się do paska u góry. Gracze to zawsze rząd awatarów (kolory rozwija dotknięcie własnego, przy wolnym miejscu „Zaproś”); każdy może zmienić swój kolor
   (poza partią); link `/?kod=ABCD` z przyciskiem udostępniania. Lista w lobby to gry główne oraz kafle „Turniej” i „Mini-gry”.
 - **Przerwanie partii**: w trakcie partii (poza solo) ikona wyjścia w nagłówku otwiera potwierdzenie. Gospodarz może przerwać grę dla wszystkich (`stopGame`): pokój wraca do lobby bez zwycięzcy, punktów i rekordów, a w turnieju przepada cały turniej; ustawienia zostają. Każdy może też wyjść z pokoju, co rozlicza zwykłe wyjście.
@@ -262,7 +263,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Po partii stoi pod panelem rekordów, w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
 - **Pojedynki**: bilans dwóch osób (`nickKey`) w ukończonych partiach 2+ osób, kto był wyżej, na tych samych regułach co bilans w profilu
   (remis miejsc bez punktu, bez solo i partii nieukończonych; wyniki sprzed historii też się liczą), opcjonalnie zawężony do jednej gry (`/api/duels?n=…&n=…&game=…`, do 6 nicków).
-  Lobby pokazuje pod graczami jedną linię „Ty : Ola 7:4” dla obecnych, z którymi gracz ma historię (obserwator jej nie widzi); po partii i na ekranie gry
+  Lobby pokazuje bilans „7:4” pod awatarem każdego obecnego, z którym gracz ma historię, z podpisem „Pojedynki · ty pierwszy”; po partii i na ekranie gry
   głównej bilans w tej grze; w pokoju to sam tekst (profil otwiera się z rankingów i podsumowania wieczoru).
 - Turniej ma ekran ustawień (`TournamentSetup` w `Setup.tsx`): `pickTournament` (gospodarz) ustawia liczbę gier, `markGame` (każdy) zaznacza jedną grę; obie kasują gotowość gości.
   Dobór gier jest zwinięty („Zestaw gier”), po rozwinięciu widać listy „Na pewno” i „Wykluczone” z autorami. Gość, któremu zmiana gry, trybu albo zestawu skasowała gotowość, dostaje w tacy „Wybór się zmienił, potwierdź jeszcze raz”.

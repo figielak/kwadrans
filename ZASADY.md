@@ -190,7 +190,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   mono tylko dla kodów, czasów i wyników), mała akcja ma ikonę `bold`. Kafle gier w lobby leżą na `surface`, wybierane karty („Dla was teraz”, wyzwanie dnia) na `raised`; plansza to kafel `surface` bez obrysu, a jej pola są `raised`.
   Własne progi kolorów Stopera i Przytrzymaj (100/500 ms) zostają: to bezwzględne ms odtwarzania czasu, a `grade` służy
   tabelom rund z progami w jednostkach danej gry.
-- Ikony z `@phosphor-icons/react`; ikona gry w lobby ma wagę `regular`.
+- Ikony z `@phosphor-icons/react`; ikony kafli „Mini-gry” i „Turniej” w lobby mają wagę `regular`; gra główna ma na kaflu scenkę z `screens/scenes.tsx`.
 
 **Reguły**
 - **Kolor gracza, nie czerwień**, dla wszystkiego, co jest „moje” lub „czyjeś”: pionki, kamienie, podświetlenie mojej tury.
@@ -246,7 +246,7 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
-  tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s);
+  tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s), lot scenki z lobby na ekran gry (`carry` i `arrive`) i zwycięska karta głosowania nad nową grą (`showWinner`);
   bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
   zegary pokazu oddaje się w `start`, więc przerwany albo odmontowany pokaz niczego już nie zmienia.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
@@ -325,6 +325,7 @@ animacja tylko go dogania na ekranie.
   | lot miniatury z kafla do miejsca wyboru (`useFlight`), nowy wybór go przerywa | 260 ms i 180 ms osiadania |
   | krok pionka po planszy | 180-220 ms na pole |
   | „Losuj”: dziewięć skoków obrysu po widocznych kaflach, coraz wolniej; wybór idzie do serwera od razu, dotknięcie kończy pokaz, przy ograniczonym ruchu go nie ma | około 1,1 s |
+  | zwycięska karta głosowania nad ekranem nowej gry; niczego nie wstrzymuje i nie łapie dotyku | 900 ms, `--ease-settle` |
   | pojawienie się elementu lub karty | 350 ms, `ease-out` |
   | rzut kośćmi | 700 ms |
   | pływająca liczba | 1,6 s |
@@ -389,7 +390,7 @@ animacja tylko go dogania na ekranie.
 
   | Zdarzenie | Wzór |
   |---|---|
-  | wybór gry: dotknięcie kafla w lobby i na liście mini-gier, także życzenie gościa | 12 |
+  | wybór gry: dotknięcie kafla w lobby i na liście mini-gier, także życzenie gościa i głos na grę | 12 |
   | „Losuj” na liście mini-gier: każdy skok obrysu i wylosowana gra | 8 i 30 |
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji, własna woda w Minigolfie i wpadka w Wyścigu kurczaków | 60 |
@@ -418,7 +419,7 @@ Podpięcie, w tej kolejności:
 2. `packages/games/src/<id>.test.ts` (krok 2),
 3. `packages/games/src/<id>.ts`, wpis w `GAMES` i eksport typu `View` oraz stałych w `index.ts` (stałe z przedrostkiem gry, np. `SLEDZENIE_ROUNDS`),
 4. `apps/web/src/games/<Gra>.tsx`,
-5. gałąź w `screens/Game.tsx` (mini-gra: `key` z wyzwania albo `nonce`; listę mini-gier daje sam rejestr przez `MINI_GAME_IDS`, gra główna z własną tabelą po partii pokazuje ją przez `ResultDetails`), ikona w `ICONS` w `screens/Lobby.tsx`,
+5. gałąź w `screens/Game.tsx` (mini-gra: `key` z wyzwania albo `nonce`; listę mini-gier daje sam rejestr przez `MINI_GAME_IDS`, gra główna z własną tabelą po partii pokazuje ją przez `ResultDetails`), ikona w `ICONS` w `screens/Lobby.tsx`, a dla gry głównej scenka w `SCENES` (`screens/scenes.tsx`),
    mini-gra: `record` w definicji (trzeci argument `ranked`; z `tie`, jeśli komparator ma drugie kryterium), przypadek w `RECORDS` w `index.test.ts` i jednostka w `FORMAT` w `screens/Records.tsx`,
 6. wiersz w katalogu gier w `KONCEPT.md` (sekcja 2),
 7. gra główna (`minPlayers > 1`): karta „Jak grać” w `apps/web/src/screens/howToPlay.ts` pod `id` gry (cel, przebieg, punktacja, „Uważaj”; do 900 znaków, Kampus Tour 1800; liczby ze stałych gry, gdy je eksportuje). Bez niej test w `howToPlay.test.ts` jest czerwony.

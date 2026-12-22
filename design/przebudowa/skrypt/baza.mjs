@@ -1,5 +1,6 @@
 // Zachowanie wspólnej bazy (31-06, 31-07): powroty, fokus, taca, strzałki, reakcje, udostępnianie, życzenia. Najpierw: pnpm --filter web build.
 // Kończy się kodem 1, gdy któraś próba da „ŹLE” albo scenariusz się przerwie.
+import { GAMES } from "../../../packages/games/src/index.ts";
 import { world, launch, readyAll, until, sleep, failed, NICKS } from "./shoot.mjs";
 let wrong = 0;
 const ok = (what, pass, more = "") => { if (!pass) wrong++; console.log(`${pass ? "ok " : "ŹLE"} ${what} ${more}`); };
@@ -73,7 +74,7 @@ await Promise.all([
     await p.getByRole("button", { name: "Losuj inną grę" }).click(); await sleep(1700); ok("losowanie samo dochodzi do wyniku", (await p.locator(`[data-game="${o.view.gameId}"]`).getAttribute("aria-pressed")) === "true");
     await p.emulateMedia({ reducedMotion: "reduce" }); await p.getByRole("button", { name: "Losuj inną grę" }).click(); await sleep(250); ok("ograniczony ruch: wynik od razu", (await p.locator(`[data-game="${o.view.gameId}"]`).getAttribute("aria-pressed")) === "true");
     const wide = await p.evaluate(() => [...document.querySelectorAll(".tray p.truncate")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)); ok("taca bez ucięć (L-15)", wide.length === 0, wide.join(" | "));
-    const cuts = []; for (const g of await p.evaluate(() => [...document.querySelectorAll("[data-game]")].map((e) => e.dataset.game))) { await p.msg("pickGame", { gameId: g }); await until(() => o.view.gameId === g, g); await sleep(60); cuts.push(...(await p.evaluate(() => [...document.querySelectorAll(".tray p.truncate, .tray .btn .truncate")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)))); } ok("30 gier w tacy bez ucięć", cuts.length === 0, cuts.join(" | "));
+    const cuts = []; for (const g of await p.evaluate(() => [...document.querySelectorAll("[data-game]")].map((e) => e.dataset.game))) { await p.msg("pickGame", { gameId: g }); await until(() => o.view.gameId === g, g); await sleep(120); cuts.push(...(await p.evaluate(() => [...document.querySelectorAll(".tray p.truncate, .tray .btn .truncate")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)))); } ok("30 gier w tacy bez ucięć", cuts.length === 0, cuts.join(" | "));
   }),
   world("ustawienia", async (w) => {
     const p = await w.phone("Bartek"); await p.open(); await p.tap2("Utwórz pokój"); const code = await p.code(); const o = await w.bot("Ola", code), q = await w.phone("Zuza"); 
@@ -88,6 +89,29 @@ await Promise.all([
     await p.locator('[data-game="stoper"]').click(); await until(() => o.view.tournament.config.must.includes("stoper"), "stoper na pewno"); await sleep(300); ok("autor przy grze (D-14)", (await p.locator('[data-game="stoper"]').innerText()).includes("Bartek"));
     await p.getByRole("button", { name: "Stoper: z powrotem losowo" }).click(); await sleep(400); ok("X zdejmuje grę z listy", !o.view.tournament.config.must.includes("stoper"));
   }),
+  world("lobby", async (w) => {
+    const p = await w.phone("Bartek"); await p.open(); await p.tap2("Utwórz pokój"); const code = await p.code(); await sleep(400);
+    ok("sam: wypełnione „Zaproś znajomych” (S-4)", (await p.locator(".tray > .btn-primary").innerText()).includes("Zaproś") && (await p.locator(".tray > .btn-primary").evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e.lastChild); return r.getClientRects().length; })) === 1); const bots = []; for (const n of NICKS) bots.push(await w.bot(n, code)); await sleep(900);
+    const seen = await p.evaluate(() => { const t = document.querySelector(".tray").getBoundingClientRect().top; return [...document.querySelectorAll("[data-scene]")].filter((e) => e.parentElement.getBoundingClientRect().bottom <= t).length; }); ok("6 osób: pierwszy rząd gier cały nad tacą (L-28)", seen >= 3, `${seen}`);
+    const at = () => p.evaluate(() => document.querySelector('[data-spot="kapsle"]').getBoundingClientRect().top); const before = await at(); bots[0].send("wish", { id: "memory" }); bots[1].send("wish", { id: "kapsle" }); bots[2].send("wish", { id: "kapsle" }); bots[3].send("wish", { id: "stoper" }); await sleep(600);
+    ok("życzenia w tacy nie przesuwają kafli (L-31)", (await at()) === before && (await p.locator(".tray").innerText()).replace(/\s+/g, " ").startsWith("Goście chcą zagrać Kapsle")); const wide = await p.evaluate(() => document.documentElement.scrollWidth); ok("pasek życzeń nie rozpycha strony", wide === 360, `${wide}`);
+    await p.getByRole("button", { name: /zmień kolor/ }).click(); await sleep(200); ok("paleta mówi, że kolory zajęte (L-35)", await p.getByText("Wszystkie kolory zajęte").isVisible()); await p.getByRole("button", { name: /zmień kolor/ }).click();
+    await p.locator('[data-spot="minigolf"]').click(); await sleep(130); ok("scenka leci z kafla na ekran gry", await p.evaluate(() => [...document.body.children].some((e) => e.style.zIndex === "30"))); await sleep(700); ok("po locie nic nie zostaje", await p.evaluate(() => ![...document.body.children].some((e) => e.style.zIndex === "30")));
+    await p.tap2("Gry"); await sleep(500); ok("powrót na kafel", (await spot(p)).spot === "minigolf"); await bots[1].send("wish", { id: "kapsle" }); await sleep(300); await p.getByRole("button", { name: /^Kapsle, chcą/ }).last().click(); await sleep(500); ok("dotknięcie życzenia wybiera grę", bots[0].view.gameId === "kapsle");
+  }),
+  world("gosc-zyczenie", async (w) => {
+    const h = await w.bot("Ola"), p = await w.phone("Bartek"); await p.open(`/?kod=${h.code}`); await p.getByRole("button", { name: "Dołącz" }).click(); await p.locator('[data-spot="podrobka"]').click(); await sleep(400);
+    ok("gość widzi swoje życzenie (L-31)", (await p.locator(".tray").innerText()).includes("Chcesz zagrać: Podróbka")); await p.tap2("Cofnij"); await sleep(400); ok("„Cofnij” zdejmuje życzenie", Object.keys(h.view.wishes).length === 0);
+  }),
+  ...[1, 2, 3, 4].map((k) => world(`glosowanie-${k}`, async (w) => {
+    const p = await w.phone("Bartek"); let broken = ""; p.on("pageerror", (e) => (broken = e.message)); await p.open(); await p.tap2("Utwórz pokój"); const o = await w.bot("Ola", await p.code());
+    const match = async () => { await until(() => o.view.phase === "playing", "start"); await p.msg("begin"); o.send("begin"); await until(() => !o.view.game.intro, "3-2-1"); };
+    await p.msg("pickGame", { gameId: "stoper" }); await sleep(200); readyAll([o]); await sleep(200); await p.msg("start"); await match(); await p.msg("move", { type: "result", deviation: 50, stopped: 10050 }); o.send("move", { type: "result", deviation: 90, stopped: 10090 }); await until(() => o.view.phase === "over", "koniec"); await sleep(900);
+    await p.tap2("Inna gra"); await sleep(500); const fit = await p.evaluate(() => { const c = [...document.querySelectorAll("[data-vote]")].map((e) => e.getBoundingClientRect()); return { n: c.length, down: Math.round(Math.max(...c.map((b) => b.bottom))), tray: Math.round(document.querySelector(".tray").getBoundingClientRect().top), old: document.body.innerText.includes("Wygrywa") }; });
+    ok("głosowanie na środku, bez starego wyniku (L-30)", fit.n === 3 && fit.down <= fit.tray && !fit.old, show(fit)); const opts = o.view.vote.options, second = opts.find((id) => GAMES[id].minPlayers > 1) ?? opts[1], first = opts.find((id) => id !== second);
+    await p.locator(`[data-vote="${first}"]`).click(); await sleep(400); ok("mój głos nazwany (L-32)", (await p.getByText("Możesz zmienić głos").isVisible()) && (await p.locator(`[data-vote="${first}"]`).getAttribute("aria-pressed")) === "true"); await p.locator(`[data-vote="${second}"]`).click(); await sleep(300); ok("głos można zmienić", Object.values(o.view.vote.votes).join() === second);
+    o.send("vote", { id: second }); await until(() => o.view.phase === "playing", "nowa gra"); await sleep(200); const card = await p.evaluate(() => [...document.body.children].filter((e) => e.dataset?.vote).map((e) => e.dataset.vote).join()); ok("zwycięska karta przechodzi na nowy ekran (L-33)", card === second, card); await sleep(1100); ok("i znika, a nowa gra się nie wywala", !broken && (await p.evaluate(() => ![...document.body.children].some((e) => e.dataset?.vote) && document.body.innerText.length > 20)), `${second} ${broken}`);
+  })),
   world("wyjscie", async (w) => {
     const o = await w.bot("Ola"); const p = await w.phone("Bartek"); await p.open(); await p.locator("#room-code").click(); await p.keyboard.type(o.code); await until(() => o.view.players.length === 2, "dołączenie"); await sleep(500);
     await p.tap2("Wyjdź"); await sleep(700); ok("po wyjściu z pokoju kursor nie wraca do kodu (B-09)", (await spot(p)).id !== "room-code", show(await spot(p)));

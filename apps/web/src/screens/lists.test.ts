@@ -50,12 +50,15 @@ test("lobby: gry stoją w dwóch grupach, a w każdej te, do których brakuje os
   expect(html.indexOf("Kalambury")).toBeLessThan(html.indexOf("Podróbka"));
 });
 
-test("lobby: główna akcja gospodarza to Szybka seria w dolnym pasku, gość ma tam podpowiedź", () => {
+test("lobby: główna akcja gospodarza to seria w dolnym pasku, sam w pokoju zaproszenie, a gość ma tam podpowiedź", () => {
   const host = lobby(2);
   expect(host).toContain(`class="tray `);
-  expect(host).toMatch(/btn-primary[^>]*>.*Szybka seria/);
+  expect(host).toMatch(/btn-primary[^>]*>.*Rozpocznij serię · 5 gier.*Wszyscy od razu/);
+  // 31-10, S-4: sam w pokoju wypełniony jest „Zaproś znajomych”, seria ma obrys.
+  expect(lobby(1)).toMatch(/btn-ghost[^>]*><span[^>]*>Rozpocznij serię/);
+  expect(lobby(1)).toMatch(/btn-primary[^>]*>(?:(?!<button).)*Zaproś znajomych/);
   const guest = lobby(2, "p2");
-  expect(guest).not.toContain("Szybka seria");
+  expect(guest).not.toContain("Rozpocznij serię");
   expect(guest).not.toContain("Turniej");
   expect(guest).toContain("<b>Gracz 1</b> wybiera grę. Dotknij tej, w którą chcesz zagrać.");
 });
@@ -462,4 +465,21 @@ test("31-09: turniej ma zwinięty zestaw, a po rozwinięciu listy z autorami", (
   expect(html).toContain("Zmieniasz zestaw dla wszystkich.");
   expect(html).toContain("Refleks: z powrotem losowo");
   expect(html).toContain("na pewno · Ola");
+});
+
+test("31-10: gospodarz widzi życzenia w tacy z liczbą chętnych, gość swoje z „Cofnij”", () => {
+  const view: RoomView = {
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: null, mode: null,
+    players: Array.from({ length: 4 }, (_, i) => ({ id: `p${i + 1}`, nick: ["Ala", "Bob", "Cyd", "Dan"][i], color: PLAYER_COLORS[i], connected: true, ready: false })),
+    seats: [], tournament: null, markedBy: {}, scores: {}, game: null, wishes: { p2: "memory", p3: "kapsle", p4: "kapsle" }, vote: null,
+    evening: { games: 0, played: [], table: [], titles: [] },
+  };
+  const render = (me: string) => renderToStaticMarkup(createElement(Lobby, { view, me, dropped: false, send: () => {}, onLeave: () => {}, onMini: () => {} }));
+  const host = render("p1");
+  expect(host.indexOf('aria-label="Kapsle, chcą: Cyd, Dan"')).toBeGreaterThan(-1);
+  expect(host.indexOf('aria-label="Kapsle, chcą')).toBeLessThan(host.indexOf('aria-label="Memory, chcą'));
+  const guest = render("p2");
+  expect(guest).toContain("Chcesz zagrać: <b");
+  expect(guest).toContain(">Cofnij<");
+  expect(guest).not.toContain("Goście chcą zagrać");
 });

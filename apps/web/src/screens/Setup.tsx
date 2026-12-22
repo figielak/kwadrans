@@ -1,12 +1,12 @@
 import { CaretDown, Check, Medal, Minus, Play, Plus, Prohibit, X } from "@phosphor-icons/react";
 import { GAMES, KAPSLE_SHORT_ROUNDS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { BLURBS, ICONS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
 import { useDuelScores } from "./Duels.tsx";
 import { onRadioKeys } from "./radios.ts";
 import { RulesButton } from "./HowToPlay.tsx";
 import { MiniTile, SECTIONS } from "./MiniGames.tsx";
-import { calm } from "./motion.ts";
+import { calm, useFlight } from "./motion.ts";
 import { plural } from "./Records.tsx";
 import { GameScene } from "./scenes.tsx";
 import { Screen, type Send, TopBar } from "./ui.tsx";
@@ -33,6 +33,10 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   const chosenMode = def.modes?.find((m) => m.id === mode);
   // Bilans pojedynków w tej grze pod awatarami rywali (22-12).
   const duels = useDuelScores(view, me, def.id);
+  // Kafel z lobby „otwiera się” w ten ekran: jego scenka leci na swoje miejsce w karcie.
+  const scene = useRef<HTMLDivElement>(null);
+  const flight = useFlight();
+  useLayoutEffect(() => flight.arrive(scene.current), []);
   return (
     <Screen name="setup" dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
@@ -40,7 +44,9 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
       {/* Karta gry: scenka mówi, w co zaraz gramy; „Jak grać” to przycisk, bo rozwijany wiersz spychał tryby pod tacę (L-19). */}
       <section className="tile flex flex-col gap-2 p-3">
         <div className="flex items-center gap-3">
-          <GameScene id={def.id} className="w-24 shrink-0" />
+          <div ref={scene} className="w-24 shrink-0">
+            <GameScene id={def.id} />
+          </div>
           <div className="min-w-0">
             <h1 className="screen-title">{def.name}</h1>
             <p className="font-mono text-xs text-fg-muted tabular-nums">{seats(def)}</p>

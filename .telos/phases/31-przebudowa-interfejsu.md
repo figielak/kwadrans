@@ -62,7 +62,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - [x] **31-09 Rebuild game, Igrzyska and tournament setup** (Claude; `choreograph`; needs 08)
   `Setup.tsx` (`Setup:23`, `CupSetup:99`, `TournamentSetup:147`): players, modes, readiness, start; same tiles and tray as 08. Everything above „Start” still fits with 6 people.
   Accept: common screen criteria.
-- [ ] **31-10 Rebuild the lobby and the vote** (Claude; `choreograph`; needs 09)
+- [x] **31-10 Rebuild the lobby and the vote** (Claude; `choreograph`; needs 09)
   `Lobby.tsx` (`Lobby:90`, `CupTile:177`, `PlayerRow:204`, `StartBar:424`, `Tile:526`, `GameTile:546`, `Code:718`): code, people joining, colour, wishes, game tiles, „Szybka seria”, kicking.
   Vote: `VoteCards` (`ui.tsx:62`), used by `OverActions` (`Game.tsx:934`); the winning card gets its moment without adding wait. Accept: common screen criteria.
 - [ ] **31-11 Rebuild the results** (Claude; `choreograph`, `game-feel`; needs 10)
@@ -101,4 +101,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   Two scripts at once need different ports: `PORT0=2660`.
 - 31-09 result: L-19..L-26 and C-21 done. `screens/scenes.tsx` has a scene for every main game (`GameScene`); 10 puts the same one on lobby tiles. `RulesDetails` is gone, `RulesButton before` replaced it.
   `Players` now also shows on the tournament screen. The flight from a lobby tile to the scene (C-19) waits for 10, when the tile gets its scene. The user started 09 without a Codex review of 08.
+- 31-10 result: L-27..L-35 done. Host's wishes (L-31) went to the tray instead of the top of the list: visible while scrolling and a new wish does not move tiles under a finger.
+  `screens/Vote.tsx` is the full-screen vote; `VoteCards` in `ui.tsx` stays only for the landscape Kampus Tour panel. `carry`/`arrive` and `showWinner` in `motion.ts` cross screens.
   Checks: `design/przebudowa/skrypt/baza.mjs` (behaviour), `naglowek.mjs` (touch areas of the match header); web build first; both exit 1 on failure.

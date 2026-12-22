@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 /** Wspólny ruch ekranów platformy: lot miniatury i pokaz, który dotknięcie kończy. */
 const FLY_MS = 260;
 const LAND_MS = 180;
+const WINNER_MS = 900;
 
 /** Krzywa z tokenu `--ease-*` (index.css): WAAPI nie rozumie `var()`, więc dostaje rozwiniętą wartość. */
 export const ease = (name: "settle" | "travel" | "spring") => getComputedStyle(document.documentElement).getPropertyValue(`--ease-${name}`).trim() || "ease-out";
@@ -17,6 +18,40 @@ function onCalm(stop: () => void) {
   const change = () => query.matches && stop();
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
+}
+
+/** Tyle ms odpowiedź serwera może iść, zanim lot na następny ekran straci sens. */
+const CARRY_MS = 1500;
+let carried: { rect: DOMRect; at: number } | null = null;
+/** Start lotu, który kończy się na następnym ekranie (kafel w lobby, potem scenka na ekranie gry). */
+export const carry = (source: Element | null | undefined) => {
+  carried = source && !calm() ? { rect: source.getBoundingClientRect(), at: performance.now() } : null;
+};
+
+let voteCards: Record<string, { node: HTMLElement; rect: DOMRect }> = {};
+/** Karty głosowania w chwili zniknięcia; wynik zna dopiero następny ekran. */
+export function keepVoteCards(list: HTMLElement | null) {
+  voteCards = Object.fromEntries([...(list?.querySelectorAll<HTMLElement>("[data-vote]") ?? [])].map((card) => [card.dataset.vote!, { node: card.cloneNode(true) as HTMLElement, rect: card.getBoundingClientRect() }]));
+}
+/** Zwycięska karta nad ekranem następnej gry: podjeżdża na górę i gaśnie. Nie łapie dotyku i na nic nie czeka. */
+export function showWinner(id: string): (() => void) | undefined {
+  const card = voteCards[id];
+  voteCards = {};
+  if (!card || card.rect.width === 0 || calm()) return;
+  const { node, rect } = card;
+  node.inert = true;
+  node.setAttribute("aria-hidden", "true");
+  Object.assign(node.style, { position: "fixed", margin: "0", left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, zIndex: "30", pointerEvents: "none" });
+  document.body.append(node);
+  const top = `translateY(${16 - rect.top}px) scale(1.04)`;
+  const show = node.animate([{ transform: "none" }, { transform: top, opacity: 1, offset: 0.45 }, { transform: top, opacity: 1, offset: 0.75 }, { transform: top, opacity: 0 }], { duration: WINNER_MS, easing: ease("settle") });
+  const off = onCalm(() => show.cancel());
+  const end = () => {
+    off();
+    node.remove();
+  };
+  show.onfinish = show.oncancel = end;
+  return () => show.cancel();
 }
 
 /**
@@ -36,6 +71,12 @@ export function useFlight() {
     };
   }, []);
   return {
+    /** Lądowanie na nowym ekranie po `carry` z poprzedniego; bez świeżego startu nic nie leci. */
+    arrive(target: HTMLElement | null) {
+      if (carried && performance.now() - carried.at < CARRY_MS) from.current = carried.rect;
+      carried = null;
+      return this.land(target);
+    },
     take(source: Element | null | undefined) {
       stop.current?.();
       from.current = source && !calm() ? source.getBoundingClientRect() : null;

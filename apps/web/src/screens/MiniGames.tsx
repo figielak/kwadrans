@@ -9,6 +9,7 @@ import { Duels } from "./Duels.tsx";
 import { forYouNow, type ForYouReason } from "./forYou.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordList } from "./Records.tsx";
 import { calm, ease, useFlight, useShow } from "./motion.ts";
+import { GuestWish } from "./Wishes.tsx";
 import { PlayerDots, Screen, type Send, TopBar } from "./ui.tsx";
 
 interface Props {
@@ -419,7 +420,9 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
         send={send}
         busy={draw ? "Losuję…" : undefined}
         idle={
-          isHost &&
+          browsing ? (
+            <GuestWish view={view} me={me} send={send} />
+          ) : isHost &&
           !def && (
             <button ref={drawButton} type="button" className="btn btn-ghost w-full" onClick={random}>
               <Shuffle size={18} weight="bold" aria-hidden />
