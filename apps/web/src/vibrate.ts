@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 
 /** Wzory wibracji z tabeli w ZASADY.md §5; gry nie wpisują własnych liczb. */
 export const VIBRATE = {
+  /** Dotknięcie kafla wybiera grę (lobby i lista mini-gier). */
+  pick: 12,
   /** Moja nowa decyzja (robi to Game.tsx). */
   turn: 40,
   /** Rzeczywisty błąd; legalne pudło i zignorowany ruch nie wibrują. */

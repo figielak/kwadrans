@@ -1,9 +1,10 @@
 import type { Icon } from "@phosphor-icons/react";
-import { ChartLineUp, Check, House, Lightning, Medal, ShareNetwork, Trophy } from "@phosphor-icons/react";
+import { ChartLineUp, House, Lightning, Medal, ShareNetwork, Trophy } from "@phosphor-icons/react";
 import type { RoomView } from "@kwadrans/games";
 import { Fragment, useState } from "react";
 import { champions, gamesWord, shareText } from "./evening.ts";
 import { Profile } from "./Profile.tsx";
+import { useShare } from "./share.tsx";
 import { Screen, StickyBar } from "./ui.tsx";
 
 /** Ikona tytułu wieczoru; tytuł spoza listy dostaje medal. */
@@ -21,29 +22,16 @@ const NO_COLOR = "var(--color-fg-muted)";
  * Pokój już nie istnieje, więc to tylko ostatni widok trzymany w `App`; `colors` to kolory graczy po `nickKey` z tego widoku.
  */
 export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView["evening"]; meKey: string; colors: Record<string, string>; onDone: () => void }) {
-  const [copied, setCopied] = useState(false);
+  const { element, share } = useShare();
   /** Profil z podium; „Wróć” wraca do podsumowania. */
   const [profile, setProfile] = useState<string | null>(null);
   const top = champions(evening);
   const text = shareText(evening);
-  // Bez navigator.share przycisk kopiuje; bez schowka znika.
-  const canShare = typeof navigator !== "undefined" && (!!navigator.share || !!navigator.clipboard);
   const colorOf = (key: string) => colors[key] ?? NO_COLOR;
   const keyOf = (nick: string) => evening.table.find((row) => row.nick === nick)?.key ?? "";
   // Jeden mistrz: medal i poświata w jego kolorze; remis na szczycie nie ma jednego koloru, więc zostaje akcent.
   const champColor = top.length === 1 ? colorOf(top[0].key) : undefined;
   const max = Math.max(1, ...evening.table.map((row) => row.points));
-
-  async function share() {
-    if (navigator.share) {
-      // Anulowanie arkusza udostępniania to nie błąd.
-      await navigator.share({ title: "Kwadrans", text }).catch(() => {});
-      return;
-    }
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
 
   if (profile) {
     const me = evening.table.find((row) => row.key === meKey)?.nick ?? null;
@@ -51,7 +39,8 @@ export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView[
   }
 
   return (
-    <Screen dropped={false} glow={champColor}>
+    <Screen name="evening" dropped={false} glow={champColor}>
+      {element}
       <section className="flex flex-col items-center gap-1 pt-2 text-center">
         <span
           className={`mb-1.5 grid size-14 animate-[stone-pop_0.35s_ease-out] place-items-center rounded-btn ${champColor ? "text-bg" : "bg-accent text-accent-ink"}`}
@@ -119,16 +108,14 @@ export function Evening({ evening, meKey, colors, onDone }: { evening: RoomView[
       )}
 
       <StickyBar className="mt-auto">
-        <button type="button" className={`btn ${canShare ? "btn-ghost" : "btn-primary flex-1"}`} onClick={onDone}>
+        <button type="button" className="btn btn-ghost" onClick={onDone}>
           <House size={18} weight="bold" aria-hidden />
           Na start
         </button>
-        {canShare && (
-          <button type="button" className="btn btn-primary flex-1" onClick={share}>
-            {copied ? <Check size={18} weight="bold" aria-hidden /> : <ShareNetwork size={18} weight="bold" aria-hidden />}
-            {copied ? "Skopiowano!" : "Udostępnij"}
-          </button>
-        )}
+        <button type="button" className="btn btn-primary flex-1" onClick={() => share({ title: "Kwadrans", text }, "Skopiowano podsumowanie")}>
+          <ShareNetwork size={18} weight="bold" aria-hidden />
+          Udostępnij
+        </button>
       </StickyBar>
     </Screen>
   );

@@ -77,7 +77,7 @@ function ProfileView({ nick, own, dropped, onBack, onEditNick, onChangelog, onOp
   const led = places.filter((p) => p.place === 1).length;
 
   return (
-    <Screen dropped={dropped}>
+    <Screen name={`profile:${nickKey(nick)}`} dropped={dropped}>
       <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onBack}>
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć

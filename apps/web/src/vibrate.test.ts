@@ -27,6 +27,10 @@ describe("tabela wibracji", () => {
     for (const example of ["zbity pionek", "trafienie mojej floty", "wykupienie mojego pola", "STOP"]) expect(row).toContain(example);
   });
 
+  test("wybór gry ma wiersz w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| wybór gry[^|]*\\| ${VIBRATE.pick} \\|`));
+  });
+
   test("wspólny śmiech ma wiersz w ZASADY §5", () => {
     expect(rules).toMatch(new RegExp(`\\| wspólny śmiech[^|]*\\| \\[${VIBRATE.laugh.join(", ")}\\] \\|`));
   });

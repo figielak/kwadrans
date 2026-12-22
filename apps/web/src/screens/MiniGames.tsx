@@ -3,6 +3,7 @@ import { GAMES, MAX_PLAYERS, nickKey, type RecordRow, type RoomView, standing, t
 import { useEffect, useRef, useState } from "react";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { fetchRecords } from "../net.ts";
+import { VIBRATE } from "../vibrate.ts";
 import { BLURBS, ICONS, MINI_GAMES, StartBar, WishMarks, wishDots } from "./Lobby.tsx";
 import { Duels } from "./Duels.tsx";
 import { forYouNow, type ForYouReason } from "./forYou.ts";
@@ -66,7 +67,7 @@ export function MiniGameGrid({ records, nick, color, picked, disabled, wishes, o
               disabled={disabled}
               data-game={id}
               // Wybór gracza (gra gospodarza, życzenie gościa) to pierścień w jego kolorze, jak w siatce lobby.
-              className="relative flex min-h-20 flex-col items-start gap-1 rounded-btn bg-raised p-2 text-left transition-transform duration-180 active:scale-[0.98]"
+              className="relative flex min-h-20 flex-col items-start gap-1 rounded-btn bg-raised p-2 text-left press"
               style={picked === id ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
               onClick={() => onPick(id)}
             >
@@ -118,7 +119,7 @@ function ForYou({ view, records, picked, color, onPick }: { view: RoomView; reco
               type="button"
               aria-pressed={picked === gameId}
               data-for-you={gameId}
-              className="flex min-h-16 w-full items-center gap-3 rounded-tile bg-raised p-2.5 text-left transition-transform duration-180 active:scale-[0.98]"
+              className="flex min-h-16 w-full items-center gap-3 rounded-tile bg-raised p-2.5 text-left press"
               style={picked === gameId ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
               onClick={() => onPick(gameId)}
             >
@@ -172,6 +173,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
   }, [view.gameId]);
 
   function pick(gameId: string, selector: string) {
+    navigator.vibrate?.(VIBRATE.pick);
     if (!isHost) return send("wish", { id: myWish === gameId ? null : gameId });
     revealPick.current = { selector, center: false };
     send("pickGame", { gameId });
@@ -184,7 +186,7 @@ export function MiniGames({ view, me, dropped, send, onLeave, onBack, onRecords 
   }
 
   return (
-    <Screen dropped={dropped}>
+    <Screen name="mini" dropped={dropped}>
       <TopBar code={view.code} onBack={isHost || browsing ? onBack : undefined} onLeave={onLeave}>
         <PlayerDots view={view} />
       </TopBar>

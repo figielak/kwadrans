@@ -372,7 +372,7 @@ export function Records({
   if (profile) return <Profile nick={profile} me={nick} dropped={dropped} onBack={() => setProfile(null)} />;
 
   return (
-    <Screen dropped={dropped}>
+    <Screen name="records" dropped={dropped}>
       <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onBack}>
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć

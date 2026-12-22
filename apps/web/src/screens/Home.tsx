@@ -122,7 +122,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   }
   if (screen === "all") {
     return (
-      <Screen dropped={false}>
+      <Screen name="solo-list" dropped={false}>
         <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={() => setScreen(null)}>
           <ArrowLeft size={16} weight="bold" aria-hidden />
           Wróć
@@ -156,7 +156,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       {daily && (
         <button
           type="button"
-          className="tile flex w-full flex-col gap-2 bg-raised p-3 text-left transition-transform duration-180 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+          className="tile flex w-full flex-col gap-2 bg-raised p-3 text-left press disabled:opacity-40"
           disabled={!!busy}
           onClick={() => play(daily.gameId, "daily")}
         >
@@ -210,7 +210,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          className="flex min-h-13 items-center justify-center gap-2 rounded-btn bg-surface px-2 font-semibold transition-transform duration-180 active:scale-[0.98] disabled:opacity-40"
+          className="flex min-h-13 items-center justify-center gap-2 rounded-btn bg-surface px-2 font-semibold press disabled:opacity-40"
           disabled={!!busy}
           onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}
         >
@@ -226,7 +226,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       </div>
       {/* Dłuższe gry solo stoją osobno: nie ma ich na liście mini-gier ani w losowaniu. */}
       {SOLO_GAME_IDS.filter((id) => GAMES[id].long).map((id) => (
-        <button key={id} type="button" className="flex min-h-14 items-center gap-3 rounded-btn bg-surface p-2 text-left transition-transform duration-180 active:scale-[0.98] disabled:opacity-40" disabled={!!busy} onClick={() => play(id)}>
+        <button key={id} type="button" className="flex min-h-14 items-center gap-3 rounded-btn bg-surface p-2 text-left press disabled:opacity-40" disabled={!!busy} onClick={() => play(id)}>
           <GamePreview id={id} still on="surface" scale={0.4} className="w-16 shrink-0" />
           <span className="flex min-w-0 flex-1 flex-col leading-tight">
             <span className="truncate font-bold">{GAMES[id].name}</span>
@@ -324,7 +324,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   );
 
   return (
-    <Screen dropped={false}>
+    <Screen name="home" dropped={false}>
       <header className="-mt-3 -mr-2 flex items-center gap-2">
         <Logo />
         <h1 className="flex-1 text-[22px] font-extrabold tracking-[-0.03em] lowercase">Kwadrans</h1>

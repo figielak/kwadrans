@@ -210,9 +210,12 @@ Rozwinięty: pięć wierszy z separatorami `line`, mój wiersz w moim kolorze, j
 | focus (klawiatura) | obrys 2 px `accent` | przyciski, pola |
 | pole w edycji | wewnętrzny obrys 2 px `accent` | pole kodu |
 | przycisk nieaktywny | krycie 40%, bez reakcji na dotyk, podpis mówi dlaczego | „Gotowe” bez wybranej karty |
-| naciśnięcie | skala 0,98 (przycisk), 0,9 (emotka) | każdy przycisk |
+| naciśnięcie | skala 0,96 (przycisk `.btn`, kafel `.press`), 0,9 (emotka); sama ikona dostaje tło `raised` | każdy przycisk i kafel |
 | czekamy na mnie | poświata i ramka 3 px w moim kolorze dookoła ekranu | wybór karty w Licytacji |
 | czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione; przy kilku osobach sama liczba) | „Czekasz na: Bartek i Zuza” (rewanż), „Czekamy na 5 osób” |
+| czyta zasady, rozłączony | puste kółko `raised` z inicjałem w kolorze gracza; rozłączony ma też przerywany obrys | kropki nagłówka |
+| za mało osób na grę | przygaszona sama ikona, nazwa w `fg-muted`, tekst zawsze w pełnym kryciu | kafle gier w lobby |
+| życzenie gościa | kółko 20 px w kolorze gracza z jego inicjałem w rogu kafla | lobby, lista mini-gier |
 | gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | kropki nagłówka w Licytacji, lista na ekranie gry |
 | wybrany element gracza | wypełnienie albo pierścień w kolorze gracza | wybrana karta, własny głos, własny awatar |
 | wybrana opcja głosowania | obrys 2 px w kolorze gracza; wygrana: obrys akcentu i tło akcentu 14%, pozostałe krycie 40% | „Inna gra” |

@@ -490,7 +490,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   return (
     <IntroContext.Provider value={intro}>
     <LiveContext.Provider value={liveChannel}>
-      <Screen dropped={dropped} glow={turnColor} myTurn={myFrame}>
+      <Screen name="game" dropped={dropped} glow={turnColor} myTurn={myFrame}>
         <Moment store={momentStore} color={(id) => view.players.find((p) => p.id === id)?.color} />
         <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
@@ -502,14 +502,14 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         )}
         {/* Sam tytuł (gra solo bez widocznego limitu) nie potrzebuje kafla. */}
         {!ownHeader && (
-          <header className={`flex flex-col ${compact ? "tile gap-2 p-3" : `gap-3 ${!t && !timer && pillsHidden && !dots && seated ? "" : "tile p-4"}`}`}>
+          <header className={`flex flex-col ${compact ? "tile -mt-2 gap-3 p-3 pb-2" : `gap-3 ${!t && !timer && pillsHidden && !dots && seated ? "" : "tile px-4 py-3"}`}`}>
             {t && !(t.cup && compact) && (
               <p className="label">
                 {t.cup ? "Igrzyska" : "Turniej"} · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}
                 {view.phase === "over" && !tournamentOver && ` · ${def.name}`}
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
               {/* Koniec partii: tytuł w kolorze zwycięzcy; podbicie tylko u niego, przegrany dostaje spokojną wersję. Z bohaterem tytuł jest w nim. */}
               {hero ? (
                 !t && <p className="label">{def.name}</p>
@@ -534,15 +534,16 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               )}
               {dots && !compact && (
                 <div className={reveal ? "invisible" : undefined}>
-                  <LiveGameDots {...liveProps} reactions={reactionStore} dots={dots} square={!!table} open={open} onToggle={() => setOpen(!open)} />
+                  <LiveGameDots {...liveProps} reactions={reactionStore} dots={dots} square={!!table} open={open} onToggle={hero ? undefined : () => setOpen(!open)} />
                 </div>
               )}
             </div>
-            <div className={compact ? "flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1" : "contents"}>
+            <div className={compact ? "flex min-h-12 flex-wrap items-center gap-x-2" : "contents"}>
               {compact && <LiveGameDots compact {...liveProps} reactions={reactionStore} dots={dots!} square={!!table} open={open} onToggle={() => setOpen(!open)} />}
               {timer && (
                 // Przy 5-6 kropkach na 360 px pasek nie mieści się obok nich: z min. szerokością przechodzi do własnego wiersza zamiast kurczyć się do kropki.
-                <div className={compact ? "min-w-32 flex-1" : "min-w-0 flex-1"}>
+                // Pasek nie jest do dotykania, więc może leżeć na dolnym zapasie pola kropek.
+                <div className={compact ? "pointer-events-none min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
                     key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
@@ -894,10 +895,16 @@ function leaveEffect(view: RoomView, me: string) {
 /** Ikona wyjścia w nagłówku partii. Potwierdzenie chroni przed przypadkowym dotknięciem, a czas tury biegnie dalej. */
 export function ExitButton({ view, me, send, onLeave, landscape }: { view: RoomView; me: string; send: Send; onLeave: () => void; landscape?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const safe = useRef<HTMLButtonElement>(null);
   const isHost = view.hostId === me;
+  // `showModal` daje fokus pierwszemu przyciskowi, czyli „Przerwij grę”; drugi Enter kończyłby partię wszystkim (L-05).
+  const open = () => {
+    ref.current?.showModal();
+    safe.current?.focus();
+  };
   return (
     <>
-      <button type="button" className="btn-icon" aria-label="Zakończ grę" onClick={() => ref.current?.showModal()}>
+      <button type="button" className="btn-icon" aria-label="Zakończ grę" onClick={open}>
         <SignOut size={24} aria-hidden />
       </button>
       <Sheet dialogRef={ref} label="Zakończ grę" landscape={landscape}>
@@ -918,7 +925,7 @@ export function ExitButton({ view, me, send, onLeave, landscape }: { view: RoomV
             <p className="text-center text-sm text-fg-muted">{leaveEffect(view, me)}</p>
           </div>
           {/* Bezpieczna akcja jest wypełniona. */}
-          <button type="button" className="btn btn-primary w-full" onClick={() => ref.current?.close()}>
+          <button ref={safe} type="button" className="btn btn-primary w-full" onClick={() => ref.current?.close()}>
             Graj dalej
           </button>
         </div>

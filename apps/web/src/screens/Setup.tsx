@@ -3,6 +3,7 @@ import { GAMES, KAPSLE_SHORT_ROUNDS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEA
 import { useState } from "react";
 import { BLURBS, ICONS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
 import { useDuelScores } from "./Duels.tsx";
+import { onRadioKeys } from "./radios.ts";
 import { RulesDetails } from "./HowToPlay.tsx";
 import { SECTIONS } from "./MiniGames.tsx";
 import { plural } from "./Records.tsx";
@@ -32,7 +33,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   // Bilans pojedynków w tej grze pod awatarami rywali (22-12).
   const duels = useDuelScores(view, me, def.id);
   return (
-    <Screen dropped={dropped}>
+    <Screen name="setup" dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
 
       {/* Karta gry (DESIGN G, ekran gry): ikona w kwadracie akcentu, nazwa jako tytuł ekranu, opis i „Jak grać” na dole karty. */}
@@ -60,7 +61,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
             <h2 className="label">Tryb</h2>
             {!isHost && <span className="text-xs text-fg-muted">Tryb wybiera gospodarz</span>}
           </div>
-          <div className="grid gap-2" role="radiogroup" aria-label="Tryb" style={{ gridTemplateColumns: `repeat(${def.modes.length > 3 ? 2 : def.modes.length}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2" role="radiogroup" aria-label="Tryb" onKeyDown={onRadioKeys} style={{ gridTemplateColumns: `repeat(${def.modes.length > 3 ? 2 : def.modes.length}, minmax(0, 1fr))` }}>
             {def.modes.map((m) => {
               const on = mode === m.id;
               return (
@@ -68,6 +69,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
                   key={m.id}
                   type="button"
                   role="radio"
+                  tabIndex={on ? 0 : -1}
                   aria-checked={on}
                   aria-describedby={on ? "mode-hint" : undefined}
                   disabled={!isHost}
@@ -99,7 +101,7 @@ const CUP_PARTS: Record<string, string> = { kapsle: `${KAPSLE_SHORT_ROUNDS} rund
 export function CupSetup({ view, me, dropped, send, onLeave }: Props) {
   const isHost = view.hostId === me;
   return (
-    <Screen dropped={dropped}>
+    <Screen name="cup" dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
       <section className="tile flex flex-col gap-2.5 p-4">
         <div className="flex items-center gap-3">
@@ -179,7 +181,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
           : null;
 
   return (
-    <Screen dropped={dropped}>
+    <Screen name="tournament" dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave}>
         <PlayerDots view={view} />
       </TopBar>

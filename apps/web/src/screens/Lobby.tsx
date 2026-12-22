@@ -60,7 +60,10 @@ import {
 import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useState } from "react";
 import { Duels } from "./Duels.tsx";
-import { Screen, type Send, shareRoom, StickyBar, Toast, TopBar, TrayNote, useToast } from "./ui.tsx";
+import { VIBRATE } from "../vibrate.ts";
+import { onRadioKeys } from "./radios.ts";
+import { roomLink, useShare } from "./share.tsx";
+import { Screen, type Send, StickyBar, TopBar, TrayNote } from "./ui.tsx";
 
 /** Gry główne z planszą (Zawody mają własną grupę); reszta, także nowe, trafia do „Towarzyskich”. */
 const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "klocki", "sloik"]);
@@ -116,7 +119,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   const note = tooManyNote(main.filter((g) => count > g.maxPlayers), count);
 
   return (
-    <Screen dropped={dropped}>
+    <Screen name="lobby" dropped={dropped}>
       {/* Sam w pokoju kod jest treścią ekranu (trzeba go przekazać); od dwóch osób zwija się do paska, a gry wchodzą w pierwszy ekran. */}
       {alone ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
       <Players view={view} me={me} send={send} />
@@ -149,7 +152,11 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
                 picked={isHost ? undefined : myWish === g.id}
                 color={view.players.find((p) => p.id === me)?.color}
                 wishes={wishes[g.id]}
-                onClick={() => (isHost ? send("pickGame", { gameId: g.id }) : wish(g.id))}
+                onClick={() => {
+                  navigator.vibrate?.(VIBRATE.pick);
+                  if (isHost) send("pickGame", { gameId: g.id });
+                  else wish(g.id);
+                }}
               />
             ))}
           </div>
@@ -176,10 +183,10 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
 /** Igrzyska: cała grupa Zawodów naraz, więc szeroki kafel nad jej grami. */
 function CupTile({ dim, onClick }: { dim: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`tile mb-2 flex min-h-16 w-full items-center gap-3 p-3 text-left transition-[transform,opacity] duration-180 active:scale-[0.98] ${dim ? "opacity-60" : ""}`} onClick={onClick}>
-      <Medal size={26} aria-hidden />
+    <button type="button" className={`tile mb-2 flex min-h-16 w-full items-center gap-3 p-3 text-left press`} onClick={onClick}>
+      <Medal size={26} className={dim ? "opacity-40" : ""} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm leading-tight font-bold">Igrzyska</span>
+        <span className={`text-sm leading-tight font-bold ${dim ? "text-fg-muted" : ""}`}>Igrzyska</span>
         <span className="text-xs text-fg-muted">Wszystkie Zawody w skrócie</span>
       </span>
       <span className="font-mono text-[11px] text-fg-muted tabular-nums">2-{MAX_PLAYERS} os.</span>
@@ -204,22 +211,20 @@ export function wishDots(view: Pick<RoomView, "players" | "wishes">): Record<str
 function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send }) {
   const [editing, setEditing] = useState(false);
   const [kickId, setKickId] = useState<string | null>(null);
-  const [toast, showToast] = useToast();
+  const { element, share } = useShare();
   const isHost = view.hostId === me;
   const kickTarget = view.players.find((p) => p.id === kickId);
   const labels = initials(view.players.map((p) => p.nick));
   const free = view.players.length < MAX_PLAYERS;
 
-  async function invite() {
-    if (await shareRoom(view.code)) showToast("Skopiowano link do pokoju");
-  }
+  const invite = () => share(roomLink(view.code), "Skopiowano link do pokoju");
 
   const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
   const avatar = "relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn";
   return (
     <section>
       <h2 className="sr-only">Gracze</h2>
-      <Toast text={toast} />
+      {element}
       <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(5, view.players.length + Number(free))}, minmax(0, 1fr))` }} aria-label="Gracze w pokoju">
         {view.players.map((p, i) => {
           const mine = p.id === me;
@@ -511,8 +516,12 @@ export function WishMarks({ wishes, compact }: { wishes?: Wish[]; compact?: bool
   if (!wishes?.length) return null;
   return (
     <>
-      <span className={`absolute ${compact ? "bottom-2" : "top-2"} right-2 flex gap-1`} aria-hidden>
-        {wishes.map((w) => <span key={w.id} className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />)}
+      <span className={`absolute ${compact ? "bottom-1.5" : "top-1.5"} right-1.5 flex gap-0.5`} aria-hidden>
+        {wishes.map((w) => (
+          <span key={w.id} className="grid size-5 place-items-center rounded-full text-[11px] leading-none font-extrabold text-bg" style={{ backgroundColor: w.color }}>
+            {initials([w.nick])[0]}
+          </span>
+        ))}
       </span>
       <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>
     </>
@@ -528,13 +537,13 @@ export function Tile({ icon: TileIcon, name, hint, picked, color, dim, wishes, o
     <button
       type="button"
       aria-pressed={picked}
-      className={`tile relative flex min-h-23 min-w-0 flex-col items-start justify-between gap-2 p-3 text-left transition-[transform,opacity] duration-180 active:scale-[0.98] ${dim ? "opacity-60" : ""}`}
+      className={`tile relative flex min-h-23 min-w-0 flex-col items-start justify-between gap-2 p-3 text-left press`}
       style={picked ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
       onClick={onClick}
     >
-      <TileIcon size={22} weight={picked ? "fill" : "regular"} aria-hidden />
+      <TileIcon size={22} weight={picked ? "fill" : "regular"} className={dim ? "opacity-40" : ""} aria-hidden />
       <span className="flex w-full min-w-0 flex-col gap-0.5">
-        <span className="text-sm leading-tight font-bold break-words">{name}</span>
+        <span className={`text-sm leading-tight font-bold break-words ${dim ? "text-fg-muted" : ""}`}>{name}</span>
         <span className="font-mono text-[11px] text-fg-muted tabular-nums">{hint}</span>
       </span>
       <WishMarks wishes={wishes} />
@@ -675,7 +684,7 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
   return (
     <div className={def ? "mt-1" : "mt-3"}>
       {/* Same próbki, bez podpisu nad nimi (aria-label zostaje): rozwijają się po dotknięciu własnego awatara. */}
-      <div className="grid grid-cols-6 gap-1 rounded-btn bg-surface p-2" role="radiogroup" aria-label="Twój kolor">
+      <div className="grid grid-cols-6 gap-1 rounded-btn bg-surface p-2" role="radiogroup" aria-label="Twój kolor" onKeyDown={onRadioKeys}>
         {PLAYER_COLORS.map((color, i) => {
           const owner = view.players.find((p) => p.color === color);
           const taken = !!owner && owner.id !== me;
@@ -684,6 +693,7 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
               key={color}
               type="button"
               role="radio"
+              tabIndex={color === mine ? 0 : -1}
               aria-checked={color === mine}
               aria-label={taken ? `${COLOR_NAMES[i]}, zajęty: ${owner.nick}` : COLOR_NAMES[i]}
               disabled={taken}
@@ -716,27 +726,18 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
  * Dotknięcie kodu kopiuje sam kod, przycisk obok udostępnia link.
  */
 function Code({ code, onLeave }: { code: string; onLeave: () => void }) {
-  const [toast, showToast] = useToast();
-
-  async function copy() {
-    await navigator.clipboard.writeText(code);
-    showToast("Skopiowano kod pokoju");
-  }
-
-  async function share() {
-    if (await shareRoom(code)) showToast("Skopiowano link do pokoju");
-  }
+  const { element, share, copy } = useShare();
 
   return (
     <section className="flex flex-col gap-2">
-      <Toast text={toast} />
+      {element}
       <div className="-mx-2 flex items-center gap-1">
         <button type="button" className="btn-icon" aria-label="Wyjdź" onClick={onLeave}>
           <SignOut size={22} aria-hidden />
         </button>
         <div className="flex min-w-0 flex-1 flex-col items-center">
           <h2 className="text-[11px] font-semibold text-fg-muted">Kod pokoju</h2>
-          <button type="button" className="font-mono text-[46px] leading-tight font-bold tracking-[0.06em] tabular-nums" onClick={copy} aria-label={`Kod pokoju ${code}, kopiuj`}>
+          <button type="button" className="font-mono text-[46px] leading-tight font-bold tracking-[0.06em] tabular-nums" onClick={() => copy(code, "Skopiowano kod pokoju")} aria-label={`Kod pokoju ${code}, kopiuj`}>
             {[...code].map((char, i) => (
               <span key={i} aria-hidden>
                 {char}
@@ -744,7 +745,7 @@ function Code({ code, onLeave }: { code: string; onLeave: () => void }) {
             ))}
           </button>
         </div>
-        <button type="button" className="btn-icon" aria-label="Udostępnij link do pokoju" onClick={share}>
+        <button type="button" className="btn-icon" aria-label="Udostępnij link do pokoju" onClick={() => share(roomLink(code), "Skopiowano link do pokoju")}>
           <ShareNetwork size={22} aria-hidden />
         </button>
       </div>

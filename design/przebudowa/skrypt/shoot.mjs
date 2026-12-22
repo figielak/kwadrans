@@ -10,13 +10,14 @@ import { GAMES, createRng } from "../../../packages/games/src/index.ts";
 import { Client } from "../../../apps/web/node_modules/@colyseus/sdk/build/index.mjs";
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "/usr/local/lib/node_modules/@playwright/cli/node_modules/playwright-core");
 const R = resolve(import.meta.dirname, "../../.."), HERE = mkdtempSync(`${tmpdir()}/kwadrans-zrzuty-`);
-const OUT = resolve(process.argv[2]), only = process.argv[3]?.split(",");
+const main = process.argv[1] === import.meta.filename;
+const OUT = main ? resolve(process.argv[2]) : HERE, only = main ? process.argv[3]?.split(",") : undefined;
 execFileSync("node", [`${import.meta.dirname}/seed.ts`, `${HERE}/seed.db`], { stdio: "ignore" });
 mkdirSync(OUT, { recursive: true });
 const cache = `${homedir()}/.cache/ms-playwright`;
 const CHROME = process.env.CHROME ?? `${cache}/${readdirSync(cache).filter((d) => d.startsWith("chromium_headless_shell-")).sort().at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (f, what, ms = 8000) => { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch {} if (v) return v; if (Date.now() - t > ms) throw new Error("nie doczekano: " + what); await sleep(40); } };
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const until = async (f, what, ms = 8000) => { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch {} if (v) return v; if (Date.now() - t > ms) throw new Error("nie doczekano: " + what); await sleep(40); } };
 const rng = createRng(3);
 const pack = (v) => {
   if (v === null || v === undefined) return [0xc0];
@@ -29,7 +30,7 @@ const pack = (v) => {
 const list = [], failed = [];
 let browser, nextPort = 2610;
 
-async function world(name, fn) {
+export async function world(name, fn) {
   if (only && !only.includes(name)) return;
   const port = nextPort++, db = `${HERE}/${name}.db`;
   copyFileSync(`${HERE}/seed.db`, db);
@@ -73,7 +74,7 @@ async function world(name, fn) {
     step: async (label, f) => { try { await f(); } catch (e) { failed.push(`${name}/${label}: ${String(e.message).split("\n")[0]}`); } },
   };
   try { await until(async () => (await fetch(`${url}/health`)).ok, "serwer", 15000); await fn(w); }
-  catch (e) { failed.push(`${name}: ${String(e.message).split("\n").slice(0, 3).join(" ")}`); for (const [i, c] of ctxs.entries()) await c.pages()[0]?.screenshot({ path: `${HERE}/blad-${name}-${i}.png` }).catch(() => {}); }
+  catch (e) { if (!main) console.log(`${name}: ${e.message}`); failed.push(`${name}: ${String(e.message).split("\n").slice(0, 3).join(" ")}`); for (const [i, c] of ctxs.entries()) await c.pages()[0]?.screenshot({ path: `${HERE}/blad-${name}-${i}.png` }).catch(() => {}); }
   for (const b of bots) b.room.leave().catch(() => {});
   for (const c of ctxs) await c.close().catch(() => {});
   srv.kill("SIGTERM");
@@ -97,10 +98,10 @@ async function playOut(bots, page, meId, pick, ms = 60000) {
     await sleep(110);
   }
 }
-const meIn = (bot, nick) => until(() => bot.view.players.find((p) => p.nick === nick)?.id, "id gracza");
+export const meIn = (bot, nick) => until(() => bot.view.players.find((p) => p.nick === nick)?.id, "id gracza");
 const join = async (page, code) => { await page.open(`/?kod=${code}`); await page.getByRole("button", { name: "Dołącz" }).click(); };
-const readyAll = (bots) => { for (const b of bots) b.send("ready", { ready: true }); };
-const NICKS = ["Ola", "Zuza", "Kuba", "Maja", "Igor"];
+export const readyAll = (bots) => { for (const b of bots) b.send("ready", { ready: true }); };
+export const NICKS = ["Ola", "Zuza", "Kuba", "Maja", "Igor"];
 const T = (deviation) => ({ type: "result", deviation, stopped: 10000 + deviation });
 
 const worlds = {
@@ -234,7 +235,9 @@ const worlds = {
     await playOut([o], p, me, undefined, 100000); await w.shot(p, "wynik-13-kampus", "Podsumowanie Kampus Tour", "2 osoby", 3500);
   },
 };
-browser = await chromium.launch({ executablePath: CHROME });
+export const launch = async () => { browser = await chromium.launch({ executablePath: CHROME }); };
+if (main) {
+await launch();
 await Promise.all(Object.entries(worlds).map(([n, f]) => world(n, f)));
 await browser.close();
 list.sort((a, b) => a.file.localeCompare(b.file));
@@ -242,3 +245,4 @@ if (!only) writeFileSync(`${OUT}/spis.json`, JSON.stringify(list, null, 1));
 console.log(list.length, "zrzutów"); for (const l of list) if (l.wide > 360) console.log("SZERSZY NIŻ 360:", l.file, l.wide);
 console.log("BŁĘDY:", failed.length ? "\n" + failed.join("\n") : "brak");
 process.exit(0);
+}

@@ -49,7 +49,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   The variants differ in layout and way of picking, not only in motion. Each covers: tap a tile, change the pick, „Losuj”, move on to „Zagraj”, a guest's wish.
   Leave `MiniGames.tsx`, `Lobby.tsx` and `Setup.tsx` alone. Then stop and wait for the user.
   Accept: all three work on 360×640, also with reduced motion; the user's choice and remarks are written under Notes.
-- [ ] **31-06 Extract the shared base** (Claude; `animate`, `game-feel`; needs the choice from 05)
+- [x] **31-06 Extract the shared base** (Claude; `animate`, `game-feel`; needs the choice from 05)
   Extend what exists, no second system: tokens for curves and durations, press of `.btn` and `.tile`, `.tray` (`apps/web/src/index.css:143-240`),
   entering element, `VIBRATE` (`apps/web/src/vibrate.ts:4`), `StickyBar`, `Sheet`, `Screen` in `ui.tsx`. `.btn` and `.tray` are used by games too: check a card game, a board game and a mini game.
   Update `ZASADY.md` §5 and `DESIGN.md`. Accept: checks and build pass, the three games look and act as before.
@@ -91,3 +91,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - Line numbers are from `538fc3a`. The "after" set: `node design/przebudowa/skrypt/shoot.mjs design/przebudowa/zrzuty/po` (about 40 s). Carry-over 06 (device checks) is not part of this phase.
 - The skills `animate`, `choreograph`, `mobile-native` and `find-animation-opportunities` are installed in the repo but not committed yet.
 - 31-05 choice (user, 2026-12-22): variant A, the list (three proposals in a row, category shortcuts, thumbnail flies to the tray, „Losuj” hops over tiles), with a bigger preview in the tray; main game tiles in the lobby get a scene, three in a row, without the hint line. Accepted answers S-1..S-6 are in `lista.md`.
+- 31-06 result: `useTrail` (`screens/trail.ts`), `useFlight`, `useShow`, `calm` (`screens/motion.ts`), `useShare` (`screens/share.tsx`), `onRadioKeys` (`screens/radios.ts`), `.press`, `--ease-settle|travel|spring`, `--tray`, `VIBRATE.pick`.
+  Every new `Screen` on the platform gets a `name`. L-03 is done for the states only (initials on wishes, dimmed icon); the shared tile comes with its first use in 08 and 10. L-10 goes with each screen.
+  Checks: `design/przebudowa/skrypt/baza.mjs` (behaviour), `naglowek.mjs` (touch areas of the match header); web build first.

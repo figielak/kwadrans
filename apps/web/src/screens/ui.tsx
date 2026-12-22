@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, QuickStore, ReactionStore } from "../moments.ts";
 import { VIBRATE } from "../vibrate.ts";
+import { roomLink, useShare } from "./share.tsx";
+import { useTrail } from "./trail.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
 import { bestRound, type Hero, revealOrder, revealStep } from "./results.ts";
 import { plural } from "./format.ts";
@@ -101,7 +103,7 @@ export function VoteCards({ options, votes, nicks, colors, msLeft, me, seated, o
           const style = mine ? { borderColor: colors[me] } : undefined;
           const cls = "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-btn border-2 border-transparent bg-raised p-2";
           return seated ? (
-            <button key={id} type="button" aria-pressed={mine} aria-label={label} className={`${cls} transition-[transform,border-color] duration-180 active:scale-[0.98] enabled:hover:border-line-2`} style={style} onClick={() => onVote(id)}>
+            <button key={id} type="button" aria-pressed={mine} aria-label={label} className={`${cls} press`} style={style} onClick={() => onVote(id)}>
               {body}
             </button>
           ) : (
@@ -132,7 +134,9 @@ export function Glow({ color, frame = false }: { color?: string; frame?: boolean
 }
 
 /** Wspólny układ ekranu: jedna kolumna, akcje w tacy przy dolnej krawędzi (strefa kciuka). `glow` i `myTurn`: patrz `Glow`. */
-export function Screen({ dropped, glow, myTurn = false, children }: { dropped: boolean; glow?: string; myTurn?: boolean; children: ReactNode }) {
+/** `name`: ekran na ścieżce (`useTrail`): nowy otwiera się od góry, „Wróć” oddaje poprzednie miejsce. */
+export function Screen({ name, dropped, glow, myTurn = false, children }: { name?: string; dropped: boolean; glow?: string; myTurn?: boolean; children: ReactNode }) {
+  useTrail(name);
   return (
     <main className="screen mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3.5 px-4 pt-6">
       <Glow color={glow} frame={myTurn} />
@@ -216,25 +220,9 @@ export function TimePill({ seconds, warnAt = 10 }: { seconds: number; warnAt?: n
   );
 }
 
-/** Udostępnia link do pokoju; bez arkusza systemowego kopiuje go i zwraca `true`, żeby ekran mógł to potwierdzić. */
-export async function shareRoom(code: string): Promise<boolean> {
-  const url = `${location.origin}/?kod=${code}`;
-  if (navigator.share) {
-    // Anulowanie arkusza udostępniania to nie błąd.
-    await navigator.share({ title: "Kwadrans", text: `Dołącz do pokoju ${code}`, url }).catch(() => {});
-    return false;
-  }
-  await navigator.clipboard.writeText(url);
-  return true;
-}
-
 /** Górny wiersz ekranów przed partią: gospodarz wraca do listy gier, gość wychodzi z pokoju; po prawej kod pokoju z udostępnianiem, w środku opcjonalny dodatek ekranu. */
 export function TopBar({ code, onBack, onLeave, children }: { code: string; onBack?: () => void; onLeave: () => void; children?: ReactNode }) {
-  const [toast, showToast] = useToast();
-
-  async function share() {
-    if (await shareRoom(code)) showToast("Skopiowano link do pokoju");
-  }
+  const { element, share } = useShare();
 
   return (
     <div className="flex items-center justify-between">
@@ -243,12 +231,12 @@ export function TopBar({ code, onBack, onLeave, children }: { code: string; onBa
         {onBack ? "Gry" : "Wyjdź"}
       </button>
       {children}
-      <button type="button" className="-mr-2 flex min-h-12 items-center gap-2 px-2" onClick={share} aria-label={`Kod pokoju ${code}, udostępnij link`}>
+      <button type="button" className="-mr-2 flex min-h-12 items-center gap-2 px-2" onClick={() => share(roomLink(code), "Skopiowano link do pokoju")} aria-label={`Kod pokoju ${code}, udostępnij link`}>
         <span className="text-sm text-fg-muted">Kod</span>
         <span className="font-mono text-lg font-bold tracking-[0.06em] tabular-nums">{code}</span>
         <ShareNetwork size={16} weight="bold" aria-hidden />
       </button>
-      <Toast text={toast} />
+      {element}
     </div>
   );
 }
@@ -303,10 +291,10 @@ export interface GameDot {
  * Gracze jako kropki z inicjałem: nicki zajęłyby przy sześciu osobach trzy rzędy nad polem gry.
  * Dotknięcie rzędu rozwija pełną listę z nickami (rysuje ją `Game.tsx`). `square`: odznaka z punktami turnieju, a nie z wygranymi.
  */
-export function GameDots({ dots, square, open, onToggle, compact = false }: { dots: GameDot[]; square: boolean; open: boolean; onToggle: () => void; compact?: boolean }) {
-  return (
-    <button type="button" className={`-my-2.5 flex min-h-12 shrink-0 items-center ${compact ? "gap-1" : "gap-1.5"}`} aria-expanded={open} aria-label={open ? "Zwiń graczy" : "Pokaż graczy"} onClick={onToggle}>
-      {dots.map((d) => (
+export function GameDots({ dots, square, open, onToggle, compact = false }: { dots: GameDot[]; square: boolean; open: boolean; onToggle?: () => void; compact?: boolean }) {
+  // Rząd bierze pełne 48 px dotyku i nie wchodzi pod ikony nad nim (L-11); w zwiniętym nagłówku kropki stoją u góry tego pola.
+  const row = `flex min-h-12 shrink-0 ${compact ? "-mb-1.5 items-start gap-1 self-start pt-1" : "items-center gap-1.5"}`;
+  const body = dots.map((d) => (
         <span
           key={d.id}
           role="img"
@@ -317,8 +305,9 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
         >
           <span key={d.hop} className={`grid size-8 place-items-center rounded-full bg-bg ${d.hop ? "animate-[dot-hop_0.35s_ease-out]" : ""}`} aria-hidden>
             <span
-              className={`grid size-7 place-items-center rounded-full leading-none font-semibold text-bg transition-opacity duration-180 ${d.label.length > 1 ? "text-[11px]" : "text-sm"} ${d.reading || !d.connected ? "opacity-40" : ""}`}
-              style={{ backgroundColor: d.color }}
+              className={`grid size-7 place-items-center rounded-full leading-none font-semibold transition-colors duration-180 ${d.label.length > 1 ? "text-[11px]" : "text-sm"} ${d.reading || !d.connected ? "bg-raised" : "text-bg"}`}
+              // Czyta zasady albo rozłączony: puste kółko z literą w swoim kolorze. Krycie osłabiało literę (L-09).
+              style={d.reading || !d.connected ? { color: d.color } : { backgroundColor: d.color }}
             >
               {d.label}
             </span>
@@ -346,7 +335,12 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
             </span>
           )}
         </span>
-      ))}
+  ));
+  // Po partii z bohaterem listy nie ma czym rozwinąć: same oznaczenia graczy, bez przycisku.
+  if (!onToggle) return <div className={row}>{body}</div>;
+  return (
+    <button type="button" className={row} aria-expanded={open} aria-label={open ? "Zwiń graczy" : "Pokaż graczy"} onClick={onToggle}>
+      {body}
     </button>
   );
 }
@@ -401,8 +395,18 @@ export function ReactionToggle({ onReact, quick }: { onReact: (index: number) =>
   const picks = useSyncExternalStore(quick.subscribe, quick.get, quick.get);
   useEffect(() => {
     if (!open) return;
-    const timer = setTimeout(() => setOpen(false), BAR_IDLE_MS);
-    return () => clearTimeout(timer);
+    // Kto przechodzi po emotkach klawiaturą, nie traci paska spod fokusu (L-08).
+    const timer = setInterval(() => box.current?.querySelector("[role=group] :focus-visible") || setOpen(false), BAR_IDLE_MS);
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      box.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("keydown", escape);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("keydown", escape);
+    };
   }, [open, taps]);
   useEffect(() => {
     if (!open) return;
@@ -564,7 +568,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
             className={`flex items-center ${rowsOnly ? "gap-3" : win ? "min-h-16 gap-2.5 rounded-tile px-3.5 text-xl font-extrabold text-bg" : "min-h-11 gap-2.5 rounded-chip px-3.5"} ${visible.has(r.id) ? (rowPop ? "animate-[stone-pop_0.35s_ease-out]" : "") : "invisible"}`}
             style={win ? { backgroundColor: color(r.id) } : mine ? { boxShadow: `inset 0 0 0 1.5px ${color(r.id)}` } : undefined}
           >
-            <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "opacity-60" : "text-fg-muted"}`}>{r.place}.</span>
+            <span className={`w-5 shrink-0 font-mono tabular-nums ${rowsOnly ? "text-fg-muted" : "text-[13px] font-normal"} ${win ? "" : "text-fg-muted"}`}>{r.place}.</span>
             {!win && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(r.id) }} aria-hidden />}
             {/* Nick w jednej linii (pełny w `title`), „(ty)” zostaje widoczne; u zwycięzcy, który to ja, „(ty)” powtarzałoby „Wygrywasz!” (22-12). */}
             <span className={`flex min-w-0 flex-1 items-baseline ${r.place === 1 && !win ? "font-semibold" : ""}`}>
@@ -579,7 +583,7 @@ export function ResultHero({ hero, winner, me, nick, color, reveal = false, rows
                 >
                   {r.score}
                 </span>
-                {r.gap && <span className={`text-xs font-normal ${win ? "opacity-70" : "text-fg-muted"}`}>{r.gap}</span>}
+                {r.gap && <span className={`text-xs font-normal ${win ? "" : "text-fg-muted"}`}>{r.gap}</span>}
               </span>
             )}
           </li>
@@ -932,9 +936,21 @@ export function RoundTable({
   );
 }
 
+/** Wysokość tacy trafia do `scroll-padding-bottom`, żeby fokus i pole w edycji nie chowały się pod nią (L-04). */
+function measureTray(tray: HTMLDivElement | null) {
+  if (!tray) return;
+  const root = document.documentElement.style;
+  const size = new ResizeObserver(() => root.setProperty("--tray", `${tray.offsetHeight}px`));
+  size.observe(tray);
+  return () => {
+    size.disconnect();
+    root.removeProperty("--tray");
+  };
+}
+
 /** Taca: stały dół ekranu z akcjami (`.tray`). Przy otwartej klawiaturze i długiej liście zostaje pod kciukiem; gdy akcji nie ma, mówi, na co czekamy. */
 export function StickyBar({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`tray -mx-4 flex items-center gap-2 ${className}`}>{children}</div>;
+  return <div ref={measureTray} className={`tray -mx-4 flex items-center gap-2 ${className}`}>{children}</div>;
 }
 
 /** Notka w tacy, gdy akcji nie ma: na co czekamy (ikona klepsydry w akcencie, nicki pogrubione przez `<b>`). */

@@ -191,7 +191,7 @@ const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateSt
 
 export function Changelog({ onBack }: { onBack: () => void }) {
   return (
-    <Screen dropped={false}>
+    <Screen name="changelog" dropped={false}>
       <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onBack}>
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć

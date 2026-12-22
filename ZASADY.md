@@ -245,7 +245,11 @@ animacja tylko go dogania na ekranie.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
+  Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
+  bez lotu przy `prefers-reduced-motion`. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
+- **Krzywe**: trzy tokeny w `index.css`: `--ease-settle` (wejście i powrót), `--ease-travel` (przelot po ekranie), `--ease-spring` (powrót kafla po puszczeniu). Innych krzywych na ekranach platformy nie dodajemy.
+- **Naciśnięcie** na ekranach platformy ma `.btn` albo `.press` (kafel); kafel nie wpisuje własnej skali.
 - **Najpierw istniejące**: ta sama sytuacja w nowej grze używa tej samej animacji z katalogu. Katalog to wszystkie keyframes z `index.css`;
   test `apps/web/src/animations.test.ts` pilnuje, żeby każda nazwa miała definicję, komentarz i wiersz tutaj, a każdy użyty czas był w kolumnie „Czasy”.
 
@@ -312,6 +316,8 @@ animacja tylko go dogania na ekranie.
   |---|---|
   | reakcja na dotyk (kolor, podświetlenie) | 100 ms |
   | przycisk, przejście stanu | 180 ms |
+  | naciśnięcie przycisku i kafla: skala 0,96 w dół i powrót (kafel z lekkim odbiciem) | 100 ms i 180 ms |
+  | lot miniatury z kafla do miejsca wyboru (`useFlight`), nowy wybór go przerywa | 260 ms i 180 ms osiadania |
   | krok pionka po planszy | 180-220 ms na pole |
   | pojawienie się elementu lub karty | 350 ms, `ease-out` |
   | rzut kośćmi | 700 ms |
@@ -377,6 +383,7 @@ animacja tylko go dogania na ekranie.
 
   | Zdarzenie | Wzór |
   |---|---|
+  | wybór gry: dotknięcie kafla w lobby i na liście mini-gier, także życzenie gościa | 12 |
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji, własna woda w Minigolfie i wpadka w Wyścigu kurczaków | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |

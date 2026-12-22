@@ -5,6 +5,7 @@ import { GamePreview } from "../games/previews.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { BLURBS, ICONS } from "./Lobby.tsx";
 import { SECTIONS } from "./MiniGames.tsx";
+import { calm, EASE_IN_OUT, EASE_OUT, useFlight, useShow } from "./motion.ts";
 import { Screen, StickyBar, TopBar } from "./ui.tsx";
 
 /**
@@ -34,11 +35,7 @@ const recordOf = (id: string) => RECORDS[id] ?? "Pobijcie rekord stołu";
 const placeOf = (id: string) => (IDS.indexOf(id) * 5) % 4;
 const SHORT: Record<string, string> = { "Refleks i czas": "Refleks", "Pamięć i wiedza": "Pamięć", Liczby: "Liczby", Precyzja: "Precyzja", "Uwaga i ryzyko": "Uwaga" };
 
-const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
-const FLY_MS = 260;
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Prototyp używa istniejących wzorów; własne wpisy w tabeli dostanie dopiero wybrany wariant (31-06). */
 const buzz = (kind: "place" | "cup") => navigator.vibrate?.(VIBRATE[kind]);
 const other = (current: string | null) => {
@@ -47,67 +44,8 @@ const other = (current: string | null) => {
 };
 
 /** Ugięcie pod palcem w 100 ms i sprężysty powrót; wspólne dla wszystkich kafli prototypu. */
-const PRESS = "transition-transform duration-180 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.94] active:duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const PRESS = "press";
 const ring = (on: boolean) => (on ? { boxShadow: `inset 0 0 0 2px ${ME}` } : undefined);
-
-/** Lot miniatury z dotkniętego kafla do miejsca wyboru: leci kopia celu, więc na końcu jest ostra. Nowy lot przerywa poprzedni; stan pod spodem jest gotowy od razu. */
-function useFlight() {
-  const from = useRef<DOMRect | null>(null);
-  const stop = useRef<(() => void) | null>(null);
-  useEffect(() => () => stop.current?.(), []);
-  return {
-    take(source: Element | null | undefined) {
-      stop.current?.();
-      from.current = source && !calm() ? source.getBoundingClientRect() : null;
-    },
-    land(target: HTMLElement | null) {
-      const start = from.current;
-      from.current = null;
-      if (!start || !target) return;
-      const to = target.getBoundingClientRect();
-      const ghost = target.cloneNode(true) as HTMLElement;
-      Object.assign(ghost.style, { position: "fixed", margin: "0", left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`, zIndex: "30", pointerEvents: "none", transformOrigin: "top left" });
-      document.body.append(ghost);
-      target.style.opacity = "0";
-      const flight = ghost.animate([{ transform: `translate(${start.left - to.left}px, ${start.top - to.top}px) scale(${start.width / to.width})` }, { transform: "none" }], { duration: FLY_MS, easing: IN_OUT });
-      const end = () => {
-        stop.current = null;
-        flight.cancel();
-        ghost.remove();
-        target.style.opacity = "";
-      };
-      stop.current = end;
-      flight.onfinish = () => {
-        end();
-        target.animate([{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 180, easing: OUT });
-      };
-    },
-  };
-}
-
-/** Pokaz, który każde dotknięcie kończy od razu, bez wybierania tego, co było pod palcem. */
-function useShow() {
-  const finish = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    const down = (e: Event) => {
-      if (!finish.current) return;
-      finish.current();
-      const swallow = (click: Event) => {
-        click.stopPropagation();
-        click.preventDefault();
-      };
-      addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => removeEventListener("click", swallow, { capture: true }), 400);
-      e.stopPropagation();
-    };
-    addEventListener("pointerdown", down, true);
-    return () => {
-      removeEventListener("pointerdown", down, true);
-      finish.current = null;
-    };
-  }, []);
-  return finish;
-}
 
 function Wants({ who, className = "absolute top-1 right-1" }: { who?: Guest[]; className?: string }) {
   if (!who?.length) return null;
@@ -196,7 +134,7 @@ function ListVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
       buzz("cup");
       flight.take(tile.querySelector("[data-thumb]"));
       setPicked(winner);
-      if (!calm()) tile.animate([{ transform: "scale(0.94)" }, { transform: "scale(1.08)", offset: 0.5 }, { transform: "none" }], { duration: 320, easing: OUT });
+      if (!calm()) tile.animate([{ transform: "scale(0.94)" }, { transform: "scale(1.08)", offset: 0.5 }, { transform: "none" }], { duration: 320, easing: EASE_OUT });
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (calm()) return end();
@@ -343,7 +281,7 @@ function StageVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
       buzz("cup");
       setPicked(strip.at(-1)!);
       setStrip(null);
-      stage.current?.animate([{ transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: OUT });
+      stage.current?.animate([{ transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: EASE_OUT });
     };
     show.current = end;
     spin.onfinish = end;
@@ -457,7 +395,7 @@ function DealVariant({ picked, setPicked, wishes, onPlay }: VariantProps) {
         setTimeout(() => {
           buzz("place");
           const side = k % 2 ? -1 : 1;
-          cards.current[k % 3]?.animate([{ translate: "0 0" }, { translate: `${side * 90}px -14px`, offset: 0.5 }, { translate: "0 0" }], { duration: 170 + k * 40, easing: IN_OUT });
+          cards.current[k % 3]?.animate([{ translate: "0 0" }, { translate: `${side * 90}px -14px`, offset: 0.5 }, { translate: "0 0" }], { duration: 170 + k * 40, easing: EASE_IN_OUT });
         }, ms),
       ),
     );
