@@ -41,14 +41,14 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   that carry `Ryby`, like the `sloik` exports there; do not add it to `GAMES`.
   Leave `core.ts` and the `GameDefinition` contract alone. Do not change the tests to fit the code.
   Accept: the test file from 26-01 passes, `pnpm run typecheck` passes.
-- [ ] **26-03 Simulate skill and balance**
+- [x] **26-03 Simulate skill and balance**
   Throwaway script in the session scratchpad, not in the repo. Bots react to a warning after a delay with a random spread:
   weak (about 450 ms, misses some warnings), average (300 ms), good (200 ms). Each plays at least 500 trips per strategy:
   always small, always medium, always big, and mixed (big unless `stubborn` or `jerky`).
   Record per bot and strategy: mean points per trip, share landed per size and temperament, median haul length, reasons for losing.
   Accept: a table in Notes; the weak bot scores best with small or medium, the good bot with big or mixed; no temperament is landed
   by the good bot less than half the time; median haul lengths fit the aim in Decisions.
-- [ ] **26-04 Tune the constants**
+- [x] **26-04 Tune the constants**
   Change only constants in `ryby.ts` until 26-03 passes, then rerun the final values on fresh seeds.
   If a test fails because the rule itself was wrong, fix the test first in its own commit and say why.
   Accept: 26-03 criteria met on fresh seeds, final values listed in Notes, `pnpm run test` passes.
@@ -107,3 +107,27 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   Verdict: NOT met. Always big wins for every bot, so the shadow is no choice yet, and a jerk can be ignored without a cost.
   For 26-04: jerks must hurt anyone who holds into them (`pull`, `strength` of big), and big divers must not end in a timeout (`flee`).
   Add the "ignores" bot to the check: it has to do clearly worse than the good one.
+- 26-04, tuned constants (500 trips per strategy and bot, fresh seeds 11; seeds 12 and 13 agree within 10 points). Verdict: 26-03 criteria met.
+
+  | Bot | small | medium | big | mixed | big fish landed: calm / jerky / diver / stubborn |
+  |---|---|---|---|---|---|
+  | weak | 230 | **253** | 72 | 172 | 17 / 7 / 4 / 6% |
+  | average | 250 | **450** | 364 | 381 | 57 / 39 / 37 / 42% |
+  | good | 253 | 519 | **735** | 559 | 92 / 91 / 84 / 87% |
+  | ignores warnings, tension around 35-72 | 248 | 202 | 22 | 145 | 8 / 1 / 0 / 0% |
+  | ignores warnings, tension around 15-45 | 252 | **517** | 379 | 399 | 64 / 40 / 32 / 46% |
+  | good, tension around 15-45 | 252 | 520 | **807** | 601 | 98 / 98 / 98 / 96% |
+
+  Median haul: small 9 s, medium 17 s, big 27 s. Losses are now almost only snapped lines; nobody runs out of time.
+  Final values: `LOOSEN` 2.1, strength 0.75 / 1 / 1.25, distance 40 / 65 / 90 (unchanged), `SWIM` 0.03 (unchanged).
+
+  | Temperament | tighten | reel | pull | flee | gap | ticks |
+  |---|---|---|---|---|---|---|
+  | calm | 0.32 | 0.10 | 4.2 | 0.025 | 340-420 | 39-53 |
+  | jerky | 0.26 | 0.14 | 5.1 | 0.035 | 120-180 | 36-48 |
+  | diver | 0.28 | 0.11 | 2.5 | 0.08 | 340-420 | 66-90 |
+  | stubborn | 0.70 | 0.12 | 3.0 | 0.015 | 360-450 | 52-68 |
+
+- A jerk shorter than `SNAP_TICKS` (36) can never snap the line on its own, so `jerky` starts at 36 ticks.
+- Watch in 26-08: low tension is always the safer way to play, since reeling is equally fast at any tension. Constants cannot fix that.
+  If hauls feel too cautious, let the reel speed grow with tension (a rule change: test first, then tune again).
