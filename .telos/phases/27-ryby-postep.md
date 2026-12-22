@@ -46,7 +46,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Cover: same seed gives the same cast; a species never bites without its boat or float; the length distribution is the same for every gear;
   medal thresholds; ids are unique (they are database keys and never change).
   Accept: the test file and `pnpm run typecheck` pass.
-- [ ] **27-03 The rod and heavy fish in the haul**
+- [x] **27-03 The rod and heavy fish in the haul**
   Tests first in `ryby.test.ts`. `createHaul` takes the rod level: a class above the rod tightens the line faster, one step is hard but
   possible, two steps nearly hopeless; a stronger rod than needed changes nothing. Length changes strength slightly (about ±10%).
   Keep only `+ - * /` in the simulation. Existing tests describe a matching rod and must pass with it unchanged.
@@ -118,6 +118,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 
 ## Notes
 - 27-01: the user accepted the 24 species, names and rarities (2026-12-22). A legendary fish shares its shadow and swim with a common one of the same water, so it cannot be spotted before the haul.
+- 27-03: bots rebuilt from the description in 26 (they land matching fish within 11 points of 26-04). Tightening is multiplied by 1.25 / 2.5 / 4 for 1 / 2 / 3 classes above the rod.
+  Average bot, medium shadows calm / jerky / diver / stubborn: matching 91 / 86 / 97 / 94%, one class above 67 / 46 / 48 / 57%, two above 2 / 1 / 0 / 0%; big shadows one above 18 / 6 / 0 / 4%.
+  The first version of the difficulty test used a player with no reaction time, who lands almost everything; it now reacts after 0.3 s.
 - Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.
 - Assumed: after all gear is bought coins keep adding up; the sink is custom looks (34).
 - Assumed: the game is alone on the phone; rivals appear in 28. Until then the flex is only what a friend sees on your screen.

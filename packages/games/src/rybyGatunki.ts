@@ -1,5 +1,5 @@
 import type { Rng } from "./core.ts";
-import { type Jerk, jerkPlan, type Size, SIZES, type Temperament } from "./ryby.ts";
+import { type HaulFish, type Jerk, jerkPlan, type Size, SIZES, type Temperament } from "./ryby.ts";
 
 // Gatunki, sprzęt i losowanie rzutu w „Na ryby”. Zasady: ZASADY-GIER.md §19.
 
@@ -114,6 +114,15 @@ export function drawCast(water: Water, gear: Gear, rng: Rng): HiddenFish[] {
 export function lengthShare(id: SpeciesId, mm: number): number {
   const [min, max] = speciesOf(id).mm;
   return (mm - min) / (max - min);
+}
+
+/**
+ * To, co z ryby widzi hol. Siła rośnie z długością w pięciu stopniach co 5%, a nie płynnie,
+ * bo klient dostaje te liczby przed końcem holu i nie może z nich odczytać długości.
+ */
+export function haulFish({ species, mm, jerks }: HiddenFish): HaulFish {
+  const { size, temperament, weight } = speciesOf(species);
+  return { size, temperament, weight, jerks, vigor: (18 + Math.round(lengthShare(species, mm) * 4)) / 20 };
 }
 
 export function medal(id: SpeciesId, mm: number): Medal | null {

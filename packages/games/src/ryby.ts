@@ -51,13 +51,23 @@ const NATURE: Record<Temperament, { tighten: number; reel: number; pull: number;
   stubborn: { tighten: 0.7, reel: 0.12, pull: 3, flee: 0.015, gap: [360, 450], ticks: [52, 68] },
 };
 
+/** Mnożnik napinania dla ryby cięższej niż wędka o 0, 1, 2 i 3 klasy. */
+const OVERWEIGHT = [1, 1.25, 2.5, 4];
+
 /** Szarpnięcie od ticku `at` przez `ticks` ticków. */
 export type Jerk = { at: number; ticks: number };
-export type Fish = { size: Size; temperament: Temperament; points: number; jerks: Jerk[] };
+/**
+ * Wszystko, co hol wie o rybie. `weight`: klasa, czyli poziom wędki, która ją udźwignie; bez niej pasuje każda wędka.
+ * `vigor`: mnożnik siły od długości, domyślnie 1.
+ */
+export type HaulFish = { size: Size; temperament: Temperament; jerks: Jerk[]; weight?: number; vigor?: number };
+export type Fish = HaulFish & { points: number };
 export type HaulStatus = "fighting" | "landed" | "snapped" | "slack" | "timeout";
 export type HaulPhase = "calm" | "warning" | "jerk";
 export type Haul = {
-  fish: Fish;
+  fish: HaulFish;
+  /** Mnożnik napinania, gdy ryba jest cięższa niż wędka. */
+  strain: number;
   tick: number;
   tension: number;
   distance: number;
@@ -92,7 +102,7 @@ export function createTrip(rng: Rng): Fish[][] {
   );
 }
 
-export function haulPhase(fish: Fish, tick: number): HaulPhase {
+export function haulPhase(fish: HaulFish, tick: number): HaulPhase {
   for (const { at, ticks } of fish.jerks) {
     if (tick < at - JERK_WARNING) return "calm";
     if (tick < at) return "warning";
@@ -101,8 +111,10 @@ export function haulPhase(fish: Fish, tick: number): HaulPhase {
   return "calm";
 }
 
-export const createHaul = (fish: Fish): Haul => ({
+/** `rod`: poziom wędki od 1; bez niego wędka pasuje do ryby. */
+export const createHaul = (fish: HaulFish, rod = Infinity): Haul => ({
   fish,
+  strain: OVERWEIGHT[Math.max(0, (fish.weight ?? 1) - rod)],
   tick: 0,
   tension: START_TENSION,
   distance: BODY[fish.size].distance,
@@ -114,14 +126,14 @@ export const createHaul = (fish: Fish): Haul => ({
 /** Jeden krok 1/60 s. Po końcu holu nic nie zmienia. */
 export function stepHaul(haul: Haul, holding: boolean): Haul {
   if (haul.status !== "fighting") return haul;
-  const { fish } = haul;
-  const { strength } = BODY[fish.size];
+  const { fish, strain } = haul;
+  const strength = BODY[fish.size].strength * (fish.vigor ?? 1);
   const nature = NATURE[fish.temperament];
-  let tension = haul.tension + (holding ? nature.tighten * strength : -LOOSEN);
+  let tension = haul.tension + (holding ? nature.tighten * strength * strain : -LOOSEN);
   let distance = haul.distance + (holding ? -nature.reel : SWIM);
   // Luźnej żyłki ryba nie ma za co szarpnąć, więc bez trzymania hol zawsze kończy się ucieczką.
   if (haulPhase(fish, haul.tick) === "jerk" && (holding || haul.tension > 0)) {
-    tension += nature.pull * strength;
+    tension += nature.pull * strength * strain;
     distance += nature.flee * strength;
   }
   tension = Math.min(MAX_TENSION, Math.max(0, tension));
@@ -134,7 +146,7 @@ export function stepHaul(haul: Haul, holding: boolean): Haul {
   else if (full >= SNAP_TICKS) status = "snapped";
   else if (loose >= SLACK_TICKS) status = "slack";
   else if (tick >= MAX_TICKS) status = "timeout";
-  return { fish, tick, tension, distance, full, loose, status };
+  return { fish, strain, tick, tension, distance, full, loose, status };
 }
 
 /** Zapis holu: rosnące ticki, w których gracz na przemian trzyma i puszcza, od pierwszego trzymania. */
@@ -142,8 +154,8 @@ export const isHaulInput = (input: unknown): input is number[] =>
   Array.isArray(input) && input.every((tick, i) => Number.isInteger(tick) && tick >= 0 && tick < MAX_TICKS && (i === 0 || tick > input[i - 1]));
 
 /** Cały hol z zapisu, który przeszedł `isHaulInput`. */
-export function replayHaul(fish: Fish, input: readonly number[]): Haul {
-  let haul = createHaul(fish);
+export function replayHaul(fish: HaulFish, input: readonly number[], rod?: number): Haul {
+  let haul = createHaul(fish, rod);
   let i = 0;
   while (haul.status === "fighting") {
     if (input[i] === haul.tick) i++;
