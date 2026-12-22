@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import { CASTS, createHaul, haulPhase, MAX_TICKS, replayHaul, type Size, SIZES, stepHaul, TICKS_PER_SECOND } from "./ryby.ts";
 import { coins, GEAR, haulFish, SPECIES, type SpeciesId, speciesOf, WATERS } from "./rybyGatunki.ts";
-import { act, type Action, actionSchema, newSave, type Outcome, publicSave, type Refusal, type Save } from "./rybyWyprawa.ts";
+import { act, type Action, actionSchema, newSave, type Outcome, publicSave, readSave, type Refusal, type Save } from "./rybyWyprawa.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
 // - zapis to zwykły JSON: wersja, monety, sprzęt, wyprawa albo null,
@@ -74,6 +74,24 @@ describe("zapis", () => {
     const { action, end } = haul(s);
     ok(s, action, end);
     expect(s).toEqual(copy);
+  });
+});
+
+describe("wczytanie zapisu", () => {
+  test("bieżąca wersja wraca bez zmian, razem z rybą na haczyku", () => {
+    const s = picked();
+    expect(readSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+
+  test("inna wersja zachowuje monety, sprzęt i numer holu, a traci tylko wyprawę", () => {
+    const old = { version: 0, coins: 777, gear: { rod: 3, float: 2, boat: 2 }, hauls: 41, trip: { water: "staw", rubbish: true } };
+    expect(readSave(old)).toEqual({ ...newSave(), coins: 777, gear: { rod: 3, float: 2, boat: 2, sonar: 1 }, hauls: 41 });
+  });
+
+  test("zepsuty zapis rzuca, zamiast po cichu wyzerować postęp", () => {
+    for (const bad of [null, "x", {}, { version: 0 }, { version: 0, coins: "5", gear: {}, hauls: 1 }, { version: 0, coins: 5, gear: null, hauls: 1 }, { version: 0, coins: 5, gear: {} }]) {
+      expect(() => readSave(bad), JSON.stringify(bad)).toThrow();
+    }
   });
 });
 
