@@ -8,14 +8,16 @@ import { duelLines } from "./profile.ts";
  * `gameId` zawęża do jednej gry (po partii, ekran gry głównej). Bez wspólnych partii albo bez odpowiedzi serwera nic nie pokazuje.
  * Pobiera od nowa, gdy zmienia się skład albo kończy partia (wtedy historia ma już nowy wpis).
  */
-export function Duels({ view, me, gameId }: { view: RoomView; me: string; gameId?: string | null }) {
+export function Duels({ view, me, gameId, caption = false }: { view: RoomView; me: string; gameId?: string | null; caption?: boolean }) {
   const self = view.players.find((p) => p.id === me);
   const lines = useDuelLines(view, me, gameId);
   if (!self || !lines || lines.length === 0) return null;
   const colorOf = (key: string) => view.players.find((p) => nickKey(p.nick) === key)?.color;
   // Jedna pigułka `surface` (DESIGN §3.2): „Ty :” i po wpisie na rywala z kropką w jego kolorze i wynikiem mono; przy wielu rywalach wpisy się zawijają.
   return (
-    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 self-center rounded-chip bg-surface px-3 py-2 text-sm" aria-label={gameId ? "Pojedynki w tej grze" : "Pojedynki"}>
+    <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-chip bg-surface px-3 py-2 text-sm ${caption ? "w-full" : "justify-center self-center"}`} aria-label={gameId ? "Pojedynki w tej grze" : "Pojedynki"}>
+      {/* Po partii obok wyniku i wieczoru stoi trzeci bilans, więc musi powiedzieć, czego dotyczy (L-46). */}
+      {caption && <span className={`label ${lines.length > 1 ? "basis-full" : "mr-auto"}`}>Pojedynki w tej grze</span>}
       <span className="flex items-center gap-1.5 whitespace-nowrap">
         <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: self.color }} aria-hidden />
         Ty :

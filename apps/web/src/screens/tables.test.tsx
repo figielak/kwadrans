@@ -44,6 +44,23 @@ describe("ScoreTable", () => {
   });
 });
 
+describe("31-11: jeden grający i role tabeli", () => {
+  test("L-41: jedna duża liczba bez nicku i miejsca, reszta drobną linią", () => {
+    const html = renderToStaticMarkup(<ScoreTable heads={["Średnio", "Kary"]} ranked rows={[{ id: "a", nick: "Ala", me: true, place: 1, cells: [{ value: "290 ms" }, { value: 0 }] }]}><p>wykres</p></ScoreTable>);
+    const t = text(html);
+    expect(html).not.toContain("<table");
+    for (const s of ["Średnio", "290 ms", "Kary: 0", "Przebieg", "wykres"]) expect(t).toContain(s);
+    expect(t).not.toContain("Ala");
+    expect(t).not.toContain("1.");
+  });
+
+  test("L-49: wiersz, nagłówki i komórki mają role, a najlepszy w rundzie opis", () => {
+    const html = renderToStaticMarkup(<RoundTable heads={[1, 2]} rows={[{ id: "a", nick: "Ala", color: "#f00", me: false, errors: [1, 5] }, { id: "b", nick: "Bob", color: "#0f0", me: true, errors: [3, 5] }]} perfect={0} close={9} unit="km" />);
+    for (const [role, n] of [["table", 1], ["row", 3], ["columnheader", 3], ["rowheader", 2], ["cell", 4]] as const) expect(html.match(new RegExp(`role="${role}"`, "g")), role).toHaveLength(n);
+    expect(html.match(/, najlepszy w rundzie/g)).toHaveLength(1);
+  });
+});
+
 describe("RoundTable", () => {
   test("wiersz celów, znak w komórce, wynik w wierszu gracza i gra…", () => {
     const html = renderToStaticMarkup(
@@ -116,17 +133,35 @@ describe("ResultHero", () => {
 
   test("liczba i różnica w wierszu", () => {
     const t = text(renderToStaticMarkup(<ResultHero {...common} hero={{ title: "Remis", rows: [{ id: "a", place: 1, score: "18 traf." }, { id: "b", place: 2, score: "16 traf.", gap: "o 2 traf." }] }} />));
-    for (const s of ["18 traf.", "16 traf.", "o 2 traf."]) expect(t).toContain(s);
+    for (const s of ["18 traf.", "16 traf.", "Do miejsca wyżej · 2 traf."]) expect(t).toContain(s);
   });
 
   test("odsłona: najpierw tylko ostatni wiersz, tytuł czeka na koniec", () => {
     const html = renderToStaticMarkup(<ResultHero {...common} hero={hero} winner="a" reveal />);
     expect(html).toMatch(/<h1[^>]*invisible/);
     const rows = html.match(/<li[^>]*>/g)!;
-    expect(rows[0]).toContain("invisible");
-    expect(rows[1]).toContain("invisible");
-    expect(rows[2]).not.toContain("invisible");
-    expect(rows[2]).toContain("stone-pop");
+    expect(rows).toHaveLength(3);
+    // L-40: czekające miejsca to puste pola z numerem, treść wiersza jest jeszcze niewidoczna.
+    const inner = html.match(/<span data-row[^>]*>/g)!;
+    expect(inner.map((r) => r.includes("invisible"))).toEqual([true, true, false]);
+    expect(inner[2]).toContain("animate-[row-in_0.22s");
+    expect(rows.map((r) => r.includes("bg-surface"))).toEqual([true, true, false]);
+    expect(text(html)).toContain("Wyniki · 1 z 3");
+    // Mój wiersz z różnicą nie wyróżnia się, zanim się odsłoni.
+    const gaps = { ...hero, rows: hero.rows.map((r) => ({ ...r, score: "1 pkt", gap: "o 1 pkt" })) };
+    expect(renderToStaticMarkup(<ResultHero {...common} hero={gaps} winner="a" reveal />)).not.toMatch(/<li[^>]*><span class="[^"]*self-start/);
+  });
+
+  test("L-45: różnica u mnie mówi, do kogo; u innych strzałka z opisem dla czytnika", () => {
+    const rows = [{ id: "a", place: 1, score: "9 pkt" }, { id: "b", place: 2, score: "7 pkt", gap: "o 2 pkt" }, { id: "c", place: 3, score: "6 pkt", gap: "o 1 pkt" }];
+    const t = text(renderToStaticMarkup(<ResultHero {...common} hero={{ title: "Wygrywa Ala", rows }} winner="a" />));
+    expect(t).toContain("Do miejsca wyżej · 2 pkt");
+    expect(t).toContain("Do miejsca wyżej: 1 pkt");
+  });
+
+  test("L-38: oznaczenie rekordu przy moim wierszu, dopiero po odsłonie", () => {
+    expect(text(renderToStaticMarkup(<ResultHero {...common} hero={hero} winner="a" badge="own" />))).toContain("Bob (ty) Twój rekord");
+    expect(text(renderToStaticMarkup(<ResultHero {...common} hero={hero} winner="a" badge="own" reveal />))).not.toContain("Twój rekord");
   });
 
   test("lista przycina poziom, więc wskakujący wiersz (scale 1.6) nie poszerza strony przy 6 graczach", () => {
@@ -147,7 +182,7 @@ describe("ResultHero", () => {
     expect(html).not.toContain("<h1");
     expect(html).not.toContain("Wygrywa Ala");
     expect(html).not.toContain("invisible");
-    expect(html).not.toContain("stone-pop");
+    expect(html).not.toContain("row-in");
     expect(text(html)).toContain("Cyd");
   });
 });
@@ -234,8 +269,8 @@ describe("linia najlepszej rundy w grach", () => {
 
   test("Game.tsx daje slot grom i bohaterowi", () => {
     const screen = readFileSync(join(src, "screens", "Game.tsx"), "utf8");
-    expect(screen).toMatch(/<HeroSlot\.Provider value=\{slot\}>[\s\S]*<ResultDetails/);
-    expect(screen).toMatch(/<ResultHero[\s\S]*slot=\{setSlot\}/);
+    expect(screen).toMatch(/<HeroSlot\.Provider value=\{final \? null : slot\}>[\s\S]*<ResultDetails/);
+    expect(screen).toMatch(/<ResultHero[\s\S]*slot=\{final \? undefined : setSlot\}/);
   });
 });
 
@@ -267,9 +302,9 @@ describe("ekran po partii", () => {
     expect(panel).toContain("animate-[record-pop_0.6s_ease-out]");
     expect(ui).toContain("animate-[record-pop_0.6s_ease-out]");
     // 22-04: zwycięzca gry głównej dostaje podbicie wyniku w wierszu bohatera i wibrację nagrody po odsłonie.
-    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{celebrate \|\| winPop\}/);
-    expect(screen).toMatch(/<ResultDetails[^>]*pop=\{celebrate\}/);
-    expect(screen).toMatch(/const winPop = def\.minPlayers > 1 && seated && game\.result\?\.winner === me;/);
+    expect(screen).toMatch(/<ResultHero hero=\{hero\}[^\n]*pop=\{winPop \|\| \(celebrate && !final\)\}/);
+    expect(screen).toMatch(/<ResultDetails[^\n]*pop=\{celebrate && !hero\}/);
+    expect(screen).toMatch(/const winPop = final \? champion === me : def\.minPlayers > 1 && seated && game\.result\?\.winner === me;/);
     expect(screen).toMatch(/navigator\.vibrate\?\.\(VIBRATE\.record\);\s*setWonHere\(false\)/);
   });
 
@@ -289,8 +324,8 @@ describe("ekran po partii", () => {
   test("21-04: kolejność dodatków pokoju: rekord stołu, pojedynek, tabela wieczoru", () => {
     const panels = screen.slice(screen.indexOf("const panels ="), screen.indexOf("const panels =") + 4000);
     const at = (s: string) => panels.indexOf(s);
-    expect(at("<RecordPanel")).toBeGreaterThan(-1);
-    expect(at("<RecordPanel")).toBeLessThan(at("<TableRecord"));
+    expect(at("recordPanel}")).toBeGreaterThan(-1);
+    expect(at("recordPanel}")).toBeLessThan(at("<TableRecord"));
     expect(at("<TableRecord")).toBeLessThan(at("<Duels"));
     expect(at("<Duels")).toBeLessThan(at("eveningTable}"));
   });
@@ -302,9 +337,9 @@ describe("ekran po partii", () => {
     expect(panel).not.toMatch(/Ranking wszech czasów|Twój wynik:|recordSummary/);
   });
 
-  test("ZASADY opisują bohatera, a stone-pop obejmuje odsłonę wierszy", () => {
+  test("ZASADY opisują bohatera, a row-in to odsłona wierszy", () => {
     expect(rules).toMatch(/`ResultHero`/);
-    expect(rules).toMatch(/\| `stone-pop` \|[^\n]*wiersz odsłony/);
+    expect(rules).toMatch(/\| `row-in` \|[^\n]*odsłon/);
   });
 });
 
@@ -340,6 +375,11 @@ describe("EveningTable (07-18)", () => {
     { key: "dan", nick: "Dan", points: 0, wins: 0 },
   ];
   const evening = (games: number) => ({ games, played: ["stoper"], table, titles: [] });
+
+  test("L-46: moja sytuacja jednym zdaniem w tej samej karcie", () => {
+    const t = text(renderToStaticMarkup(<EveningTable evening={evening(2)} present={["ala"]} meKey="ala" line="Prowadzisz w wieczorze o 1 pkt" />));
+    expect(t.indexOf("Wieczór")).toBeLessThan(t.indexOf("Prowadzisz w wieczorze"));
+  });
 
   test("remis dzieli miejsce, wychodzący zostaje, ty oznaczone", () => {
     const t = text(renderToStaticMarkup(<EveningTable evening={evening(2)} present={["ala", "bob", "dan"]} meKey="bob" />));
@@ -440,6 +480,13 @@ describe("OverActions (07-20)", () => {
 
   test("gospodarz ma też Do lobby", () => {
     expect(render(view(), "a")).toContain("Do lobby");
+  });
+
+  test("L-44: „Inna gra” i „Rewanż” przed „Do lobby”; prośba rywala stoi w przycisku", () => {
+    const t = render(view({ players: players.map((p) => ({ ...p, ready: p.id === "b" })) }), "a");
+    expect(t.indexOf("Inna gra")).toBeLessThan(t.indexOf("Rewanż "));
+    expect(t.indexOf("Rewanż ")).toBeLessThan(t.indexOf("Do lobby"));
+    expect(t).toMatch(/Rewanż\s+B chce/);
   });
 
   test("solo: Jeszcze raz i Wyjdź, bez głosowania", () => {

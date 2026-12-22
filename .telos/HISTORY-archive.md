@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-06 phase 11: closed 11-sabotaz: TDD, ekran, podpięcie i odbiór techniczny 3/6 graczy z obserwatorem; v1 przyjęte przez użytkownika bez pomiarów balansu
 - 2026-11-06 decision 07-08: Test z ludźmi przed etapem 2 pominięty decyzją użytkownika; etap 2 bez punktu odniesienia, pierwszy test to 07-24
 - 2026-11-05 remove quick: Bezpośrednia zależność zod w apps/server psuje dołączanie do pokoju
 - 2026-11-05 remove quick: Osobne losowanie trudności na planszę zastąpione potasowanymi kompletami

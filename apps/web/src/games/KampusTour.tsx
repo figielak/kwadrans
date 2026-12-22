@@ -70,6 +70,10 @@ interface Props {
   canMove: boolean;
   /** Wynik partii (także walkower bez rankingu); null w trakcie gry. */
   result: GameResult | null;
+  /** Trwa głosowanie „Inna gra”: trzy karty potrzebują szerokości okna. */
+  voting?: boolean;
+  /** Powód końca partii, linia pod tytułem podsumowania. */
+  reason?: string | null;
   /** Miejsca graczy w podsumowaniu partii. */
   hero: ReactNode;
   /** Jedna linia o wieczorze pod miejscami („Prowadzisz w wieczorze”). */
@@ -247,8 +251,14 @@ function useStage() {
   const [stage, setStage] = useState(read);
   useEffect(() => {
     const update = () => setStage(read());
+    // Przy wejściu do gry telefon potrafi na jedną klatkę poszerzyć okno i wrócić bez `resize`; scena zmierzona wtedy wychodziła za ekran.
+    const size = new ResizeObserver(update);
+    size.observe(document.documentElement);
     addEventListener("resize", update);
-    return () => removeEventListener("resize", update);
+    return () => {
+      size.disconnect();
+      removeEventListener("resize", update);
+    };
   }, []);
   return stage;
 }
@@ -380,7 +390,7 @@ export function boughtOut(before: Record<number, string>, after: Record<number, 
     .filter((t) => before[t] === me && after[t] !== undefined && after[t] !== me);
 }
 
-export function KampusTour({ view, me, players, dropped, seated, canMove, result, onMove, onMoment, timer, actions, hero, evening, pop = false }: Props) {
+export function KampusTour({ view, me, players, dropped, seated, canMove, result, onMove, onMoment, timer, actions, voting = false, hero, reason, evening, pop = false }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
   const stage = useStage();
   const { shown, rolling, settled, finish: finishAnimation } = useMoveAnimation(view);
@@ -1138,7 +1148,9 @@ export function KampusTour({ view, me, players, dropped, seated, canMove, result
             color={color}
             finalWealth={wealth}
             actions={actions}
+            voting={voting}
             hero={hero}
+            reason={reason}
             evening={evening}
             pop={pop}
             onClose={() => setSummaryHidden(true)}

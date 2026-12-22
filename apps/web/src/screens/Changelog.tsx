@@ -1,10 +1,26 @@
-import { ArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown } from "@phosphor-icons/react";
 import { Screen } from "./ui.tsx";
 
-/** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
-export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
+/** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
+export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
+  {
+    version: "1.17.0",
+    title: "Wygodniejsze ekrany poza grami",
+    date: "2026-12-22",
+    changes: [
+      "Wybieranie gry: propozycje „Dla was teraz” stoją w jednym rzędzie, nad listą są skróty do kategorii, a wybrana mini-gra wpada na dół ekranu. „Losuj” przeskakuje po kaflach, dotknięcie kończy pokaz",
+      "Gry główne w lobby mają obrazki, które pokazują, o co w nich chodzi. Gospodarz widzi na dole, w co chcą zagrać goście, i wybiera to jednym dotknięciem",
+      "Głosowanie na następną grę ma cały ekran, a na kartach widać, kto na co głosuje",
+      "Wyniki odsłaniają się od ostatniego miejsca, a dotknięcie pokazuje wszystko od razu. Po turnieju i Igrzyskach najważniejsza jest tabela całej serii",
+      "Ekran główny mieści więcej na raz. Gdy wybierzesz grę bez nicku, wpisujesz go i gra rusza sama, a błędny kod pokoju wyczyścisz jednym dotknięciem",
+      "Rekordy mają dwie zakładki: najlepsze wyniki i wygrane partie. Na górze są rekordy, do których brakuje ci najmniej",
+      "Profil zaczyna się od największego osiągnięcia, a podsumowanie wieczoru dochodzi do mistrza na końcu",
+      "Przycisk „Wróć” wraca w to samo miejsce listy, a przyciski i kafle wyraźniej reagują na dotyk",
+    ],
+  },
   {
     version: "1.16.0",
+    title: "Wyścig kurczaków i Igrzyska",
     date: "2026-12-22",
     changes: [
       "Nowa gra Wyścig kurczaków dla 2-6 osób: wszyscy biegną naraz tym samym torem i widzą się na żywo. Kurczak biegnie sam, a ty przytrzymujesz palec, żeby naładować skok, i puszczasz, żeby skoczyć",
@@ -16,6 +32,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.15.0",
+    title: "Klocki",
     date: "2026-12-22",
     changes: [
       "Nowa gra: Klocki, dla 1-6 osób, na kilka minut. Przeciągasz drewniane klocki na planszę 7×7, a pełny rząd albo kolumna znika i zwalnia miejsce",
@@ -27,6 +44,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.14.0",
+    title: "Poprawka",
     date: "2026-12-22",
     changes: [
       "Nowa gra Poprawka dla 2-6 osób, studencka karcianka: dokładasz kartę z tym samym przedmiotem albo symbolem, a wygrywa ten, komu pierwszemu skończą się karty",
@@ -38,6 +56,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.13.0",
+    title: "Minigolf i zmiany w Owocowym słoiku",
     date: "2026-12-22",
     changes: [
       "Nowa gra Minigolf dla 2-6 osób: odciągasz palec jak w procy, puszczasz i piłka leci. Dziewięć dołków, wygrywa najmniej uderzeń",
@@ -48,6 +67,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.12.0",
+    title: "Owocowy słoik",
     date: "2026-12-21",
     changes: [
       "Nowa mini-gra: Owocowy słoik. Upuszczasz owoce do słoika, a dwa jednakowe łączą się w większy, od wiśni aż do arbuza",
@@ -57,6 +77,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.11.0",
+    title: "Duże emotki i wspólny śmiech",
     date: "2026-12-21",
     changes: [
       "Emotki naprawdę widać: duża emotka z nickiem wskakuje nad planszę, zamiast migać przy małej kropce",
@@ -67,6 +88,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.10.0",
+    title: "Kapsle ze zmiennymi polami",
     date: "2026-12-21",
     changes: [
       "Kapsle: co rundę zmieniają się pola z punktami, Tarcza, Pierścień albo Wyspy, a kapsle zostają tam, gdzie stanęły. Miniatura „Potem” pokazuje pola następnej rundy, więc możesz ustawić się zawczasu",
@@ -77,6 +99,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.9.0",
+    title: "Kapsle",
     date: "2026-12-21",
     changes: [
       "Nowa gra Kapsle dla 2-6 osób: przeciągasz palcem, ustawiasz kierunek i siłę, a potem wszystkie kapsle ruszają naraz i zderzają się na oczach stołu",
@@ -87,11 +110,13 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.8.1",
+    title: "Koniec Sabotażu i Wyprawy",
     date: "2026-12-21",
     changes: ["Sabotaż i Wyprawa znikają z listy gier, bo się nie sprawdziły. Rozegrane w nich partie zostają w historii"],
   },
   {
     version: "1.8.0",
+    title: "Spokojniejsze gry główne",
     date: "2026-12-19",
     changes: [
       "Spokojniejsze ekrany gier głównych: nagłówek mówi jedno, „Twój ruch”, „Ruch: Ola” albo „Twój wybór”, gdy wszyscy decydują naraz, a pod planszą nie powtarzamy, kto się zastanawia",
@@ -105,11 +130,13 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.7.1",
+    title: "Poprawka czarnego ekranu w mini-grach",
     date: "2026-12-17",
     changes: ["Połowa mini-gier, m.in. Stój!, Sudoku i Balon, po starcie pokazywała czarny ekran. Znowu działają wszystkie"],
   },
   {
     version: "1.7.0",
+    title: "Nowy ekran główny i cele po mini-grze",
     date: "2026-12-17",
     changes: [
       "Spokojniejszy ekran główny: na górze powrót do żywego pokoju i pola kodu, niżej wyzwanie dnia jako największy kafel z podglądem gry i twoim miejscem dziś",
@@ -123,6 +150,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.6.0",
+    title: "Nowy wygląd",
     date: "2026-12-17",
     changes: [
       "Nowy wygląd całej strony: ciepłe, ciemnobrązowe tło zamiast szarego, brzoskwiniowy kolor głównych przycisków i nowe, czytelniejsze czcionki",
@@ -133,6 +161,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.5.0",
+    title: "Wspólne wyzwanie dnia i pojedynki",
     date: "2026-11-19",
     changes: [
       "Wyzwanie dnia jest takie samo dla wszystkich: pierwsza próba ma wspólny układ i tylko ona trafia do rankingu dnia. Kolejne próby to trening z nowym układem",
@@ -146,6 +175,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.4.0",
+    title: "Licytacja na ślepo",
     date: "2026-11-18",
     changes: [
       "Nowa gra dla 2-6 osób: Licytacja na ślepo. Co rundę odkrywa się nagroda, a wszyscy naraz kładą zakrytą kartę od 1 do 15. Równe karty się znoszą, a gdy nikt nie wygra, nagroda przechodzi do następnej rundy",
@@ -153,6 +183,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.3.0",
+    title: "Profil gracza",
     date: "2026-11-18",
     changes: [
       "Profil gracza: kółko z inicjałem na ekranie głównym pokazuje twoją historię partii, gry, rekordy, wygrane wieczory i bilans z osobami, z którymi grasz. Nick zmienisz teraz na profilu",
@@ -161,6 +192,7 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.2.0",
+    title: "Nowe lobby i powrót do partii",
     date: "2026-11-11",
     changes: [
       "Nowe lobby: gracze to rząd awatarów, kod pokoju zwija się do paska, a gry są w czytelnych grupach. Gospodarz może wyrzucić gościa, dotykając jego awatara",
@@ -175,13 +207,14 @@ export const CHANGELOG: { version: string; date: string; changes: string[] }[] =
   },
   {
     version: "1.1.0",
+    title: "Podróbka, Sabotaż i Wyprawa",
     date: "2026-11-09",
     changes: [
       "Trzy nowe gry dla większej ekipy: Sabotaż (3-6 osób, licytacja zakrytych kart), Wyprawa (2-6 osób, wspólny szlak i ryzyko powrotu) oraz Podróbka (3-6 osób, wykrywanie osoby z innym pytaniem)",
       "Jak grać: każda gra główna ma krótką kartę z zasadami. Rozwiniesz ją na ekranie gry przed startem, a w trakcie partii otworzysz ikoną z pytajnikiem, także jako widz (w Kampus Tour ikony w partii jeszcze nie ma)",
     ],
   },
-  { version: "1.0.0", date: "2026-11-06", changes: ["Dodanie changelogu"] },
+  { version: "1.0.0", title: "Początek listy zmian", date: "2026-11-06", changes: ["Dodanie changelogu"] },
 ];
 
 export const VERSION = CHANGELOG[0].version;
@@ -189,27 +222,59 @@ export const VERSION = CHANGELOG[0].version;
 /** Południe, żeby strefa czasowa nie przesunęła daty na sąsiedni dzień. */
 const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("pl", { dateStyle: "long" });
 
+const Meta = ({ version, date }: { version: string; date: string }) => (
+  <span className="text-sm text-fg-muted">
+    <span className="font-mono text-[13px] tabular-nums">{version}</span> · {formatDate(date)}
+  </span>
+);
+
+const Changes = ({ changes }: { changes: string[] }) => (
+  <ul className="flex flex-col gap-3 text-[15px] leading-snug">
+    {changes.map((change) => (
+      <li key={change}>{change}</li>
+    ))}
+  </ul>
+);
+
+const [latest, ...older] = CHANGELOG;
+
+/** Najnowsza wersja rozwinięta, starsze zwinięte do tytułu, numeru i daty (L-70). */
 export function Changelog({ onBack }: { onBack: () => void }) {
   return (
-    <Screen dropped={false}>
+    <Screen name="changelog" dropped={false}>
       <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onBack}>
         <ArrowLeft size={16} weight="bold" aria-hidden />
         Wróć
       </button>
       <h1 className="screen-title">Co nowego</h1>
-      {CHANGELOG.map(({ version, date, changes }) => (
-        <section key={version} aria-labelledby={`v${version}`} className="tile flex flex-col gap-2 p-4">
-          <h2 id={`v${version}`} className="flex items-baseline justify-between gap-3">
-            <span className="font-mono text-lg font-bold tabular-nums">{version}</span>
-            <span className="text-sm text-fg-muted">{formatDate(date)}</span>
+      <section aria-labelledby="najnowsza" className="tile flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="najnowsza" className="section-title leading-tight">
+            {latest.title}
           </h2>
-          <ul className="flex flex-col gap-3 text-[15px] leading-snug">
-            {changes.map((change) => (
-              <li key={change}>{change}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+          <Meta version={latest.version} date={latest.date} />
+        </div>
+        <Changes changes={latest.changes} />
+      </section>
+      <h2 className="section-title">Wcześniej</h2>
+      <ul className="flex flex-col divide-y divide-line rounded-tile bg-surface">
+        {older.map(({ version, title, date, changes }) => (
+          <li key={version}>
+            <details className="group">
+              <summary className="flex min-h-15 cursor-pointer list-none items-center gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+                  <span className="font-bold">{title}</span>
+                  <Meta version={version} date={date} />
+                </span>
+                <CaretDown size={14} className="shrink-0 text-fg-muted transition-transform duration-180 group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="px-3.5 pt-1 pb-4">
+                <Changes changes={changes} />
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
     </Screen>
   );
 }

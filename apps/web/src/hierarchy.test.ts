@@ -44,7 +44,7 @@ test("F4-071/F4-072: Rekordy bez tła pól formularza, link rozwinięcia neutral
   const records = read("screens/Records.tsx");
   expect(records).not.toContain("bg-surface-inset");
   expect(records).not.toContain('className="-mr-2 min-h-12 px-2 text-sm" style={{ color }}');
-  expect(records).toContain('className="-mr-2 min-h-12 px-2 text-sm text-fg-muted underline underline-offset-4"');
+  expect(records).toContain('className="-mr-2 min-h-12 min-w-12 px-2 text-sm text-fg-muted underline underline-offset-4"');
 });
 
 test("F4-123: siatki skalują się do szerokości", () => {
@@ -67,10 +67,11 @@ test("F4-144: Koło ma osobny Preview", () => {
   expect(kolo).toContain("preview={<Preview");
 });
 
-test("21-07: kafel wyzwania z nieruchomą klatką podglądu gry, cele jako „mój → cel”", () => {
+test("21-07: kafel wyzwania z nieruchomą klatką podglądu gry, cele zdaniem, bez strzałki (31-12)", () => {
   const home = read("screens/Home.tsx");
   expect(home).toMatch(/<GamePreview id=\{daily\.gameId\}[^>]*still/);
   expect(home).toContain("dailyStatus(daily, me");
   expect(home).toContain("homeGoals(");
-  expect(home).toMatch(/→/);
+  expect(home).toContain("goalText(kind, who)");
+  expect(home).not.toMatch(/<\/span> →/);
 });

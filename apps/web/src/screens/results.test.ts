@@ -1,6 +1,6 @@
-import { createRng, GAMES, SOLO_GAME_IDS } from "@kwadrans/games";
+import { createRng, GAMES, SOLO_GAME_IDS, type Tournament } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { bestRound, eveningLine, heroResult, keepUnits, resultModel, revealOrder, revealStep, shouldReveal } from "./results.ts";
+import { bestRound, eveningLine, heroResult, kampusReason, keepUnits, resultModel, revealOrder, revealStep, seriesHero, seriesLine, shouldReveal } from "./results.ts";
 
 const NICKS: Record<string, string> = { a: "Ala", b: "Bob", c: "Cyd" };
 const base = { places: null, seats: ["a", "b", "c"], me: "x", nick: (id: string) => NICKS[id] ?? "Gracz" };
@@ -197,28 +197,28 @@ describe("resultModel", () => {
   test("lider bez rekordu: przewaga nad drugim, w rankingu ja i osoba tuż za mną", () => {
     const rows = [row("Ala", 30), row("Ola", 25), row("Ewa", 20)];
     const m = resultModel({ ...common, before: rows, after: rows, score: score(28) });
-    expect(m.goal).toEqual({ kind: "lead", text: "Prowadzisz, przewaga 5 traf. nad: Ola" });
-    // 21-10: lider widzi też osobę tuż za sobą, bo cel ją wymienia.
+    expect(m.goal).toEqual({ kind: "lead", text: "Twój rekord prowadzi, 5 traf. przewagi" });
+    // 21-10: lider widzi też osobę tuż za sobą: przewaga jest nad nią.
     expect(nicks(m)).toEqual(["Ala", "Ola"]);
   });
 
   test("2. miejsce: brak do osoby wyżej, osoba wyżej to lider", () => {
     const rows = [row("Ola", 30), row("Ala", 25), row("Ewa", 20)];
     const m = resultModel({ ...common, before: rows, after: rows, score: score(22) });
-    expect(m.goal).toEqual({ kind: "gap", text: "Wyżej: Ola, brakuje 5 traf." });
+    expect(m.goal).toEqual({ kind: "gap", text: "Przed twoim rekordem: Ola, 5 traf. różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Ala"]);
   });
 
   test("dalekie miejsce: lider, osoba tuż wyżej i ja, w kolejności rankingu", () => {
     const rows = ten(40);
     const m = resultModel({ ...common, before: rows, after: rows, score: score(35) });
-    expect(m.goal).toEqual({ kind: "gap", text: "Wyżej: Zoe, brakuje 10 traf." });
+    expect(m.goal).toEqual({ kind: "gap", text: "Przed twoim rekordem: Zoe, 10 traf. różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Zoe", "Ala"]);
   });
 
   test("pierwszy wynik: od razu cel, osoba wyżej (miejsce stoi w wierszu, plakietka mówi „Pierwszy wynik”)", () => {
     const m = resultModel({ ...common, before: [row("Ola", 30), row("Ewa", 20)], after: [row("Ola", 30), row("Ewa", 20), row("Ala", 5)], score: score(5) });
-    expect(m.goal).toEqual({ kind: "first", text: "Wyżej: Ewa, brakuje 15 traf." });
+    expect(m.goal).toEqual({ kind: "first", text: "Przed twoim rekordem: Ewa, 15 traf. różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Ewa", "Ala"]);
   });
 
@@ -230,7 +230,7 @@ describe("resultModel", () => {
 
   test("pierwszy wynik od razu na prowadzeniu: przewaga", () => {
     const m = resultModel({ ...common, before: [row("Ola", 30)], after: [row("Ala", 40), row("Ola", 30)], score: score(40) });
-    expect(m.goal).toEqual({ kind: "first", text: "Prowadzisz, przewaga 10 traf. nad: Ola" });
+    expect(m.goal).toEqual({ kind: "first", text: "Twój rekord prowadzi, 10 traf. przewagi" });
   });
 
   test("nowy rekord z awansem: awans zamiast poprzedniego rekordu", () => {
@@ -253,14 +253,14 @@ describe("resultModel", () => {
   });
 
   test("21-10: liczba nie odrywa się od jednostki przy łamaniu linii celu", () => {
-    expect(keepUnits("Wyżej: Trzeci2102, brakuje 103 ms")).toBe("Wyżej: Trzeci2102, brakuje 103\u00a0ms");
-    expect(keepUnits("Prowadzisz, przewaga 1,4 s nad: Ola")).toBe("Prowadzisz, przewaga 1,4\u00a0s nad: Ola");
+    expect(keepUnits("Przed twoim rekordem: Trzeci2102, 103 ms różnicy")).toBe("Przed twoim rekordem: Trzeci2102, 103\u00a0ms różnicy");
+    expect(keepUnits("Twój rekord prowadzi, 1,4 s przewagi")).toBe("Twój rekord prowadzi, 1,4\u00a0s przewagi");
     expect(keepUnits("Awans z 5. miejsca")).toBe("Awans z 5. miejsca");
   });
 
   test("nowy rekord bez zmiany miejsca: poprzedni rekord", () => {
     const m = resultModel({ ...common, before: [row("Ola", 30), row("Ala", 20)], after: [row("Ola", 30), row("Ala", 25)], score: score(25) });
-    expect(m.goal).toEqual({ kind: "new", text: "Poprzedni rekord: 20 traf." });
+    expect(m.goal).toEqual({ kind: "new", text: "Twój poprzedni rekord: 20 traf." });
     expect(nicks(m)).toEqual(["Ola", "Ala"]);
   });
 
@@ -271,7 +271,7 @@ describe("resultModel", () => {
 
   test("sam w rankingu, poniżej rekordu: brak do własnego rekordu", () => {
     const rows = [row("Ala", 20)];
-    expect(resultModel({ ...common, before: rows, after: rows, score: score(19) }).goal).toEqual({ kind: "own", text: "Do Twojego rekordu zabrakło 1 traf." });
+    expect(resultModel({ ...common, before: rows, after: rows, score: score(19) }).goal).toEqual({ kind: "own", text: "Do twojego rekordu zabrakło 1 traf." });
   });
 
   test("wyrównany rekord", () => {
@@ -295,7 +295,7 @@ describe("resultModel", () => {
     const tied = { lower: false, tie: { lower: true } };
     const rows = [row("Ola", 20, 250), row("Ala", 20, 300), row("Ewa", 10, 200)];
     const m = resultModel({ ...common, order: tied, gap: (g: { gap: number; onTie: boolean }) => (g.onTie ? `${g.gap} ms` : `${g.gap} traf.`), before: rows, after: rows, score: score(20, 320) });
-    expect(m.goal).toEqual({ kind: "gap", text: "Wyżej: Ola, brakuje 50 ms" });
+    expect(m.goal).toEqual({ kind: "gap", text: "Przed twoim rekordem: Ola, 50 ms różnicy" });
     expect(nicks(m)).toEqual(["Ola", "Ala"]);
   });
 
@@ -308,7 +308,7 @@ describe("resultModel", () => {
 
   test("wynik spoza rankingu: bez celu, pierwsza trójka", () => {
     const m = resultModel({ ...common, before: [], after: [row("Ola", 30)], score: score(5) });
-    expect(m).toEqual({ goal: null, rows: [row("Ola", 30)], celebrate: false });
+    expect(m).toEqual({ badge: null, goal: null, rows: [row("Ola", 30)], celebrate: false });
   });
 
   test("21-05: nagroda (animacja i wibracja) za nowy rekord, awans i pierwszy wynik obok innych; nie za pierwszy wynik w pustej grze", () => {
@@ -322,6 +322,85 @@ describe("resultModel", () => {
     expect(celebrate({ ...common, before: rows, after: rows, score: score(22) })).toBe(false);
     expect(celebrate({ ...common, before: rows, after: rows, score: undefined })).toBe(false);
     expect(celebrate({ ...common, before: null, after: rows, score: score(25) })).toBe(false);
+  });
+});
+
+describe("31-11: oznaczenie rekordu", () => {
+  const row = (nick: string, best: number) => ({ nick, best, tie: null, played: 1 });
+  const badge = (before: ReturnType<typeof row>[] | null, after: ReturnType<typeof row>[], best: number) =>
+    resultModel({ nick: "Ala", order: { lower: false }, format: String, gap: (g) => String(g.gap), before, after, score: { best, tie: null } }).badge;
+
+  test("rekord gry tylko przy wyniku lepszym od wszystkich", () => {
+    expect(badge([row("Ola", 30), row("Ala", 20)], [row("Ala", 35), row("Ola", 30)], 35)).toBe("game");
+    expect(badge([row("Ola", 30)], [row("Ala", 35), row("Ola", 30)], 35)).toBe("game");
+    // Lider poprawia własny rekord: to dalej najlepszy wynik wszystkich.
+    expect(badge([row("Ala", 35), row("Ola", 30)], [row("Ala", 40), row("Ola", 30)], 40)).toBe("game");
+  });
+
+  test("poprawa własnego wyniku na dalszym albo równym miejscu to „Twój rekord”", () => {
+    expect(badge([row("Ola", 30), row("Ala", 20)], [row("Ola", 30), row("Ala", 25)], 25)).toBe("own");
+    expect(badge([row("Ola", 30), row("Ala", 20)], [row("Ola", 30), row("Ala", 30)], 30)).toBe("own");
+  });
+
+  test("pierwszy wynik, gorsza próba i odświeżenie", () => {
+    expect(badge([row("Ola", 30)], [row("Ola", 30), row("Ala", 5)], 5)).toBe("first");
+    expect(badge([], [row("Ala", 5)], 5)).toBe("first");
+    expect(badge([row("Ala", 20)], [row("Ala", 20)], 10)).toBeNull();
+    expect(badge(null, [row("Ala", 20)], 20)).toBeNull();
+  });
+});
+
+describe("31-11: seria", () => {
+  const series = (points: Record<string, number>[], extra: Partial<Tournament> = {}): Tournament => ({ config: { length: points.length, must: [], skip: [] }, games: points.map(() => "stoper"), index: points.length, points, extra: false, ...extra });
+  const seats = ["a", "b", "c"];
+  const nick = (id: string) => NICKS[id];
+
+  test("finał: miejsca, punkty i wygrane całej serii pod jej tytułem", () => {
+    const t = series([{ a: 2, b: 1, c: 0 }, { a: 1, b: 2, c: 0 }, { a: 2, b: 1, c: 0 }]);
+    expect(seriesHero(t, seats, "a", nick)).toEqual({
+      title: "Wygrywasz turniej!",
+      rows: [
+        { id: "a", place: 1, score: "5 pkt", note: "2 wygrane" },
+        { id: "b", place: 2, score: "4 pkt", note: "1 wygrana" },
+        { id: "c", place: 3, score: "0 pkt", note: "0 wygranych" },
+      ],
+    });
+    expect(seriesHero(t, seats, "b", nick).title).toBe("Turniej wygrywa Ala");
+    expect(seriesHero({ ...t, cup: true }, seats, "a", nick).title).toBe("Wygrywasz Igrzyska!");
+  });
+
+  test("remis na szczycie nie ma mistrza", () => {
+    const hero = seriesHero(series([{ a: 1, b: 1, c: 0 }]), seats, "a", nick);
+    expect(hero.title).toBe("Turniej: remis");
+    expect(hero.rows.map((r) => r.place)).toEqual([1, 1, 3]);
+  });
+
+  test("między grami: przyrost i miejsce, zmiana względem poprzedniej gry", () => {
+    expect(seriesLine(series([{ a: 2, b: 1, c: 0 }]), seats, "a")).toBe("Turniej: +2 pkt, 1. miejsce");
+    const two = series([{ a: 2, b: 1, c: 0 }, { a: 0, b: 2, c: 1 }]);
+    expect(seriesLine(two, seats, "b")).toBe("Turniej: +2 pkt, awans na 1. miejsce");
+    expect(seriesLine(two, seats, "a")).toBe("Turniej: bez punktów, spadek na 2. miejsce");
+    expect(seriesLine(two, seats, "c")).toBe("Turniej: +1 pkt, nadal 3. miejsce");
+    expect(seriesLine(series([{ a: 0, b: 0, c: 0 }], { cup: true }), seats, "a")).toBe("Igrzyska: bez punktów, remis na 1. miejscu");
+  });
+
+  test("obserwator, solo i seria bez rozegranej gry nie mają linii", () => {
+    const t = series([{ a: 2, b: 1, c: 0 }]);
+    expect(seriesLine(t, seats, "x")).toBeNull();
+    expect(seriesLine(t, ["a"], "a")).toBeNull();
+    expect(seriesLine(series([]), seats, "a")).toBeNull();
+  });
+});
+
+describe("31-11: powód końca Kampus Tour", () => {
+  const view = { phase: "over" as const, monopoly: null, players: ["a", "b", "c"], bankrupt: [] as string[] };
+  test("monopol, majątek, remis, bankructwo; walkower bez powodu", () => {
+    expect(kampusReason({ ...view, monopoly: "a" }, false)).toBe("Trzy pełne grupy pól");
+    expect(kampusReason(view, false)).toBe("Największy majątek po 20 rundach");
+    expect(kampusReason(view, true)).toBe("Równy majątek po 20 rundach");
+    expect(kampusReason({ ...view, bankrupt: ["b", "c"] }, false)).toBe("Wszyscy pozostali zbankrutowali");
+    expect(kampusReason({ ...view, players: ["a", "b"], bankrupt: ["b"] }, false)).toBe("Wygrana przez bankructwo rywala");
+    expect(kampusReason({ ...view, phase: "roll" }, false)).toBeNull();
   });
 });
 

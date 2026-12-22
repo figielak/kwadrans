@@ -112,7 +112,7 @@ export function App() {
         send("pickGame", { gameId });
         setRecords(false);
       };
-      return <Records nick={self?.nick ?? null} color={self?.color} dropped={dropped} onBack={() => setRecords(false)} onPlay={view.hostId === me ? play : undefined} />;
+      return <Records nick={self?.nick ?? null} color={self?.color} dropped={dropped} inRoom onBack={() => setRecords(false)} onPlay={view.hostId === me ? play : undefined} />;
     }
     return <MiniGames view={view} {...screen} onBack={back} onRecords={() => setRecords(true)} />;
   }

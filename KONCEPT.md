@@ -17,13 +17,15 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
   (wiersze „Wróć do …” na samej górze ekranu głównego: tylko pokoje, w których było co najmniej 2 graczy i które jeszcze istnieją, sprawdza to `/api/rooms`).
 - **Ekran główny**: kolejność to wiersze „Wróć do …” (gdy są żywe pokoje), sekcja „Ze znajomymi” z podpisem „Masz kod od znajomych?” i czterema polami kodu, a pod nią „Sam”
   (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” stoi w tacy). Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu.
-  Zdanie z objaśnieniem („Grasz jako …, kółko u góry otwiera profil”) pokazuje się raz na urządzenie, przy pierwszym zapisie nicku (flaga w `localStorage`, `hintOnce`); gracz, który wraca, go nie widzi. „Sam” to wyzwanie dnia (największy kafel: nieruchoma klatka podglądu gry, nazwa i jedna linia stanu, przed grą „Jeden wspólny układ dla wszystkich”, po grze miejsce dziś „3. z 12 dziś”), do dwóch celów
-  pod rekordy (cudzy rekord, do którego graczowi najbliżej, i własny do obrony; wiersz to gra, „mój wynik → cel” i kto jest celem, `homeGoals` w `home.ts`), „Losowa gra” i lista wszystkich mini-gier.
+  Zdanie z objaśnieniem („Grasz jako …, kółko u góry otwiera profil”) pokazuje się raz na urządzenie, przy pierwszym zapisie nicku (flaga w `localStorage`, `hintOnce`); gracz, który wraca, go nie widzi. „Sam” to wyzwanie dnia (największy kafel: nieruchoma klatka podglądu gry, nazwa i jedna linia stanu, bez wyniku „Liczy się pierwsza próba”, po grze „Dziś 3. z 12 · Zagraj trening”), do dwóch celów
+  pod rekordy (cudzy rekord, do którego graczowi najbliżej, i własny do obrony; wiersz to gra, mój wynik i zdanie „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%”, `homeGoals` w `home.ts`), a pod nimi cztery małe kafle: „Losowa gra”, „Wszystkie mini-gry”, Owocowy słoik i Klocki.
+  Akcja wybrana bez nicku (gra, pokój, dołączenie) pokazuje pole „Wpisz nick, żeby …” i rusza sama po jego wpisaniu.
   Wypełniony przycisk ekranu jest jeden: „Utwórz pokój”, a przy pełnym kodzie „Dołącz” („Utwórz pokój” przechodzi wtedy na obrys; „Dołącz” bez pełnego kodu nie istnieje, bo ostatni wpisany znak dołącza od razu). Wyzwanie dnia to w całości klikalny kafel bez wypełnienia.
   Podpowiedzi rekordów pomijają zerowe wyniki w grach, w których wyższy wynik jest lepszy, bo nie ma czego bić ani bronić.
-  Rankingi wygranych gier głównych i turnieju są na dole ekranu „Rekordy” (puchar w nagłówku); równe wygrane i partie to to samo miejsce.
+  Rankingi wygranych gier głównych i turnieju są w zakładce „Wygrane partie” ekranu „Rekordy” (puchar w nagłówku); równe wygrane i partie to to samo miejsce.
 - **Profil gracza**: publiczny, bez logowania, rozpoznawany po `nickKey` jak rankingi (`Profile.tsx`). Otwiera go kółko na ekranie głównym (własny, z „Zmień nick”),
   nick w rankingach na ekranie „Rekordy” i wiersz tabeli w podsumowaniu wieczoru; z listy „Z kim gra” przechodzi się do profilu rywala, „Wróć” cofa o jeden.
+  Na górze stoi jedna najmocniejsza rzecz (`highlight`: w ilu grach prowadzi, bez rekordów wygrane wieczory, potem seria).
   Pokazuje: od kiedy gra i ile dni, ukończone partie, wygrane wieczory (pokoje z co najmniej dwiema ukończonymi partiami z innymi, mistrz po punktach jak w pokoju, remis na szczycie też),
   najlepszą serię pierwszych miejsc, serię dni wyzwania i łączną liczbę dni z wyzwaniem, partie i wygrane per gra, miejsca w rekordach mini-gier, bilans z innymi (kto był wyżej w ukończonych partiach 2+ osób, do 10 osób)
   i historię partii stronami po 20, od najnowszej. Wyniki sprzed historii są zaimportowane jako partie bez czasu trwania (gry główne: zwycięzca pierwszy, reszta druga).
@@ -47,7 +49,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
   Kafel wyzwania pokazuje serię od 2 dni, a po przerwie łączną liczbę dni z wyzwaniem; bez komunikatów o stracie serii.
   W rankingach gracza rozpoznaje `nickKey` (bez wielkości liter, polskich znaków i nadmiarowych spacji: „Ala” i „ala” to jedna osoba), pokazywana jest ostatnia pisownia.
 - **Koniec wieczoru**: własne wyjście z pokoju po co najmniej dwóch partiach (poza solo) pokazuje zamiast ekranu głównego podsumowanie (`Evening.tsx`): mistrz (przy remisie na szczycie współliderzy),
-  tabela, 2-3 tytuły i „Udostępnij” z krótkim tekstem (`shareText`, bez kodu pokoju i grafiki; `navigator.share`, bez niego kopiowanie, bez schowka brak przycisku), potem „Na start”.
+  tabela (podium, od 7 osób lista), 2-3 tytuły zebrane po osobie i „Udostępnij” z krótkim tekstem (`shareText`, bez kodu pokoju i grafiki; `navigator.share`, bez niego kopiowanie, a gdy i to się nie uda, okno z tekstem do ręcznego skopiowania), potem „Na start”.
   Zerwane połączenie nie ma podsumowania, tylko dotychczasowy komunikat. Ostatni widok pokoju trzyma `App`, serwer bez zmian.
 - **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi.
 - **Odporność na słabe Wi-Fi**: automatyczne ponowne łączenie, stan gry zawsze po stronie serwera.
@@ -116,7 +118,7 @@ Seria mini-gier puszczana po kolei w jednym pokoju, 1-6 graczy. To nie jest gra 
 zwykłym `startMatch` i sumuje punkty (zasady w `turniej.ts` i `ZASADY-GIER.md`). Zwycięzca trafia do rankingu pod `id` `turniej`;
 pojedyncze gry zapisują się jak zwykle.
 
-**Szybka seria** (`quickSeries`, główny przycisk w dolnym pasku, tylko gospodarz w lobby) to ten sam turniej o stałej długości `QUICK_SERIES_LENGTH = 5`:
+**Szybka seria** (`quickSeries`, przycisk „Rozpocznij serię · 5 gier” w tacy, tylko gospodarz w lobby; główny od dwóch osób, bo sam w pokoju ma tam „Zaproś znajomych”) to ten sam turniej o stałej długości `QUICK_SERIES_LENGTH = 5`:
 bez ekranu ustawień i bez gotowości gości, grają wszyscy w pokoju (do 6). Pełny Turniej z ustawieniami zostaje.
 
 ### 2.5 Zawody i Igrzyska
@@ -198,7 +200,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   pierwszych miejsc (także remisowych; nieobecność przerywa serię), największy powrót. Powrót to największa strata punktowa
   do ówczesnego lidera, odrobiona przez końcowego lidera tabeli; przy remisie w tabeli bierzemy wszystkich współliderów.
   Brak zwycięstw, pierwszych miejsc albo straty pomija odpowiedni tytuł. Remis o tytuł rozstrzyga kolejność tabeli.
-  Punkty wieczoru widać przy wynikach po drugiej partii (`EveningTable`, zwięzła, nie większa od bohatera) i po dotknięciu kropek;
+  Punkty wieczoru widać przy wynikach po drugiej partii (`EveningTable`, jedna karta z linią o mnie, nie większa od bohatera), a w trakcie partii po dotknięciu kropek;
   odznaka na kropce to właśnie te punkty (w turnieju dalej punkty turnieju), `scores` bez zmian.
   `RoomView.evening` niesie tylko liczbę partii, unikalne id rozegranych gier, gotową tabelę i tytuły; historia nie idzie przez sieć.
   Liczba wpisów widoku nie rośnie od kolejnych partii tych samych osób i gier. Dotychczasowe `scores` i ranking wygranych pozostają.
@@ -233,6 +235,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   `RoomView.vote` niesie opcje, głosy i `msLeft`. Komplet głosów albo `VOTE_SECONDS = 10` rozstrzyga (`voteWinner`: najwięcej głosów, remis i brak głosów przez `rng`), a wybrana gra rusza w trybie domyślnym
   zwykłym startem z pełną instrukcją; skończony turniej jest wtedy czyszczony. Rewanż w trakcie głosowania jest ignorowany. Wyjście gracza kasuje jego głos i opcje, na które jest już za mało osób;
   gdy nie zostaje żadna, wszyscy wracają do lobby. Gospodarz może zgasić głosowanie przez „Do lobby”.
+  Karty zajmują cały ekran zamiast wyniku (`VoteStage`), poza Kampus Tour, gdzie zostają w poziomym oknie podsumowania. Zwycięska karta przechodzi nad ekran nowej gry, która już biegnie.
 - W mini-grach (`minPlayers: 1`) przy co najmniej dwóch grających „Start” oznacza gotowość. Komplet gotowości albo upływ 15 s instrukcji
   rozpoczyna wspólne odliczanie 3-2-1; dopiero po nim rusza pełny limit gry. Rewanż skraca instrukcję do 5 s; kolejna gra turnieju ma 15 s.
   Jeden grający czeka bez limitu instrukcji i po „Start” rusza od razu, bez odliczania (także w zwykłym pokoju i turnieju); po godzinie bezczynności pokój jest zamykany.
@@ -241,30 +244,31 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
 - Gdy gracz z miejscem zniknie z pokoju w trakcie partii (wyjdzie sam albo nie wróci w 10 minut), partia się kończy:
   jeśli został jeden gracz, wygrywa walkowerem; przy większej liczbie kończy się bez zwycięzcy.
 - Lobby: gospodarz wybiera grę i daje start, goście potwierdzają gotowość albo wskazują, w co chcą grać (`wish`, tylko w lobby, `null` kasuje, jedno życzenie na osobę;
-  widać je jako kropkę gracza przy grze, `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
+  widać je jako kółko z inicjałem przy grze, a u gospodarza także w tacy („Goście chcą zagrać”, dotknięcie wybiera grę); gość ma w tacy swoje życzenie i „Cofnij”; `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
   zwija się do paska u góry. Gracze to zawsze rząd awatarów (kolory rozwija dotknięcie własnego, przy wolnym miejscu „Zaproś”); każdy może zmienić swój kolor
   (poza partią); link `/?kod=ABCD` z przyciskiem udostępniania. Lista w lobby to gry główne oraz kafle „Turniej” i „Mini-gry”.
 - **Przerwanie partii**: w trakcie partii (poza solo) ikona wyjścia w nagłówku otwiera potwierdzenie. Gospodarz może przerwać grę dla wszystkich (`stopGame`): pokój wraca do lobby bez zwycięzcy, punktów i rekordów, a w turnieju przepada cały turniej; ustawienia zostają. Każdy może też wyjść z pokoju, co rozlicza zwykłe wyjście.
 - **Wyrzucanie**: gospodarz w lobby może usunąć gościa (`kick: { id }`, dotknięcie awatara i potwierdzenie), także rozłączonego, co anuluje czekanie na jego powrót i zwalnia miejsce. Wyrzucony dostaje komunikat na ekranie głównym (`KICKED_CLOSE_CODE`) i może wrócić tym samym kodem; punkty wieczoru zostają jak przy zwykłym wyjściu. W trakcie partii wyrzucać nie można.
 - Gra główna (`isMainGame`: `minPlayers > 1` albo `long`) po wybraniu otwiera u wszystkich ekran gry (`Setup.tsx`): opis, tryb (jeśli gra ma `modes`;
   zmiana trybu kasuje gotowość gości), gracze i start; gospodarz wraca do listy gier przez `pickGame` z `null`.
-  Każda gra główna ma kartę „Jak grać” (`howToPlay.ts`, cel, przebieg, punktacja, „Uważaj”): zwijaną sekcję pod opisem na tym ekranie
+  Każda gra główna ma kartę „Jak grać” (`howToPlay.ts`, cel, przebieg, punktacja, „Uważaj”): przycisk „Jak grać” przy opisie na tym ekranie (rozwijany wiersz spychał tryby pod tacę)
   i ikonę „?” w nagłówku partii (także dla obserwatora), która otwiera okienko; karta nie otwiera się sama, a czas tury biegnie dalej. Kart nie mają mini-gry (mają `Intro`) ani Turniej.
 - Mini-gry mają osobny ekran z listą (`MiniGames.tsx`); otwiera go kafel u gospodarza (lokalnie, bez stanu w pokoju), a goście widzą go,
   gdy gospodarz wybierze grę. Mini-gry mają zasady narzucone z góry, bez trybów.
   Kafel mini-gry pokazuje nieruchomą pierwszą klatkę jej podglądu (`Preview`, ta sama co na ekranie instrukcji), animuje się tylko wybrany; gra z nieczytelną klatką zostaje przy ikonie.
   Tożsamości gry nie niesie kolor (kolor znaczy gracza). W pokoju z 2+ osobami nad listą stoi „Dla was teraz”: do 3 gier z powodem, w kolejności
-  „Nowa dla …” (ktoś obecny nie ma w niej wyniku), „… prowadzi o …” (mała różnica między dwiema obecnymi osobami), „Jeszcze nie dziś” (spoza `evening.played`);
-  bez bieżącej gry i bez powtórek, liczone u klienta. Dotknięcie działa jak kafel. Gość widzi kartę wybranej gry: duży animowany podgląd, opis, rekord stołu i pojedynek w tej grze.
-  U gospodarza wybrana gra trafia do tacy nad „Zagraj”, krótko, bo taca przykrywa listę: mały podgląd, nazwa, opis w jednej linii i linia rekordu;
-  dotknięty kafel, który taca by zasłoniła, przewija się tak, żeby stał nad nią (wylosowany przez „Losuj” idzie na środek ekranu).
+  „Ola · bez wyniku” (ktoś obecny nie ma w niej wyniku), „Ola prowadzi · 1 para” (mała różnica między dwiema obecnymi osobami), „Dziś nie grane” (spoza `evening.played`);
+  bez gry sprzed chwili i bez powtórek, liczone u klienta. Trójka zmienia się dopiero po partii albo ze składem pokoju. Nad siatką stoją skróty do kategorii. Dotknięcie działa jak kafel. Gość widzi kartę wybranej gry: duży animowany podgląd, opis, rekord stołu i pojedynek w tej grze.
+  U gospodarza wybrana gra trafia do tacy nad „Zagraj”, krótko, bo taca przykrywa listę: podgląd, na który leci miniatura z kafla, nazwa, zadanie w kilku słowach i rekord stołu (albo gry);
+  dotknięty kafel, który taca by zasłoniła, przewija się tak, żeby stał nad nią (wylosowany przez „Losuj” idzie na środek ekranu). „Losuj” wysyła wybór od razu, a u gospodarza obrys przez około sekundę skacze po kaflach; dotknięcie kończy pokaz.
 - **Rekord stołu**: najlepszy wynik wszech czasów spośród osób obecnych w pokoju (po `nickKey`), z wierszy `/api/records`, liczony u klienta (`tableRecord` w core.ts).
-  Po partii stoi pod panelem rekordów, w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
+  Po partii stoi pod panelem rekordów, przy dwóch osobach w jednym wierszu z pojedynkiem; poza tym na ekranie instrukcji, w tacy gospodarza i na karcie wybranej gry, tylko gdy różni się od lidera; solo go nie ma.
 - **Pojedynki**: bilans dwóch osób (`nickKey`) w ukończonych partiach 2+ osób, kto był wyżej, na tych samych regułach co bilans w profilu
   (remis miejsc bez punktu, bez solo i partii nieukończonych; wyniki sprzed historii też się liczą), opcjonalnie zawężony do jednej gry (`/api/duels?n=…&n=…&game=…`, do 6 nicków).
-  Lobby pokazuje pod graczami jedną linię „Ty : Ola 7:4” dla obecnych, z którymi gracz ma historię (obserwator jej nie widzi); po partii i na ekranie gry
+  Lobby pokazuje bilans „7:4” pod awatarem każdego obecnego, z którym gracz ma historię, z podpisem „Pojedynki · ty pierwszy”; po partii (przy 3+ osobach w „Szczegółach”) i na ekranie gry
   głównej bilans w tej grze; w pokoju to sam tekst (profil otwiera się z rankingów i podsumowania wieczoru).
 - Turniej ma ekran ustawień (`TournamentSetup` w `Setup.tsx`): `pickTournament` (gospodarz) ustawia liczbę gier, `markGame` (każdy) zaznacza jedną grę; obie kasują gotowość gości.
+  Dobór gier jest zwinięty („Zestaw gier”), po rozwinięciu widać listy „Na pewno” i „Wykluczone” z autorami. Gość, któremu zmiana gry, trybu albo zestawu skasowała gotowość, dostaje w tacy „Wybór się zmienił, potwierdź jeszcze raz”.
   W trakcie turnieju `gameId` to bieżąca gra, a `tournament` w `RoomView` niesie listę gier i punkty; „Dalej” między grami to wiadomość `rematch`.
 - **Reakcje**: sześć emotek (`REACTIONS`, wiadomość `react: { index }`) od każdego w pokoju, także obserwatora, w trakcie partii i po niej; serwer rozsyła `react: { id, index }` wszystkim, także nadawcy.
   Osobny limit 3/s, poza limitem 10 wiadomości/s, więc emotki nie zjadają ruchów; bez pełnego `update()`. Emotka pokazuje się duża nad planszą, z nickiem nadawcy. Ta sama od co najmniej dwóch osób w 3 s to wspólny śmiech: wybucha na całym ekranie z krótką wibracją.
@@ -314,14 +318,14 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
 - **Rekordy**: po każdej skończonej mini-grze (także solo i w turnieju) serwer zapisuje wynik każdego gracza jako jedną liczbę
   (`record` w `GameDefinition`: `score` i kierunek `lower`) oraz, jeśli gra rozstrzyga remisy drugim kryterium, także je (`tie`: średnia reakcji
   w grach na trafienia i punkty, trafione cele w Śledzeniu, szerokość klocka w Wieży, pęknięte balony w Balonie, pola zostałe na planszy w Klockach, czas zaznaczania w Zakupach, odchyłka w rundzie z pomyłką w W pamięci). Ranking gry to najlepszy wynik każdego nicku: główny wynik,
-  potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: plakietka „Nowy rekord!” albo „Pierwszy wynik”,
+  potem drugie kryterium („12 traf. · 256 ms”; średnia zaokrąglona do ms jak w miejscach partii, brak drugiego kryterium za znanym), a przy całkiem równych wyżej wcześniejszy. Widać go w trzech miejscach: panel po partii (`RecordPanel` z modelu `resultModel` w `results.ts`: oznaczenie „Rekord gry!”, „Twój rekord” albo „Pierwszy wynik” raz, w pokoju przy moim wierszu wyniku,
   jedna linia celu wybrana w kolejności nowy rekord lub pierwszy wynik, awans, ile brakuje do osoby wyżej (lider: przewaga), ile zabrakło do własnego rekordu, wyrównany rekord,
   i krótki ranking: ja, osoba tuż wyżej i lider, a lider widzi siebie i osobę tuż za sobą (awans na prowadzenie mówi, kogo wyprzedził); pełna lista jest na ekranie „Rekordy”. Liczba z bohatera wyniku nie powtarza się w celu, a wynik partii ma jedną jednostkę, tę z `FORMAT`;
   nowy rekord, awans i pierwszy wynik obok innych to chwila nagrody: `record-pop` i `VIBRATE.record`, raz na partię), lista po wybraniu gry i linia „Rekord: …” na ekranie instrukcji, oraz ekran „Rekordy” (`Records.tsx`, z ekranu głównego i z listy mini-gier):
-  trzy sekcje: „Twoje rekordy” (gry, w których gracz prowadzi), „Do pobicia” (rekord ma ktoś inny; lider z jasną koroną, własny rekord w kolorze gracza)
-  i „Jeszcze nie grane”. Karty gier to akordeon (otwarta jedna naraz); gospodarz w pokoju ma w nich „Pobij” i „Zagraj ponownie”, które wybierają grę na liście mini-gier. Miejsca liczy wspólne `standing` (core.ts), jednostki wyniku trzyma `FORMAT` w `screens/format.ts`.
+  zakładka „Najlepsze wyniki” ma do trzech rekordów „W zasięgu” jako większe karty, a dalej „Twoje rekordy” (gry, w których gracz prowadzi), „Dalej do pobicia” (mam wynik, prowadzi ktoś inny),
+  „Bez twojego wyniku” (grali tylko inni) i „Nikt jeszcze nie grał”; każda gra stoi w jednym miejscu (`recordSections` w `records.ts`). Rozwinięta jest jedna naraz; „Zagraj solo” ze strony głównej od razu startuje grę, a gospodarz w pokoju ma „Wybierz dla pokoju”, które wybiera ją na liście mini-gier. Gość tylko ogląda. Miejsca liczy wspólne `standing` (core.ts), jednostki wyniku trzyma `FORMAT` w `screens/format.ts`.
   Lider każdej listy ma własny kafel z koroną. Serwer trzyma też **rekordową partię** każdej gry: stan lidera przycięty do jednego gracza (`soloState` w core.ts,
-  gracz pod id `SOLO`, bez id sesji; kolumna `detail`, jedna partia na grę). Ekran „Rekordy” po rozwinięciu gry pobiera ją z `/api/records/:gameId/top`
+  gracz pod id `SOLO`, bez id sesji; kolumna `detail`, jedna partia na grę). Ekran „Rekordy” po dotknięciu „Pokaż rekordową partię” pobiera ją z `/api/records/:gameId/top`
   i pokazuje zwykłym ekranem końcowym tej gry (`MiniGame.tsx`), np. koło narysowane przez lidera albo jego tabelę rund. Rekordy sprzed tej zmiany partii nie mają.
 
 **Synchronizacja:** stan gry to zwykły obiekt TS. Po każdym ruchu serwer wysyła wiadomość

@@ -14,11 +14,11 @@ export interface RankingRow {
   played: number;
 }
 
-/** Ranking po nicku dla każdej gry; przy błędzie pusty (sekcja się po prostu nie pokaże). */
-export const fetchRanking = (): Promise<Record<string, RankingRow[]>> =>
+/** Ranking po nicku dla każdej gry; null, gdy serwer nie odpowie. */
+export const fetchRanking = (): Promise<Record<string, RankingRow[]> | null> =>
   fetch(`${serverUrl}/api/stats`)
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => ({}));
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
 
 /** Rekordy mini-gier: wszyscy gracze każdej gry, od najlepszego; null, gdy serwer nie odpowie (to nie to samo co brak wyników). */
 export const fetchRecords = (): Promise<Record<string, RecordRow[]> | null> =>

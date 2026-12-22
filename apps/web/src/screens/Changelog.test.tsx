@@ -30,9 +30,14 @@ describe("changelog", () => {
     for (const s of ["lobby", "wyrzucić", "przerwać", "Rekordy", "gospodarz", "aktualizację", "Odświeżenie"]) expect(t).toContain(s);
   });
 
-  test("najnowsza wersja 1.16.0 przedstawia Wyścig kurczaków, Zawody i Igrzyska", () => {
-    expect(VERSION).toBe("1.16.0");
+  test("najnowsza wersja 1.17.0 opisuje ekrany poza grami: wybór, lobby, głosowanie, wyniki, start, rekordy, profil i wieczór", () => {
+    expect(VERSION).toBe("1.17.0");
     const t = CHANGELOG[0].changes.join(" ");
+    for (const s of ["Dla was teraz", "Losuj", "lobby", "Głosowanie", "Wyniki", "Ekran główny", "Rekordy", "Profil", "wieczoru", "Wróć"]) expect(t).toContain(s);
+  });
+
+  test("wersja 1.16.0 przedstawia Wyścig kurczaków, Zawody i Igrzyska", () => {
+    const t = CHANGELOG.find((e) => e.version === "1.16.0")!.changes.join(" ");
     for (const s of ["Wyścig kurczaków", "na żywo", "zryw", "most", "podwójnie", "Zawody", "Kapsle", "Minigolf", "Igrzyska", "dogrywka"]) expect(t).toContain(s);
   });
 
@@ -75,7 +80,7 @@ describe("changelog", () => {
     expect(entry.date).toBe("2026-12-21");
     const t = entry.changes.join(" ");
     for (const s of ["Kapsle", "2-6", "naraz", "następną rundę", "5 pkt", "lukę", "Zostań"]) expect(t).toContain(s);
-    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
+    expect(CHANGELOG.map((e) => e.version)).toEqual(["1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.1", "1.8.0", "1.7.1", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
   });
 
   test("wersja 1.8.1 mówi o usunięciu Sabotażu i Wyprawy", () => {
@@ -146,6 +151,14 @@ describe("changelog", () => {
     }
   });
 
+  test("31-14: każda wersja ma własny tytuł, rozwinięta jest tylko najnowsza", () => {
+    expect(new Set(CHANGELOG.map((e) => e.title)).size).toBe(CHANGELOG.length);
+    const html = renderToStaticMarkup(<Changelog onBack={() => {}} />);
+    expect(html.match(/<details/g)).toHaveLength(CHANGELOG.length - 1);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html.indexOf(CHANGELOG[0].changes[0])).toBeLessThan(html.indexOf("<details"));
+  });
+
   test("ekran pokazuje wersję, datę i opis zmian", () => {
     const t = text(renderToStaticMarkup(<Changelog onBack={() => {}} />));
     for (const s of ["Co nowego", "Wróć", "1.0.0", "6 listopada 2026", "Dodanie changelogu"]) expect(t).toContain(s);
@@ -153,9 +166,9 @@ describe("changelog", () => {
 
   test("21-06: wersja i „Co nowego” są na własnym profilu, nie na ekranie głównym", () => {
     expect(text(renderToStaticMarkup(<Home onRoom={() => {}} />))).not.toContain("Co nowego");
-    const own = text(renderToStaticMarkup(<Profile nick="Ala" me="Ala" onBack={() => {}} onChangelog={() => {}} />));
+    const own = text(renderToStaticMarkup(<Profile nick="Ala" me="Ala" onBack={() => {}} changelog />));
     expect(own).toContain(`Wersja ${VERSION} · Co nowego`);
-    const other = text(renderToStaticMarkup(<Profile nick="Ola" me="Ala" onBack={() => {}} onChangelog={() => {}} />));
+    const other = text(renderToStaticMarkup(<Profile nick="Ola" me="Ala" onBack={() => {}} changelog />));
     expect(other).not.toContain("Co nowego");
   });
 });

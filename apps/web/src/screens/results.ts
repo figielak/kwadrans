@@ -1,4 +1,5 @@
-import { compareRecords, type GameResult, nickKey, type RecordOrder, type RecordRow, type RoomView, standing } from "@kwadrans/games";
+import { compareRecords, type GameResult, KAMPUS_ROUNDS, type KampusTourView, nickKey, type RecordOrder, type RecordRow, type RoomView, standing, standings, tablePlaces, type Tournament, winner as tournamentWinner } from "@kwadrans/games";
+import { plural } from "./format.ts";
 
 type Phase = RoomView["phase"];
 
@@ -14,6 +15,8 @@ export interface HeroRow {
   place: number;
   score?: string;
   gap?: string;
+  /** Dopisek zamiast różnicy (finał serii: wygrane gry, bo rozstrzygają równe punkty). */
+  note?: string;
 }
 
 export interface Hero {
@@ -76,6 +79,60 @@ export function heroResult({ result, places, seats, scoreOf, gap, format, me, ni
   return { title: winner ? (winner === me ? "Wygrywasz!" : `Wygrywa ${nick(winner)}`) : "Remis", rows };
 }
 
+/** Tytuł końca serii; sam gracz nie ma z kim wygrać. */
+export function seriesTitle(t: Tournament, seats: string[], me: string, nick: (id: string) => string): string {
+  const champion = tournamentWinner(t, seats);
+  if (champion === me) return t.cup ? "Wygrywasz Igrzyska!" : "Wygrywasz turniej!";
+  if (champion) return `${t.cup ? "Igrzyska" : "Turniej"} wygrywa ${nick(champion)}`;
+  if (seats.length > 1) return t.cup ? "Igrzyska: remis" : "Turniej: remis";
+  return t.cup ? "Koniec Igrzysk" : "Koniec turnieju";
+}
+
+/** Finał Turnieju i Igrzysk: bohaterem jest tabela całej serii, nie ostatnia gra (L-36). */
+export function seriesHero(t: Tournament, seats: string[], me: string, nick: (id: string) => string): Hero {
+  const table = standings(t, seats);
+  const places = tablePlaces(table);
+  return {
+    title: seriesTitle(t, seats, me, nick),
+    rows: table.map((r, i) => ({ id: r.id, place: places[i], score: `${r.total} pkt`, note: plural(r.wins, "wygrana", "wygrane", "wygranych") })),
+  };
+}
+
+/** Między grami serii jedna linia: co ta gra zmieniła w tabeli (L-37). Null dla obserwatora i samotnego gracza. */
+export function seriesLine(t: Tournament, seats: string[], me: string): string | null {
+  if (!seats.includes(me) || seats.length < 2 || t.points.length === 0) return null;
+  const at = (points: Tournament["points"]) => {
+    const table = standings({ ...t, points }, seats);
+    const places = tablePlaces(table);
+    const i = table.findIndex((r) => r.id === me);
+    return { place: places[i], tied: places.filter((p) => p === places[i]).length > 1, last: table[i].last };
+  };
+  const now = at(t.points);
+  const was = t.points.length > 1 ? at(t.points.slice(0, -1)) : null;
+  const move = now.tied
+    ? `remis na ${now.place}. miejscu`
+    : !was
+      ? `${now.place}. miejsce`
+      : now.place < was.place
+        ? `awans na ${now.place}. miejsce`
+        : now.place > was.place
+          ? `spadek na ${now.place}. miejsce`
+          : `nadal ${now.place}. miejsce`;
+  return `${t.cup ? "Igrzyska" : "Turniej"}: ${now.last > 0 ? `+${now.last} pkt` : "bez punktów"}, ${move}`;
+}
+
+/** Kampus Tour: majątek rozstrzyga tylko po limicie rund, gdy w grze zostały co najmniej dwie osoby i nikt nie ma monopolu. */
+export const kampusByWealth = (view: Pick<KampusTourView, "phase" | "monopoly" | "players" | "bankrupt">) =>
+  view.phase === "over" && !view.monopoly && view.players.length - view.bankrupt.length > 1;
+
+/** Powód końca partii Kampus Tour, jedna linia pod tytułem; null po walkowerze i przerwaniu. */
+export function kampusReason(view: Pick<KampusTourView, "phase" | "monopoly" | "players" | "bankrupt">, tied: boolean): string | null {
+  if (view.phase !== "over") return null;
+  if (view.monopoly) return "Trzy pełne grupy pól";
+  if (kampusByWealth(view)) return `${tied ? "Równy" : "Największy"} majątek po ${KAMPUS_ROUNDS} rundach`;
+  return view.players.length === 2 ? "Wygrana przez bankructwo rywala" : "Wszyscy pozostali zbankrutowali";
+}
+
 /** Kolejność odsłony: od ostatniego miejsca do pierwszego. */
 export const revealOrder = <R,>(rows: R[]): R[] => [...rows].reverse();
 
@@ -106,7 +163,12 @@ export const keepUnits = (text: string) => text.replace(/(\d) (?=[^\d\s])/g, "$1
 
 export type GoalKind = "new" | "first" | "promo" | "gap" | "own" | "equal" | "lead";
 
+/** Oznaczenie mojego wyniku: `game` to najlepszy wynik wszystkich, `own` tylko mój (L-38). */
+export type RecordBadge = "game" | "own" | "first";
+export const BADGE_TEXT: Record<RecordBadge, string> = { game: "Rekord gry!", own: "Twój rekord", first: "Pierwszy wynik" };
+
 export interface ResultModel {
+  badge: RecordBadge | null;
   /** Jedna linia celu pod bohaterem; null: obserwator, wynik spoza rankingu albo nie ma czego powiedzieć bez powtarzania liczb. */
   goal: { kind: GoalKind; text: string } | null;
   /** Krótki ranking: ja, osoba tuż wyżej i lider, bez powtórek, w kolejności rankingu. Bez mojego wiersza: pierwsza trójka. */
@@ -129,7 +191,7 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
   gap: (gap: { gap: number; onTie: boolean }) => string;
 }): ResultModel {
   const now = score ? standing(after, nick, order) : null;
-  if (!now || !score) return { goal: null, rows: after.slice(0, 3), celebrate: false };
+  if (!now || !score) return { badge: null, goal: null, rows: after.slice(0, 3), celebrate: false };
 
   // Lider nie ma nikogo wyżej, więc zamiast tego widzi osobę tuż za sobą (cel ją wymienia).
   const neighbour = now.ahead ?? (now.place === 1 ? now.behind : null);
@@ -140,27 +202,33 @@ export function resultModel({ before, after, nick, order, score, format, gap }: 
     const text = g && gap(g);
     return text && /[1-9]/.test(text) ? text : null;
   };
-  const goal = (kind: GoalKind, text: string) => ({ goal: { kind, text }, rows, celebrate: kind === "new" || kind === "promo" || (kind === "first" && now.of > 1) });
-
   const { was, fresh, missed } = recordChange(before, nick, order, now, score);
+  // Rekord gry tylko przy wyniku ściśle lepszym od wszystkich pozostałych; w pustej grze to po prostu pierwszy wynik.
+  const others = after.filter((r) => nickKey(r.nick) !== nickKey(nick));
+  const best = others.length > 0 && others.every((r) => compareRecords(order)(now, r) < 0);
+  const badge: RecordBadge | null = !fresh ? null : best ? "game" : was ? "own" : "first";
+  const goal = (kind: GoalKind, text: string) => ({ badge, goal: { kind, text }, rows, celebrate: kind === "new" || kind === "promo" || (kind === "first" && now.of > 1) });
+
   // Numer miejsca stoi w wierszu rankingu: cel mówi tylko, skąd przyszedł awans.
   // Awans na prowadzenie mówi, kogo gracz wyprzedził: „z 5. miejsca” przy koronie nic by nie znaczyło.
   const promoted = !was || was.place <= now.place ? null : now.place === 1 && now.behind ? `Awans na 1. miejsce, przed: ${now.behind.nick}` : `Awans z ${was.place}. miejsca`;
   const ahead = shown(now.ahead);
   const lead = now.place === 1 && shown(now.behind);
-  const race = ahead ? `Wyżej: ${now.ahead!.nick}, brakuje ${ahead}` : lead ? `Prowadzisz, przewaga ${lead} nad: ${now.behind!.nick}` : null;
+  // Mowa o rekordach, nie o tej próbie (L-39); nick bez odmiany. Zapis z własnym „o” („o 2”) nie dostaje dopełnienia.
+  const by = (text: string, what: string) => (text.startsWith("o ") ? text : `${text} ${what}`);
+  const race = ahead ? `Przed twoim rekordem: ${now.ahead!.nick}, ${by(ahead, "różnicy")}` : lead ? `Twój rekord prowadzi, ${by(lead, "przewagi")}` : null;
   if (fresh && !was) return goal("first", now.of === 1 ? "Na razie jedyny wynik w tej grze" : (race ?? `${now.place}. miejsce z ${now.of}`));
-  if (fresh) return goal("new", promoted ?? `Poprzedni rekord: ${format(was!)}`);
+  if (fresh) return goal("new", promoted ?? `Twój poprzedni rekord: ${format(was!)}`);
   if (promoted) return goal("promo", promoted);
   if (race) return goal(ahead ? "gap" : "lead", race);
   const own = shown(missed);
-  if (own) return goal("own", `Do Twojego rekordu zabrakło ${own}`);
+  if (own) return goal("own", `Do twojego rekordu zabrakło ${own}`);
   if (before && !missed) return goal("equal", "Wyrównany rekord");
-  return { goal: null, rows, celebrate: false };
+  return { badge, goal: null, rows, celebrate: false };
 }
 
 /**
- * Jedna linia wieczoru pod bohaterem gry głównej (22-04): czy prowadzę i o ile, albo ile brakuje do lidera.
+ * Jedna linia nad tabelą wieczoru (22-04, L-46): czy prowadzę i o ile, albo ile brakuje do lidera.
  * Od drugiej partii, jak tabela wieczoru; null dla osoby spoza tabeli i gdy wszyscy mają zero.
  */
 export function eveningLine(evening: RoomView["evening"], meKey: string): string | null {

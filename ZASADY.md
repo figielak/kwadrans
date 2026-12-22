@@ -154,14 +154,16 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
   przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach, Licytacji i Poprawce (liczba kart) w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
-  „Oglądasz”, komunikat o rozłączeniu, przyciski „Rewanż” i „Inna gra” obok siebie oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
+  „Oglądasz”, komunikat o rozłączeniu, przyciski „Inna gra” i wypełniony „Rewanż” obok siebie (prośba rywala stoi w „Rewanżu”) oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
-  jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera. Pod bohaterem jedna linia wieczoru od drugiej partii (`eveningLine` w `results.ts`: „Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”), tabela wieczoru niżej.
-  Solo bohatera nie ma, po ostatniej grze turnieju tytuł należy do turnieju.
-  Własny ekran końcowy gry trafia pod „Szczegóły” (`ResultDetails`, zwinięte), gra pozostaje zamontowana od początku partii. Kampus Tour: własny tytuł i pod nim same wiersze, bez odsłony.
+  jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera. U mnie różnica jest nazwana („Do miejsca wyżej · 1 pkt”), u innych to strzałka. Od drugiej partii jedna karta „Wieczór”: linia o mnie (`eveningLine` w `results.ts`: „Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”) i tabela.
+  Solo bohatera nie ma. Po ostatniej grze Turnieju i Igrzysk bohaterem jest tabela całej serii (`seriesHero`: punkty i wygrane gry), a wynik ostatniej gry stoi zwinięty pod „Ostatnia gra: …”; panel rekordu zostaje na wierzchu tylko, gdy jest co świętować.
+  Między grami serii pod bohaterem jedna linia o zmianie w tabeli (`seriesLine`: „Turniej: +2 pkt, awans na 1. miejsce”). Kropek graczy po partii nie ma.
+  Własny ekran końcowy gry trafia pod „Szczegóły” (`ResultDetails`, zwinięte), gra pozostaje zamontowana od początku partii. Kampus Tour: własny tytuł, pod nim powód końca (`kampusReason`) i same wiersze, bez odsłony; majątek w wierszach tylko, gdy to on rozstrzygnął, a akcje stoją w kolumnie z boku.
 - Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, czas stopu albo tempo to mała linia szczegółu;
   tabela rund nie powtarza wyniku z `Scores`, a w solo znika własny wiersz pod kaflem. Kolejność ekranu: bohater (w solo ekran końcowy gry pod jej nazwą zamiast „Koniec”),
-  panel rekordu z `resultModel` (jedna linia celu i najwyżej trzy wiersze: ja, osoba tuż wyżej, lider; lider widzi siebie i osobę tuż za sobą), rekord stołu z pojedynkiem w jednym wierszu, tabela wieczoru, taca.
+  panel rekordu z `resultModel` (jedna linia celu i najwyżej trzy wiersze: ja, osoba tuż wyżej, lider; lider widzi siebie i osobę tuż za sobą), rekord stołu z pojedynkiem w jednym wierszu (podpis „Pojedynki w tej grze”; przy 3+ osobach pojedynki są w „Szczegółach”), karta wieczoru, taca.
+  Rekord oznacza się raz: `BADGE_TEXT` „Rekord gry!” tylko dla najlepszego wyniku wszystkich, „Twój rekord” dla własnego, „Pierwszy wynik”; w pokoju przy moim wierszu bohatera, w solo w panelu. `ScoreTable` z jednym graczem to jedna duża liczba bez miejsca, a wykres i objaśnienie są zwinięte.
   Solo z jednym wynikiem mieści się w 360×640 bez przewijania, a „Jeszcze raz” jest jedyną wypełnioną akcją. Zdanie objaśniające pokazuje się raz na urządzenie (`hintOnce`), nie przy każdej wizycie.
 - Własny nagłówek ma tylko gra, której wspólny nie wystarcza (Państwa-miasta, Kampus Tour), i wtedy przejmuje cały jego zakres.
 
@@ -190,7 +192,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   mono tylko dla kodów, czasów i wyników), mała akcja ma ikonę `bold`. Kafle gier w lobby leżą na `surface`, wybierane karty („Dla was teraz”, wyzwanie dnia) na `raised`; plansza to kafel `surface` bez obrysu, a jej pola są `raised`.
   Własne progi kolorów Stopera i Przytrzymaj (100/500 ms) zostają: to bezwzględne ms odtwarzania czasu, a `grade` służy
   tabelom rund z progami w jednostkach danej gry.
-- Ikony z `@phosphor-icons/react`; ikona gry w lobby ma wagę `regular`.
+- Ikony z `@phosphor-icons/react`; ikony kafli „Mini-gry” i „Turniej” w lobby mają wagę `regular`; gra główna ma na kaflu scenkę z `screens/scenes.tsx`.
 
 **Reguły**
 - **Kolor gracza, nie czerwień**, dla wszystkiego, co jest „moje” lub „czyjeś”: pionki, kamienie, podświetlenie mojej tury.
@@ -201,7 +203,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   Limit gry jeszcze wtedy nie tyka; przy co najmniej dwóch grających po `INTRO_SECONDS` (15 s) gra rusza sama.
   Przy 2+ grających przycisk to „Gotowy”, a gra rusza u wszystkich po wspólnym 3-2-1 (klient nie woła `onStart` po własnym kliknięciu, pomiar zaczyna się po `intro: false`).
   Jeden grający czeka na „Start” bez odliczania. Tylko „Jeszcze raz” w pokoju `solo` pomija instrukcję i zaczyna grę od razu po decyzji gracza.
-  Pod przyciskiem widać, kto już gra, a kto czyta zasady.
+  Przycisk stoi w tacy; po „Gotowy” w jego miejscu jest notka tej samej wysokości, a pod nią dalej „Start najpóźniej za 12 s”. Pod punktami w pokoju stoją dwie grupy z nickami: „Gotowi” i „Czytają”.
 - Pola dotykowe co najmniej 48 px (tyle ma `.btn`), a pola gry na czas mają `touch-none select-none` i reagują na `onPointerDown`.
   Wyjątek mają tylko gęste plansze gier turowych (DESIGN §6): pole mniejsze niż 48 px wolno dotknąć, jeśli dotknięcie
   jedynie wybiera pole lub pionek, wybór jest widoczny na planszy, a ruch wysyła osobny przycisk co najmniej 48 px
@@ -225,7 +227,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   - „Dalej”: przejście po odsłonie do następnej rundy, koloru albo kroku (nie „OK”, „Następna runda”); „Wyniki” tylko do końcowego podsumowania;
   - „Gotowe”: oddanie odpowiedzi albo kartki (Zakupy, Państwa-miasta po STOP); gotowość to „Zgłaszam gotowość” (lobby, ekran gry, Statki);
   - po własnym „Dalej”: notka w tacy `WaitingNote` (ui.tsx), „Czekamy na: {nick}” przy jednej osobie, „Czekamy na 5 osób” przy kilku, bez wypełnienia; nagłówek tury: „Twój ruch”, „Ruch: {nick}”, „Remis”, „Koniec”;
-  - wynik bez błędu: „Idealnie!”; „Nowy rekord!” tylko dla rekordu wszech czasów (lepsza próba w partii to „Najlepsza próba!”);
+  - wynik bez błędu: „Idealnie!”; „Rekord gry!” tylko dla najlepszego wyniku wszystkich (lepsza próba w partii to „Najlepsza próba!”);
   - czynność gry zostaje własnym słowem („Pokrój”, „Zgarnij”, „Rzuć”), nie mechanicznym „Dalej”.
 - Elementy ozdobne mają `aria-hidden`, a przyciski bez tekstu `aria-label`.
 - Tylko ciemny motyw.
@@ -245,13 +247,23 @@ animacja tylko go dogania na ekranie.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
+  Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
+  tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s), lot scenki z lobby na ekran gry (`carry` i `arrive`) i zwycięska karta głosowania nad nową grą (`showWinner`);
+  bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
+  zegary pokazu oddaje się w `start`, więc przerwany albo odmontowany pokaz niczego już nie zmienia.
   Zmiany stanu (kolor, obwódka) przez `transition-colors`. Nowej biblioteki nie dodajemy.
+- **Krzywe**: trzy tokeny w `index.css`: `--ease-settle` (wejście i powrót), `--ease-travel` (przelot po ekranie), `--ease-spring` (powrót kafla po puszczeniu). Innych krzywych na ekranach platformy nie dodajemy. Animacje z JS czytają te same tokeny przez `ease` (`screens/motion.ts`).
+- **Naciśnięcie** na ekranach platformy ma `.btn` albo `.press` (kafel); kafel nie wpisuje własnej skali. Przycisk bez tła dostaje pod palcem tło `raised` sam z siebie, a na ekranie partii przez `.tap`.
+  Ugięcie nie zmniejsza pola dotyku.
+- **Powrót**: element, który otwiera następny ekran (kafel gry, nick, stopka), ma `data-spot` z kluczem niepowtarzalnym na ekranie; „Wróć” oddaje mu fokus (`useTrail`). Pola tekstowe go nie dostają, żeby powrót nie otwierał klawiatury.
+- **Strzałki** w trybach i kolorach tylko przenoszą fokus, wybiera Enter albo spacja: zmiana trybu kasuje gotowość gości, więc samo przeglądanie nie może jej wysyłać.
 - **Najpierw istniejące**: ta sama sytuacja w nowej grze używa tej samej animacji z katalogu. Katalog to wszystkie keyframes z `index.css`;
   test `apps/web/src/animations.test.ts` pilnuje, żeby każda nazwa miała definicję, komentarz i wiersz tutaj, a każdy użyty czas był w kolumnie „Czasy”.
 
   | Keyframes | Rola | Czasy |
   |---|---|---|
-  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana) oraz wiersz odsłony wyników, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
   | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
@@ -284,14 +296,14 @@ animacja tylko go dogania na ekranie.
   | `ryby-diver` | Na ryby (prototyp): cień nurkującej ryby co chwilę schodzi w głąb i blednie | `8s` |
   | `ryby-stubborn` | Na ryby (prototyp): cień upartej ryby prawie stoi i się kołysze | `7s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
-  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie) | `0.35s` |
+  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
-  | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Nowy rekord!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
+  | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
   | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s` |
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
-  | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
+  | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
@@ -301,7 +313,7 @@ animacja tylko go dogania na ekranie.
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję | `0.35s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki) | `0.3s` |
-  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, raz przy wejściu | `0.6s` |
+  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu mistrz wskakuje przez `stone-pop` | `0.6s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 
@@ -312,7 +324,11 @@ animacja tylko go dogania na ekranie.
   |---|---|
   | reakcja na dotyk (kolor, podświetlenie) | 100 ms |
   | przycisk, przejście stanu | 180 ms |
+  | naciśnięcie przycisku i kafla: skala 0,96 w dół i powrót (kafel z lekkim odbiciem) | 100 ms i 180 ms |
+  | lot miniatury z kafla do miejsca wyboru (`useFlight`), nowy wybór go przerywa | 260 ms i 180 ms osiadania |
   | krok pionka po planszy | 180-220 ms na pole |
+  | „Losuj”: dziewięć skoków obrysu po widocznych kaflach, coraz wolniej; wybór idzie do serwera od razu, dotknięcie kończy pokaz, przy ograniczonym ruchu go nie ma | około 1,1 s |
+  | zwycięska karta głosowania nad ekranem nowej gry; niczego nie wstrzymuje i nie łapie dotyku | 900 ms, `--ease-settle` |
   | pojawienie się elementu lub karty | 350 ms, `ease-out` |
   | rzut kośćmi | 700 ms |
   | pływająca liczba | 1,6 s |
@@ -323,7 +339,7 @@ animacja tylko go dogania na ekranie.
   | trzy podsunięte emotki po ważnej chwili, najwyżej raz na 8 s | 3 s od pokazania albo ostatniego dotknięcia |
   | komunikat `Moment` (`moment-in`), najwyżej jeden na 3 s, nigdy w grach ciszy pomiaru | 1,2 s |
   | pętla „to można wybrać” (`ring-pulse`) | 1,2 s |
-  | odsłona wyników: kolejny wiersz, od ostatniego miejsca, przy 3+ wierszach | 600 ms na wiersz, cała odsłona najwyżej około 2 s (`revealStep`) |
+  | odsłona wyników: kolejny wiersz, od ostatniego miejsca, przy 3+ wierszach; puste pola z numerami i podpis „Wyniki · 2 z 6” widać od razu | 600 ms na wiersz, cała odsłona najwyżej około 2 s (`revealStep`) |
   | pasek czasu | przejście szerokości `linear` równe krokowi odświeżania (`TICK_MS` 250 ms), z zegara, nie jednym długim przejściem |
   | pojawienie w pokazie na czas (W pamięci) | 180 ms (wyjątek: działanie co 1,5 s) |
   | Szybki Chińczyk: krok pionka i rzut | 110 ms na pole, 400 ms (wyjątek: tryb na 20 s tury) |
@@ -377,6 +393,8 @@ animacja tylko go dogania na ekranie.
 
   | Zdarzenie | Wzór |
   |---|---|
+  | wybór gry: dotknięcie kafla w lobby i na liście mini-gier, także życzenie gościa i głos na grę | 12 |
+  | „Losuj” na liście mini-gier: każdy skok obrysu i wylosowana gra | 8 i 30 |
   | moja nowa decyzja: tura albo nowa faza, w której gram (robi to `Game.tsx` z `decisionKey`, gra tego nie powtarza) | 40 |
   | pomyłka: rzeczywisty błąd, także falstart w Refleksie, złe pole w Sekwencji, własna woda w Minigolfie i wpadka w Wyścigu kurczaków | 60 |
   | coś złego dla mnie od innego gracza: zbity pionek, wybity kapsel, trafienie mojej floty, wykupienie mojego pola, Kolokwium, Sesja i zamiana rąk w Poprawce, STOP w Państwach-miastach | [60, 40, 60] |
@@ -385,7 +403,7 @@ animacja tylko go dogania na ekranie.
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
-  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
+  | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej albo całej serii u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
@@ -404,7 +422,7 @@ Podpięcie, w tej kolejności:
 2. `packages/games/src/<id>.test.ts` (krok 2),
 3. `packages/games/src/<id>.ts`, wpis w `GAMES` i eksport typu `View` oraz stałych w `index.ts` (stałe z przedrostkiem gry, np. `SLEDZENIE_ROUNDS`),
 4. `apps/web/src/games/<Gra>.tsx`,
-5. gałąź w `screens/Game.tsx` (mini-gra: `key` z wyzwania albo `nonce`; listę mini-gier daje sam rejestr przez `MINI_GAME_IDS`, gra główna z własną tabelą po partii pokazuje ją przez `ResultDetails`), ikona w `ICONS` w `screens/Lobby.tsx`,
+5. gałąź w `screens/Game.tsx` (mini-gra: `key` z wyzwania albo `nonce`; listę mini-gier daje sam rejestr przez `MINI_GAME_IDS`, gra główna z własną tabelą po partii pokazuje ją przez `ResultDetails`), ikona w `ICONS` w `screens/Lobby.tsx`, a dla gry głównej scenka w `SCENES` (`screens/scenes.tsx`),
    mini-gra: `record` w definicji (trzeci argument `ranked`; z `tie`, jeśli komparator ma drugie kryterium), przypadek w `RECORDS` w `index.test.ts` i jednostka w `FORMAT` w `screens/Records.tsx`,
 6. wiersz w katalogu gier w `KONCEPT.md` (sekcja 2),
 7. gra główna (`minPlayers > 1`): karta „Jak grać” w `apps/web/src/screens/howToPlay.ts` pod `id` gry (cel, przebieg, punktacja, „Uważaj”; do 900 znaków, Kampus Tour 1800; liczby ze stałych gry, gdy je eksportuje). Bez niej test w `howToPlay.test.ts` jest czerwony.

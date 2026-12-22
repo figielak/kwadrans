@@ -25,6 +25,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-22 phase 31: closed 31-przebudowa-interfejsu: user accepted the list variant and all five before/after sheets at 360x640; behaviour scripts and the whole evening walk pass, also with reduced motion; typecheck, tests and build pass; version 1.17.0; D-29, D-30, D-31, D-33 not checked on a phone
 - 2026-12-22 decision 30: Klocki and Owocowy słoik are long solo games (long: true): records and solo play, but outside the mini-game list, tournament, daily challenge and random pick, because they last minutes
 - 2026-12-22 phase 30: closed 30-ukladanie-klockow: rules, tests and server replay pass, solo/2/6 players finish at 360×640, records work, user accepted dragging and rewards; daily challenge and tournament dropped on the user's decision (long solo game)
 - 2026-12-22 phase 14: closed 14-poprawka: 78 kart w ZASADY-GIER §16, testy zasad przed kodem, ekran-stół 360×640, odbiór 2 i 6 graczy oraz obserwatora, build, typy i testy (3206+334+847) bez błędów, wersja 1.14.0
@@ -54,4 +55,3 @@
 - 2026-11-09 phase 15: closed 15-jak-grac: 11 gier głównych ma kartę Jak grać (sekcja w Setup i okienko w partii), test pilnuje kompletu, odbiór 360×640 przy 2 i 6 graczach; znana wada: Kampus Tour bez ikony w partii
 - 2026-11-08 phase 08: closed 08-podrobka: TDD, ekran, podpięcie i odbiór 3/6 graczy z obserwatorem; próba z ludźmi (dawne 08-10) pominięta na decyzję użytkownika
 - 2026-11-07 phase 10: closed 10-wyprawa: TDD, ekran, podpięcie i odbiór 2/6 graczy z obserwatorem; próba z ludźmi pominięta decyzją użytkownika, balans niepotwierdzony; FAIL accept 10-02 zaakceptowany (D-04)
-- 2026-11-06 phase 11: closed 11-sabotaz: TDD, ekran, podpięcie i odbiór techniczny 3/6 graczy z obserwatorem; v1 przyjęte przez użytkownika bez pomiarów balansu
