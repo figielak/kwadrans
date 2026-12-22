@@ -1,0 +1,129 @@
+# 27-ryby-postep
+
+## Goal
+Na ryby as a full solo game with saved progress: 24 species on 3 waters, album with medals, coins, and upgrades of the rod,
+float and boat. A new player wants to fill the album, a regular wants a bigger and rarer fish of each species.
+Builds on the haul from 26 (`packages/games/src/ryby.ts`, `RybyHol.tsx`). Rivalry, limited and 1/1 fish are 28.
+
+## Done when
+Coins, gear and album survive a page reload, a server restart and a move to another device by code; the simulation reaches
+all 24 species and meets the targets of 27-05; the game opens from the home screen and a trip can be played at 360×640.
+
+## Decisions
+- 27:D-01 Gear opens, it does not win. The boat opens waters, the float opens rarer species and improves their odds, the rod carries
+  heavier classes. The length roll never depends on gear. With a rod that matches the class the fight is as hard as the tuned one
+  from 26-04; a better rod makes it no easier. Reason: length records in 28 must come from luck and skill, not from hours played.
+- 27:D-02 Not a `GameDefinition` and not a room: no match, no rivals, progress lasts for months. Rules are pure functions in
+  `packages/games`, the server keeps the save, the client talks to it over HTTP under `/api/ryby`. `core.ts` stays as it is.
+- 27:D-03 The server draws everything and replays the haul from the list of hold/release ticks (`replayHaul`). The client gets
+  three shadows (size, swim) without species or length, and the fight numbers only after picking one. It learns the species after landing.
+- 27:D-04 The owner is a random key in an HttpOnly cookie set by the server (SameSite=Lax, 400 days, renewed on use; Secure in production);
+  SQLite holds only its SHA-256. Reason: Safari may delete `localStorage` after 7 days without a visit. The nick is only a label.
+- 27:D-05 The transfer code has 12 characters from the `roomCode` alphabet, is permanent until the player makes a new one, and adds a device
+  to the same profile. It also rescues progress after cleared data, so a one-time code would not be enough. It is a password: never in
+  logs, URLs or `GET` answers other than the owner's own code request.
+- 27:D-06 Every landed fish is one row with an id: species, length in mm, water, time, catcher and owner. The first fish of a species and a longer
+  one update the album; coins are paid at once, with no bag and no selling. Reason: 28 (1/1) and trading need single fish, and a bag adds only taps.
+- 27:D-07 A lost fish pays nothing and uses the cast. A reload during a haul loses the fish. Sending the same result twice returns the
+  first answer and never pays twice.
+- 27:D-08 Trips are free and unlimited, 10 casts each. No energy, no daily limits, no real money, no paid random boxes.
+- 27:D-09 A changed save shape is migrated. Coins, gear and fish are never wiped; only an unfinished trip may be dropped.
+- Starting numbers, to be tuned in 27-05: water has 8 species: 4 common, 2 uncommon, 1 rare, 1 legendary, and a legendary bites in about
+  1% of casts with the best float. Shadow size belongs to the species, swim is its temperament. Medals by length within the species:
+  bronze from 60%, silver from 80%, gold from 95% of its range. Rod and float have 4 levels, the boat 3 (shore, rowing boat, motor boat).
+
+## Tasks
+- [ ] **27-01 Write down the rules and the catalogue**
+  New section 19 „Na ryby (`ryby`)” in `ZASADY-GIER.md`: trip, haul (from `ryby.ts` and phase 26), three waters (Staw, Jezioro, Głębina),
+  a table of 24 species (name, water, rarity, shadow, temperament, weight class 1-4, length range, coins), gear with prices, medals.
+  Real Polish names; the legendary one of each water may be invented. Coins grow with rarity and length.
+  Show the species table to the user before 27-02; names and rarities are cheap to change only now.
+  Accept: 24 rows, 8 per water, every size of shadow and every temperament in each water, all three sizes available at every float level.
+- [ ] **27-02 Species, gear and the cast draw**
+  Tests first in their own commit: `packages/games/src/rybyGatunki.test.ts`, then `rybyGatunki.ts`.
+  `SPECIES`, `WATERS`, `GEAR` from 27-01; `drawCast(water, gear, rng)` gives one fish per shadow size with species, length and jerk plan;
+  `medal(species, mm)`, `coins(species, mm)`. Reuse `jerkPlan` and `between` from `ryby.ts`.
+  Cover: same seed gives the same cast; a species never bites without its boat or float; the length distribution is the same for every gear;
+  medal thresholds; ids are unique (they are database keys and never change).
+  Accept: the test file and `pnpm run typecheck` pass.
+- [ ] **27-03 The rod and heavy fish in the haul**
+  Tests first in `ryby.test.ts`. `createHaul` takes the rod level: a class above the rod tightens the line faster, one step is hard but
+  possible, two steps nearly hopeless; a stronger rod than needed changes nothing. Length changes strength slightly (about ±10%).
+  Keep only `+ - * /` in the simulation. Existing tests describe a matching rod and must pass with it unchanged.
+  Accept: live stepping and `replayHaul` agree for every rod and class; `pnpm --filter @kwadrans/games exec vitest run src/ryby.test.ts` passes.
+- [ ] **27-04 Trip and shop as pure functions**
+  Tests first: `rybyWyprawa.test.ts`, then `rybyWyprawa.ts`. The save is plain JSON: version, coins, gear, trip or null.
+  Actions: `startTrip(water)`, `pick(size)`, `finish(input)`, `buy(item)`, `leaveTrip()`; all randomness from `rng`, time passed in.
+  Each returns the new save plus events (caught fish, coins) or a named refusal. `publicSave` hides species and length of shadows (D-03).
+  `finish` checks `isHaulInput` and that at least the simulated time has passed since the bite, with 1 s tolerance.
+  zod schemas of the actions live here; `apps/server` must not import zod.
+  Cover: D-07 with a repeated result, too few coins, a closed water, an action in the wrong phase, no secret anywhere in `publicSave`.
+  Accept: the test file passes.
+- [ ] **27-05 Simulate progress and tune**
+  Throwaway script in the session scratchpad with the bots from 26-03 (weak, average, good); fresh seeds for the final run.
+  Targets: first purchase after 2-3 trips (average); all gear after 40-60 trips (average, about 4-5 hours); the common and uncommon fish of
+  the pond within 15 trips; the full album after 120-200 trips (good), with every species reached; always the biggest shadow is not best
+  for the weak bot; a matching rod keeps the landed shares of 26-04 within 10 points.
+  Change only numbers in `rybyGatunki.ts`, then update `ZASADY-GIER.md`.
+  Accept: a table in Notes with all targets met on fresh seeds.
+- [ ] **27-06 Save in SQLite**
+  New `apps/server/src/ryby.ts` with `openRyby(db, transaction)`, opened from `stats.ts` next to `openHistory` (`stats.ts:110`).
+  Tables: `ryby_profiles` (id, nick, code, save JSON, created, seen), `ryby_keys` (hash, profile, created), `ryby_fish` (D-06), with indexes on owner and species.
+  Create tables with `IF NOT EXISTS`; do not touch `user_version`, version 3 imports history. Every action is one transaction: save and fish together.
+  Album comes from `ryby_fish`: count, longest and first date per species.
+  Tests in `ryby.test.ts` of the server: reopening the file keeps everything, an old save version migrates, a failure in the middle changes nothing.
+  Accept: `pnpm --filter server exec vitest run src/ryby.test.ts` passes.
+- [ ] **27-07 HTTP API**
+  `apps/server/src/rybyApi.ts`, mounted in `index.ts` before `express.static`: `GET /api/ryby` (save, album; empty for a visitor),
+  `POST /api/ryby/action`, `GET` and `POST /api/ryby/code` (show, renew), `POST /api/ryby/link` (enter a code).
+  A profile is created by the first trip, not by a visit. JSON body up to 32 KB, `Cache-Control: no-store`, no wildcard CORS here.
+  Limits per IP from `cf-connecting-ip`: 20 new profiles and 10 wrong codes per hour; 10 actions/s per profile.
+  Dev: proxy `/api/ryby` to :2567 in `apps/web/vite.config.ts`, so that the cookie is same-origin.
+  Accept: tests over real HTTP cover the cookie flags, a second device by code, a wrong code, both limits and a repeated result.
+- [ ] **27-08 Play the trip against the server**
+  `apps/web/src/games/rybyNet.ts` (fetch, retry of the same result after a lost connection) and `Ryby.tsx` on server data instead of `createRybyTrip`.
+  `RybyHol.tsx` records the hold/release ticks. After landing the catch waits for the server's answer behind the leap, at most as „Ważenie…”.
+  Reopening returns to the unfinished trip. Lessons from `rybyNauka.ts` move to the server's first trip of a profile, with their tests.
+  Accept: a bot plays a trip at 360×640; a reload keeps coins and the trip; offline for 5 s during the result loses nothing.
+- [ ] **27-09 Fish that look like species**
+  Parametric drawing in `rybyDraw.ts`: body shape, fins, pattern and colours per species, used on the canvas and as SVG. Colours in `games/colors.ts`.
+  The shadow in water still shows only size and swim. Legendary fish get their own shape.
+  Accept: a contact sheet of all 24 at 92 px, each pair in one water told apart also in greyscale; shown to the user.
+- [ ] **27-10 The reveal and the album**
+  Outcome: species name, length in cm, medal, coins, and one line: „Nowy gatunek!”, „Twój największy szczupak” or praise from `rybyShow.ts`.
+  Rare and legendary fish get a longer show; the first tap ends it. Album: three waters, 24 cards, silhouettes for missing ones,
+  my longest fish, medal, number caught; a missing card says where it lives, not how to get it.
+  Accept: screenshots at 360×640 of each reveal and of an empty, partial and full album; reduced motion stands still.
+- [ ] **27-11 Harbour and shop**
+  Start screen of the game: choose a water (closed ones name the boat they need), coins, album progress „7/24”, one filled button „Wypłyń”.
+  Shop: three ladders with the next level, price and plain effect („Udźwignie szczupaka”). Buying is one tap plus a confirmation.
+  My rod, float and boat look different at every level, also in the haul scene; that is the flex, and phase 34 builds on it.
+  Accept: every level visible in the haul at 360×640; buying survives a reload; too few coins shows how many are missing.
+- [ ] **27-12 Move to another device**
+  In the harbour „Przenieś postęp”: my code with copy, „Nowy kod”, and a field for a code. If this device already has progress, say plainly which
+  profile stays and ask before switching; the old profile remains reachable by its own code, so show that code first.
+  Remind once, after the first gear bought, that the code also saves progress.
+  Accept: two browser contexts share one profile by code; a switch never leaves a profile without a shown code.
+- [ ] **27-13 Put it in the app**
+  Tile „Na ryby” in „Sam” on `Home.tsx`, opening the game without a room; asks for a nick like other actions. Remove `/dev/ryby` from `main.tsx` and
+  `index.ts`, the point ranges and code used only by the prototype.
+  Docs: `KONCEPT.md` (catalogue, „Bez kont”, API, architecture: a game without a room), `ZASADY.md` (haptics, animations), `DESIGN.md` if needed.
+  Changelog 2.1.0 in the player's language.
+  Accept: `pnpm run typecheck`, `pnpm run test`, `pnpm run build`; Home still fits its layout at 360×640.
+- [ ] **27-14 Acceptance**
+  A new profile at 360×640 plays two trips, buys gear, sees the album; then reload, server restart in the middle of a trip, and a move by code.
+  Check the save after each with the database, not only on the screen. Reduced motion and p95 frame work under 8 ms at 4x CPU throttling.
+  Update area notes games, server, web-games. Leave the dev servers running and give the user the address.
+  Accept: every point of Done when has evidence in Notes.
+
+## Notes
+- Assumed: 24 species, 3 waters, coins paid at once without selling, and no fish lost by the boat or time of day. Weather and bait stay out.
+- Assumed: after all gear is bought coins keep adding up; the sink is custom looks (34).
+- Assumed: the game is alone on the phone; rivals appear in 28. Until then the flex is only what a friend sees on your screen.
+- For 28: limited fish with a number („3 z 10”) and 1/1 fish with a name; one that escapes goes back to the water for everyone. Species records,
+  water of the week with the same gear for everyone, a profile others can open. `ryby_fish` needs only a number column for it.
+- For 33 (trading): `owner` changes, `catcher` never does, so records stay with the catcher.
+- Risk: the server cannot tell a perfect bot from a perfect player. D-03 and the time check stop cheap cheating only; fine among friends.
+- Risk: hauls get dull after a few hours. 27-05 should show that species differ in the fight; the user judges it after 27-08.
+- Risk: low tension is still the safest way to play (26-04). If the user finds it too cautious, let reeling speed grow with tension before 27-05.
+- `POMYSLY-NA-GRY.md` has the user's uncommitted changes; do not stage it.
