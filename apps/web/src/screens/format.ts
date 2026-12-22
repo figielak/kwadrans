@@ -31,6 +31,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
   wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
   sloik: { value: points, tie: (n) => (n ? SLOIK_NAMES[n] : "bez połączeń"), tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
+  klocki: { value: points, tie: (n) => `zostało ${plural(n, "pole", "pola", "pól")}`, tieGap: (n) => plural(n, "pole", "pola", "pól") },
   kolo: { value: tenthsPercent },
   stoper: { value: ms },
   rytm: { value: ms },

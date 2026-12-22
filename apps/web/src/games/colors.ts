@@ -45,3 +45,6 @@ export const SLOIK_GLASS = "#cfe6ee";
 /** Cień na brzegu owocu, od środka do krawędzi. */
 export const SLOIK_RIM_SHADE = ["#1a0c0600", "#1a0c0614", "#1a0c0673"] as const;
 export const SLOIK_GLOW = ["#fff3dcb3", "#fff3dc00"] as const;
+
+/** Klocki: jeden kolor drewna dla wszystkich kształtów, żeby nic nie zależało od rozróżniania barw. Co najmniej 3:1 na polu `raised`. */
+export const KLOCKI_WOOD = "#d19a5b";

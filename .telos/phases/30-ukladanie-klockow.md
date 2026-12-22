@@ -61,7 +61,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   An empty list is legal and gives 0. Ranking, tie, solo without a winner, two timeouts tie, `applyMove` does not change the old state.
   Extend `packages/games/src/index.test.ts`: `RECORDS` with a `tied` pair, game count, mini-game list, the `live` table.
   Accept: red only because `klocki.ts` is missing. Commit `test(30-02)`.
-- [ ] **30-03 Implement and register the rules**
+- [x] **30-03 Implement and register the rules**
   `packages/games/src/klocki.ts`: shapes and stages as data, `fits`, `place`, `discard`, `isEnded`, `replay` (returns `null` for an illegal list), the definition with `ranked` and `tie` (`core.ts:108`).
   Register in `packages/games/src/index.ts` with `KLOCKI_` constants and `KlockiView`.
   Registering makes the web lists incomplete, so add the minimum there that keeps `pnpm test` green (`FORMAT`, `ICONS`, `BLURBS`, `CATEGORIES`, a plain `Preview`).

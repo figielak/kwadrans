@@ -39,6 +39,7 @@ import {
   NumberSquareOne,
   OrangeSlice,
   Palette,
+  PuzzlePiece,
   PencilSimple,
   Play,
   Plus,
@@ -585,6 +586,7 @@ export const ICONS: Record<string, Icon> = {
   zaslona: EyeSlash,
   nozyczki: Scissors,
   sloik: OrangeSlice,
+  klocki: PuzzlePiece,
 };
 
 export function seats(g: { minPlayers: number; maxPlayers: number }) {
@@ -636,6 +638,7 @@ export const BLURBS: Record<string, string> = {
   "w-pamieci": "Liczba i kolejne działania migają po kolei, wyniku nie widać. Wpisujesz, ile wyszło. Ciąg jest coraz dłuższy, pierwsza pomyłka kończy grę.",
   balon: "Pompujesz balon stuknięciami, każde to punkt. Zgarniasz punkty, kiedy chcesz, ale pęknięty balon daje 0. 10 balonów, liczy się suma.",
   sloik: "Upuszczasz owoce do słoika, a dwa jednakowe łączą się w większy. 120 owoców, liczą się punkty z połączeń, przepełniony słoik kończy grę.",
+  klocki: "Układasz 48 klocków na planszy 7×7, a pełny rząd albo kolumna znika. Kilka linii naraz daje dużo więcej punktów niż każda osobno.",
   wieza: "Klocek jeździ w poziomie, zatrzymujesz go nad poprzednim. To, co wystaje, zostaje ucięte. Liczy się wysokość wieży.",
 };
 

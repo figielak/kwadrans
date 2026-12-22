@@ -7,6 +7,7 @@ import { kalambury } from "./kalambury.ts";
 import { kampusTour } from "./kampus-tour.ts";
 import { kapsle } from "./kapsle.ts";
 import { kat } from "./kat.ts";
+import { klocki } from "./klocki.ts";
 import { kolo } from "./kolo.ts";
 import { kolor } from "./kolor.ts";
 import { kropki } from "./kropki.ts";
@@ -203,6 +204,26 @@ export {
   type View as SloikView,
   WALL_MS as SLOIK_WALL_MS,
 } from "./sloik.ts";
+export {
+  type Board as KlockiBoard,
+  cellsLeft as klockiCellsLeft,
+  closing as klockiClosing,
+  COUNT as KLOCKI_COUNT,
+  discard as klockiDiscard,
+  fits as klockiFits,
+  fitsAnywhere as klockiFitsAnywhere,
+  isEnded as klockiIsEnded,
+  place as klockiPlace,
+  type ShapeId as KlockiShapeId,
+  SHAPES as KLOCKI_SHAPES,
+  SIZE as KLOCKI_SIZE,
+  SLOTS as KLOCKI_SLOTS,
+  start as klockiStart,
+  type Step as KlockiStep,
+  type Trial as KlockiTrial,
+  TRIAL_MS as KLOCKI_TRIAL_MS,
+  type View as KlockiView,
+} from "./klocki.ts";
 export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
@@ -264,6 +285,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [kubki.id]: kubki,
   [wieza.id]: wieza,
   [sloik.id]: sloik,
+  [klocki.id]: klocki,
   [rytm.id]: rytm,
   [inny.id]: inny,
   [obrot.id]: obrot,
