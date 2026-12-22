@@ -90,84 +90,95 @@ export function stepRing(r: Ring, tap: boolean): Ring {
 
 // ---------- Przeciąganie ----------
 
-/** Tyle ticków przed zmianą strony ekran ją zapowiada. */
-export const TUG_WARNING = 24;
-/** Tyle ticków dobrego ciągnięcia ładuje zryw. */
-export const TUG_CHARGE = 80;
-const TUG_STRENGTH: Record<RybySize, number> = { small: 0.9, medium: 1.25, big: 1.75 };
-const TUG_GAP: Record<RybyFish["temperament"], readonly [min: number, max: number]> = { calm: [110, 170], jerky: [50, 85], diver: [85, 130], stubborn: [150, 230] };
-
-export type Tug = Common & {
-  /** Dokąd ryba ciągnie, od -1 do 1. */
-  heading: number;
-  side: 1 | -1;
-  /** Siła ciągnięcia w tę stronę. */
-  reach: number;
-  turnAt: number;
-  turns: number;
-  warning: boolean;
-  strain: number;
-  charge: number;
-  surges: number;
-  /** Jak dobrze gracz ciągnie, 0-1. */
-  match: number;
-  last: "surge" | "turn" | null;
-  rolls: number[];
+/** Pełna moc daje zryw; po nim zostaje `TUG_REST`, żeby chwila nieuwagi nie kończyła holu. */
+export const TUG_FULL = 100;
+const TUG_REST = 40;
+/** Tyle ticków na start moc nie spada: czas na położenie palca. */
+export const TUG_GRACE = 60;
+/** Tyle ticków poza polem nie przerywa jeszcze serii zrywów. */
+export const TUG_SLIP = 12;
+/** Pole: połowa szerokości na torze od -1 do 1, prędkość na tick i spadek mocy poza polem. */
+const TUG_SIZE: Record<RybySize, { half: number; speed: number; drain: number }> = {
+  small: { half: 0.29, speed: 0.014, drain: 0.6 },
+  medium: { half: 0.27, speed: 0.0155, drain: 0.65 },
+  big: { half: 0.25, speed: 0.017, drain: 0.7 },
+};
+/** `gap`: ticki do losowej zmiany kierunku, `rush`: rozrzut prędkości między odcinkami. */
+const TUG_NATURE: Record<RybyFish["temperament"], { gap: readonly [min: number, max: number]; speed: number; rush: number }> = {
+  calm: { gap: [45, 90], speed: 0.85, rush: 0.3 },
+  jerky: { gap: [18, 45], speed: 1.15, rush: 0.5 },
+  diver: { gap: [30, 80], speed: 0.8, rush: 1.3 },
+  stubborn: { gap: [35, 75], speed: 0.95, rush: 0.4 },
 };
 
-const gapOf = (fish: RybyFish, roll: number) => {
-  const [min, max] = TUG_GAP[fish.temperament];
-  return Math.round(min + (max - min) * roll);
+export type Tug = Common & {
+  /** Środek pola i jego prędkość; `way` to kierunek, do którego dąży. */
+  zone: number;
+  velocity: number;
+  way: 1 | -1;
+  pace: number;
+  half: number;
+  turnAt: number;
+  turns: number;
+  charge: number;
+  /** Zrywy z rzędu bez dłuższego wyjechania z pola. */
+  chain: number;
+  outside: number;
+  inside: boolean;
+  last: "surge" | "slip" | null;
+  rolls: number[];
 };
 
 export function createTug(fish: RybyFish, rng: Rng): Tug {
   const list = rolls(rng);
   return {
     fish, tick: 0, distance: START[fish.size], status: "fighting", lost: null,
-    heading: 0, side: list[0] < 0.5 ? -1 : 1, reach: 0.75, turnAt: 40 + gapOf(fish, list[1]), turns: 0, warning: false,
-    strain: 0, charge: 0, surges: 0, match: 0, last: null, rolls: list,
+    zone: 0, velocity: 0, way: list[0] < 0.5 ? -1 : 1, pace: 1, half: TUG_SIZE[fish.size].half, turnAt: 30, turns: 0,
+    charge: TUG_REST, chain: 0, outside: 0, inside: false, last: null, rolls: list,
   };
 }
 
-/** `lean` to wychylenie wędki od -1 do 1; null, gdy palec nie dotyka ekranu. */
-export function stepTug(t: Tug, lean: number | null): Tug {
+/** `finger` to miejsce palca na torze od -1 do 1; null, gdy palec nie dotyka ekranu. */
+export function stepTug(t: Tug, finger: number | null): Tug {
   if (t.status !== "fighting") return t;
   const s: Tug = { ...t, tick: t.tick + 1, last: null };
-  const strength = TUG_STRENGTH[t.fish.size];
-  if (s.tick >= t.turnAt) {
+  const { speed, drain } = TUG_SIZE[t.fish.size];
+  const nature = TUG_NATURE[t.fish.temperament];
+  const roll = (step: number) => t.rolls[(s.turns * step + step) % t.rolls.length];
+  const edge = 1 - t.half;
+  const wall = t.zone * t.way >= edge * 0.9;
+  if (wall || s.tick >= t.turnAt) {
     s.turns = t.turns + 1;
-    s.side = t.side === 1 ? -1 : 1;
-    s.reach = (t.fish.temperament === "diver" ? 0.8 : 0.55) + 0.2 * t.rolls[(s.turns * 5) % t.rolls.length];
-    s.turnAt = s.tick + gapOf(t.fish, t.rolls[(s.turns * 3 + 1) % t.rolls.length]);
-    s.last = "turn";
+    // Losowo w drugą stronę albo dalej w tę samą, tylko innym tempem; od brzegu zawsze z powrotem.
+    s.way = wall || roll(3) < 0.65 ? (t.way === 1 ? -1 : 1) : t.way;
+    s.pace = 1 + nature.rush * (roll(5) - 0.3);
+    s.turnAt = s.tick + Math.round(nature.gap[0] + (nature.gap[1] - nature.gap[0]) * roll(7));
   }
-  s.warning = s.tick >= s.turnAt - TUG_WARNING;
-  s.heading = t.heading + (s.side * s.reach - t.heading) * 0.12;
-  if (lean === null) {
-    s.match = 0;
-    s.strain = Math.max(0, t.strain - 0.5);
-    s.charge = Math.max(0, t.charge - 1);
-    s.distance = Math.min(MAX_DISTANCE, t.distance + 0.06 * strength);
-  } else {
-    const error = Math.abs(lean + s.heading);
-    s.match = clamp(1 - error / 0.6, 0, 1);
-    if (s.match > 0) {
-      s.strain = Math.max(0, t.strain - 0.9);
-      s.charge = t.charge + 0.5 + s.match * 0.5;
-      s.distance = Math.max(0, t.distance - 0.07 * s.match);
-    } else {
-      s.charge = Math.max(0, t.charge - 1.5);
-      if (lean * s.heading > 0) s.strain = Math.min(100, t.strain + 1.25 * strength);
-    }
-    if (s.charge >= TUG_CHARGE) {
-      s.charge = 0;
-      s.surges = t.surges + 1;
+  s.velocity = t.velocity + (s.way * speed * nature.speed * s.pace - t.velocity) * 0.18;
+  s.zone = clamp(t.zone + s.velocity, -edge, edge);
+
+  const off = finger === null ? Infinity : Math.abs(finger - s.zone);
+  s.inside = off <= t.half;
+  if (s.inside) {
+    s.outside = 0;
+    s.charge = t.charge + 0.7 + 0.5 * (1 - off / t.half);
+    s.distance = Math.max(0, t.distance - 0.03);
+    if (s.charge >= TUG_FULL) {
+      s.charge = TUG_REST;
+      s.chain = t.chain + 1;
       s.last = "surge";
-      s.distance = Math.max(0, s.distance - 9);
+      s.distance = Math.max(0, s.distance - 9 * (1 + 0.15 * Math.min(t.chain, 5)));
     }
+  } else if (s.tick > TUG_GRACE) {
+    s.outside = t.outside + 1;
+    if (s.outside > TUG_SLIP) {
+      s.chain = 0;
+      if (t.outside === TUG_SLIP) s.last = "slip";
+    }
+    s.charge = Math.max(0, t.charge - drain);
   }
   if (s.distance === 0) s.status = "landed";
-  else if (s.strain >= 100) [s.status, s.lost] = ["lost", ["Żyłka pękła", "Ciągnij w stronę przeciwną niż ryba."]];
-  else if (s.distance >= MAX_DISTANCE || s.tick >= 45 * 60) [s.status, s.lost] = ["lost", ["Ryba uciekła", "Trzymaj palec na wodzie i ciągnij."]];
+  else if (s.charge === 0) [s.status, s.lost] = ["lost", ["Ryba się zerwała", "Moc spadła do zera. Trzymaj palec na polu."]];
+  else if (s.tick >= 45 * 60) [s.status, s.lost] = ["lost", AWAY];
   return s;
 }

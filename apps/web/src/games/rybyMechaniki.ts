@@ -2,7 +2,7 @@ import { createRybyHaul, type Rng, RYBY_MAX_DISTANCE, type RybyFish, type RybyHa
 import { VIBRATE } from "../vibrate.ts";
 import type { RybyInk } from "./rybyDraw.ts";
 import type { Fx } from "./rybyFx.ts";
-import { createRing, createTug, type Ring, ringOffset, STRANDS, stepRing, stepTug, type Tug, TUG_CHARGE } from "./rybyProby.ts";
+import { createRing, createTug, type Ring, ringOffset, STRANDS, stepRing, stepTug, type Tug, TUG_FULL } from "./rybyProby.ts";
 
 /** Palec: `tapped` to nowe dotknięcie od ostatniego ticku, `x` to miejsce na szerokości sceny od 0 do 1. */
 export type Hand = { down: boolean; tapped: boolean; x: number };
@@ -126,68 +126,63 @@ const zaciecie: Mechanic<Ring> = {
   },
 };
 
-const leanOf = ({ down, x }: Hand) => (down ? Math.max(-1, Math.min(1, (x - 0.5) * 2.4)) : null);
+const fingerOf = ({ down, x }: Hand) => (down ? Math.max(-1, Math.min(1, (x - 0.5) * 2.4)) : null);
+/** Od tylu mocy w dół pasek ostrzega. */
+const LOW = 22;
 
 const przeciaganie: Mechanic<Tug> = {
   create: createTug,
-  step: (s, hand) => stepTug(s, leanOf(hand)),
+  step: (s, hand) => stepTug(s, fingerOf(hand)),
   outcome: (s) => (s.status === "fighting" ? null : { landed: s.status === "landed", lost: s.lost }),
-  view: (s, hand) => ({ distance: s.distance / 100, tension: 0.35 + 0.4 * s.match + s.strain / 200, held: s.match > 0, alarm: s.strain >= 55, wild: s.strain >= 55 ? 0.4 : s.warning ? 0.25 : 0, heading: s.heading, lean: leanOf(hand) ?? 0 }),
-  text: (s) => (s.strain >= 55 ? { text: "W drugą stronę!", alarm: true } : s.warning ? { text: s.side === 1 ? "Skręca w lewo!" : "Skręca w prawo!" } : { text: "Ciągnij przeciwnie do ryby" }),
-  bar: { label: "Napięcie żyłki", hotText: "Zaraz pęknie!", stripes: true, value: (s) => s.strain, hot: (s) => s.strain >= 80 },
+  view: (s, hand) => ({
+    distance: s.distance / 100, tension: s.inside ? 0.4 + (0.6 * s.charge) / TUG_FULL : 0.25, held: s.inside, alarm: s.charge < LOW, wild: s.charge < LOW ? 0.3 : 0,
+    // Ryba rwie tam, gdzie ucieka pole; wędka idzie za palcem.
+    heading: Math.max(-1, Math.min(1, -s.zone * 1.1)), lean: fingerOf(hand) ?? 0,
+  }),
+  text: (s) => (s.charge < LOW ? { text: "Wracaj na pole!", alarm: true } : s.inside ? { text: s.chain > 0 ? `Seria ×${s.chain}` : "Ładujesz zryw…" } : { text: "Goń pole palcem" }),
+  bar: { label: "Moc zrywu", hotText: "Zaraz się zerwie!", stripes: false, value: (s) => s.charge, hot: (s) => s.charge < LOW },
   react(before, after, fx, { x, y, width, height }) {
     if (after.last === "surge") {
       fx.freeze(60);
       fx.burst("medium", x, y);
-      fx.say(after.surges > 1 ? `Zryw ×${after.surges}` : "Zryw!", width / 2, height * 0.3, true);
+      fx.say(after.chain > 1 ? `Zryw ×${after.chain}` : "Zryw!", width / 2, height * 0.3, true);
       navigator.vibrate?.(VIBRATE.jerk);
-    }
-    if (after.last === "turn") fx.burst("small", x, y);
-    if (before.strain < 80 && after.strain >= 80) {
+    } else if (after.last === "slip" && before.chain > 0) fx.say("Seria przerwana", width / 2, height * 0.3);
+    if (before.charge >= LOW && after.charge < LOW) {
       fx.jolt(0.45);
       navigator.vibrate?.(VIBRATE.mistake);
     }
   },
   overlay(c, s, { width, height }, ink, hand) {
-    // Tor u dołu: pole, w którym trzeba trzymać palec, i miejsce palca. Skala jak w `leanOf`.
-    const at = (lean: number) => width * (0.5 + lean / 2.4);
-    const y = height * 0.9;
-    c.lineCap = "round";
-    const bar = (from: number, to: number, color: string, w: number, alpha = 1) => {
+    const at = (place: number) => width * (0.5 + place / 2.4);
+    const y = height * 0.88;
+    const box = (from: number, to: number, h: number, color: string, alpha: number) => {
       c.globalAlpha = alpha;
-      c.strokeStyle = color;
-      c.lineWidth = w;
+      c.fillStyle = color;
       c.beginPath();
-      c.moveTo(at(from), y);
-      c.lineTo(at(to), y);
-      c.stroke();
+      c.roundRect(at(from), y - h / 2, at(to) - at(from), h, Math.min(16, h / 2, (at(to) - at(from)) / 2));
+      c.fill();
     };
-    bar(-1, 1, ink.bg, 34, 0.6);
-    bar(Math.max(-1, -s.heading - 0.3), Math.min(1, -s.heading + 0.3), ink.success, 26, s.match > 0 ? 0.95 : 0.6);
-    const lean = leanOf(hand);
+    const finger = fingerOf(hand);
+    const full = s.charge / TUG_FULL;
+    box(-1.08, 1.08, 52, ink.bg, 0.65);
+    // Pole: ciemny brzeg i wypełnienie, które rośnie od środka razem z mocą.
+    box(s.zone - s.half, s.zone + s.half, s.inside ? 50 : 44, s.charge < LOW ? ink.warning : ink.success, s.inside ? 0.45 : 0.3);
+    box(s.zone - s.half * full, s.zone + s.half * full, s.inside ? 50 : 44, s.charge < LOW ? ink.warning : ink.success, 1);
     c.globalAlpha = 1;
+    c.strokeStyle = ink.text;
+    c.lineWidth = s.inside ? 3 : 1.5;
+    c.beginPath();
+    c.roundRect(at(s.zone - s.half), y - 25, at(s.zone + s.half) - at(s.zone - s.half), 50, 16);
+    c.stroke();
+    if (finger === null) return;
+    // Znacznik palca wystaje nad tor, bo sam palec może go zasłaniać.
     c.fillStyle = ink.text;
     c.strokeStyle = ink.bg;
     c.lineWidth = 3;
     c.beginPath();
-    c.arc(at(lean ?? 0), y, lean === null ? 9 : 14, 0, Math.PI * 2);
+    c.roundRect(at(finger) - 5, y - 38, 10, 76, 5);
     c.fill();
-    c.stroke();
-    // Strzałka zapowiada, dokąd trzeba będzie przejść: ryba skręca w `-side`, więc palec w `side`.
-    if (s.warning) {
-      c.fillStyle = ink.text;
-      const x = width / 2 + s.side * width * 0.3;
-      c.beginPath();
-      c.moveTo(x + s.side * 18, y - 46);
-      c.lineTo(x - s.side * 8, y - 62);
-      c.lineTo(x - s.side * 8, y - 30);
-      c.fill();
-    }
-    // Ładowanie zrywu: łuk wokół palca.
-    c.strokeStyle = ink.success;
-    c.lineWidth = 5;
-    c.beginPath();
-    c.arc(at(lean ?? 0), y, 22, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * s.charge) / TUG_CHARGE);
     c.stroke();
   },
 };

@@ -225,7 +225,7 @@ const Action = ({ onClick, children }: { onClick: () => void; children: string }
 
 const MODES: { id: MechanicId; name: string; hint: string; icon: typeof HandTap }[] = [
   { id: "zaciecie", name: "Zacięcie", hint: "Stukaj, gdy wskazówka jest w zielonym polu. Seria ciągnie mocniej.", icon: HandTap },
-  { id: "przeciaganie", name: "Przeciąganie", hint: "Ryba rwie na boki, Ty ciągniesz palcem w drugą stronę.", icon: ArrowsHorizontal },
+  { id: "przeciaganie", name: "Przeciąganie", hint: "Pole ucieka na boki. Trzymaj na nim palec, żeby ładować zryw.", icon: ArrowsHorizontal },
   { id: "trzymanie", name: "Trzymanie", hint: "Dotychczasowy hol, do porównania.", icon: HandGrabbing },
 ];
 
