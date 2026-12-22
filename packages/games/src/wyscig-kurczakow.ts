@@ -11,7 +11,7 @@ const PUDDLE_BRAKE = 8;
 const BELT_SPEED = 250;
 export const HALF_BODY = 3000;
 /** Tyle tyknięć trafiony nie słucha palca. */
-export const STUN = 45;
+export const STUN = 55;
 /** Tyle tyknięć przed zamknięciem strefy ekran ostrzega; na bieg nie wpływa. */
 export const WARN = 24;
 export const MAX_CHANGES = 800;

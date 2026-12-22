@@ -46,19 +46,19 @@ const zone = (kind: Zone["kind"], at: number, depth: number, cycle: number, clos
 const ground = (kind: Ground["kind"], from: number, to: number): Ground => ({ kind, from: from * UNIT, to: to * UNIT });
 
 export const SECTIONS: Record<string, Section> = {
-  mlot: { name: "Młot", zones: [zone("hammer", 70, 10, 130, 52, 22)] },
-  "dwa-mloty": { name: "Dwa młoty", zones: [zone("hammer", 45, 8, 110, 40, 20), zone("hammer", 90, 8, 110, 40, 20, 55)] },
+  mlot: { name: "Młot", zones: [zone("hammer", 70, 10, 130, 52, 15)] },
+  "dwa-mloty": { name: "Dwa młoty", zones: [zone("hammer", 45, 8, 110, 40, 14), zone("hammer", 90, 8, 110, 40, 14, 55)] },
   bramka: { name: "Bramka", zones: [zone("gate", 70, 6, 150, 75, 12)] },
-  ulica: { name: "Ulica", zones: [zone("road", 60, 12, 110, 34, 26)] },
-  dwupasmowka: { name: "Dwupasmówka", zones: [zone("road", 45, 12, 120, 38, 26), zone("road", 90, 12, 110, 34, 22, 30)] },
+  ulica: { name: "Ulica", zones: [zone("road", 60, 12, 110, 34, 17)] },
+  dwupasmowka: { name: "Dwupasmówka", zones: [zone("road", 45, 12, 120, 38, 17), zone("road", 90, 12, 110, 34, 15, 30)] },
   tasmociag: { name: "Taśmociąg", zones: [zone("gate", 100, 6, 150, 75, 12)], grounds: [ground("belt", 30, 80)] },
   kaluza: { name: "Kałuża", zones: [zone("hammer", 64, 10, 130, 52, 32)], grounds: [ground("puddle", 35, 60)] },
 };
 
 export const FINALS: Record<string, Section> = {
-  "wielki-mlot": { name: "Wielki młot", zones: [zone("bigHammer", 70, 12, 170, 105, 50)] },
-  brama: { name: "Brama", zones: [zone("bigGate", 70, 8, 180, 120, 40)] },
-  autostrada: { name: "Autostrada", zones: [zone("highway", 60, 10, 150, 62, 50), zone("highway", 72, 10, 150, 62, 50, 130)] },
+  "wielki-mlot": { name: "Wielki młot", zones: [zone("bigHammer", 100, 12, 190, 128, 85)] },
+  brama: { name: "Brama", zones: [zone("bigGate", 100, 8, 190, 130, 85)] },
+  autostrada: { name: "Autostrada", zones: [zone("highway", 90, 10, 180, 106, 80), zone("highway", 102, 10, 180, 106, 80, 160)] },
 };
 
 /** Odcinki od trzeciej gonitwy. */

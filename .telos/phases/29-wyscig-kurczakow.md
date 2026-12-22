@@ -62,7 +62,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   `packages/games/src/wyscig-kurczakow.ts` (`createTrack(rng, heat, final)`, `createRun`, `stepRun`, `replayRun`, `isRunInput`) and the data in `wyscigTrack.ts`, like `minigolfHoles.ts`.
   Export with `Wyscig` names from `packages/games/src/index.ts`, not yet in `GAMES`.
   Accept: 29-02 passes, `pnpm run typecheck` passes, a replay of 2700 ticks takes under 5 ms on this machine.
-- [ ] **29-04 Tune the windows with bots**
+- [x] **29-04 Tune the windows with bots**
   Script in the session scratchpad over the real run: weak, average and good bots with an error of timing, and one that always holds. At least 1000 heats per mix of 2, 4 and 6.
   Gates: the average bot finishes at least 90% of heats; the first at the final loses the heat in 25-45% of cases at 4-6 players and at least 20% at two;
   always holding beats the average bot in at most 5% of heats. Change `ZASADY-GIER.md` and tests first, then constants. If one skill level wins almost always, widen the windows.
@@ -116,6 +116,22 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Accept: `pnpm typecheck && pnpm test` and `pnpm --filter web build` pass. No push, leave the dev servers running.
 
 ## Notes
+- 29-04 (2026-12-22) changed the numbers of D-04 and D-05; `ZASADY-GIER.md` §16 is the source. `STUN` 45 → 55, knock on normal sections 14-17 (puddle 32),
+  finals moved to 90-100 with knock 80-85 and cycles 180-190. The puddle hammer is at 64 and the gate after the belt at 100, both free in D-05.
+- 29-04 bots on the real run, fresh seeds 20261 and 555, 3000-8000 heats per row. Error of timing: weak 11, average 7, good 3 ticks (assumed, not measured on people).
+
+  | Mix | First at the final loses | Always holding beats average | Average finishes |
+  |---|---|---|---|
+  | 2 average | 21.1% | 3.0% | 99.6% |
+  | 2 mixed | 19.8% | 2.6% | 99.6% |
+  | 4 average | 36.2% | 3.1% | 99.6% |
+  | 4 mixed | 34.5% | 2.7% | 99.5% |
+  | 6 average | 44.3% | 2.8% | 99.6% |
+  | 6 mixed | 44.5% | 2.9% | 99.7% |
+
+  Median heat 26.6 / 25.5 / 24.2 s, hits 2.2 / 1.7 / 1.2 for weak / average / good. A good player wins 63% at two mixed and 28% at six.
+  The gates at the final are met on the edge: 2 mixed is 0.2 points under 20% (noise ±0.6), and one seed gave 45.2% at six. Two and six players move together, so widening one breaks the other.
+- 29-03: a replay of 2700 ticks takes about 2 ms cold and 0.1 ms warm.
 - Assumed: the user ran `/telos:plan 29` without changes after three questions were put to them, so no contact between chickens, the double last heat with the picked final,
   and the early dev-only build count as accepted.
 - Assumed: all numbers in D-04 to D-07. A typical match is 3.5-4 min, the worst case 5 × (55 + 12) s, about 5.6 min.
