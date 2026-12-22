@@ -52,7 +52,7 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   Add the table row and the next free numbered section “Wyścig kurczaków” to `ZASADY-GIER.md`, modelled on §15 Minigolf (`ZASADY-GIER.md:1403`): units, tick order, zones, grounds,
   hits, all sections and finals, track building, input format. Mark match rules as added in 29-07.
   Accept: worked examples for braking into a zone, a hit on the closing tick, the belt while standing and the 45 s end. No undefined number.
-- [ ] **29-02 Write the failing run tests**
+- [x] **29-02 Write the failing run tests**
   `packages/games/src/wyscig-kurczakow.test.ts`, header with the Polish checklist. Full speed after about 36 ticks, stop after 15, closing boundary to the tick, landing place, stun,
   belt and puddle, finish tick, distance, end at 2700. Stepping and `replay` give the same state. `isRunInput` rejects not ascending, negative, fractional, out-of-range and over 800 entries.
   Data: landings lie outside zones and grounds, and a search proves that every section and final can be passed without a hit from every tick of its cycle.
