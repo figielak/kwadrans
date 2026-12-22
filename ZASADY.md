@@ -404,6 +404,7 @@ animacja tylko go dogania na ekranie.
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
+  | Na ryby: kupiony sprzęt | 30 |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie | [30, 50, 30, 50, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |

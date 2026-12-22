@@ -1,4 +1,4 @@
-import { type RybyHaulFish, type RybySpeciesId, rybySpecies } from "@kwadrans/games";
+import { type RybyGear, type RybyHaulFish, type RybySpeciesId, rybySpecies } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
@@ -64,7 +64,8 @@ function useHold() {
 
 type Props = {
   fish: RybyHaulFish;
-  rod: number;
+  /** Mój sprzęt; siłę ryby zmienia tylko wędka, reszta jest na obrazku. */
+  gear: RybyGear;
   waitMs: number;
   /** Numer rzutu w nauce. */
   lesson: number | null;
@@ -77,7 +78,7 @@ type Props = {
 };
 
 /** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. */
-export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Props) {
+export function Hol({ fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<{ text: string; alarm?: boolean }>({ text: "Czekaj na branie…" });
@@ -95,7 +96,7 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
     resize.observe(canvas);
     fitCanvas(canvas);
     const fx = createFx();
-    const fresh = createFight(fish, rod);
+    const fresh = createFight(fish, gear.rod);
     const startAt = distanceOf(fresh);
 
     let state: Fight | null = null;
@@ -238,7 +239,7 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
       }
 
       if (canvas.width && canvas.height) {
-        drawRyby(c, { width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
+        drawRyby(c, { width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, gear, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
       }
 
       if (barRef.current) barRef.current.style.width = `${fight.haul.tension}%`;
@@ -257,7 +258,7 @@ export function Hol({ fish, rod, waitMs, lesson, waiting, onResult, onEnd }: Pro
       cancelAnimationFrame(raf);
       resize.disconnect();
     };
-  }, [fish, rod, waitMs, lesson]);
+  }, [fish, gear, waitMs, lesson]);
 
   return (
     <div className="flex grow touch-none flex-col gap-3.5 select-none [-webkit-touch-callout:none]" {...on}>

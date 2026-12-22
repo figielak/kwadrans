@@ -31,6 +31,8 @@ export const VIBRATE = {
   star: [30, 50, 30, 50, 60],
   /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
   jerk: 25,
+  /** Na ryby: kupiony sprzęt. */
+  bought: 30,
   /** Na ryby: rzadka albo legendarna ryba pokazuje się w odsłonie. */
   reveal: [30, 50, 30, 50, 60],
   /** Moja karta z efektem trafia w rywala (Poprawka). */

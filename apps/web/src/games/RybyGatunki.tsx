@@ -5,6 +5,8 @@ import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
 import { Film, type Frame } from "./RybyFilm.tsx";
 import { FISH_BOX, type FishPose, LOOKS } from "./rybyLook.ts";
 import { Odslona } from "./RybyOdslona.tsx";
+import { GearIcon, Kit } from "./RybyPort.tsx";
+import { GEAR_ITEMS, ITEM_NAME, LEVELS } from "./rybySklep.ts";
 import { Ryba } from "./RybyRyba.tsx";
 import { cm, WATER_NAME } from "./rybyShow.ts";
 import { swim } from "./rybySwim.ts";
@@ -209,6 +211,29 @@ export function RybyGatunki() {
             </ul>
           </section>
         ))}
+        <section className="grid gap-2.5">
+          <h2 className="section-title">Sprzęt</h2>
+          {GEAR_ITEMS.map((item) => (
+            <div key={item} className="grid gap-1.5">
+              <p className="label">{ITEM_NAME[item]}</p>
+              <ul className="flex flex-wrap gap-2.5">
+                {LEVELS[item].map(({ name }, i) => (
+                  <li key={name} className="grid w-24 justify-items-center gap-1 text-center text-sm">
+                    <GearIcon item={item} level={i + 1} size={88} />
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <ul className="grid gap-2.5 sm:grid-cols-2">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <li key={n}>
+                <Kit gear={{ rod: Math.min(4, n), float: n, boat: Math.min(3, n), sonar: Math.min(4, n) }} className="h-56" />
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </main>
   );

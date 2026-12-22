@@ -1,7 +1,6 @@
 import {
-  isRybyWaterOpen, RYBY_SPECIES, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
+  isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
 } from "@kwadrans/games";
-import { CaretRight, Lock } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
@@ -11,11 +10,12 @@ import { LOST } from "./rybyFight.ts";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
+import { Coins, Port, Shop } from "./RybyPort.tsx";
 import { RybyMedal } from "./RybyMedal.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
 import { type Answer, readPending, rybyNet, writePending } from "./rybyNet.ts";
 import { Odslona } from "./RybyOdslona.tsx";
-import { albumNews, cm, lookOf, praise, WATER_NAME } from "./rybyShow.ts";
+import { albumNews, cm, lookOf, praise } from "./rybyShow.ts";
 import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 
 // „Na ryby” na zapisie z serwera (faza 27), na razie pod ukrytym adresem /dev/ryby. Ekran tylko pokazuje stan i wysyła akcje.
@@ -141,43 +141,6 @@ function Cast({ trip, chosen, rod, note, busy, onCast }: { trip: Trip; chosen: R
   );
 }
 
-const BOAT_NEEDED: Record<RybyWater, string> = { staw: "", jezioro: "Potrzebna łódź wiosłowa", glebina: "Potrzebna łódź motorowa" };
-
-/** Brzeg: wybór łowiska. Zastępnik portu ze sklepem (27-11). */
-function Shore({ save, album, busy, onAlbum, onStart }: { save: RybyPlayerState["save"] | undefined; album: readonly RybyAlbumEntry[]; busy: boolean; onAlbum: () => void; onStart: (water: RybyWater) => void }) {
-  return (
-    <>
-      <div className="tile p-4 text-center">
-        <p className="label">Monety</p>
-        <p className="mt-1 font-mono text-4xl font-bold tabular-nums">{save?.coins ?? 0}</p>
-      </div>
-      <button type="button" data-spot="album" className="tile press flex min-h-16 items-center justify-between gap-3 p-4 text-left" onClick={onAlbum}>
-        <span className="text-lg font-bold">Album</span>
-        <span className="flex items-center gap-2 font-mono font-bold tabular-nums">
-          {album.length}/{RYBY_SPECIES.length}
-          <CaretRight size={22} weight="bold" aria-hidden />
-        </span>
-      </button>
-      <h2 className="section-title">Gdzie łowisz?</h2>
-      <ul className="grid gap-2.5">
-        {RYBY_WATERS.map((water) => {
-          const open = save ? isRybyWaterOpen(water, save.gear) : water === "staw";
-          return (
-            <li key={water}>
-              <button type="button" className="tile flex min-h-16 w-full items-center justify-between gap-3 p-4 text-left disabled:opacity-60" disabled={busy || !open} onClick={() => onStart(water)}>
-                <span>
-                  <span className="block text-lg font-bold">{WATER_NAME[water]}</span>
-                  {!open && <span className="block text-sm text-fg-muted">{BOAT_NEEDED[water]}</span>}
-                </span>
-                {open ? <CaretRight size={22} weight="bold" aria-hidden /> : <Lock size={22} aria-hidden />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}
 const Action = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: string }) => (
   <StickyBar className="mt-auto">
     <button type="button" className="btn btn-primary w-full" onClick={onClick} disabled={disabled}>
@@ -196,7 +159,7 @@ const Note = ({ children }: { children: ReactNode }) => (
 /** `idle`: woda albo brzeg, zależnie od stanu z serwera. `before`: wyprawa sprzed tego holu. */
 type Phase =
   | { type: "loading" | "idle" | "broken" }
-  | { type: "fight"; id: number; fish: RybyHaulFish; rod: number; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
+  | { type: "fight"; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
   | ({ type: "outcome" } & Result)
   | { type: "summary"; run: RybyRun };
 
@@ -208,12 +171,17 @@ function resultOf({ events, refusal }: Answer, before: RybyRun, distance: number
   return { before, fish, event, distance, reloaded: reloaded && !fish };
 }
 
-function Game({ onAlbum }: { onAlbum: (album: readonly RybyAlbumEntry[]) => void }) {
+type View = "game" | "album" | "shop";
+const START: RybyGear = { rod: 1, float: 1, boat: 1, sonar: 1 };
+
+function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const [state, setState] = useState<RybyPlayerState | null>(null);
   const [phase, setPhase] = useState<Phase>({ type: "loading" });
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const [chosen, setChosen] = useState<RybySize | null>(null);
+  /** Wybrane łowisko; bez wyboru najdalsze, na które dopływa łódka. */
+  const [picked, setPicked] = useState<RybyWater | null>(null);
   const answer = useRef<Promise<Answer> | null>(null);
 
   const send = async (action: RybyAction) => {
@@ -249,7 +217,7 @@ function Game({ onAlbum }: { onAlbum: (album: readonly RybyAlbumEntry[]) => void
   }, []);
 
   /** Akcja spoza holu; przycisk czeka na odpowiedź. */
-  const act = async (action: RybyAction) => {
+  const act = async (action: RybyAction): Promise<RybyPlayerState | null> => {
     setBusy(true);
     setChosen(null);
     try {
@@ -259,10 +227,12 @@ function Game({ onAlbum }: { onAlbum: (album: readonly RybyAlbumEntry[]) => void
       // Także po odmowie: gdy przepadła tylko odpowiedź, stan mówi, że ryba już czeka na haczyku.
       if (action.type === "pick" && trip?.hooked && trip.fish) {
         const { id, waitMs } = trip.hooked;
-        setPhase({ type: "fight", id, fish: trip.fish, rod: gear.rod, waitMs, lesson: trip.lessons ? trip.casts : null, before: trip, ended: false });
+        setPhase({ type: "fight", id, fish: trip.fish, gear, waitMs, lesson: trip.lessons ? trip.casts : null, before: trip, ended: false });
       } else setPhase({ type: "idle" });
+      return next;
     } catch {
       broken();
+      return null;
     } finally {
       setBusy(false);
     }
@@ -270,94 +240,125 @@ function Game({ onAlbum }: { onAlbum: (album: readonly RybyAlbumEntry[]) => void
 
   const coins = state?.save.coins ?? 0;
   const trip = state?.save.trip ?? null;
+  const gear = state?.save.gear ?? START;
+  const album = state?.album ?? [];
+  const note = slow ? OFFLINE : null;
 
-  if (phase.type === "loading") return <Note>{slow ? OFFLINE : "Wczytuję…"}</Note>;
-  if (phase.type === "broken")
+  if (view === "album") return <RybyAlbum album={album} onBack={() => onView("game")} />;
+  if (view === "shop" && phase.type !== "broken")
     return (
-      <>
-        <p className="tile p-4">Nie udało się wczytać gry. Odśwież stronę.</p>
-        <Action onClick={() => location.reload()}>Odśwież</Action>
-      </>
+      <Shop
+        coins={coins}
+        gear={gear}
+        busy={busy}
+        note={note}
+        onBack={() => onView("game")}
+        // Po zgubionej odpowiedzi powtórka dostaje odmowę, więc o zakupie mówi stan, a nie zdarzenie.
+        onBuy={async (item, level) => ((await act({ type: "buy", item, level }))?.save.gear[item] ?? 0) >= level}
+      />
     );
-  if (phase.type === "fight")
-    return (
-      <>
-        <Hud run={phase.before} coins={coins} />
-        <Hol
-          key={phase.id}
-          fish={phase.fish}
-          rod={phase.rod}
-          waitMs={phase.waitMs}
-          lesson={phase.lesson}
-          waiting={phase.ended && (slow ? OFFLINE : phase.ended === "landed" ? "Ważenie…" : "Chwila…")}
-          onResult={(ticks) => {
-            writePending({ haul: phase.id, ticks });
-            const sent = (answer.current = send({ type: "finish", haul: phase.id, ticks }));
-            // Błąd obsłuży `onEnd`; tu ryba po prostu zostaje cieniem.
-            return sent.then(({ events: [event] }) => (event?.type === "caught" ? event.species : null), () => null);
-          }}
-          onEnd={(distance) => {
-            setPhase({ ...phase, ended: distance === 0 ? "landed" : "lost" });
-            answer.current?.then((got) => settle(got, phase.before, distance)).catch(broken);
-          }}
-        />
-      </>
-    );
-  if (phase.type === "outcome")
-    return (
-      <>
-        {trip && <Hud run={trip} coins={coins} />}
-        <Outcome {...phase} album={state?.album ?? []} />
-        <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
-      </>
-    );
-  if (phase.type === "summary")
-    return (
-      <>
-        <Summary run={phase.run} />
-        <Action onClick={() => setPhase({ type: "idle" })}>Zmień łowisko</Action>
-      </>
-    );
-  if (trip) {
-    const leave = async () => {
-      await act({ type: "leaveTrip" });
-      if (trip.casts) setPhase((now) => (now.type === "idle" ? { type: "summary", run: trip } : now));
-    };
-    return (
-      <>
-        <div className="flex items-stretch gap-2.5">
-          <div className="grow">
-            <Hud run={trip} coins={coins} />
-          </div>
-          <button type="button" className="btn btn-ghost min-h-12 px-4" disabled={busy} onClick={() => void leave()}>
-            Na brzeg
-          </button>
-        </div>
-        <Pool key={trip.casts} trip={trip} chosen={chosen} busy={busy} onChoose={setChosen} />
-        <Cast trip={trip} chosen={chosen} rod={state?.save.gear.rod ?? 1} note={slow ? OFFLINE : null} busy={busy} onCast={() => chosen && void act({ type: "pick", size: chosen })} />
-      </>
-    );
-  }
+  const inPort = phase.type === "idle" && !trip;
   return (
     <>
-      <Shore save={state?.save} album={state?.album ?? []} busy={busy} onAlbum={() => onAlbum(state?.album ?? [])} onStart={(water) => void act({ type: "startTrip", water })} />
-      {slow && <p className="text-center font-semibold" role="status">{OFFLINE}</p>}
+      <header className="flex min-h-12 items-center justify-between gap-3">
+        <h1 className="screen-title">Na ryby</h1>
+        {inPort && <Coins coins={coins} />}
+      </header>
+      {stage()}
     </>
   );
+
+  function stage() {
+    if (phase.type === "loading") return <Note>{slow ? OFFLINE : "Wczytuję…"}</Note>;
+    if (phase.type === "broken")
+      return (
+        <>
+          <p className="tile p-4">Nie udało się wczytać gry. Odśwież stronę.</p>
+          <Action onClick={() => location.reload()}>Odśwież</Action>
+        </>
+      );
+    if (phase.type === "fight")
+      return (
+        <>
+          <Hud run={phase.before} coins={coins} />
+          <Hol
+            key={phase.id}
+            fish={phase.fish}
+            gear={phase.gear}
+            waitMs={phase.waitMs}
+            lesson={phase.lesson}
+            waiting={phase.ended && (slow ? OFFLINE : phase.ended === "landed" ? "Ważenie…" : "Chwila…")}
+            onResult={(ticks) => {
+              writePending({ haul: phase.id, ticks });
+              const sent = (answer.current = send({ type: "finish", haul: phase.id, ticks }));
+              // Błąd obsłuży `onEnd`; tu ryba po prostu zostaje cieniem.
+              return sent.then(({ events: [event] }) => (event?.type === "caught" ? event.species : null), () => null);
+            }}
+            onEnd={(distance) => {
+              setPhase({ ...phase, ended: distance === 0 ? "landed" : "lost" });
+              answer.current?.then((got) => settle(got, phase.before, distance)).catch(broken);
+            }}
+          />
+        </>
+      );
+    if (phase.type === "outcome")
+      return (
+        <>
+          {trip && <Hud run={trip} coins={coins} />}
+          <Outcome {...phase} album={album} />
+          <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
+        </>
+      );
+    if (phase.type === "summary")
+      return (
+        <>
+          <Summary run={phase.run} />
+          <Action onClick={() => setPhase({ type: "idle" })}>Do portu</Action>
+        </>
+      );
+    if (trip) {
+      const leave = async () => {
+        await act({ type: "leaveTrip" });
+        if (trip.casts) setPhase((now) => (now.type === "idle" ? { type: "summary", run: trip } : now));
+      };
+      return (
+        <>
+          <div className="flex items-stretch gap-2.5">
+            <div className="grow">
+              <Hud run={trip} coins={coins} />
+            </div>
+            <button type="button" className="btn btn-ghost min-h-12 px-4" disabled={busy} onClick={() => void leave()}>
+              Do portu
+            </button>
+          </div>
+          <Pool key={trip.casts} trip={trip} chosen={chosen} busy={busy} onChoose={setChosen} />
+          <Cast trip={trip} chosen={chosen} rod={gear.rod} note={note} busy={busy} onCast={() => chosen && void act({ type: "pick", size: chosen })} />
+        </>
+      );
+    }
+    const water = picked && isRybyWaterOpen(picked, gear) ? picked : RYBY_WATERS[gear.boat - 1];
+    return (
+      <Port
+        coins={coins}
+        gear={gear}
+        album={album}
+        water={water}
+        busy={busy}
+        note={note}
+        onWater={setPicked}
+        onAlbum={() => onView("album")}
+        onShop={() => onView("shop")}
+        onStart={() => void act({ type: "startTrip", water })}
+      />
+    );
+  }
 }
 
 export function Ryby() {
-  const [album, setAlbum] = useState<readonly RybyAlbumEntry[] | null>(null);
+  const [view, setView] = useState<View>("game");
   return (
-    <Screen name={album ? "ryby-album" : "ryby"} dropped={false}>
-      {album && <RybyAlbum album={album} onBack={() => setAlbum(null)} />}
-      {/* Gra zostaje pod albumem, żeby powrót nie wczytywał jej od nowa. */}
-      <div className={album ? "hidden" : "contents"}>
-        <header className="flex min-h-12 items-center">
-          <h1 className="screen-title">Na ryby</h1>
-        </header>
-        <Game onAlbum={setAlbum} />
-      </div>
+    <Screen name={view === "game" ? "ryby" : `ryby-${view}`} dropped={false}>
+      <Game view={view} onView={setView} />
     </Screen>
   );
 }
