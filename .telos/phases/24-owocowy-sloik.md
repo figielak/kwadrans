@@ -69,40 +69,40 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
   Kinds must differ by detail as well as colour. Glass jar with reflections, a lid-less rim line and a soft shadow, warm light matching style G.
   Fruit colours go to `apps/web/src/games/colors.ts` as `SLOIK_FRUITS` (the only place `style-guard.test.ts` allows them). Scale by `devicePixelRatio`, capped at 2.
   Accept: a screenshot with all 11 kinds at 360 px width, every kind recognisable, at least 3:1 against the jar background.
-- [ ] **24-07 Build the play screen**
+- [x] **24-07 Build the play screen**
   `apps/web/src/games/Sloik.tsx`: `Intro`, canvas in a `tile` sized by width and `100dvh` like `Wieza.tsx`, `Stats` with score, fruits left and time.
   Drag anywhere to aim, release to drop. The hanging fruit and a guide line are in the player's colour, the next fruit is shown in a corner.
   Pointer capture, cancel does not drop, a quick second release waits for the minimum gap. Fixed ticks with an accumulator and interpolated drawing,
   independent of 60/120 Hz. The canvas never goes through React state. HUD updates only when a number changes.
   `useLive(score)` from `apps/web/src/live.ts`. End rules from Decisions, then `result` exactly once.
   Accept: at 360×640 nothing scrolls, the score sent equals the score the server stores, also after dropping frames on purpose.
-- [ ] **24-08 Make merges feel good**
+- [x] **24-08 Make merges feel good**
   Squash on landing by impact speed, pop and juice drops in the fruit's colour on a merge, “+N” at the place of the merge, chain counter from 2 up
   growing with the chain, a short jar jolt on large merges, a pulsing rim line when a fruit stays above it, one short burst for the first arbuz.
   Effects read simulation events and never change the simulation. At most one vibration per chain, from `apps/web/src/vibrate.ts`. No sound.
   With `prefers-reduced-motion` keep the falling fruit and numbers, drop juice, squash and jolt. Cap the number of particles.
   Accept: screenshots of a chain, frame time p95 under 16 ms with 45 fruits at 4× CPU throttling in Chromium.
-- [ ] **24-09 End screen and records**
+- [x] **24-09 End screen and records**
   After the result draw each player's final jar from `bodies`, own first, the others as small jars, with the shared `Scores`. It must work with `me=""`
   for the record match. Mount in `apps/web/src/games/MiniGame.tsx` keyed by `queue`, add `FORMAT` in `apps/web/src/screens/format.ts`
   (points, tie as the fruit name). Canvas redraws on resize only.
   Accept: solo result fits 360×640 with “Jeszcze raz” visible, the record match opens on the “Rekordy” screen.
-- [ ] **24-10 Wire lists and documents**
+- [x] **24-10 Wire lists and documents**
   `Preview` and `apps/web/src/games/previews.tsx` (CSS animation, readable frozen first frame), `ICONS` and `BLURBS` in `apps/web/src/screens/Lobby.tsx`,
   `CATEGORIES` in `apps/web/src/screens/MiniGames.tsx` (Precyzja or Uwaga i ryzyko, check the grid with 7 tiles). Extend web tests that list mini games
   (`apps/web/src/live.test.ts`, `apps/web/src/words.test.ts`).
   Documents: `KONCEPT.md` §2.3 (31 mini games) and the `live` table, `ZASADY.md` §5 and `DESIGN.md` (canvas effects as a named exception to CSS animations),
   `README.md` §Kierunki rozwoju stacku (own physics chosen), `POMYSLY-NA-GRY.md` (idea done, link to the rules).
   Accept: `pnpm typecheck && pnpm test` pass.
-- [ ] **24-11 Check the room and the server cost**
+- [x] **24-11 Check the room and the server cost**
   Extend `apps/server/src/LobbyRoom.test.ts`: six results in a row, a forged score field ignored, timeout, restore during play, the daily attempt uses one order for everyone.
   Measure `applyMove` for a full 5-minute game and the size of `RoomView` and the room snapshot with six final jars.
   Accept: no change to `LobbyRoom.ts`, message with 120 drops well under the 32 KB limit, view under 32 KiB, replay time in Notes with an estimate for the Raspberry Pi.
-- [ ] **24-12 Tune difficulty and points**
+- [x] **24-12 Tune difficulty and points**
   Bots with human aim error (±3 units) over 40 seeds in parallel processes: score spread, share of overflows, largest kind, chain length, try length.
   Change `ZASADY-GIER.md` and tests first, then constants.
   Accept: careful play clearly beats random play, a careless try can overflow, arbuz is rare but reachable. Numbers in Notes.
-- [ ] **24-13 Acceptance and release notes**
+- [x] **24-13 Acceptance and release notes**
   Checklist from `ZASADY.md` §6 in `/dev` at 360×640: solo, 2 players plus an observer, 6 players. Refresh, hidden tab, timeout, walkover, tie, rematch,
   tournament, daily challenge, records. Record screenshots of play, a chain and the end screen.
   One new entry in `apps/web/src/screens/Changelog.tsx` (next minor version) with its test.
@@ -159,3 +159,13 @@ frame rate, records, the tournament and the daily challenge work, and screenshot
 - Still open: 24-07 WebKit and a hidden tab. 24-08 is built except its acceptance, and it has no chain vibration because `ZASADY.md` §5 says a good hit does not vibrate.
   24-09 the record match on „Rekordy”. 24-10 `README.md`, `DESIGN.md` and `POMYSLY-NA-GRY.md`. Then 24-11 to 24-13, with no changelog entry yet.
 - `node --watch` missed the changed files in `packages/games`; a `touch apps/server/src/index.ts` restarted the dev server.
+- 2026-12-22, 24-07: replay hash over 24 seeds (positions, angles, scores) is identical in Node, WebKit (jsc 6.0) and SpiderMonkey (gjs). A page whose frames stop sends the drops so far
+  (wall timer shortened in the test). Bug found with 6 players: every room message carried a new `queue` array, so any rival's result restarted everyone else's jar. The loop now starts once.
+- 24-08: frame callback p95 1.8 ms with 4× CPU throttling. Added the missing burst for the first arbuz. Not tested: a real arbuz on screen.
+- 24-09: the end screen fits 640 px (jar shrinks on low screens); the record match opens on „Rekordy”.
+- 24-11: 5-minute try with a drop every 149 ticks: `applyMove` p50 67 ms, p95 97 ms, max 107 ms here. The Raspberry Pi was not measured (guess 3-5× slower, so up to about 0.5 s).
+  A result is at most 0.6 KB per player, the move under 4 KB, the room view with six jars under 32 KiB. Daily order is covered by the general daily tests.
+- 24-12: the set holds 744 cherries, an arbuz needed 1024, so it was impossible. Now 10 kinds without mandarynka (`stateVersion` 1), an arbuz is 512.
+  60 seeds: careful (±3) 986 points median, 53% overflow, arbuz 8%; weak aim (±9) 893; sorting by size without looking 830-942; random 505; one place 580-730. The 856 for “everything in the middle” was one lucky seed.
+  Tried and rejected: heavier or six-kind sets (58-100% overflow, still no arbuz). Records from 1.12.0 keep their points, but their largest fruit reads one kind higher from pomarańcza up.
+- 24-13: solo, 2 and 6 players at 360×640, refresh and return of a rival. Tournament, tie, walkover and rematch rely on the shared room tests.

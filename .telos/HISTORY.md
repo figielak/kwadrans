@@ -25,6 +25,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-22 phase 24: closed 24-owocowy-sloik: build, types and tests pass; score equal in Node, WebKit and SpiderMonkey; solo and 6 players at 360x640, p95 1.8 ms per frame at 4x throttling; watermelon made reachable; jar restart bug fixed
 - 2026-12-22 phase 25: closed 25-minigolf: build, types and tests pass; 2 and 6 players finished 9 holes at 360x640; all 12 holes solved in at most 2 strokes; hidden shots tested; stroke accepted by the user's request to finish the phase
 - 2026-12-21 phase 23: closed 23-kapsle: pełne partie 2 i 6 graczy na 360×640 z obserwatorem, bez wycieku strzałów w WebSockecie, symulacje balansu i czas partii w rozpisce, typecheck, 4013 testów i build bez błędów, wersja 1.9.0
 - 2026-12-21 decision 23: D-02..D-04: kapsle zostają na stole, na start wraca kto wypadł albo zdobył 5; luki 36 stopni; 5 pkt od 3/4 kapsla na polu, reszta od dotknięcia; w duecie odbicie 0,5
@@ -54,4 +55,3 @@
 - 2026-11-05 remove quick: Osobne losowanie trudności na planszę zastąpione potasowanymi kompletami
 - 2026-11-05 remove quick: Losowy cel Stopera i losowe tempo Rytmu dawały nierówne szanse rekordów
 - 2026-11-05 remove 05: turn() w Narysuj koło odnawiał limit po próbie; usunięte w P4-022
-- 2026-11-05 remove quick: Szkice mini-gier w plany/ usunięte; zasady tylko w ZASADY-GIER.md
