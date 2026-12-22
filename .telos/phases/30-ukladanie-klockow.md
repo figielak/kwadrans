@@ -126,6 +126,20 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   | risky | 475 / 550 / 630 | 91% |
 
   Risky beat safe on the same seed in 92.5% of games. Rejected: 8×8 (too easy), no discard (casual finished 54.5%), two discards (little danger), 10/30/60/100 for lines (risk paid too little).
+- 30-04 balance over the real rules (2026-12-22, 300 seeds, one-step lookahead bots, script in the session scratchpad):
+
+  | Bot | Points p10 / p50 / p90 | Finished the set |
+  |---|---|---|
+  | random | 49 / 118 / 251 | 0% |
+  | casual (sees 70% of spots and every closing one, one blind move in 16) | 256 / 395 / 450 | 58.7% |
+  | safe | 400 / 430 / 470 | 95.3% |
+  | risky | 355 / 541 / 640 | 56.3% |
+
+  Risky beat safe on the same seed in 82.3% of games. Equal points for two different bots in 0-2.7% of games, a full tie in 0-0.7%.
+  Gates met: casual at least 3 times random (3.3×), risky above safe in the median, risky finishes less often.
+- 30-04 open gate: casual finishing 60-90%. It depends on how the bot is defined (1000 seeds): 35% (sees 40%, one blind move in 8), 59% (70%, 1 in 16),
+  63% (70%, 1 in 25), 67% (70%, 1 in 50). The first model, which could also overlook a closing move, gave 7-56% and at most 3.4× random.
+  No rule was changed to please a bot: compare with real games at 30-06, then close 30-04 or ease the set.
 - Risk: the feel of the drag and the fun of waiting for several lines. Bots prove neither, hence the stop at 30-06.
 - Risk: waiting for several lines may be the one best style. Recheck in 30-04.
 - Risk: up to 4 minutes slows down a tournament and Szybka seria. Accepted, check in `/statystyki` after release.
