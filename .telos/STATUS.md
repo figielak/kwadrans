@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 31-przebudowa-interfejsu
-Task: 31-02 [active]
-Next: 31-02 Audit the layout, Claude
+Task: none
+Next: 31-03 user runs the Codex audits, then 31-04
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

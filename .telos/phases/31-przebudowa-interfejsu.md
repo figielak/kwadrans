@@ -31,7 +31,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
   Records: closed and open card. Profile: own and other. Evening. Changelog.
   Use a separate test server and database (`.telos/areas/web-shell.md`, Pitfalls); leave running dev servers alone. No app code changes.
   Accept: every listed state has a file, or `spis.md` says why not.
-- [ ] **31-02 Audit the layout, Claude** (`redesign-existing-projects`; needs 01)
+- [x] **31-02 Audit the layout, Claude** (`redesign-existing-projects`; needs 01)
   Look at every screenshot and at `apps/web/src/screens/` without `Statystyki.tsx`. Judge hierarchy, layout, readability, and whether picking a game and results feel rewarding.
   Finding: screen, file and line, problem, proposal, weight (high/medium/low); at most 5 per screen; at the end the 3 changes worth most.
   Write `design/przebudowa/audyt-claude.md`. Accept: every screen of `spis.md` is covered, no code changed.
