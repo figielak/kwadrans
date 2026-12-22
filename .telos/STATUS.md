@@ -3,9 +3,9 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 14-poprawka
 Task: none
-Next: 14-01 Specify the rules
+Next: 14-06: accept the seat gap of two planning bots (5.5, gate 5) or change the rules, then close 14
 Blockers: none
-Awaiting user: none
+Awaiting user: 14-06
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over
