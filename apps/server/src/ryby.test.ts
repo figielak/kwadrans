@@ -151,7 +151,7 @@ describe("łowienie", () => {
     const { id } = veteran(ryby);
     ok(ryby, id, { type: "startTrip", water: "staw" });
     const before = saveOf(id);
-    expect(ryby.act(id, { type: "buy", item: "rod" }, T)).toEqual({ refusal: "phase" });
+    expect(ryby.act(id, { type: "buy", item: "rod", level: 2 }, T)).toEqual({ refusal: "phase" });
     expect(saveOf(id)).toEqual(before);
     ok(ryby, id, { type: "pick", size: "big" });
     expect(ok(ryby, id, { type: "finish", haul: 2, ticks: [] })).toEqual([{ type: "lost", reason: "slack" }]);
@@ -206,7 +206,7 @@ describe("trwałość", () => {
     land(ryby, id);
     setSave(id, { version: 0, coins: 5000, gear: { rod: 2, float: 1, boat: 1 }, hauls: 1, trip: { old: true } });
     expect(ryby.state(id)).toMatchObject({ save: { coins: 5000, gear: { rod: 2, float: 1, boat: 1, sonar: 1 }, trip: null }, album: [{ count: 1 }] });
-    expect(ok(ryby, id, { type: "buy", item: "float" })).toEqual([{ type: "bought", item: "float", level: 2 }]);
+    expect(ok(ryby, id, { type: "buy", item: "float", level: 2 })).toEqual([{ type: "bought", item: "float", level: 2 }]);
     expect(saveOf(id)).toMatchObject({ version: 2, gear: { rod: 2, float: 2 } });
   });
 

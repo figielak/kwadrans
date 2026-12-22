@@ -67,7 +67,7 @@ describe("zapis", () => {
 
   test("akcja nie zmienia poprzedniego zapisu, a każdy stan to zwykły JSON", () => {
     let s = save({ coins: RICH });
-    for (const action of [{ type: "buy", item: "rod" }, { type: "startTrip", water: "staw" }, { type: "pick", size: "small" }] satisfies Action[]) {
+    for (const action of [{ type: "buy", item: "rod", level: 2 }, { type: "startTrip", water: "staw" }, { type: "pick", size: "small" }] satisfies Action[]) {
       const copy = structuredClone(s);
       const next = ok(s, action).save;
       expect(s).toEqual(copy);
@@ -307,24 +307,32 @@ describe("sklep", () => {
       let s = save({ coins: RICH });
       let spent = 0;
       for (let level = 2; level <= GEAR[item].length; level++) {
-        const { save: next, events } = ok(s, { type: "buy", item });
+        const { save: next, events } = ok(s, { type: "buy", item, level });
         spent += GEAR[item][level - 1];
         expect(events).toEqual([{ type: "bought", item, level }]);
         expect([next.gear[item], next.coins]).toEqual([level, RICH - spent]);
         s = next;
       }
-      expect(refused(s, { type: "buy", item })).toBe("max");
+      expect(refused(s, { type: "buy", item, level: GEAR[item].length + 1 })).toBe("max");
     }
   });
 
   test("brakuje jednej monety: odmowa, dokładna kwota wystarcza", () => {
     const price = GEAR.float[1];
-    expect(refused(save({ coins: price - 1 }), { type: "buy", item: "float" })).toBe("coins");
-    expect(ok(save({ coins: price }), { type: "buy", item: "float" }).save.coins).toBe(0);
+    expect(refused(save({ coins: price - 1 }), { type: "buy", item: "float", level: 2 })).toBe("coins");
+    expect(ok(save({ coins: price }), { type: "buy", item: "float", level: 2 }).save.coins).toBe(0);
+  });
+
+  test("powtórzony zakup nie kupuje następnego poziomu, a poziomów nie da się przeskoczyć", () => {
+    const once = ok(save({ coins: RICH }), { type: "buy", item: "rod", level: 2 }).save;
+    expect(refused(once, { type: "buy", item: "rod", level: 2 })).toBe("level");
+    expect(refused(once, { type: "buy", item: "rod", level: 4 })).toBe("level");
+    const last = GEAR.rod.length;
+    expect(refused(save({ coins: RICH, gear: { rod: last, float: 1, boat: 1, sonar: 1 } }), { type: "buy", item: "rod", level: last })).toBe("level");
   });
 
   test("w trakcie wyprawy sklep jest zamknięty", () => {
-    expect(refused(started(1, { coins: RICH }), { type: "buy", item: "rod" })).toBe("phase");
+    expect(refused(started(1, { coins: RICH }), { type: "buy", item: "rod", level: 2 })).toBe("phase");
   });
 });
 
@@ -397,14 +405,14 @@ describe("widok gracza", () => {
 
 describe("akcje z sieci", () => {
   test("schemat przyjmuje pięć akcji", () => {
-    const actions: Action[] = [{ type: "startTrip", water: "glebina" }, { type: "pick", size: "big" }, { type: "finish", haul: 3, ticks: [0, 40] }, { type: "buy", item: "sonar" }, { type: "leaveTrip" }];
+    const actions: Action[] = [{ type: "startTrip", water: "glebina" }, { type: "pick", size: "big" }, { type: "finish", haul: 3, ticks: [0, 40] }, { type: "buy", item: "sonar", level: 2 }, { type: "leaveTrip" }];
     for (const action of actions) expect(actionSchema.parse(action)).toEqual(action);
   });
 
   test("odrzuca nieznane i zepsute", () => {
     const long = Array.from({ length: MAX_TICKS + 1 }, (_, i) => i);
     const bad = [
-      null, "pick", {}, { type: "cheat" }, { type: "startTrip", water: "ocean" }, { type: "pick", size: "huge" }, { type: "buy", item: "coins" },
+      null, "pick", {}, { type: "cheat" }, { type: "startTrip", water: "ocean" }, { type: "pick", size: "huge" }, { type: "buy", item: "coins", level: 2 }, { type: "buy", item: "rod" }, { type: "buy", item: "rod", level: 1.5 },
       { type: "finish", haul: 1 }, { type: "finish", haul: 1, ticks: [0.5] }, { type: "finish", haul: 1, ticks: ["1"] }, { type: "finish", haul: 1, ticks: long },
     ];
     for (const action of bad) expect(actionSchema.safeParse(action).success, JSON.stringify(action)?.slice(0, 60)).toBe(false);

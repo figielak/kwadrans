@@ -79,7 +79,7 @@ describe("gość i profil", () => {
 
   it("bez profilu nic poza wyprawą na staw nie działa i niczego nie zakłada", async () => {
     const ala = device();
-    expect((await ala.act({ type: "buy", item: "rod" })).status).toBe(401);
+    expect((await ala.act({ type: "buy", item: "rod", level: 2 })).status).toBe(401);
     expect(await ala.act({ type: "startTrip", water: "glebina" })).toMatchObject({ status: 409, json: { refusal: "water" } });
     expect((await ala.act(START, "   ")).status).toBe(400);
     for (const path of ["/code", "/unlink-others"]) expect((await ala.post(path)).status, path).toBe(401);
@@ -165,7 +165,7 @@ describe("akcje", () => {
   it("odmowa zasad to 409 z powodem i bieżącym stanem, zepsuta treść to 400", async () => {
     const ala = device();
     await ala.act(START);
-    expect(await ala.act({ type: "buy", item: "rod" })).toMatchObject({ status: 409, json: { refusal: "phase", save: { coins: 0 } } });
+    expect(await ala.act({ type: "buy", item: "rod", level: 2 })).toMatchObject({ status: 409, json: { refusal: "phase", save: { coins: 0 } } });
     for (const body of ["{zepsuty", {}, { nick: "Ala" }, { nick: "Ala", action: { type: "cheat" } }]) {
       const res = await ala.post("/action", body);
       expect(res.status).toBe(400);
