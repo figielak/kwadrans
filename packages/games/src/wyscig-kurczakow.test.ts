@@ -1,191 +1,225 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import {
-  ACCEL, BRAKE, createRun, createTrack, HALF_BODY, isRunInput, MAX_CHANGES, MAX_SPEED, replayRun, type Run, RUN_TICKS, stepRun, STUN,
-} from "./wyscig-kurczakow.ts";
-import { type Course, courseOf, cycleOf, type Ground, HARD_SECTIONS, isClosed, SECTION, SECTIONS, FINALS, START, type Track, type Zone } from "./wyscigTrack.ts";
+import { createRun, createTrack, isRunInput, jumpLength, MAX_CHANGES, MAX_CHARGE, PACE, replayRun, type Run, RUN_TICKS, stepRun, STUN } from "./wyscig-kurczakow.ts";
+import { type Course, courseOf, cycleOf, LEVELS, logAt, SECTIONS, type Track } from "./wyscigTrack.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady biegu (ZASADY-GIER.md §16). Oczekiwane liczby są policzone ze wzorów, nie odczytane z symulacji.
 // Ruch:
-// - trzymanie rozpędza do pełnej prędkości w 36 tyknięć, puszczenie zatrzymuje w 15,
-// - strefa jest zamknięta dla (tyknięcie + offset) mod cykl < closed, dokładnie co do tyknięcia,
-// - trafia każda część kurczaka w zamkniętej strefie, samo zetknięcie nie,
-// - trafiony ląduje w at - knock z prędkością 0, stoi 55 tyknięć, a trzymany palec potem od razu go rozpędza,
-// - taśmociąg cofa także stojącego, kałuża osłabia hamowanie,
-// - meta w tyknięciu t to czas t + 1, po 2700 tyknięciach bieg się kończy i liczy się odległość.
-// Zapis palca:
-// - te same dane dają ten sam bieg, krok po kroku i z listy zmian,
-// - lista musi rosnąć, mieścić się w 0-2699 i mieć najwyżej 800 liczb całkowitych.
-// Dane i tor:
-// - lądowania leżą poza strefami i podłożami, każdy odcinek i finał da się przejść z każdego tyknięcia cyklu,
-// - to samo ziarno to ten sam tor, pięć różnych odcinków i podany finał, gonitwy 1-2 bez Dwupasmówki i Taśmociągu.
+// - kurczak sam rozpędza się do tempa, trzymanie hamuje do zera i ładuje skok, puszczenie wybija na 12 j. + 0,55 j. za punkt,
+// - w powietrzu palec nic nie zmienia, trzymany przy lądowaniu od razu ładuje,
+// - meta w tyknięciu t to czas t + 1, po 2700 tyknięciach koniec.
+// Przeszkody:
+// - woda, przerwa i płotek trafiają tylko na ziemi, młot także w locie, a kłoda wiezie,
+// - trampolina wybija tylko lądującego, most wali się za tym, kto na niego wszedł,
+// - wpadka: powrót na suche miejsce, 45 tyknięć ogłuszenia, seria od zera.
+// Seria: czyste lądowanie i ziarno dają stopień, najwyżej pięć, długość skoku się nie zmienia.
+// Zapis palca i tor: krok po kroku i z listy to samo, zła lista odpada, ziarno losowania ustala tor, wszystko da się przejść.
 
-const zone = (over: Partial<Zone> = {}): Zone => ({ kind: "hammer", at: 70_000, depth: 10_000, cycle: 130, closed: 52, knock: 15_000, offset: 0, ...over });
-const course = (over: Partial<Course> = {}): Course => ({ length: 1_000_000, zones: [], grounds: [], ...over });
-/** Kurczak postawiony w wybranym miejscu i chwili. */
-const runAt = (c: Course, over: Partial<Run> = {}): Run => ({ ...createRun(c), ...over });
+const course = (over: Partial<Course> = {}): Course => ({ length: 1_000_000, waters: [], logs: [], fences: [], hammers: [], pads: [], grains: [], bridge: null, ...over });
+const runAt = (c: Course, over: Partial<Run> = {}): Run => ({ ...createRun(c), v: PACE, ...over });
 function steps(run: Run, n: number, hold: boolean): Run {
   for (let i = 0; i < n; i++) stepRun(run, hold);
   return run;
 }
-/** Strefa zamknięta zawsze albo nigdy: cykl dłuższy niż gonitwa. */
-const SHUT = { cycle: 10_000, closed: 10_000 };
+/** Skok z miejsca `x` z ładunkiem `charge`; zwraca stan w tyknięciu lądowania. */
+function jump(c: Course, x: number, charge: number, over: Partial<Run> = {}): Run {
+  const run = runAt(c, { x, charge, v: 0, ...over });
+  stepRun(run, false);
+  while (run.air) stepRun(run, false);
+  return run;
+}
 
 describe("Wyścig kurczaków: ruch", () => {
-  test("trzymanie rozpędza do pełnej prędkości w 36 tyknięć i więcej nie rośnie", () => {
-    const run = steps(createRun(course()), 35, true);
-    expect(run.v).toBe(735);
-    stepRun(run, true);
-    expect([run.v, run.x]).toEqual([MAX_SPEED, (ACCEL * 35 * 36) / 2 + MAX_SPEED]);
-    expect(run.x).toBe(13_980);
-    steps(run, 10, true);
-    expect([run.v, run.x]).toEqual([MAX_SPEED, 13_980 + 7500]);
+  test("kurczak sam rozpędza się do tempa 650", () => {
+    const run = steps(createRun(course()), 16, false);
+    expect([run.v, run.x]).toEqual([640, (40 * 16 * 17) / 2]);
+    expect(stepRun(run, false).v).toBe(650);
+    expect(steps(run, 10, false).v).toBe(650);
   });
 
-  test("puszczenie zatrzymuje po 15 tyknięciach i 5,25 j.", () => {
-    const run = runAt(course(), { x: 100_000, v: MAX_SPEED });
-    steps(run, 14, false);
-    expect(run.v).toBe(BRAKE);
+  test("przykuc hamuje do zera i ładuje najwyżej 40", () => {
+    const run = steps(runAt(course()), 21, true);
+    expect([run.v, run.charge, run.x]).toEqual([20, 21, 21 * 650 - (30 * 21 * 22) / 2]);
+    steps(run, 60, true);
+    expect([run.v, run.charge]).toEqual([0, MAX_CHARGE]);
+  });
+
+  test("skok: 12 j. i 0,55 j. za punkt ładunku, w tempie kurczaka", () => {
+    expect([jumpLength(1), jumpLength(10), jumpLength(40)]).toEqual([12_550, 17_500, 34_000]);
+    const run = runAt(course(), { x: 100_000, charge: 10, v: 0 });
+    steps(run, 26, false);
+    expect(run.air).not.toBeNull();
+    expect(stepRun(run, false)).toMatchObject({ x: 117_500, air: null, charge: 0, v: 650 });
+  });
+
+  test("w powietrzu palec nic nie zmienia, a trzymany po lądowaniu ładuje następny skok", () => {
+    const run = runAt(course(), { charge: 10, v: 0 });
     stepRun(run, false);
-    expect([run.v, run.x]).toEqual([0, 105_250]);
-    steps(run, 20, false);
-    expect(run.x).toBe(105_250);
-  });
-
-  test("kurczak bez palca stoi na starcie", () => {
-    expect(steps(createRun(course()), 100, false)).toMatchObject({ x: 0, v: 0, hits: 0, tick: 100, finish: null });
+    steps(run, 26, true);
+    expect(run).toMatchObject({ x: 17_500, air: null, charge: 0 });
+    expect(stepRun(run, true).charge).toBe(1);
   });
 });
 
-describe("Wyścig kurczaków: strefy i trafienie", () => {
-  test("strefa zamyka się i otwiera co do tyknięcia, offset przesuwa cykl", () => {
-    const closed = (z: Zone, ticks: number[]) => ticks.map((t) => isClosed(z, t));
-    expect(closed(zone(), [0, 51, 52, 129, 130, 181, 182])).toEqual([true, true, false, false, true, true, false]);
-    expect(closed(zone({ offset: 30 }), [0, 21, 22, 99, 100])).toEqual([true, true, false, false, true]);
+describe("Wyścig kurczaków: przeszkody", () => {
+  const river = course({ waters: [{ from: 40_000, to: 56_000, back: 24_000 }] });
+
+  test("woda: na brzegu sucho, tysięczna dalej wpadka i powrót z ogłuszeniem", () => {
+    expect(stepRun(runAt(river, { x: 39_000 }), false)).toMatchObject({ x: 39_650, hits: 0 });
+    expect(stepRun(runAt(river, { x: 39_350, streak: 3 }), false)).toMatchObject({ x: 24_000, v: 0, hits: 1, stun: STUN, streak: 0, event: { type: "hit", kind: "water" } });
   });
 
-  test("zetknięcie z krawędzią nie trafia, tysięczna dalej już tak", () => {
-    const c = course({ zones: [zone(SHUT)] });
-    expect(stepRun(runAt(c, { x: 67_000 }), false).hits).toBe(0);
-    expect(stepRun(runAt(c, { x: 67_001 }), false).hits).toBe(1);
-    expect(stepRun(runAt(c, { x: 82_999 }), false).hits).toBe(1);
-    expect(stepRun(runAt(c, { x: 83_000 }), false).hits).toBe(0);
+  test("ogłuszony stoi 45 tyknięć i nie ładuje, potem rusza sam", () => {
+    expect(STUN).toBe(45);
+    const run = steps(runAt(river, { x: 24_000, v: 0, stun: STUN }), 45, true);
+    expect(run).toMatchObject({ x: 24_000, charge: 0, stun: 0 });
+    expect(stepRun(run, false).v).toBe(40);
   });
 
-  test("puszczenie na 61,75 zatrzymuje przed zamkniętym młotem, na 62 kończy się trafieniem", () => {
-    const c = course({ zones: [zone(SHUT)] });
-    expect(steps(runAt(c, { x: 61_750, v: MAX_SPEED }), 40, false)).toMatchObject({ x: 67_000, v: 0, hits: 0 });
-    expect(steps(runAt(c, { x: 62_000, v: MAX_SPEED }), 40, false)).toMatchObject({ x: 55_000, v: 0, hits: 1 });
+  test("czyste lądowanie za wodą daje serię, dalekie nie, za krótkie to wpadka", () => {
+    expect(jump(river, 39_000, 10)).toMatchObject({ x: 56_500, streak: 1, event: { type: "clean" } });
+    expect(jump(river, 39_000, 40)).toMatchObject({ x: 73_000, streak: 0, event: { type: "land" } });
+    expect(jump(river, 39_000, 8)).toMatchObject({ x: 24_000, hits: 1 });
   });
 
-  test("w tyknięciu zamknięcia przechodzi ten, kogo tył minął strefę, a kogo nie, ten dostaje", () => {
-    const c = course({ zones: [zone()] });
-    // Tyknięcie 129 jest jeszcze otwarte, 130 już zamknięte.
-    const late = stepRun(runAt(c, { tick: 129, x: 81_250, v: MAX_SPEED }), true);
-    expect([late.x, late.hits]).toEqual([82_000, 0]);
-    expect(stepRun(late, true)).toMatchObject({ x: 55_000, hits: 1 });
-    const clean = stepRun(runAt(c, { tick: 129, x: 81_500, v: MAX_SPEED }), true);
-    expect(stepRun(clean, true)).toMatchObject({ x: 83_000, hits: 0 });
+  test("lądowanie w czystym pasie bez przeskoczenia wody niczego nie daje", () => {
+    expect(jump(course({ waters: [{ from: 40_000, to: 56_000, back: 24_000 }] }), 57_000, 1).streak).toBe(0);
   });
 
-  test("strefa, która zamyka się na stojącym kurczaku, też trafia", () => {
-    const run = runAt(course({ zones: [zone()] }), { tick: 128, x: 75_000 });
+  const logs = course({ waters: [{ from: 35_000, to: 105_000, back: 20_000 }], logs: [{ at: 54_000, half: 8000, sway: 6000, cycle: 240, offset: 0 }] });
+
+  test("kłoda pływa równo tam i z powrotem", () => {
+    const [log] = logs.logs;
+    expect([0, 60, 120, 180, 240].map((t) => logAt(log, t))).toEqual([48_000, 54_000, 60_000, 54_000, 48_000]);
+  });
+
+  test("kłoda wiezie, nie da się na niej biec, a skoczyć można zawsze", () => {
+    // Lądowanie w tyknięciu 59, gdy kłoda stoi na 53,9.
+    const run = runAt(logs, { x: 36_000, charge: 10, v: 0, tick: 33 });
     stepRun(run, false);
-    stepRun(run, false);
-    expect(run.hits).toBe(0);
-    expect(stepRun(run, false)).toMatchObject({ x: 55_000, hits: 1 });
+    while (run.air) stepRun(run, false);
+    expect(run).toMatchObject({ tick: 60, x: 53_500, hits: 0, log: 0, streak: 1 });
+    steps(run, 60, false);
+    expect(run.x).toBe(53_500 + logAt(logs.logs[0], 119) - logAt(logs.logs[0], 59));
+    steps(run, 20, true);
+    expect(run.charge).toBe(20);
+    expect(stepRun(run, false).air).not.toBeNull();
   });
 
-  test("trafiony stoi 55 tyknięć, a trzymany palec rozpędza go od razu potem", () => {
-    const run = stepRun(runAt(course({ zones: [zone(SHUT)] }), { x: 67_000, v: MAX_SPEED }), true);
-    expect(run).toMatchObject({ x: 55_000, v: 0, hits: 1, stun: STUN });
-    expect(STUN).toBe(55);
-    steps(run, STUN, true);
-    expect(run).toMatchObject({ x: 55_000, v: 0, hits: 1, stun: 0 });
-    stepRun(run, true);
-    expect(run).toMatchObject({ x: 55_000 + ACCEL, v: ACCEL });
+  test("obok kłody jest woda", () => {
+    expect(jump(logs, 34_500, 1, { tick: 100 })).toMatchObject({ hits: 1, x: 20_000 });
+  });
+
+  const fence = course({ fences: [{ at: 40_000, depth: 2000, back: 28_000 }] });
+
+  test("płotek trafia na ziemi, w locie nie, a krótki skok za niego jest czysty", () => {
+    expect(steps(runAt(fence, { x: 30_000 }), 13, false)).toMatchObject({ x: 28_000, hits: 1 });
+    expect(jump(fence, 34_000, 1)).toMatchObject({ x: 46_550, hits: 0, streak: 1 });
+    expect(jump(fence, 30_000, 1)).toMatchObject({ x: 28_000, hits: 1 });
+  });
+
+  const hammer = course({ hammers: [{ at: 70_000, depth: 10_000, cycle: 120, closed: 60, offset: 0, back: 55_000 }] });
+
+  test("młot: zamknięty do tyknięcia 59, zetknięcie nie trafia, lot nie chroni", () => {
+    expect(stepRun(runAt(hammer, { x: 67_000, v: 0, tick: 59 }), true).hits).toBe(0);
+    expect(stepRun(runAt(hammer, { x: 67_001, v: 0, tick: 59 }), true)).toMatchObject({ hits: 1, x: 55_000 });
+    expect(stepRun(runAt(hammer, { x: 67_001, v: 0, tick: 60 }), true).hits).toBe(0);
+    expect(jump(hammer, 66_000, 20, { tick: 30 })).toMatchObject({ hits: 1, x: 55_000, air: null });
+    expect(jump(hammer, 66_000, 13, { tick: 60 })).toMatchObject({ hits: 0, x: 85_150, streak: 1 });
+  });
+
+  const pad = course({ pads: [{ at: 46_000, half: 6000 }], waters: [{ from: 60_000, to: 108_000, back: 24_000 }] });
+
+  test("trampolina wybija lądującego na 72 j., środek daje serię, przebiegnięcie nic", () => {
+    const run = runAt(pad, { x: 28_500, charge: 10, v: 0 });
+    steps(run, 27, false);
+    expect(run).toMatchObject({ x: 46_000, streak: 1, event: { type: "bounce", clean: true } });
+    steps(run, 71, false);
+    expect(run.air).not.toBeNull();
+    expect(stepRun(run, false)).toMatchObject({ x: 118_000, air: null, hits: 0 });
+    expect(steps(runAt(pad, { x: 39_000 }), 5, false).air).toBeNull();
+    const edge = runAt(pad, { x: 33_000, charge: 10, v: 0 });
+    steps(edge, 27, false);
+    expect(edge).toMatchObject({ x: 50_500, streak: 0, event: { type: "bounce", clean: false } });
+  });
+
+  test("ziarno zbiera kurczak na ziemi, raz na gonitwę", () => {
+    const c = course({ grains: [20_000] });
+    const run = steps(runAt(c, { x: 18_000 }), 1, false);
+    expect(run).toMatchObject({ streak: 1, event: { type: "grain" } });
+    expect(steps(run, 10, false).streak).toBe(1);
+    run.x = 18_000;
+    expect(steps(run, 5, false).streak).toBe(1);
+    expect(jump(c, 10_000, 10).streak).toBe(0);
+  });
+
+  test("seria przyspiesza bieg o 40 za stopień, najwyżej do 850, a skoku nie wydłuża", () => {
+    expect(steps(runAt(course(), { streak: 5 }), 20, false).v).toBe(850);
+    expect(jump(course(), 0, 10, { streak: 5 }).x).toBe(17_500);
+    expect(jump(river, 39_000, 10, { streak: 5 }).streak).toBe(5);
   });
 });
 
-describe("Wyścig kurczaków: podłoża", () => {
-  const belt: Ground = { kind: "belt", from: 30_000, to: 80_000 };
-  const puddle: Ground = { kind: "puddle", from: 35_000, to: 60_000 };
+describe("Wyścig kurczaków: walący się most", () => {
+  const c = course({ bridge: { from: 20_000, to: 160_000, back: 10_000 } });
 
-  test("taśma cofa stojącego o 0,25 j. na tyknięcie, aż z niej zjedzie", () => {
-    const run = steps(runAt(course({ grounds: [belt] }), { x: 50_000 }), 80, false);
-    expect(run.x).toBe(30_000);
-    steps(run, 50, false);
-    expect(run.x).toBe(29_750);
+  test("zawał rusza dopiero po wejściu, 12 j. za początkiem, i robi 0,42 j. na tyknięcie", () => {
+    const run = runAt(c, { x: 19_000 });
+    expect(stepRun(run, false).front).toBeNull();
+    expect(stepRun(run, false).front).toBe(8420);
+    expect(steps(run, 10, false).front).toBe(12_620);
   });
 
-  test("po taśmie pełnym pędem jedzie się 0,5 j. na tyknięcie, a jej koniec już nie cofa", () => {
-    const c = course({ grounds: [belt] });
-    expect(steps(runAt(c, { x: 50_000, v: MAX_SPEED }), 10, true).x).toBe(55_000);
-    expect(stepRun(runAt(c, { x: 80_000 }), false).x).toBe(80_000);
+  test("kto czeka, tego zawał dogania: powrót przed most i nowy zawał", () => {
+    const run = runAt(c, { x: 20_000, v: 0 });
+    while (!run.hits) stepRun(run, true);
+    expect(run).toMatchObject({ x: 10_000, front: null, event: { type: "hit", kind: "bridge" } });
+    expect(run.tick).toBe(29);
   });
 
-  test("w kałuży hamowanie to 8 zamiast 50, a przyspiesza się zwyczajnie", () => {
-    const c = course({ grounds: [puddle] });
-    expect(stepRun(runAt(c, { x: 40_000, v: MAX_SPEED }), false).v).toBe(742);
-    expect(stepRun(runAt(c, { x: 40_000, v: 100 }), true).v).toBe(121);
-    expect(stepRun(runAt(c, { x: 60_000, v: MAX_SPEED }), false).v).toBe(700);
+  test("w locie zawał nie szkodzi, za mostem też nie", () => {
+    const run = runAt(c, { x: 100_000, charge: 40, v: 0, front: 110_000 });
+    expect(steps(run, 20, false).hits).toBe(0);
+    expect(steps(runAt(c, { x: 161_000, v: 0, front: 159_900 }), 30, true)).toMatchObject({ hits: 0, front: 160_000 });
   });
 });
 
 describe("Wyścig kurczaków: meta i koniec czasu", () => {
-  test("pusty tor 810 j. bez zatrzymania to 1098 tyknięć", () => {
-    const run = replayRun(course({ length: 810_000 }), [0]);
-    expect(run).toMatchObject({ finish: 1098, hits: 0, x: 810_000 });
-  });
-
-  test("po mecie nic się już nie zmienia", () => {
-    const run = replayRun(course({ length: 20_000 }), [0]);
-    const before = { ...run };
+  test("meta w tyknięciu t to czas t + 1, potem nic się nie zmienia", () => {
+    const run = stepRun(runAt(course({ length: 100_000 }), { tick: 500, x: 99_350 }), false);
+    expect(run).toMatchObject({ finish: 501, x: 100_000 });
+    const before = structuredClone(run);
     expect(steps(run, 10, true)).toEqual(before);
   });
 
-  test("kto nie dobiegł, ma odległość po 2700 tyknięciach", () => {
-    // Rozpęd do 750, puszczenie w tyknięciu 100 i 15 tyknięć hamowania.
-    const run = replayRun(course({ length: 810_000 }), [0, 100]);
-    expect(run).toMatchObject({ tick: RUN_TICKS, finish: null, x: 13_980 + 64 * MAX_SPEED + 5250 });
-    expect(replayRun(course(), [])).toMatchObject({ tick: RUN_TICKS, finish: null, x: 0 });
-  });
-
-  test("tyknięcie 2699 jest ostatnie: meta w nim daje czas 2700", () => {
-    const run = runAt(course({ length: 100_000 }), { tick: RUN_TICKS - 1, x: 99_500, v: MAX_SPEED });
-    expect(stepRun(run, true)).toMatchObject({ finish: RUN_TICKS, x: 100_000 });
-    const late = runAt(course({ length: 100_000 }), { tick: RUN_TICKS - 1, x: 99_000, v: MAX_SPEED });
-    stepRun(late, true);
-    expect(stepRun(late, true)).toMatchObject({ tick: RUN_TICKS, finish: null, x: 99_750 });
+  test("tyknięcie 2699 jest ostatnie", () => {
+    expect(stepRun(runAt(course({ length: 100_000 }), { tick: RUN_TICKS - 1, x: 99_500 }), false).finish).toBe(RUN_TICKS);
+    const late = runAt(course({ length: 100_000 }), { tick: RUN_TICKS - 1, x: 99_000 });
+    expect(steps(late, 2, false)).toMatchObject({ tick: RUN_TICKS, finish: null, x: 99_650 });
   });
 });
 
 describe("Wyścig kurczaków: zapis palca", () => {
-  test("bieg krok po kroku i bieg z listy zmian dają ten sam stan", () => {
+  test("bieg krok po kroku i bieg z listy zmian dają ten sam stan, a tor się nie zmienia", () => {
     const rng = createRng(29);
     for (let seed = 1; seed <= 20; seed++) {
-      const c = courseOf(createTrack(createRng(seed), 3, "brama"));
+      const c = courseOf(createTrack(createRng(seed), 1 + (seed % 5)));
+      const copy = structuredClone(c);
       const input: number[] = [];
       const live = createRun(c);
       let hold = false;
       for (let t = 0; t < RUN_TICKS; t++) {
-        if (rng() < 0.03) {
+        if (rng() < 0.05) {
           hold = !hold;
           input.push(t);
         }
         stepRun(live, hold);
       }
       expect(isRunInput(input)).toBe(true);
-      expect(replayRun(c, input)).toEqual(live);
+      expect(replayRun(c, Object.freeze(input))).toEqual(live);
+      expect(c).toEqual(copy);
+      expect(Number.isInteger(live.x)).toBe(true);
     }
-  });
-
-  test("odtwarzanie nie zmienia toru ani listy", () => {
-    const c = courseOf(createTrack(createRng(5), 4, "autostrada"));
-    const copy = structuredClone(c);
-    const input = Object.freeze([0, 200, 260]) as readonly number[];
-    replayRun(c, input);
-    expect(c).toEqual(copy);
   });
 
   test("lista: rosnąca, całkowita, od 0 do 2699, najwyżej 800 pozycji", () => {
@@ -195,24 +229,21 @@ describe("Wyścig kurczaków: zapis palca", () => {
   });
 });
 
-const ALL = { ...SECTIONS, ...FINALS };
-const IDS = Object.keys(ALL);
-/** Sam odcinek jako cały tor. */
-const alone = (id: string, offset = 0): Course => courseOf({ sections: [{ id, offset }] }, 0);
+const alone = (id: string, level: number, offset = 0): Course => courseOf({ sections: [{ id, level, offset }] }, 0);
+const CASES = Object.keys(SECTIONS).flatMap((id) => Array.from({ length: LEVELS }, (_, level) => [id, level] as const));
 
-/** Szuka przejścia bez trafienia, startując z miejsca na początku odcinka. Znaleziona droga jest prawdziwa, bo liczy ją `stepRun`. */
+/** Szuka przejścia bez wpadki. Znaleziona droga jest prawdziwa, bo liczy ją `stepRun`. */
 function passable(c: Course): boolean {
-  const DECISION = 5;
+  const DECISION = 3;
   const seen = new Set<string>();
   const stack: Run[] = [createRun(c)];
   while (stack.length) {
     const run = stack.pop()!;
-    // Trzymanie na końcu, więc sprawdzane jest najpierw.
-    for (const hold of [false, true]) {
-      const next = steps({ ...run }, DECISION, hold);
+    for (const hold of [true, false]) {
+      const next = steps({ ...run, air: run.air && { ...run.air }, eaten: [...run.eaten] }, DECISION, hold);
       if (next.finish !== null) return true;
-      if (next.hits || next.tick >= 1200) continue;
-      const key = `${next.tick}:${Math.round(next.x / 500)}:${Math.round(next.v / 50)}`;
+      if (next.hits || next.tick >= 900) continue;
+      const key = [next.tick, Math.round(next.x / 700), Math.round(next.v / 100), next.charge, next.air ? Math.round(next.air.left / 700) : -1].join();
       if (seen.has(key)) continue;
       seen.add(key);
       stack.push(next);
@@ -222,67 +253,56 @@ function passable(c: Course): boolean {
 }
 
 describe("Wyścig kurczaków: dane odcinków", () => {
-  test("siedem odcinków i trzy finały", () => {
-    expect(Object.keys(SECTIONS).sort()).toEqual(["bramka", "dwa-mloty", "dwupasmowka", "kaluza", "mlot", "tasmociag", "ulica"]);
-    expect(Object.keys(FINALS).sort()).toEqual(["autostrada", "brama", "wielki-mlot"]);
+  test("pięć odcinków i most, po trzy poziomy", () => {
+    expect(Object.keys(SECTIONS).sort()).toEqual(["klody", "mlot", "most", "plotki", "rzeka", "trampolina"]);
+    expect(LEVELS).toBe(3);
   });
 
-  test.each(IDS)("%s: lądowanie poza strefami i podłożami, w tym samym odcinku", (id) => {
-    const c = alone(id);
-    for (const { at, depth, knock, closed, cycle } of c.zones) {
-      const landing = at - knock;
-      expect(at + depth).toBeLessThanOrEqual(SECTION);
-      expect(closed).toBeLessThan(cycle);
-      expect(landing - HALF_BODY).toBeGreaterThanOrEqual(0);
-      for (const z of c.zones) expect(landing + HALF_BODY <= z.at || landing - HALF_BODY >= z.at + z.depth, `${landing} a strefa ${z.at}`).toBe(true);
-      for (const g of c.grounds) expect(landing < g.from || landing >= g.to, `${landing} a podłoże ${g.from}-${g.to}`).toBe(true);
+  test.each(CASES)("%s, poziom %i: miejsca powrotu są suche i wolne", (id, level) => {
+    const c = alone(id, level);
+    const backs = [...c.waters, ...c.fences, ...c.hammers, ...(c.bridge ? [c.bridge] : [])].map((o) => o.back);
+    for (const back of backs) {
+      expect(back).toBeGreaterThanOrEqual(3000);
+      for (const w of c.waters) expect(back < w.from || back >= w.to).toBe(true);
+      for (const f of c.fences) expect(back <= f.at - 2000 || back >= f.at + f.depth + 2000).toBe(true);
+      for (const h of c.hammers) expect(back + 3000 <= h.at || back - 3000 >= h.at + h.depth).toBe(true);
+      for (const p of c.pads) expect(Math.abs(back - p.at)).toBeGreaterThan(p.half);
     }
   });
 
-  test.each(IDS)("%s da się przejść bez trafienia z każdego tyknięcia cyklu", (id) => {
-    const cycle = cycleOf(id);
-    for (const z of alone(id).zones) expect(cycle % z.cycle).toBe(0);
-    for (let offset = 0; offset < cycle; offset++) expect(passable(alone(id, offset)), `offset ${offset}`).toBe(true);
+  test.each(CASES)("%s, poziom %i: da się przejść bez wpadki w każdej chwili cyklu", (id, level) => {
+    for (let offset = 0; offset < cycleOf(id); offset++) expect(passable(alone(id, level, offset)), `offset ${offset}`).toBe(true);
+  });
+
+  test("wody za trampoliną nie da się przeskoczyć zwykłym skokiem", () => {
+    for (let level = 0; level < LEVELS; level++) for (const w of alone("trampolina", level).waters) expect(w.to - w.from).toBeGreaterThan(jumpLength(MAX_CHARGE));
   });
 });
 
 describe("Wyścig kurczaków: tor", () => {
-  const ids = (t: Track) => t.sections.map((s) => s.id);
-
-  test("to samo ziarno daje ten sam tor, inne zwykle inny, a tor przeżywa zapis JSON", () => {
-    const track = createTrack(createRng(7), 3, "brama");
-    expect(createTrack(createRng(7), 3, "brama")).toEqual(track);
+  test("to samo ziarno daje ten sam tor, a tor przeżywa zapis JSON", () => {
+    const track = createTrack(createRng(7), 4);
+    expect(createTrack(createRng(7), 4)).toEqual(track);
     expect(JSON.parse(JSON.stringify(track))).toEqual(track);
-    expect(new Set(Array.from({ length: 50 }, (_, seed) => JSON.stringify(createTrack(createRng(seed), 3, "brama")))).size).toBe(50);
   });
 
-  test("30 j. startu, pięć różnych odcinków, podany finał i meta na 810 j.", () => {
+  test("wszystkie pięć odcinków w różnej kolejności, most na końcu, meta na 840 j.", () => {
+    const orders = new Set<string>();
     for (let seed = 0; seed < 200; seed++) {
-      const track = createTrack(createRng(seed), 5, "wielki-mlot");
-      const list = ids(track);
-      expect(list).toHaveLength(6);
-      expect(list[5]).toBe("wielki-mlot");
-      expect(new Set(list.slice(0, 5)).size).toBe(5);
-      for (const id of list.slice(0, 5)) expect(id in SECTIONS).toBe(true);
-      for (const { id, offset } of track.sections) {
-        expect(Number.isInteger(offset)).toBe(true);
-        expect(offset >= 0 && offset < cycleOf(id)).toBe(true);
-      }
-      const c = courseOf(track);
-      expect(c.length).toBe(810_000);
-      expect(Math.min(...c.zones.map((z) => z.at))).toBeGreaterThanOrEqual(START);
+      const { sections } = createTrack(createRng(seed), 5);
+      const ids = sections.map((s) => s.id);
+      expect(ids).toHaveLength(6);
+      expect(new Set(ids).size).toBe(6);
+      expect(ids[5]).toBe("most");
+      for (const s of sections) expect(Number.isInteger(s.offset) && s.offset >= 0 && s.offset < cycleOf(s.id)).toBe(true);
+      expect(courseOf({ sections }).length).toBe(840_000);
+      orders.add(ids.join());
     }
+    expect(orders.size).toBeGreaterThan(60);
   });
 
-  test("gonitwy 1 i 2 są bez Dwupasmówki i Taśmociągu, od trzeciej zdarza się wszystko", () => {
-    const seen = (heat: number) => new Set(Array.from({ length: 100 }, (_, seed) => ids(createTrack(createRng(seed), heat, "brama")).slice(0, 5)).flat());
-    expect([...HARD_SECTIONS].sort()).toEqual(["dwupasmowka", "tasmociag"]);
-    for (const heat of [1, 2]) for (const id of HARD_SECTIONS) expect(seen(heat).has(id)).toBe(false);
-    for (const heat of [3, 4, 5]) expect(seen(heat).size).toBe(7);
-  });
-
-  test("druga strefa Dwóch młotów jest przesunięta o 55 tyknięć, odcinek stoi za startem", () => {
-    const { zones } = courseOf({ sections: [{ id: "mlot", offset: 3 }, { id: "dwa-mloty", offset: 10 }] });
-    expect(zones.map((z) => [z.at, z.offset])).toEqual([[100_000, 3], [205_000, 10], [250_000, 65]]);
+  test("poziom rośnie z gonitwą", () => {
+    const levels = (heat: number) => [...new Set(Array.from({ length: 60 }, (_, seed) => (createTrack(createRng(seed), heat) as Track).sections.map((s) => s.level)).flat())].sort();
+    expect([1, 2, 3, 4, 5].map(levels)).toEqual([[0], [0, 1], [1], [1, 2], [2]]);
   });
 });
