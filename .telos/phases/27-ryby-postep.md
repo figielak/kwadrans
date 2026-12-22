@@ -94,7 +94,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   `RybyHol.tsx` records the hold/release ticks. After landing the catch waits for the server's answer behind the leap, at most as „Ważenie…”.
   Reopening returns to the unfinished trip. Lessons from `rybyNauka.ts` move to the server's first trip of a profile, with their tests.
   Accept: a bot plays a trip at 360×640; a reload keeps coins and the trip; offline for 5 s during the result loses nothing.
-- [ ] **27-09 Fish that look like species**
+- [x] **27-09 Fish that look like species**
   Parametric drawing in `rybyDraw.ts`: body shape, fins, pattern and colours per species, used on the canvas and as SVG. Colours in `games/colors.ts`.
   The shadow in water still shows only size and swim. Legendary fish get their own shape.
   Accept: a contact sheet of all 24 at 92 px, each pair in one water told apart also in greyscale; shown to the user.
@@ -167,6 +167,8 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-08 after D-11 and D-12: `SAVE_VERSION` 2, an unfinished version-1 trip is dropped and coins stay. `rybySwim.ts` (pure paths) and `RybyWoda.tsx` (water, tapping).
   Every swimming size was hit with the first touch at 360×640, longest frame 17 ms. The caption counts only common species, so it never hints at a rarer one.
 - 27-08: the user played on a computer: the haul feels balanced and it is clear why a fish is lost, so low tension stays as it is.
+- 27-09: `rybyLook.ts` holds the 24 looks as data and one list of shapes for canvas and SVG (`RybyRyba.tsx`, also silhouettes for the album). The user accepted all 24 on `/dev/ryby/gatunki`
+  (dev only; the page also has motion samples for the reveal of 27-10: glow, sparks, turns of rare fish). A caught fish stays a shadow until the server names it. Not checked on a phone.
 - For 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
