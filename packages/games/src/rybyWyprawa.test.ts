@@ -1,0 +1,309 @@
+import { describe, expect, test } from "vitest";
+import { createRng } from "./core.ts";
+import { CASTS, createHaul, haulPhase, MAX_TICKS, replayHaul, type Size, SIZES, stepHaul, TICKS_PER_SECOND } from "./ryby.ts";
+import { coins, GEAR, haulFish, speciesOf } from "./rybyGatunki.ts";
+import { act, type Action, actionSchema, newSave, type Outcome, publicSave, type Refusal, type Save } from "./rybyWyprawa.ts";
+
+// Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
+// - zapis to zwykły JSON: wersja, monety, sprzęt, wyprawa albo null,
+// - wyprawa to 10 rzutów: wybór cienia, hol, monety od razu; strata nic nie daje i zużywa rzut,
+// - ten sam wynik wysłany drugi raz dostaje pierwszą odpowiedź i nie płaci ponownie,
+// - wynik szybszy niż hol (tolerancja 1 s) jest odrzucany,
+// - sprzęt kupuje się po kolei i poza wyprawą,
+// - `publicSave` nie zdradza gatunku ani długości cieni.
+
+const NOW = 1_000_000;
+const RICH = 1_000_000;
+
+/** Akcja, która musi się udać. */
+function ok(save: Save, action: Action, now = NOW, seed = 1): Outcome {
+  const result = act(save, action, createRng(seed), now);
+  if ("refusal" in result) throw new Error(`Odmowa: ${result.refusal}`);
+  return result;
+}
+const refused = (save: Save, action: Action, now = NOW): Refusal | null => {
+  const result = act(save, action, createRng(1), now);
+  return "refusal" in result ? result.refusal : null;
+};
+const save = (over: Partial<Save> = {}): Save => ({ ...newSave(), ...over });
+const started = (seed = 1, over: Partial<Save> = {}) => ok(save(over), { type: "startTrip", water: "staw" }, NOW, seed).save;
+const picked = (seed = 1, size: Size = "small", over: Partial<Save> = {}) => ok(started(seed, over), { type: "pick", size }).save;
+
+const hookedOf = (s: Save) => {
+  if (!s.trip?.hooked) throw new Error("Brak ryby na haczyku");
+  return s.trip.hooked;
+};
+const hidden = (s: Save) => {
+  if (!s.trip) throw new Error("Brak wyprawy");
+  return s.trip.shadows[SIZES.indexOf(hookedOf(s).size)];
+};
+/** Zapis uważnego holu ryby na haczyku i czas, kiedy najwcześniej się kończy. */
+function haul(s: Save) {
+  const fish = haulFish(hidden(s));
+  let state = createHaul(fish, s.gear.rod);
+  let holding = false;
+  const ticks: number[] = [];
+  while (state.status === "fighting") {
+    const next = haulPhase(fish, state.tick) === "calm" && state.tension < 60;
+    if (next !== holding) ticks.push(state.tick);
+    holding = next;
+    state = stepHaul(state, holding);
+  }
+  const { waitMs } = hookedOf(s);
+  return { landed: state.status === "landed", end: NOW + waitMs + (state.tick / TICKS_PER_SECOND) * 1000, action: { type: "finish", haul: hookedOf(s).id, ticks } satisfies Action };
+}
+const lose = (s: Save): Action => ({ type: "finish", haul: hookedOf(s).id, ticks: [] });
+
+describe("zapis", () => {
+  test("nowy gracz ma zero monet, pierwszy poziom sprzętu i żadnej wyprawy", () => {
+    expect(newSave()).toMatchObject({ version: 1, coins: 0, gear: { rod: 1, float: 1, boat: 1 }, trip: null });
+  });
+
+  test("akcja nie zmienia poprzedniego zapisu, a każdy stan to zwykły JSON", () => {
+    let s = save({ coins: RICH });
+    for (const action of [{ type: "buy", item: "rod" }, { type: "startTrip", water: "staw" }, { type: "pick", size: "small" }] satisfies Action[]) {
+      const copy = structuredClone(s);
+      const next = ok(s, action).save;
+      expect(s).toEqual(copy);
+      expect(JSON.parse(JSON.stringify(next))).toEqual(next);
+      s = next;
+    }
+    const copy = structuredClone(s);
+    const { action, end } = haul(s);
+    ok(s, action, end);
+    expect(s).toEqual(copy);
+  });
+});
+
+describe("wyprawa", () => {
+  test("startuje z pierwszym rzutem i trzema cieniami", () => {
+    const { trip } = started();
+    expect(trip).toMatchObject({ water: "staw", hooked: null, catches: [] });
+    expect(trip?.shadows.map((f) => speciesOf(f.species).size)).toEqual([...SIZES]);
+  });
+
+  test("zamknięte łowisko i druga wyprawa naraz są odrzucane", () => {
+    expect(refused(save(), { type: "startTrip", water: "jezioro" })).toBe("water");
+    expect(refused(save({ gear: { rod: 1, float: 1, boat: 2 } }), { type: "startTrip", water: "jezioro" })).toBeNull();
+    expect(refused(started(), { type: "startTrip", water: "staw" })).toBe("phase");
+  });
+
+  test("wyciągnięta ryba płaci od razu i zaczyna następny rzut", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const before = picked(seed);
+      const { landed, action, end } = haul(before);
+      if (!landed) continue;
+      const { species, mm } = hidden(before);
+      const { save: after, events } = ok(before, action, end);
+      const paid = coins(species, mm);
+      expect(events).toEqual([{ type: "caught", species, mm, coins: paid }]);
+      expect(after.coins).toBe(before.coins + paid);
+      expect(after.trip).toMatchObject({ hooked: null, catches: [{ species, mm, coins: paid }] });
+      expect(after.trip?.shadows).not.toEqual(before.trip?.shadows);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  test("stracona ryba nic nie daje i zużywa rzut", () => {
+    const before = picked();
+    const { save: after, events } = ok(before, lose(before));
+    expect(events).toEqual([{ type: "lost", reason: "slack" }]);
+    expect(after.coins).toBe(before.coins);
+    expect(after.trip).toMatchObject({ hooked: null, catches: [null] });
+  });
+
+  test("po 10 rzutach wyprawa się kończy", () => {
+    let s = started();
+    const all = [];
+    for (let cast = 1; cast <= CASTS; cast++) {
+      s = ok(s, { type: "pick", size: SIZES[cast % 3] }, NOW, cast).save;
+      const result = ok(s, lose(s), NOW, cast);
+      s = result.save;
+      all.push(...result.events);
+      expect(s.trip === null, `rzut ${cast}`).toBe(cast === CASTS);
+    }
+    expect(all.filter((e) => e.type === "tripOver")).toHaveLength(1);
+    expect(refused(s, { type: "startTrip", water: "staw" })).toBeNull();
+  });
+
+  test("wyprawę można przerwać także w trakcie holu, a monety zostają", () => {
+    expect(ok(started(1, { coins: 50 }), { type: "leaveTrip" }).save).toMatchObject({ coins: 50, trip: null });
+    expect(ok(picked(1, "big", { coins: 50 }), { type: "leaveTrip" }).save).toMatchObject({ coins: 50, trip: null });
+  });
+
+  test("akcja w złej fazie jest odrzucana", () => {
+    const finish: Action = { type: "finish", haul: 1, ticks: [] };
+    for (const action of [{ type: "pick", size: "small" }, finish, { type: "leaveTrip" }] satisfies Action[]) expect(refused(save(), action)).toBe("phase");
+    expect(refused(started(), finish)).toBe("phase");
+    expect(refused(picked(), { type: "pick", size: "small" })).toBe("phase");
+  });
+});
+
+describe("wynik holu", () => {
+  /** Pierwsze ziarno, przy którym uważny gracz wyciąga rybę. */
+  const landing = () => {
+    for (let seed = 1; ; seed++) {
+      const s = picked(seed);
+      const h = haul(s);
+      if (h.landed) return { s, ...h };
+    }
+  };
+
+  test("ten sam wynik drugi raz daje pierwszą odpowiedź i nie płaci ponownie", () => {
+    const { s, action, end } = landing();
+    const first = ok(s, action, end);
+    const again = ok(first.save, action, end + 5000, 99);
+    expect(again.events).toEqual(first.events);
+    expect(again.save).toEqual(first.save);
+    // Powtórka z inną treścią też niczego nie zmienia.
+    expect(ok(first.save, { ...action, ticks: [] }, end).events).toEqual(first.events);
+    // Także gdy gracz zdążył już wybrać następny cień.
+    const next = ok(first.save, { type: "pick", size: "big" }, end).save;
+    expect(ok(next, action, end)).toEqual({ save: next, events: first.events });
+  });
+
+  test("ostatni wynik wyprawy też można powtórzyć, a starszego już nie", () => {
+    let s = started();
+    const actions: Action[] = [];
+    let last: Outcome | null = null;
+    for (let cast = 0; cast < CASTS; cast++) {
+      s = ok(s, { type: "pick", size: "small" }).save;
+      actions.push(lose(s));
+      last = ok(s, actions[cast]);
+      s = last.save;
+    }
+    expect(ok(s, actions[CASTS - 1])).toEqual({ save: s, events: last?.events });
+    expect(refused(s, actions[0])).toBe("phase");
+  });
+
+  test("numer holu nie powtarza się między wyprawami", () => {
+    const first = picked();
+    const again = ok(ok(ok(first, { type: "leaveTrip" }).save, { type: "startTrip", water: "staw" }).save, { type: "pick", size: "small" }).save;
+    expect(hookedOf(again).id).toBeGreaterThan(hookedOf(first).id);
+    expect(refused(again, lose(first))).toBe("phase");
+  });
+
+  test("wyciągnięcie szybsze niż hol jest odrzucane z tolerancją 1 s", () => {
+    const { s, action, end } = landing();
+    expect(refused(s, action, end - 1001)).toBe("early");
+    expect(refused(s, action, end - 999)).toBeNull();
+    // Hol trwa dalej, więc uczciwy wynik po czasie przechodzi.
+    expect(refused(s, action, end)).toBeNull();
+  });
+
+  test("strata nie czeka na zegar", () => {
+    const s = picked();
+    expect(refused(s, lose(s), NOW)).toBeNull();
+  });
+
+  test("zepsuty zapis dotknięć jest odrzucany", () => {
+    const s = picked();
+    for (const ticks of [[5, 5], [9, 4], [-1], [1.5], [MAX_TICKS]]) expect(refused(s, { type: "finish", haul: hookedOf(s).id, ticks }, NOW + 1e6)).toBe("input");
+  });
+
+  test("ryba bierze po 1-3 s", () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const { waitMs } = hookedOf(ok(started(), { type: "pick", size: "small" }, NOW, seed).save);
+      expect(Number.isInteger(waitMs)).toBe(true);
+      expect(waitMs).toBeGreaterThanOrEqual(1000);
+      expect(waitMs).toBeLessThanOrEqual(3000);
+    }
+  });
+});
+
+describe("sklep", () => {
+  test("kupuje następny poziom za jego cenę, aż do ostatniego", () => {
+    for (const item of ["rod", "float", "boat"] as const) {
+      let s = save({ coins: RICH });
+      let spent = 0;
+      for (let level = 2; level <= GEAR[item].length; level++) {
+        const { save: next, events } = ok(s, { type: "buy", item });
+        spent += GEAR[item][level - 1];
+        expect(events).toEqual([{ type: "bought", item, level }]);
+        expect([next.gear[item], next.coins]).toEqual([level, RICH - spent]);
+        s = next;
+      }
+      expect(refused(s, { type: "buy", item })).toBe("max");
+    }
+  });
+
+  test("brakuje jednej monety: odmowa, dokładna kwota wystarcza", () => {
+    const price = GEAR.float[1];
+    expect(refused(save({ coins: price - 1 }), { type: "buy", item: "float" })).toBe("coins");
+    expect(ok(save({ coins: price }), { type: "buy", item: "float" }).save.coins).toBe(0);
+  });
+
+  test("w trakcie wyprawy sklep jest zamknięty", () => {
+    expect(refused(started(1, { coins: RICH }), { type: "buy", item: "rod" })).toBe("phase");
+  });
+});
+
+describe("widok gracza", () => {
+  const rich: Partial<Save> = { gear: { rod: 4, float: 4, boat: 3 } };
+
+  test("cienie mają tylko wielkość i temperament", () => {
+    const s = started(3);
+    expect(publicSave(s).trip?.shadows).toEqual(
+      s.trip?.shadows.map((f) => ({ size: speciesOf(f.species).size, temperament: speciesOf(f.species).temperament })),
+    );
+    expect(publicSave(s).trip?.fish).toBeNull();
+  });
+
+  test("po wyborze dochodzą liczby holu tylko tej jednej ryby, a hol u klienta jest ten sam co na serwerze", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const size of SIZES) {
+        const s = picked(seed, size);
+        const view = publicSave(s);
+        const fish = view.trip?.fish;
+        if (!fish) throw new Error("Brak ryby w widoku");
+        expect(fish.jerks).toEqual(hidden(s).jerks);
+        const { action } = haul(s);
+        const [client, server] = [replayHaul(fish, action.ticks, view.gear.rod), replayHaul(haulFish(hidden(s)), action.ticks, s.gear.rod)];
+        expect({ ...client, fish: null }).toEqual({ ...server, fish: null });
+      }
+    }
+  });
+
+  test("nigdzie nie ma gatunku ani długości cieni, przed holem i w jego trakcie", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      for (const s of [started(seed, rich), picked(seed, "medium", rich)]) {
+        const text = JSON.stringify(publicSave(s));
+        for (const { species, mm } of s.trip?.shadows ?? []) {
+          expect(text).not.toContain(species);
+          expect(text).not.toContain(`:${mm}`);
+        }
+        expect(text).not.toMatch(/species|"mm"|legendary|rare/);
+      }
+    }
+  });
+
+  test("klasa ryby, którą wędka udźwignie, nie zdradza legendarnej", () => {
+    const s = picked(1, "small", { gear: { rod: 4, float: 4, boat: 3 } });
+    expect(publicSave(s).trip?.fish?.weight).toBe(4);
+  });
+
+  test("złowione ryby są jawne", () => {
+    const catches = [{ species: "karp" as const, mm: 500, coins: 33 }, null];
+    const s = started();
+    if (!s.trip) throw new Error("Brak wyprawy");
+    expect(publicSave({ ...s, trip: { ...s.trip, catches } }).trip?.catches).toEqual(catches);
+  });
+});
+
+describe("akcje z sieci", () => {
+  test("schemat przyjmuje pięć akcji", () => {
+    const actions: Action[] = [{ type: "startTrip", water: "glebina" }, { type: "pick", size: "big" }, { type: "finish", haul: 3, ticks: [0, 40] }, { type: "buy", item: "boat" }, { type: "leaveTrip" }];
+    for (const action of actions) expect(actionSchema.parse(action)).toEqual(action);
+  });
+
+  test("odrzuca nieznane i zepsute", () => {
+    const long = Array.from({ length: MAX_TICKS + 1 }, (_, i) => i);
+    const bad = [
+      null, "pick", {}, { type: "cheat" }, { type: "startTrip", water: "ocean" }, { type: "pick", size: "huge" }, { type: "buy", item: "coins" },
+      { type: "finish", haul: 1 }, { type: "finish", haul: 1, ticks: [0.5] }, { type: "finish", haul: 1, ticks: ["1"] }, { type: "finish", haul: 1, ticks: long },
+    ];
+    for (const action of bad) expect(actionSchema.safeParse(action).success, JSON.stringify(action)?.slice(0, 60)).toBe(false);
+  });
+});
