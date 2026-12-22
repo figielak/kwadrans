@@ -16,6 +16,8 @@ export const VIBRATE = {
   cup: 30,
   /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
   jerk: 25,
+  /** Moja karta z efektem trafia w rywala (Poprawka). */
+  strike: 25,
   /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */
   laugh: [20, 40, 20],
 };
@@ -26,7 +28,7 @@ export const VIBRATE = {
  * (to tylko limit), więc decyzję liczymy z ról: rysujący od wyboru hasła, zgadujący od wejścia w rysowanie; połowy nie wolno zdradzić.
  */
 export function decisionKey(gameId: string, view: unknown, me: string, waitingFor: string[]): string | null {
-  const v = view as { phase?: string; round?: number; drawer?: string; players?: string[]; guessed?: string[]; nonce?: number; hole?: number };
+  const v = view as { phase?: string; round?: number; drawer?: string; players?: string[]; guessed?: string[]; nonce?: number; hole?: number; turn?: number };
   if (gameId === "kalambury" && (v.phase === "choose" || v.phase === "draw")) {
     if (me === v.drawer) return `pick:${v.round}`;
     return v.phase === "draw" && v.players?.includes(me) && !v.guessed?.includes(me) ? `guess:${v.round}` : null;
@@ -37,10 +39,16 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
   if (gameId === "podrobka") return `${v.nonce}:${v.round}:${v.phase}`;
   // Licytacja i Kapsle: każda runda i odsłona to nowa decyzja; cudze zatwierdzenie jej nie zmienia, a po moim i w over klucza nie ma.
   if (gameId === "licytacja" || gameId === "kapsle") return `${v.nonce}:${v.round}:${v.phase}`;
+  // Poprawka: w duecie po Dziekance ta sama osoba ma nową turę; dobranie i dodatkowe zagranie to wciąż ta sama.
+  if (gameId === "poprawka") return `${v.nonce}:${v.turn}`;
   // Minigolf: nowy dołek i odsłona; kolejne uderzenia na tym samym dołku to moje własne tempo.
   if (gameId === "minigolf") return `${v.nonce}:${v.hole}:${v.phase}`;
   return gameId === "panstwa-miasta" || gameId === "kalambury" ? `${v.phase}:${v.round}` : "turn";
 }
+
+let harmAt = -Infinity;
+/** Czy szkoda od rywala zawibrowała przed chwilą: nowe `vibrate` przerwałoby jej wzór. */
+export const harmedNow = () => performance.now() - harmAt < 100;
 
 /** Szkoda od rywala: wibruje raz, gdy pojawia się nowy klucz; zdarzenie zastane przy wejściu do gry nie wibruje. */
 export function useHarm(key: string | null) {
@@ -48,6 +56,18 @@ export function useHarm(key: string | null) {
   useEffect(() => {
     if (seen.current === key) return;
     seen.current = key;
-    if (key !== null) navigator.vibrate?.(VIBRATE.harm);
+    if (key === null) return;
+    harmAt = performance.now();
+    navigator.vibrate?.(VIBRATE.harm);
+  }, [key]);
+}
+
+/** Moje uderzenie w rywala: krótko, raz na nowy klucz; zdarzenie zastane przy wejściu nie wibruje. */
+export function useStrike(key: string | null) {
+  const seen = useRef(key);
+  useEffect(() => {
+    if (seen.current === key) return;
+    seen.current = key;
+    if (key !== null) navigator.vibrate?.(VIBRATE.strike);
   }, [key]);
 }

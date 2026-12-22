@@ -13,7 +13,7 @@ const utf8 = new TextEncoder();
 
 const thaw = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-/** Sam timeoutMove nie kupuje, nie stawia ścianek, nie pisze odpowiedzi nie strzela kapslem i nie uderza piłki. */
+/** Sam timeoutMove nie kupuje, nie stawia ścianek, nie pisze odpowiedzi nie strzela kapslem, nie uderza piłki i nie zagrywa karty. */
 const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = {
   "kampus-tour": (rng) => [{ type: "buy" }, { type: "buyout" }, { type: "build", level: 1 }, { type: "travel", tile: Math.floor(rng() * 32) }],
   labirynt: (rng) => (rng() < 0.3 ? [{ type: "wall", x: Math.floor(rng() * 8), y: Math.floor(rng() * 8), dir: rng() < 0.5 ? "h" : "v" }] : []),
@@ -29,6 +29,12 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
   podrobka: (_, state) => {
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
+  },
+  poprawka: (rng, state) => {
+    const { nonce, turn, current, players, hands } = state as { nonce: number; turn: number; current: string; players: string[]; hands: Record<string, number[]> };
+    const plays = hands[current].flatMap((card) => [{ card }, { card, subject: "matma" }, ...players.map((target) => ({ card, subject: "matma", target }))]);
+    const draw = { type: "draw", nonce, turn };
+    return [...(rng() < 0.3 ? [draw] : []), ...plays.map((play) => ({ type: "play", nonce, turn, ...play })), draw, { type: "pass", nonce, turn }];
   },
 };
 

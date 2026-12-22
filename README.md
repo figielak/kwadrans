@@ -32,6 +32,7 @@
 | **Gomoku** | 2 | pięć w rzędzie na planszy 15×15 |
 | **Chińczyk** | 2-4 | tryb klasyczny i szybki |
 | **Memory** | 2-6 | trzy rozmiary planszy |
+| **Poprawka** | 2-6 | studencka karcianka: dokładasz kartę z tym samym przedmiotem albo symbolem, wygrywa pusta ręka |
 | **Państwa-miasta** | 2-6 | 5 rund, wszyscy piszą naraz, odpowiedzi ocenia głosowanie |
 | **Mini-gry** (30) | 1-6 | krótkie wyzwania na refleks, pamięć, oko i liczenie: Refleks, Sekwencja, Narysuj koło, Mapa, Wieża, Rytm, Sudoku i inne |
 | **Turniej** | 1-6 | seria mini-gier w jednym pokoju ze wspólną tabelą punktów |
@@ -89,6 +90,9 @@ pnpm --filter server dev   # http://localhost:2567
 pnpm --filter web dev      # http://localhost:5173
 pnpm typecheck && pnpm test
 ```
+
+Drugi katalog roboczy (`git worktree`) potrzebuje własnych portów: `PORT=2568 pnpm --filter server dev`
+i `VITE_SERVER_PORT=2568 pnpm --filter web dev --port 5174 --strictPort`. Bazę każdy katalog ma własną.
 
 Tryb testowy `http://localhost:5173/dev?n=4` pokazuje kilku graczy obok siebie w jednym pokoju.
 

@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji. */
 export const CHANGELOG: { version: string; date: string; changes: string[] }[] = [
   {
+    version: "1.14.0",
+    date: "2026-12-22",
+    changes: [
+      "Nowa gra Poprawka dla 2-6 osób, studencka karcianka: dokładasz kartę z tym samym przedmiotem albo symbolem, a wygrywa ten, komu pierwszemu skończą się karty",
+      "Kolokwium każe dobrać dwie karty, Dziekanka zabiera turę, a Przepisywanie zamienia całe ręce. Do tego Zmiana planu, Termin zerowy, Warunek i Sesja",
+      "Rywale siedzą wokół stołu z zakrytymi kartami w ręku, karty latają między wami, a kto ma już tylko jedną, dostaje znacznik „ostatnia karta”",
+      "Zagrywasz bez dobierania? Rośnie ci seria, a ostatnia karta kończy partię uderzeniem w stół i konfetti",
+      "Gdy rywal zaszkodzi ci dokładnie w chwili, w której zaczyna się twoja tura, telefon wibruje teraz jak przy szkodzie, a nie jak przy zwykłej turze",
+    ],
+  },
+  {
     version: "1.13.0",
     date: "2026-12-22",
     changes: [

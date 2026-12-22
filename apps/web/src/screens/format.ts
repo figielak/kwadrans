@@ -55,6 +55,8 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   kalambury: { value: points },
   podrobka: { value: points },
   licytacja: { value: points },
+  // Bez różnicy: zwycięzca ma zwykle zero kart, więc powtarzałaby tę samą liczbę.
+  poprawka: { value: (n) => (n ? plural(n, "karta", "karty", "kart") : "bez kart"), gap: () => "" },
   kapsle: { value: points },
   minigolf: { value: (n) => plural(n, "uderzenie", "uderzenia", "uderzeń") },
   "panstwa-miasta": { value: points },

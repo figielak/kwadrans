@@ -31,6 +31,7 @@ import { sudoku } from "./sudoku.ts";
 import { simon } from "./simon.ts";
 import { kubki } from "./kubki.ts";
 import { podrobka } from "./podrobka.ts";
+import { poprawka } from "./poprawka.ts";
 import { sledzenie } from "./sledzenie.ts";
 import { srodek } from "./srodek.ts";
 import { statki } from "./statki.ts";
@@ -251,6 +252,28 @@ export {
   type Move as PodrobkaMove,
   type View as PodrobkaView,
 } from "./podrobka.ts";
+export {
+  arrange as poprawkaArrange,
+  CARDS as POPRAWKA_CARDS,
+  fits as poprawkaFits,
+  GRADES as POPRAWKA_GRADES,
+  HAND_BIG as POPRAWKA_HAND_BIG,
+  HAND_SMALL as POPRAWKA_HAND_SMALL,
+  KOLOKWIUM_DRAW as POPRAWKA_KOLOKWIUM_DRAW,
+  MAX_HAND as POPRAWKA_MAX_HAND,
+  MIN_TURNS as POPRAWKA_MIN_TURNS,
+  SUBJECTS as POPRAWKA_SUBJECTS,
+  swapTargets as poprawkaSwapTargets,
+  TURN_SECONDS as POPRAWKA_TURN_SECONDS,
+  turnLimit as poprawkaTurnLimit,
+  type Card as PoprawkaCard,
+  type Event as PoprawkaEvent,
+  type Move as PoprawkaMove,
+  type State as PoprawkaState,
+  type Subject as PoprawkaSubject,
+  type Symbol as PoprawkaSymbol,
+  type View as PoprawkaView,
+} from "./poprawka.ts";
 export { accepts as nozyczkiAccepts, type Cut as NozyczkiCut, error as nozyczkiError, type Point as NozyczkiPoint, share as nozyczkiShare, SHAPES as NOZYCZKI_SHAPES, split as nozyczkiSplit, type View as NozyczkiView } from "./nozyczki.ts";
 export { DURATION_MS as QUIZ_DURATION_MS, BLOCK_MS as QUIZ_BLOCK_MS, type QuizMove } from "./quiz.ts";
 export { around as shipAround, isValidFleet, MODES as STATKI_MODES, randomFleet, type Rules as StatkiRules, type Ship, shipCells, type Shot, type View as StatkiView } from "./statki.ts";
@@ -265,6 +288,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [chinczyk.id]: chinczyk,
   [kampusTour.id]: kampusTour,
   [memory.id]: memory,
+  [poprawka.id]: poprawka,
   [refleks.id]: refleks,
   [simon.id]: simon,
   [stoper.id]: stoper,
