@@ -269,11 +269,11 @@ describe("widok gracza", () => {
   test("nigdzie nie ma gatunku ani długości cieni, przed holem i w jego trakcie", () => {
     for (let seed = 1; seed <= 100; seed++) {
       for (const s of [started(seed, rich), picked(seed, "medium", rich)]) {
-        // Szarpnięcia są jawne, a ich ticki mogą się przypadkiem równać czyjejś długości.
-        const text = JSON.stringify(publicSave(s), (key, value: unknown) => (key === "jerks" ? undefined : value));
+        // Szarpnięcia i czas brania są jawne, a mogą się przypadkiem równać czyjejś długości.
+        const text = JSON.stringify(publicSave(s), (key, value: unknown) => (key === "jerks" || key === "waitMs" ? undefined : value));
         for (const { species, mm } of s.trip?.shadows ?? []) {
           expect(text).not.toContain(species);
-          expect(text).not.toContain(`:${mm}`);
+          expect(text).not.toMatch(new RegExp(`:${mm}\\b`));
         }
         expect(text).not.toMatch(/species|"mm"|legendary|rare/);
       }
