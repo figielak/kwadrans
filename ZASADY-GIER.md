@@ -1570,7 +1570,7 @@ Są tylko dwie mechaniki.
 - **Strefa** ma początek `at`, głębokość `depth`, cykl `cycle`, czas zamknięcia `closed`, odrzut `knock` i przesunięcie `offset`.
   Jest zamknięta, gdy `(t + offset) mod cycle < closed`, a otwarta przez resztę cyklu.
 - Kurczak jest w strefie, gdy jego przód (środek + 3) jest **za** jej początkiem, a tył (środek − 3) **przed** jej końcem. Samo zetknięcie z krawędzią to jeszcze nie trafienie.
-- **Trafienie**: kurczak ląduje środkiem w `at − knock` z prędkością 0 i jest ogłuszony przez `STUN = 45` tyknięć (0,75 s). Nie słucha wtedy palca, ale zmiany palca się liczą:
+- **Trafienie**: kurczak ląduje środkiem w `at − knock` z prędkością 0 i jest ogłuszony przez `STUN = 55` tyknięć (około 0,9 s). Nie słucha wtedy palca, ale zmiany palca się liczą:
   kto trzyma, ten po ogłuszeniu od razu biegnie. Miejsca lądowania leżą zawsze poza strefami i podłożami, więc trafienia nie idą seriami.
 - **Podłoże** ma początek i koniec, liczy się środek kurczaka (z początkiem, bez końca). **Taśmociąg** cofa o 0,25 j. na tyknięcie, także stojącego.
   **Kałuża** zmniejsza hamowanie z 50 do 8; przyspiesza się w niej zwyczajnie.
@@ -1582,18 +1582,19 @@ Odcinek ma `SECTION = 130` j., a `at` liczy się od jego początku. Wartości st
 
 | Odcinek | `id` | Dane |
 |---|---|---|
-| Młot | `mlot` | strefa 70, 10, 130, 52, 22 |
-| Dwa młoty | `dwa-mloty` | strefy 45, 8, 110, 40, 20 i 90, 8, 110, 40, 20, druga przesunięta o 55 |
+| Młot | `mlot` | strefa 70, 10, 130, 52, 15 |
+| Dwa młoty | `dwa-mloty` | strefy 45, 8, 110, 40, 14 i 90, 8, 110, 40, 14, druga przesunięta o 55 |
 | Bramka | `bramka` | strefa 70, 6, 150, 75, 12 |
-| Ulica | `ulica` | strefa 60, 12, 110, 34, 26 |
-| Dwupasmówka | `dwupasmowka` | strefy 45, 12, 120, 38, 26 i 90, 12, 110, 34, 22, druga przesunięta o 30; między pasami wysepka |
+| Ulica | `ulica` | strefa 60, 12, 110, 34, 17 |
+| Dwupasmówka | `dwupasmowka` | strefy 45, 12, 120, 38, 17 i 90, 12, 110, 34, 15, druga przesunięta o 30; między pasami wysepka |
 | Taśmociąg | `tasmociag` | taśma 30-80, potem bramka 100, 6, 150, 75, 12 |
 | Kałuża | `kaluza` | kałuża 35-60, zaraz za nią młot 64, 10, 130, 52, 32 |
-| Finał: Wielki młot | `wielki-mlot` | strefa 70, 12, 170, 105, 50 |
-| Finał: Brama | `brama` | strefa 70, 8, 180, 120, 40 |
-| Finał: Autostrada | `autostrada` | strefy 60, 10, 150, 62, 50 i 72, 10, 150, 62, 50, druga przesunięta o 130 |
+| Finał: Wielki młot | `wielki-mlot` | strefa 100, 12, 190, 128, 85 |
+| Finał: Brama | `brama` | strefa 100, 8, 190, 130, 85 |
+| Finał: Autostrada | `autostrada` | strefy 90, 10, 180, 106, 80 i 102, 10, 180, 106, 80, druga przesunięta o 160 |
 
 - „Przesunięta o n” znaczy, że `offset` drugiej strefy to `offset` odcinka + n.
+- Finał jest długo zamknięty i odrzuca daleko, żeby reszta mogła dogonić prowadzącego, a jego błąd coś znaczył. Zwykłe odcinki odrzucają mało, żeby stawka biegła blisko siebie.
 - Każdy odcinek i każdy finał da się przejść bez trafienia, w jakiejkolwiek chwili cyklu kurczak do niego wejdzie. Sprawdza to test, który szuka takiego przejścia.
 
 ### Tor
@@ -1614,7 +1615,7 @@ Odcinek ma `SECTION = 130` j., a `at` liczy się od jego początku. Wartości st
 
 - **Rozpęd**: po 35 tyknięciach prędkość to 735, po 36 już 750, a kurczak jest 13,98 j. dalej.
 - **Hamowanie przed strefą**: z pełnej prędkości kurczak staje po 15 tyknięciach i 5,25 j. Przed zamkniętym młotem na 70 ostatnia dobra chwila na puszczenie to środek na 61,75:
-  staje na 67, a przód dotyka 70 i nic się nie dzieje. Puszczenie na 62 kończy się na 67,25, czyli trafieniem i lądowaniem na 48.
+  staje na 67, a przód dotyka 70 i nic się nie dzieje. Puszczenie na 62 kończy się na 67,25, czyli trafieniem i lądowaniem na 55.
 - **Tyknięcie zamknięcia**: Młot z `offset = 0` jest zamknięty w tyknięciach 0-51, otwarty w 52-129 i znów zamknięty od 130. Kto w tyknięciu 130 po ruchu ma środek na 83 albo dalej, przeszedł.
   Kto ma go na 82,75, dostaje, choć w tyknięciu 129 był bezpieczny.
 - **Stanie na taśmie**: kurczak stojący na 50 cofa się o 0,25 j. na tyknięcie. Po 80 tyknięciach jest na 30, czyli jeszcze na taśmie, po 81 na 29,75 i tam zostaje.

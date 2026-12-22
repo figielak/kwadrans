@@ -10,7 +10,7 @@ import { type Course, courseOf, cycleOf, type Ground, HARD_SECTIONS, isClosed, S
 // - trzymanie rozpędza do pełnej prędkości w 36 tyknięć, puszczenie zatrzymuje w 15,
 // - strefa jest zamknięta dla (tyknięcie + offset) mod cykl < closed, dokładnie co do tyknięcia,
 // - trafia każda część kurczaka w zamkniętej strefie, samo zetknięcie nie,
-// - trafiony ląduje w at - knock z prędkością 0, stoi 45 tyknięć, a trzymany palec potem od razu go rozpędza,
+// - trafiony ląduje w at - knock z prędkością 0, stoi 55 tyknięć, a trzymany palec potem od razu go rozpędza,
 // - taśmociąg cofa także stojącego, kałuża osłabia hamowanie,
 // - meta w tyknięciu t to czas t + 1, po 2700 tyknięciach bieg się kończy i liczy się odległość.
 // Zapis palca:
@@ -20,7 +20,7 @@ import { type Course, courseOf, cycleOf, type Ground, HARD_SECTIONS, isClosed, S
 // - lądowania leżą poza strefami i podłożami, każdy odcinek i finał da się przejść z każdego tyknięcia cyklu,
 // - to samo ziarno to ten sam tor, pięć różnych odcinków i podany finał, gonitwy 1-2 bez Dwupasmówki i Taśmociągu.
 
-const zone = (over: Partial<Zone> = {}): Zone => ({ kind: "hammer", at: 70_000, depth: 10_000, cycle: 130, closed: 52, knock: 22_000, offset: 0, ...over });
+const zone = (over: Partial<Zone> = {}): Zone => ({ kind: "hammer", at: 70_000, depth: 10_000, cycle: 130, closed: 52, knock: 15_000, offset: 0, ...over });
 const course = (over: Partial<Course> = {}): Course => ({ length: 1_000_000, zones: [], grounds: [], ...over });
 /** Kurczak postawiony w wybranym miejscu i chwili. */
 const runAt = (c: Course, over: Partial<Run> = {}): Run => ({ ...createRun(c), ...over });
@@ -75,7 +75,7 @@ describe("Wyścig kurczaków: strefy i trafienie", () => {
   test("puszczenie na 61,75 zatrzymuje przed zamkniętym młotem, na 62 kończy się trafieniem", () => {
     const c = course({ zones: [zone(SHUT)] });
     expect(steps(runAt(c, { x: 61_750, v: MAX_SPEED }), 40, false)).toMatchObject({ x: 67_000, v: 0, hits: 0 });
-    expect(steps(runAt(c, { x: 62_000, v: MAX_SPEED }), 40, false)).toMatchObject({ x: 48_000, v: 0, hits: 1 });
+    expect(steps(runAt(c, { x: 62_000, v: MAX_SPEED }), 40, false)).toMatchObject({ x: 55_000, v: 0, hits: 1 });
   });
 
   test("w tyknięciu zamknięcia przechodzi ten, kogo tył minął strefę, a kogo nie, ten dostaje", () => {
@@ -83,7 +83,7 @@ describe("Wyścig kurczaków: strefy i trafienie", () => {
     // Tyknięcie 129 jest jeszcze otwarte, 130 już zamknięte.
     const late = stepRun(runAt(c, { tick: 129, x: 81_250, v: MAX_SPEED }), true);
     expect([late.x, late.hits]).toEqual([82_000, 0]);
-    expect(stepRun(late, true)).toMatchObject({ x: 48_000, hits: 1 });
+    expect(stepRun(late, true)).toMatchObject({ x: 55_000, hits: 1 });
     const clean = stepRun(runAt(c, { tick: 129, x: 81_500, v: MAX_SPEED }), true);
     expect(stepRun(clean, true)).toMatchObject({ x: 83_000, hits: 0 });
   });
@@ -93,16 +93,17 @@ describe("Wyścig kurczaków: strefy i trafienie", () => {
     stepRun(run, false);
     stepRun(run, false);
     expect(run.hits).toBe(0);
-    expect(stepRun(run, false)).toMatchObject({ x: 48_000, hits: 1 });
+    expect(stepRun(run, false)).toMatchObject({ x: 55_000, hits: 1 });
   });
 
-  test("trafiony stoi 45 tyknięć, a trzymany palec rozpędza go od razu potem", () => {
+  test("trafiony stoi 55 tyknięć, a trzymany palec rozpędza go od razu potem", () => {
     const run = stepRun(runAt(course({ zones: [zone(SHUT)] }), { x: 67_000, v: MAX_SPEED }), true);
-    expect(run).toMatchObject({ x: 48_000, v: 0, hits: 1, stun: STUN });
+    expect(run).toMatchObject({ x: 55_000, v: 0, hits: 1, stun: STUN });
+    expect(STUN).toBe(55);
     steps(run, STUN, true);
-    expect(run).toMatchObject({ x: 48_000, v: 0, hits: 1, stun: 0 });
+    expect(run).toMatchObject({ x: 55_000, v: 0, hits: 1, stun: 0 });
     stepRun(run, true);
-    expect(run).toMatchObject({ x: 48_000 + ACCEL, v: ACCEL });
+    expect(run).toMatchObject({ x: 55_000 + ACCEL, v: ACCEL });
   });
 });
 
