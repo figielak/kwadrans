@@ -90,6 +90,9 @@ pnpm --filter web dev      # http://localhost:5173
 pnpm typecheck && pnpm test
 ```
 
+Drugi katalog roboczy (`git worktree`) potrzebuje własnych portów: `PORT=2568 pnpm --filter server dev`
+i `VITE_SERVER_PORT=2568 pnpm --filter web dev --port 5174 --strictPort`. Bazę każdy katalog ma własną.
+
 Tryb testowy `http://localhost:5173/dev?n=4` pokazuje kilku graczy obok siebie w jednym pokoju.
 
 ## Struktura

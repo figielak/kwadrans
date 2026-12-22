@@ -4,8 +4,8 @@ import type { Duel, HistoryRow, Insights, Profile, RecordRow, Report, RoomView, 
 type SoloSource = (typeof SOLO_SOURCES)[number];
 import { RESUME_WAIT_MS, resume } from "./resume.ts";
 
-// W dev serwer gry stoi obok Vite na porcie 2567 tego samego hosta (działa też z telefonu w LAN).
-const serverUrl = import.meta.env.DEV ? `http://${location.hostname}:2567` : location.origin;
+// W dev serwer gry stoi obok Vite na tym samym hoście (działa też z telefonu w LAN). Inny port niż 2567: `VITE_SERVER_PORT`.
+const serverUrl = import.meta.env.DEV ? `http://${location.hostname}:${import.meta.env.VITE_SERVER_PORT ?? 2567}` : location.origin;
 const client = new Client(serverUrl);
 
 export interface RankingRow {
