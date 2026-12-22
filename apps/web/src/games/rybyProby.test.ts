@@ -9,12 +9,14 @@ import {
   stepRing,
   stepTug,
   type Tug,
-  TUG_WARNING,
+  TUG_GRACE,
+  TUG_SLIP,
 } from "./rybyProby.ts";
 
 // Próby mechanik łowienia (faza 26). Testy przed kodem ustalają zasady:
 // - Zacięcie: stuknięcie w polu przyciąga rybę, środek pola bardziej, seria coraz mocniej; stuknięcie obok zrywa jedno z trzech włókien,
-// - Przeciąganie: wychylenie przeciwne do ryby zwija i ładuje zryw, zgodne z nią napina żyłkę aż do zerwania, zmiana strony jest zapowiedziana.
+// - Przeciąganie: pole cały czas pływa w losowe strony, palec w polu ładuje moc, poza polem moc spada;
+//   pełna moc to zryw, który przyciąga rybę, a moc na zerze zrywa hol.
 
 const fishes = (seed: number) => createRybyTrip(createRng(seed)).flat();
 const fish = (size: RybySize): RybyFish => ({ size, temperament: "calm", points: 50, jerks: [] });
@@ -64,41 +66,70 @@ describe("Zacięcie", () => {
 });
 
 describe("Przeciąganie", () => {
-  const against = (t: Tug) => stepTug(t, -t.heading);
+  const chase = (t: Tug) => stepTug(t, t.zone);
+  /** Miejsce na pewno poza polem. */
+  const miss = (t: Tug) => (t.zone > 0 ? -1 : 1);
+  const after = (t: Tug, ticks: number, next: (t: Tug) => Tug) => {
+    for (let i = 0; i < ticks; i++) t = next(t);
+    return t;
+  };
 
-  test("przeciwne wychylenie wyciąga każdą rybę i daje zrywy, zgodne zrywa żyłkę", () => {
-    for (const f of fishes(5)) {
-      let surges = 0;
-      const won = run(createTug(f, createRng(6)), (t) => {
-        const next = against(t);
-        if (next.last === "surge") surges++;
-        return next;
-      });
-      expect(won.status).toBe("landed");
-      expect(surges).toBeGreaterThan(0);
-      const lost = run(createTug(f, createRng(6)), (t) => stepTug(t, t.heading < 0 ? -1 : 1));
-      expect([lost.status, lost.strain]).toEqual(["lost", 100]);
+  test("pole nigdy długo nie stoi, zmienia strony i zostaje na torze", () => {
+    for (const f of fishes(8)) {
+      let t = createTug(f, createRng(f.points));
+      let turns = 0;
+      let way = 0;
+      let still = 0;
+      for (let i = 0; i < 600; i++) {
+        const next = { ...stepTug(t, t.zone), distance: 50, status: "fighting" as const };
+        const move = next.zone - t.zone;
+        still = Math.abs(move) < 0.002 ? still + 1 : 0;
+        expect(still).toBeLessThan(10);
+        if (move * way < 0) turns++;
+        way = move || way;
+        expect(Math.abs(next.zone) + next.half).toBeLessThanOrEqual(1 + 1e-9);
+        t = next;
+      }
+      expect(turns, f.temperament).toBeGreaterThanOrEqual(5);
     }
   });
 
-  test("puszczona żyłka nie napina się, ale ryba w końcu odpływa", () => {
-    const lost = run(createTug(fish("small"), createRng(7)), (t) => stepTug(t, null));
-    expect([lost.status, lost.strain]).toEqual(["lost", 0]);
+  test("to samo ziarno daje ten sam ruch, inne inny", () => {
+    const path = (seed: number) => after(createTug(fish("medium"), createRng(seed)), 60, chase).zone;
+    expect(path(1)).toBe(path(1));
+    expect(path(1)).not.toBe(path(2));
   });
 
-  test("każda zmiana strony jest zapowiedziana", () => {
-    let t = createTug(fish("medium"), createRng(8));
-    let warned = 0;
-    let turns = 0;
-    while (t.status === "fighting") {
-      const next = against(t);
-      if (next.side !== t.side) {
-        turns++;
-        expect(warned).toBeGreaterThanOrEqual(TUG_WARNING - 1);
-      }
-      warned = next.warning ? warned + 1 : 0;
+  test("palec w polu ładuje moc, środek szybciej; poza polem i bez palca moc spada", () => {
+    const t = after(createTug(fish("medium"), createRng(3)), TUG_GRACE + 5, chase);
+    const middle = stepTug(t, t.zone);
+    const edge = stepTug(t, t.zone + (t.zone > 0 ? -1 : 1) * t.half * 0.8);
+    expect(edge.charge).toBeGreaterThan(t.charge);
+    expect(middle.charge).toBeGreaterThan(edge.charge);
+    expect(stepTug(t, miss(t)).charge).toBeLessThan(t.charge);
+    expect(stepTug(t, null).charge).toBeLessThan(t.charge);
+  });
+
+  test("pełna moc to zryw, a zrywy z rzędu ciągną coraz mocniej; ucieczka z pola zeruje serię", () => {
+    let t = createTug(fish("big"), createRng(4));
+    const pulls: number[] = [];
+    for (let i = 0; i < 2000 && pulls.length < 2; i++) {
+      const next = chase(t);
+      if (next.last === "surge") pulls.push(t.distance - next.distance);
       t = next;
     }
-    expect(turns).toBeGreaterThan(1);
+    expect(pulls).toHaveLength(2);
+    expect(t.chain).toBe(2);
+    expect(pulls[1]).toBeGreaterThan(pulls[0]);
+    expect(after(t, TUG_SLIP + 1, (s) => stepTug(s, miss(s))).chain).toBe(0);
+  });
+
+  test("palec w polu wyciąga każdą rybę, a poza polem ryba się zrywa dopiero po chwili na start", () => {
+    for (const f of fishes(5)) {
+      expect(run(createTug(f, createRng(6)), chase).status).toBe("landed");
+      const lost = run(createTug(f, createRng(6)), (t) => stepTug(t, null));
+      expect([lost.status, lost.charge]).toEqual(["lost", 0]);
+      expect(lost.tick).toBeGreaterThan(TUG_GRACE);
+    }
   });
 });
