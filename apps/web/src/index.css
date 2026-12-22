@@ -426,6 +426,18 @@ html {
   }
 }
 
+/* Klocki: pola pełnej linii znikają z planszy w kolorze gracza, który ją zamknął. */
+@keyframes klocki-clear {
+  40% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
 /* Słupek podium wieczoru rośnie od dołu: pokazuje, kto zebrał ile punktów (Evening.tsx). */
 @keyframes bar-grow {
   from {

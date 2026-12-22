@@ -88,12 +88,12 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
   End: 1.5 s with the reason („Wszystkie klocki ułożone!”, „Nic już nie pasuje”, „Koniec czasu”), then `result` exactly once. `useLive(score)` for rivals.
   Mount in `MiniGame.tsx` with a key from `queue`. Remove the dev route.
   Accept: solo and 2 players finish in `/dev?n=2`; `result-once.test.tsx` covers the game.
-- [ ] **30-08 Add look and motion**
+- [x] **30-08 Add look and motion**
   Wood colours in `apps/web/src/games/colors.ts` (the only place `style-guard.test.ts` allows), at least 3:1 against `raised`, tested. `stone-pop` for a placement, `float-up` for „+40” and „2 naraz”,
   one new keyframe for vanishing cells (0.35 s) with its row in the `ZASADY.md` §5 table. Clearing never blocks the next drag. No vibration for a good move.
   With reduced motion the cells disappear at once.
   Accept: `animations.test.ts` and `style-guard.test.ts` pass, and shapes, ghost and closing lines read in a greyscale screenshot.
-- [ ] **30-09 Build the intro, preview and end screen**
+- [x] **30-09 Build the intro, preview and end screen**
   `Intro` points: „48 klocków, najwyżej 4 minuty”, „Przeciągnij klocek na planszę. Pełny rząd albo kolumna znika”, „Linia to 10 pkt, dwie naraz 40, trzy 90”.
   `Preview` in CSS with a readable still frame (`previews.tsx`, `STILL_AT` if needed). End screen from state only: own final board large, others small with nick, shared `Scores`,
   working with `me=""` for the record match.

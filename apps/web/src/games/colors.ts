@@ -48,3 +48,5 @@ export const SLOIK_GLOW = ["#fff3dcb3", "#fff3dc00"] as const;
 
 /** Klocki: jeden kolor drewna dla wszystkich kształtów, żeby nic nie zależało od rozróżniania barw. Co najmniej 3:1 na polu `raised`. */
 export const KLOCKI_WOOD = "#d19a5b";
+/** Dolna krawędź pola klocka: ciemniejsze drewno, daje grubość bez cienia. */
+export const KLOCKI_WOOD_EDGE = "#9a6a38";

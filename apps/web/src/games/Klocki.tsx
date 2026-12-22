@@ -21,40 +21,63 @@ import { createPortal } from "react-dom";
 import { useLive } from "../live.ts";
 import { formatBest, formatTie } from "../screens/format.ts";
 import { Intro, Scores } from "../screens/ui.tsx";
-import { KLOCKI_WOOD } from "./colors.ts";
+import { KLOCKI_WOOD, KLOCKI_WOOD_EDGE } from "./colors.ts";
 import { type Grid, heldAt, LIFT, snap } from "./klockiDrag.ts";
 
 /** Przerwa między polami planszy, w px. */
 const GAP = 3;
-/** Odległość pól klocka na tacy: 5 pól mieści się w miejscu 84 px. */
-const TRAY_PITCH = 15;
+/** Odległość pól klocka na tacy: 5 pól mieści się w miejscu 74 px. */
+const TRAY_PITCH = 14;
 /** Powrót klocka na tacę, gdy nie miał gdzie wylądować. */
 const RETURN_MS = 180;
 /** Tyle widać planszę po końcu, zanim pojawi się wynik. */
 const OVER_MS = 1500;
 
+/** Pole klocka: drewno z ciemniejszą dolną krawędzią. */
+const WOOD = { backgroundColor: KLOCKI_WOOD, borderBottom: `3px solid ${KLOCKI_WOOD_EDGE}` };
+
 const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CELLS = Array.from({ length: KLOCKI_SIZE ** 2 }, (_, i) => ({ x: i % KLOCKI_SIZE, y: Math.floor(i / KLOCKI_SIZE) }));
 
-const PREVIEW_ROWS = ["....", ".#..", "###.", "##.#"];
+const PREVIEW_ROWS = [".....", ".....", "##.##", "##.##"];
 
-/** Podgląd na ekranie instrukcji: plansza, na której brakuje jednego pola do pełnego rzędu. */
-export function Preview() {
+/** Podgląd na ekranie instrukcji: klocek czeka nad luką, a potem w nią wchodzi i zamyka dwa rzędy naraz. */
+export function Preview({ color = "var(--color-fg)" }: { color?: string }) {
   return (
-    <span className="grid grid-cols-4 gap-1">
-      {[...PREVIEW_ROWS.join("")].map((c, i) => (
-        <span key={i} className="size-6 rounded-sm bg-raised" style={c === "#" ? { backgroundColor: KLOCKI_WOOD } : undefined} />
-      ))}
+    <span className="grid grid-cols-5 gap-1">
+      {[...PREVIEW_ROWS.join("")].map((c, i) => {
+        const above = i % 5 === 2 && i < 10;
+        const gap = i % 5 === 2 && i >= 10;
+        return (
+          <span key={i} className="relative size-6 rounded-sm bg-raised" style={c === "#" ? WOOD : undefined}>
+            {above && <span className="absolute inset-0 animate-[preview-half_2.4s_linear_infinite] rounded-sm" style={{ backgroundColor: color }} />}
+            {gap && <span className="absolute inset-0 animate-[preview-half_2.4s_linear_-1.2s_infinite] rounded-sm opacity-0" style={{ backgroundColor: color }} />}
+            {i >= 10 && <span className="absolute inset-0 animate-[preview-half_2.4s_linear_-1.2s_infinite] rounded-sm opacity-0" style={{ outline: `2px solid ${color}`, outlineOffset: -2 }} />}
+          </span>
+        );
+      })}
     </span>
   );
 }
 
-function Shape({ id, pitch, gap, color }: { id: KlockiShapeId; pitch: number; gap: number; color: string }) {
+/** Plansza na koniec próby, z zapisanych masek rzędów. */
+function FinalBoard({ board, gap, className }: { board: readonly number[]; gap: number; className: string }) {
+  return (
+    <div className={`grid aspect-square grid-cols-7 ${className}`} style={{ gap }} aria-hidden>
+      {CELLS.map(({ x, y }) => (
+        <span key={`${x},${y}`} className="rounded-sm bg-raised" style={(board[y] >> x) & 1 ? { backgroundColor: KLOCKI_WOOD } : undefined} />
+      ))}
+    </div>
+  );
+}
+
+/** Klocek na tacy jest drewniany, trzymany ma kolor gracza (`color`). */
+function Shape({ id, pitch, gap, color }: { id: KlockiShapeId; pitch: number; gap: number; color?: string }) {
   const { cells, width, height } = KLOCKI_SHAPES[id];
   return (
     <span className="relative block" style={{ width: width * pitch - gap, height: height * pitch - gap }}>
       {cells.map(([x, y]) => (
-        <span key={`${x},${y}`} className="absolute rounded-sm" style={{ left: x * pitch, top: y * pitch, width: pitch - gap, height: pitch - gap, backgroundColor: color }} />
+        <span key={`${x},${y}`} className="absolute rounded-sm" style={{ left: x * pitch, top: y * pitch, width: pitch - gap, height: pitch - gap, ...(color ? { backgroundColor: color } : WOOD) }} />
       ))}
     </span>
   );
@@ -68,6 +91,26 @@ interface Held {
   pitch: number;
 }
 type Ghost = [x: number, y: number] | null;
+
+/** Skutek ostatniego położenia: świeże pola wskakują, a pola zamkniętych linii znikają w osobnej warstwie, więc plansza od razu jest wolna. */
+interface Effect {
+  key: number;
+  placed: string[];
+  cleared: string[];
+  points: number;
+  lines: number;
+  /** Środek klocka w ułamkach planszy: tam unosi się liczba. */
+  at: { left: string; top: string };
+}
+
+function Count({ label, value }: { label: string; value: number }) {
+  return (
+    <p className="text-[11px] leading-tight font-semibold text-fg-muted">
+      {label}
+      <b className="block font-mono text-lg leading-tight text-fg tabular-nums">{value}</b>
+    </p>
+  );
+}
 
 interface PlayProps {
   queue: readonly KlockiShapeId[];
@@ -83,6 +126,7 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
   const [held, setHeld] = useState<Held | null>(null);
   const [ghost, setGhost] = useState<Ghost>(null);
   const [choosing, setChoosing] = useState(false);
+  const [effect, setEffect] = useState<Effect | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const heldRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +176,22 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
       live.current.onRound?.(null);
     };
   }, []);
+
+  /** Co pokazać po położeniu klocka; liczone z planszy sprzed ruchu. */
+  function show(before: KlockiTrial, after: KlockiTrial, id: KlockiShapeId, x: number, y: number) {
+    const { rows, columns } = klockiClosing(before.board, id, x, y);
+    const { cells, width, height } = KLOCKI_SHAPES[id];
+    const inLine = (cx: number, cy: number) => rows.includes(cy) || columns.includes(cx);
+    const percent = (n: number) => `${Math.min(85, Math.max(15, (n / KLOCKI_SIZE) * 100))}%`;
+    setEffect({
+      key: after.used,
+      placed: cells.map(([cx, cy]) => [x + cx, y + cy]).filter(([cx, cy]) => !inLine(cx, cy)).map(String),
+      cleared: CELLS.filter((c) => inLine(c.x, c.y)).map((c) => `${c.x},${c.y}`),
+      points: after.score - before.score,
+      lines: rows.length + columns.length,
+      at: { left: percent(x + width / 2), top: percent(y + height / 2) },
+    });
+  }
 
   function commit(next: KlockiTrial | null, step: KlockiStep) {
     if (!next || live.current.done) return;
@@ -193,7 +253,10 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
     const { held: h, ghost: target } = d;
     if (target && !cancelled) {
       setHeld(null);
-      return commit(klockiPlace(live.current.trial, h.slot, ...target), [h.slot, ...target]);
+      const before = live.current.trial;
+      const next = klockiPlace(before, h.slot, ...target);
+      if (next) show(before, next, h.id, ...target);
+      return commit(next, [h.slot, ...target]);
     }
     const layer = heldRef.current;
     const gone = () => setHeld((now) => (now?.key === h.key ? null : now));
@@ -209,28 +272,21 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
 
   return (
     <section className="flex flex-col gap-2 select-none">
-      <p className="flex items-baseline justify-between px-1 text-sm font-semibold text-fg-muted">
-        <span>
-          Punkty <b className="ml-1 font-mono text-lg text-fg tabular-nums">{trial.score}</b>
-        </span>
-        <span>
-          Zostało <b className="ml-1 font-mono text-fg tabular-nums">{KLOCKI_COUNT - trial.used}</b>
-        </span>
-      </p>
-      <div className="tile relative mx-auto w-full max-w-[calc(100dvh-20.5rem)] p-2">
+      <div className="tile relative mx-auto w-full max-w-[calc(100dvh-21.5rem)] p-2">
         <div ref={boardRef} data-board className="grid aspect-square grid-cols-7" style={{ gap: GAP }} role="img" aria-label="Plansza 7 na 7">
           {CELLS.map(({ x, y }) => {
             const taken = (trial.board[y] >> x) & 1;
+            const fresh = !!taken && !!effect?.placed.includes(`${x},${y}`);
             const shaded = !taken && shadow && (shadow.board[y] >> x) & 1;
             const closes = shadow && (shadow.rows.includes(y) || shadow.columns.includes(x));
             return (
               <span
-                key={`${x},${y}`}
+                key={fresh ? `${x},${y},${effect!.key}` : `${x},${y}`}
                 data-cell={`${x},${y}`}
                 data-state={taken ? "taken" : shaded ? "ghost" : "free"}
-                className="rounded-sm bg-raised"
+                className={`rounded-sm bg-raised ${fresh ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}
                 style={{
-                  ...(taken && { backgroundColor: KLOCKI_WOOD }),
+                  ...(taken && WOOD),
                   ...(shaded && { backgroundColor: `color-mix(in srgb, ${color} 45%, transparent)` }),
                   ...((shaded || closes) && { outline: `2px ${closes ? "solid" : "dashed"} ${color}`, outlineOffset: -2 }),
                 }}
@@ -238,17 +294,36 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
             );
           })}
         </div>
+        {effect && effect.lines > 0 && (
+          <div key={effect.key} className="pointer-events-none absolute inset-2" aria-hidden>
+            <div className="grid aspect-square grid-cols-7" style={{ gap: GAP }}>
+              {CELLS.map(({ x, y }) => (
+                <span key={`${x},${y}`} className={effect.cleared.includes(`${x},${y}`) ? "animate-[klocki-clear_0.35s_ease-in_forwards] rounded-sm" : ""} style={{ backgroundColor: effect.cleared.includes(`${x},${y}`) ? color : undefined }} />
+              ))}
+            </div>
+            <span className="absolute -translate-x-1/2 -translate-y-1/2" style={effect.at}>
+              <span className="flex animate-[float-up_1.6s_ease-out_forwards] flex-col items-center rounded-chip bg-bg/85 px-2.5 py-1 leading-tight whitespace-nowrap">
+                <b className="font-mono text-xl tabular-nums">+{effect.points}</b>
+                {effect.lines > 1 && <span className="text-sm font-bold">{effect.lines} naraz</span>}
+              </span>
+            </span>
+          </div>
+        )}
         {ended && (
           <p data-ended className="absolute inset-x-4 top-[38%] rounded-card bg-bg/85 p-3 text-center text-lg font-bold" role="status">
             {ended}
           </p>
         )}
       </div>
-      {/* Przycisk rozdziela planszę i tacę: palec nad tacą jest za nisko na cień, więc samo dotknięcie klocka nigdy go nie kładzie. */}
-      <button type="button" className="btn btn-ghost" disabled={trial.discarded || !!ended} aria-pressed={discarding} onClick={() => setChoosing((on) => !on)}>
-        {!stuck && <Trash size={20} aria-hidden />}
-        {trial.discarded ? "Odrzucenie zużyte" : stuck ? "Nic nie pasuje. Odrzuć jeden klocek" : choosing ? "Dotknij klocka albo tu, żeby wrócić" : "Odrzuć jeden klocek"}
-      </button>
+      {/* Ten rząd rozdziela planszę i tacę: palec nad tacą jest za nisko na cień, więc samo dotknięcie klocka nigdy go nie kładzie. */}
+      <div className="mb-1 grid h-12 grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-center">
+        <Count label="Punkty" value={trial.score} />
+        <button type="button" className="btn btn-ghost h-12 min-h-12 px-2 text-sm leading-tight" disabled={trial.discarded || !!ended} aria-pressed={discarding} onClick={() => setChoosing((on) => !on)}>
+          {!discarding && <Trash size={18} className="shrink-0" aria-hidden />}
+          {trial.discarded ? "Odrzucenie zużyte" : stuck ? "Nic nie pasuje. Odrzuć jeden klocek" : choosing ? "Dotknij klocka albo tu, żeby anulować" : "Odrzuć klocek"}
+        </button>
+        <Count label="Zostało" value={KLOCKI_COUNT - trial.used} />
+      </div>
       <div className="grid grid-cols-3 gap-2">
         {trial.tray.map((id, slot) => {
           const fit = !!id && klockiFitsAnywhere(trial.board, id);
@@ -259,7 +334,7 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
               data-shape={id ?? undefined}
               role="img"
               aria-label={id ? `Klocek ${slot + 1} z 3${fit ? "" : ", nigdzie się nie mieści"}` : "Puste miejsce"}
-              className={`relative flex h-[84px] touch-none items-center justify-center rounded-card bg-surface ${discarding && id ? "animate-[ring-pulse_1.2s_ease-in-out_infinite]" : ""}`}
+              className={`relative flex h-[74px] touch-none items-center justify-center rounded-card bg-surface ${discarding && id ? "animate-[ring-pulse_1.2s_ease-in-out_infinite]" : ""}`}
               style={discarding && id ? { color, outline: `2px solid ${color}`, outlineOffset: -2 } : undefined}
               onPointerDown={(e) => lift(e, slot)}
               onPointerMove={move}
@@ -270,7 +345,7 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
             >
               {id && (
                 <span className={held?.slot === slot ? "opacity-0" : fit ? "" : "opacity-35"}>
-                  <Shape id={id} pitch={TRAY_PITCH} gap={2} color={KLOCKI_WOOD} />
+                  <Shape id={id} pitch={TRAY_PITCH} gap={2} />
                 </span>
               )}
               {id && !fit && <Prohibit size={18} weight="bold" className="absolute top-1.5 right-1.5 text-fg-muted" aria-hidden />}
@@ -306,17 +381,49 @@ export function Klocki({ view, me, players, ranking, onMove, onRound }: Props) {
   const person = (id: string) => players.find((p) => p.id === id);
 
   if (!playing || phase === "sent") {
-    const rows = (ranking ?? view.players).map((id) => {
+    const order = ranking ?? view.players;
+    const rows = order.map((id) => {
       const r = view.results[id];
-      return { id, nick: person(id)?.nick ?? "Gracz", color: person(id)?.color, me: id === me, score: r ? `${formatBest("klocki", r.score)} (${formatTie("klocki", r.left)})` : null };
+      return { id, nick: person(id)?.nick ?? "Gracz", color: person(id)?.color, me: id === me, score: r ? formatBest("klocki", r.score) : null };
     });
-    return <Scores rows={rows} />;
+    // Własna plansza duża, reszta małe; obserwator i rekordowa partia dostają na górze pierwszego z listy.
+    const done = order.filter((id) => id in view.results);
+    const main = done.includes(me) ? me : done[0];
+    const own = view.results[main];
+    return (
+      <>
+        {own && (
+          <section className="flex flex-col items-center gap-2">
+            <FinalBoard board={own.board} gap={3} className="h-[clamp(8rem,calc(100dvh-28.5rem),17rem)]" />
+            <p className="text-center text-sm text-fg-muted">
+              Klocki: <span className="font-mono tabular-nums">{own.used}</span> z <span className="font-mono tabular-nums">{KLOCKI_COUNT}</span>, linie: <span className="font-mono tabular-nums">{own.lines}</span>, najwięcej naraz: <span className="font-mono tabular-nums">{own.best}</span>, {formatTie("klocki", own.left)}
+            </p>
+          </section>
+        )}
+        <Scores rows={rows} />
+        {done.length > 1 && (
+          <ul className="grid grid-cols-3 gap-2">
+            {done
+              .filter((id) => id !== main)
+              .map((id) => (
+                <li key={id} className="tile min-w-0 p-2">
+                  <FinalBoard board={view.results[id].board} gap={2} className="w-full" />
+                  <p className="mt-1 truncate text-center text-sm font-semibold" style={{ color: person(id)?.color }}>
+                    {person(id)?.nick ?? "Gracz"}
+                  </p>
+                  <p className="text-center text-[11px] text-fg-muted">{formatTie("klocki", view.results[id].left)}</p>
+                </li>
+              ))}
+          </ul>
+        )}
+      </>
+    );
   }
 
   if (phase === "intro") {
     return (
       <Intro
-        preview={<Preview />}
+        preview={<Preview color={person(me)?.color} />}
         time={`${KLOCKI_COUNT} klocków, najwyżej 4 minuty`}
         task="Przeciągnij klocek na planszę. Pełny rząd albo kolumna znika"
         score="Linia to 10 pkt, dwie naraz 40, trzy 90"
