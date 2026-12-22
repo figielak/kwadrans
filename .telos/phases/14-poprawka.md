@@ -80,7 +80,7 @@ the hand, no message reveals a hidden card, and bot numbers over the real rules 
   Tap lifts the card in the player's colour, a second button plays it: „Zagraj”, „Dobierz”, „Zostaw”. The draft is keyed by `nonce:turn:phase`.
   Mount it in `apps/web/src/screens/Game.tsx` and add the minimum in `Lobby.tsx` and `howToPlay.ts` needed to start the game.
   Accept: a match of 2 finishes in `/dev?n=2` at 360×640; a hand of 18 (test state) fits without scrolling and every target is at least 48 px.
-- [ ] **14-08 Add subject and target pickers**
+- [x] **14-08 Add subject and target pickers**
   They replace the button row, 48 px each: four subjects, then for Przepisywanie the players with fewer cards, with nick, colour and count. A step back is possible
   until the move is sent. When nobody has fewer cards, skip the target and say why. Controls are hook-free functions tested without a DOM, as in `Licytacja.test.tsx`.
   Accept: tests cover the draft for every card without a subject; a card cannot be sent without its choice.

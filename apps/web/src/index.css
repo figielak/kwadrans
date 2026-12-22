@@ -62,11 +62,16 @@
   /* Tylko korona lidera. */
   --color-gold: #f2c14e;
 
-  /* Papier: tylko gry karciane (Licytacja, Memory). */
+  /* Papier: tylko gry karciane (Licytacja, Memory, Poprawka). */
   --color-paper: #efe2c8;
   --color-paper-edge: #b49c74;
   --color-paper-ink: #26180f;
   --color-paper-penalty: #b3203f;
+  /* Tusz przedmiotów w Poprawce: tylko pomaga, przedmiot niosą ikona i litera. */
+  --color-paper-matma: #123a78;
+  --color-paper-fizyka: #5b1f73;
+  --color-paper-chemia: #0f4a2c;
+  --color-paper-polski: #74300c;
 
   /* Tor Minigolfa: murawa, woda i piasek. Ciemne, żeby piłki w kolorach graczy miały co najmniej 3:1. */
   --color-grass: #2c4433;
@@ -235,7 +240,7 @@ html {
     color: var(--color-fg);
   }
 
-  /* Papierowa karta: tylko gry karciane (Licytacja, Memory). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
+  /* Papierowa karta: tylko gry karciane (Licytacja, Memory, Poprawka). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
   .paper-card {
     border-radius: var(--radius-card);
     background:
