@@ -50,6 +50,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Sudoku | `sudoku` | 1-6 | 120 s | mini-gra |
 | Trzy kubki | `kubki` | 1-6 | 180 s | mini-gra |
 | Owocowy słoik | `sloik` | 1-6 | 360 s | mini-gra |
+| Klocki | `klocki` | 1-6 | 300 s | mini-gra |
 
 Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały stare: Sekwencja = `simon`, Kolor liter = `stroop`,
 Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, więc `id` nie wolno zmieniać.
@@ -60,7 +61,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   więc nic nie jest ukryte (da się podejrzeć; świadoma decyzja, komentarze `ponytail:`).
 - Partia toczy się na kliencie. Każdy gracz wysyła jeden ruch `{ type: "result", ... }`; drugi ruch tego samego gracza jest odrzucany.
   Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku i Sekwencja (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
-- Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik),
+- Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik, Klocki),
   w reszcie ufa klientowi.
 - Partia zaczyna się ekranem instrukcji (platforma, nie zasady gry): przy co najmniej dwóch grających „Start” zgłasza gotowość (wiadomość pokoju `begin`).
   Gdy gotowi są wszyscy albo minie `INTRO_SECONDS` (15 s), serwer daje wspólne 3-2-1 (`COUNTDOWN_SECONDS = 3`), po którym wszyscy ruszają naraz.
@@ -404,6 +405,36 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Podgląd rywali: punkty kanałem `live` (`score`).
 - Ekran: przeciągnięcie celuje, puszczenie palca upuszcza owoc. Puszczenie przed upływem 0,5 s od poprzedniego czeka na swoją kolej.
   Nagłówek pokazuje czas próby (300 s), a nie limit platformy.
+
+### Klocki (`klocki`)
+- Gracz przeciąga drewniane klocki na planszę 7×7. Pełny rząd albo pełna kolumna znika i zwalnia miejsce.
+  Napięcie: zamknąć linię od razu czy poczekać i zamknąć kilka naraz za dużo więcej punktów. Klocków nie da się obracać, a po zniknięciu linii nic nie spada.
+- **Zestaw**: zawsze te same 48 klocków (180 pól) w trzech etapach po 16. Etapy idą po kolei, w każdym kolejność tasuje serwer (`queue`), ta sama dla wszystkich.
+  Równy zestaw daje równą szansę na rekord, a jego koniec sprawia, że rekordu nie robi sama cierpliwość.
+  - Kształty (`/` dzieli rzędy, `#` to pole): dot `#`, h2 `##`, h3 `###`, h4 i h5 to 4 i 5 pól w rzędzie, v2-v5 to samo w kolumnie,
+    c1 `##/#.`, c2 `##/.#`, c3 `#./##`, c4 `.#/##`, q 2×2, Q 3×3, r1 `###/###`, r2 `##/##/##`,
+    l1 `#./#./##`, j1 `.#/.#/##`, l2 `###/#..`, j2 `#../###`, l3 `##/.#/.#`, j3 `##/#./#.`, l4 `..#/###`, j4 `###/..#`,
+    t1 `###/.#.`, t2 `.#./###`, t3 `#./##/#.`, t4 `.#/##/.#`, s1 `.##/##.`, z2 `.#/##/#.`, k1 `###/#../#..`, k4 `..#/..#/###`.
+  - Etap 1 (51 pól): dot h2 v2 h3 v3 c1 c2 c3 c4 q q h4 v4 l1 j1 t1.
+  - Etap 2 (58 pól): h2 v2 h3 v3 c1 c4 q h4 v4 t2 t3 l2 j2 s1 z2 r1.
+  - Etap 3 (71 pól): h3 v3 c2 c3 q t4 l3 j3 l4 j4 h5 v5 k1 k4 r2 Q.
+- **Taca**: 3 widoczne miejsca, na start pierwsze trzy klocki. W miejsce zużytego od razu wchodzi następny z kolejki, więc n-te uzupełnienie jest u wszystkich takie samo.
+  Gdy kolejka się skończy, miejsce zostaje puste. Przykład: taca A, B, C, następny D; po położeniu B taca to A, D, C.
+- **Odrzucenie**: raz na partię, w dowolnej chwili, dowolny klocek z tacy, za 0 pkt. W jego miejsce też wchodzi następny.
+- **Położenie**, po kolei: sprawdzenie (cały klocek na planszy, wszystkie pola wolne), wstawienie pól, znalezienie wszystkich pełnych rzędów i kolumn, usunięcie ich razem, punkty, uzupełnienie tacy, sprawdzenie końca.
+- **Punkty**: 1 za każde położone pole i `10·n²` za `n` linii zamkniętych jednym klockiem: 10, 40, 90, 160. Bez serii i mnożników.
+  Przykład: klocek z 4 pól zamyka rząd i kolumnę naraz, więc daje 4 + 40 = 44 pkt i usuwa 7 + 7 − 1 = 13 pól.
+- **Koniec**, co nastąpi pierwsze: zużyty cały zestaw; żaden klocek z tacy się nie mieści, a odrzucenie jest już zużyte; 240 s. Punkty zdobyte do tej chwili zostają.
+  Przykład: nic się nie mieści, ale odrzucenie zostało: partia trwa, gracz odrzuca jeden klocek i jeśli następny pasuje, gra dalej, a jeśli nie, to koniec.
+- Jeden ruch `{ type: "result", moves: [slot, x, y][] }`: `slot` 0-2, `x`, `y` to lewy górny róg prostokąta klocka (kolumna i rząd od 0), odrzucenie to `[slot, -1, -1]`.
+  Serwer odtwarza całą listę (`replay`) i sam liczy wynik.
+- Walidacja: najwyżej 48 kroków z liczb całkowitych, każdy dozwolony w swojej chwili; puste miejsce, nachodzenie, drugie odrzucenie albo krok po końcu odrzuca całą listę.
+  Lista może skończyć się wcześniej (koniec czasu), bo 240 s mierzy telefon. Pusta lista = limit czasu = 0 pkt.
+- Ranking: więcej punktów wyżej, przy równych mniej pól zajętych na końcu (`left`); równe oba to remis.
+  Przykład: 450 pkt i 7 pól wygrywa z 450 pkt i 12 polami, a dwa razy 450 pkt i 7 pól to remis.
+- Limit 300 s: 48 decyzji po 5 s (założenie) to twardy limit próby T = 240 s, a L = max(1,2·T, T + 10 s) = 288 s, zaokrąglone w górę do 300 s.
+- Stan trzyma dla gracza `score`, `left`, `lines` (zamknięte linie), `best` (najwięcej linii naraz), `used` (zużyte klocki, z odrzuconym) i `board` (7 rzędów planszy na koniec jako maski bitowe), bez listy ruchów.
+- Podgląd rywali: punkty kanałem `live` (`score`).
 
 ### Rytm (`rytm`)
 - Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie

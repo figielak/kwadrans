@@ -50,7 +50,7 @@ solo and 6-player games finish on 360×640, and records, tournament and the dail
 - Stage 3 (71 cells): h3 v3 c2 c3 q t4 l3 j3 l4 j4 h5 v5 k1 k4 r2 Q
 
 ## Tasks
-- [ ] **30-01 Specify the rules**
+- [x] **30-01 Specify the rules**
   Add the table row and section “Klocki (`klocki`)” among the mini games in `ZASADY-GIER.md`, modelled on “Owocowy słoik” (`ZASADY-GIER.md:376`): board, set, tray, discard, placement order,
   points, end, ranking, move format, time model. Add the game to the list of games scored by the server.
   Accept: worked examples for a row and a column at once, a refill into the same slot, being stuck with and without the discard, and a tie by `left`.
