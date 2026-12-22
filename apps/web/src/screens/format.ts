@@ -30,7 +30,7 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   sledzenie: { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => plural(n, "cel", "cele", "celów") },
   "w-pamieci": { value: (n) => plural(n, "runda", "rundy", "rund"), tie: (n) => `o ${n}` },
   wieza: { value: (n) => plural(n, "piętro", "piętra", "pięter"), tie: (n) => `${Math.round(n * 100)}%` },
-  sloik: { value: points, tie: (n) => SLOIK_NAMES[n], tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
+  sloik: { value: points, tie: (n) => (n ? SLOIK_NAMES[n] : "bez połączeń"), tieGap: (n) => plural(n, "rozmiar", "rozmiary", "rozmiarów") },
   kolo: { value: tenthsPercent },
   stoper: { value: ms },
   rytm: { value: ms },
