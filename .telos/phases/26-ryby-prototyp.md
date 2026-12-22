@@ -27,7 +27,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   `stubborn` (slow, high base tension, few jerks). Size scales strength and distance, not the length of the warning.
 
 ## Tasks
-- [ ] **26-01 Write the haul tests**
+- [x] **26-01 Write the haul tests**
   New `packages/games/src/ryby.test.ts`, committed alone before any implementation (`AGENTS.md`, TDD).
   API to test: `createTrip(rng)` returns 10 casts, each with three shadows (one per size) holding temperament, points and a fixed jerk plan;
   `createHaul(fish)`, `stepHaul(haul, holding)`, `replayHaul(fish, input)`; a haul ends as `landed`, `snapped`, `slack` or `timeout`.
@@ -35,7 +35,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   constant hold snaps the line on a big fish; never holding ends in `slack`; every jerk has its 24-tick warning, jerks never overlap;
   live stepping and `replayHaul` give identical state; malformed input (not ascending, negative, non-integer, past the cap) is rejected by `isHaulInput`.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/ryby.test.ts` fails only because `ryby.ts` is missing.
-- [ ] **26-02 Implement the haul**
+- [x] **26-02 Implement the haul**
   New `packages/games/src/ryby.ts` with the API from 26-01 and the constants from Decisions. Use `createRng` and `shuffle` from `core.ts`.
   The jerk plan is drawn once in `createTrip`, so a haul needs no `rng`. Export from `packages/games/src/index.ts` with names
   that carry `Ryby`, like the `sloik` exports there; do not add it to `GAMES`.
@@ -93,3 +93,17 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
 - Risk: bots do not measure fun. 26-03 only rules out a broken balance.
 - Risk: long press on iOS can open the text or image menu; check it on a real iPhone if one is at hand.
 - `POMYSLY-NA-GRY.md` has the user's uncommitted changes; do not stage it.
+- 26-03, first run with the starting constants (500 trips per strategy and bot, seeds 1; seeds 2 agree within 13 points).
+  Bots see the tension, aim at 72 with an error, and react to a warning after a delay. Landed share is over always-small, -medium and -big trips.
+
+  | Bot | small | medium | big | mixed | big fish landed: calm / jerky / diver / stubborn |
+  |---|---|---|---|---|---|
+  | weak (450 ms, misses 25%) | 251 | 483 | **608** | 443 | 92 / 94 / 24 / 78% |
+  | average (300 ms, misses 8%) | 252 | 524 | **776** | 564 | 100 / 100 / 76 / 99% |
+  | good (200 ms, misses 1%) | 252 | 525 | **786** | 578 | 100 / 100 / 80 / 100% |
+  | ignores every warning | 252 | 525 | **780** | 572 | 100 / 100 / 77 / 100% |
+
+  Median haul: small 9 s, medium 18 s, big 32 s (fits). Losses: the weak bot mostly snaps the line (1161 of 5000 big), the good one only runs out of time on big divers.
+  Verdict: NOT met. Always big wins for every bot, so the shadow is no choice yet, and a jerk can be ignored without a cost.
+  For 26-04: jerks must hurt anyone who holds into them (`pull`, `strength` of big), and big divers must not end in a timeout (`flee`).
+  Add the "ignores" bot to the check: it has to do clearly worse than the good one.
