@@ -59,7 +59,7 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - [x] **31-08 Rebuild the mini game list** (Claude; `choreograph`, `game-feel`; needs 07)
   Chosen variant into `MiniGames.tsx` (`MiniGameGrid:53`, `ForYou:98`, `MiniGames:139`): tiles, tray with the pick, „Losuj”, „Dla was teraz”, guest view, table record.
   Keep `revealPick`. Remove `/dev/wybor` and `Wybor.tsx`. Accept: common screen criteria (Notes).
-- [ ] **31-09 Rebuild game, Igrzyska and tournament setup** (Claude; `choreograph`; needs 08)
+- [x] **31-09 Rebuild game, Igrzyska and tournament setup** (Claude; `choreograph`; needs 08)
   `Setup.tsx` (`Setup:23`, `CupSetup:99`, `TournamentSetup:147`): players, modes, readiness, start; same tiles and tray as 08. Everything above „Start” still fits with 6 people.
   Accept: common screen criteria.
 - [ ] **31-10 Rebuild the lobby and the vote** (Claude; `choreograph`; needs 09)
@@ -99,4 +99,6 @@ every platform function and state from `KONCEPT.md` still works; the full path a
 - 31-08 result: L-12..L-18 done. `MiniTile` in `MiniGames.tsx` is the shared tile of the list, „Dla was teraz” and the solo list; `TASKS` in `Lobby.tsx` holds the short tray lines; `StartBar` got `busy` and `idle`.
   The solo list on the home screen changed with it, so 12 only checks it. For 10: the lobby tile scenes of the prototype are in `git show b3bee16:apps/web/src/screens/Wybor.tsx` (`Scene`, `LobbyTiles`).
   Two scripts at once need different ports: `PORT0=2660`.
+- 31-09 result: L-19..L-26 and C-21 done. `screens/scenes.tsx` has a scene for every main game (`GameScene`); 10 puts the same one on lobby tiles. `RulesDetails` is gone, `RulesButton before` replaced it.
+  `Players` now also shows on the tournament screen. The flight from a lobby tile to the scene (C-19) waits for 10, when the tile gets its scene. The user started 09 without a Codex review of 08.
   Checks: `design/przebudowa/skrypt/baza.mjs` (behaviour), `naglowek.mjs` (touch areas of the match header); web build first; both exit 1 on failure.

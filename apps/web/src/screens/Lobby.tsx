@@ -58,12 +58,13 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Duels } from "./Duels.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { onRadioKeys } from "./radios.ts";
 import { roomLink, useShare } from "./share.tsx";
-import { Screen, type Send, StickyBar, TopBar, TrayNote } from "./ui.tsx";
+import { plural } from "./format.ts";
+import { Screen, type Send, StickyBar, TopBar, TrayNote, useFresh } from "./ui.tsx";
 
 /** Gry główne z planszą (Zawody mają własną grupę); reszta, także nowe, trafia do „Towarzyskich”. */
 const BOARD_GAMES = new Set(["kampus-tour", "chinczyk", "labirynt", "kropki-i-kreski", "memory", "piec-w-rzedzie", "statki", "klocki", "sloik"]);
@@ -329,7 +330,8 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
   const isReady = (p: LobbyPlayer) => p.ready || p.id === view.hostId;
   // Gotowość zgłaszają tylko goście (tak liczy też StartBar); sam gospodarz nie ma na kogo czekać, więc licznika nie ma.
   const guests = view.seats.map((id) => view.players.find((p) => p.id === id)!).filter((p) => p.id !== view.hostId);
-  const count = guests.length > 0 ? `Gotowość ${guests.filter(isReady).length}/${guests.length}` : null;
+  // Znak gotowości wskakuje tylko u tego, kto zgłosił się przy mnie.
+  const fresh = useFresh(guests.filter(isReady).map((p) => p.id));
   // Grający najpierw, oglądający przygaszeni na końcu rzędu.
   const order = [...view.players].sort((a, b) => Number(!view.seats.includes(a.id)) - Number(!view.seats.includes(b.id)));
   const labels = initials(view.players.map((p) => p.nick));
@@ -345,7 +347,13 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
     <section>
       <div className="mb-1 flex items-baseline justify-between">
         <h2 className="label">Gracze</h2>
-        {count && <span className="font-mono text-xs text-fg-muted tabular-nums">{count}</span>}
+        {/* Bez podpisu „1:0” pod samym nickiem rywala czytało się na jego korzyść. */}
+        {order.some((p) => p.id !== me && duel(p)) && <span className="mr-auto pl-2 text-[11px] text-fg-muted">Pojedynki · ty pierwszy</span>}
+        {guests.length > 0 && (
+          <span className="text-xs text-fg-muted">
+            Gotowi goście <span className="font-mono text-[11px] tabular-nums">{guests.filter(isReady).length}/{guests.length}</span>
+          </span>
+        )}
       </div>
       <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(5, view.players.length)}, minmax(0, 1fr))` }} aria-label="Gracze przy grze">
         {order.map((p) => {
@@ -370,21 +378,24 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
                   </span>
                 )}
                 {seated && !host && p.ready && (
-                  <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-bg">
+                  <span className={`absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-bg ${fresh.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
                     <Check size={15} weight="bold" className="text-success" aria-label="gotowe" />
                   </span>
                 )}
               </span>
               <span className="w-full truncate text-xs leading-tight font-semibold" title={p.nick}>{p.nick}</span>
-              {status ? (
-                <span className="w-full truncate text-[11px] leading-tight text-fg-muted">{status}</span>
-              ) : (
-                mine && (
-                  <span className="flex items-center gap-1 text-[11px] leading-tight text-fg-muted">
-                    ty <PencilSimple size={11} weight="bold" aria-hidden />
-                  </span>
-                )
-              )}
+              {/* Linia stanu ma stałą wysokość także bez słowa, więc bilanse stoją na jednym poziomie. */}
+              <span className="flex h-3.5 w-full items-center justify-center gap-1 text-[11px] leading-tight text-fg-muted">
+                {status ? (
+                  <span className="truncate">{status}</span>
+                ) : (
+                  mine && (
+                    <>
+                      ty <PencilSimple size={11} weight="bold" aria-hidden />
+                    </>
+                  )
+                )}
+              </span>
               {!mine && duel(p) && (
                 <span role="img" className="font-mono text-[11px] leading-tight font-semibold tabular-nums" aria-label={`Ty : ${p.nick} ${duel(p)}`}>
                   {duel(p)}
@@ -420,11 +431,11 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
           )}
         </>
       )}
-      {/* Jedna linia pod rzędem: limit gry i (u gospodarza) jak przenieść. Podpowiedź tylko, gdy ktoś ogląda: wtedy przenoszenie ma sens. */}
+      {/* Jedna linia pod rzędem: ile osób gra i (u gospodarza) jak przenieść. Podpowiedź tylko, gdy ktoś ogląda: wtedy przenoszenie ma sens. */}
       {(view.players.length > def.maxPlayers || (isHost && watching.length > 0)) && (
-        <p className="mt-1 text-sm text-fg-muted">
-          {view.players.length > def.maxPlayers && `Grają ${view.seats.length}/${def.maxPlayers} (limit gry). `}
-          {isHost && watching.length > 0 && "Dotknij gracza, żeby przenieść go między grającymi a oglądającymi."}
+        <p className="mt-1 text-xs text-fg-muted">
+          {`${plural(view.seats.length, "osoba gra", "osoby grają", "osób gra")} · ${plural(watching.length, "ogląda", "oglądają", "ogląda")}`}
+          {isHost && watching.length > 0 && ". Dotknij gracza, żeby zamienić."}
         </p>
       )}
     </section>
@@ -446,17 +457,30 @@ export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: s
     ? "Dotknij gry, żeby ją wybrać"
     : view.seats.length < def.minPlayers
       ? `Zaznacz ${def.minPlayers} graczy do gry`
-      : unready.length === 1
-        ? `Czekamy na: ${unready[0].nick}`
-        : unready.length > 1
-          ? `Czekamy na gotowość (${guests.length - unready.length}/${guests.length})`
+      : unready.length > 2
+        ? `Czekamy na ${plural(unready.length, "osobę", "osoby", "osób")}`
+        : unready.length > 0
+          ? `Czekamy na: ${unready.map((p) => p.nick).join(" i ")}`
           : null;
+  // Ostatni gość potwierdził przy mnie: „Zagraj” wskakuje w miejsce notki.
+  const waited = useRef(false);
+  if (unready.length > 0) waited.current = true;
+  // Zmiana gry, trybu albo zestawu kasuje moją gotowość; bez słowa wyglądałoby to jak błąd.
+  const [again, setAgain] = useState(false);
+  const wasReady = useRef(meReady);
+  const undone = useRef(false);
+  useEffect(() => {
+    if (meReady) setAgain(false);
+    else if (wasReady.current) setAgain(!undone.current);
+    wasReady.current = meReady;
+    undone.current = false;
+  }, [meReady]);
 
   if (idle) return <StickyBar className="mt-auto">{idle}</StickyBar>;
   const action = busy ? (
       <TrayNote>{busy}</TrayNote>
     ) : isHost && !startBlocker ? (
-      <button type="button" className="btn btn-primary w-full" onClick={() => send("start")}>
+      <button type="button" className={`btn btn-primary w-full ${waited.current ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} onClick={() => send("start")}>
         <Play size={20} weight="fill" aria-hidden />
         <span className="truncate">Zagraj: {def!.name}</span>
       </button>
@@ -471,7 +495,7 @@ export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: s
             <Check size={20} weight="bold" className="shrink-0 text-success" aria-hidden />
             <span className="truncate">Zgłoszone, czekamy na start</span>
           </p>
-          <button type="button" className="btn btn-ghost shrink-0" onClick={() => send("ready", { ready: false })}>
+          <button type="button" className="btn btn-ghost shrink-0" onClick={() => { undone.current = true; send("ready", { ready: false }); }}>
             Cofnij
           </button>
         </div>
@@ -491,9 +515,14 @@ export function StartBar({ view, me, send, note, aside, busy, idle }: { busy?: s
 
   return (
     <StickyBar className="mt-auto">
-      {note ? (
+      {note || (again && meSeated) ? (
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           {note}
+          {again && meSeated && (
+            <p role="status" className="text-center text-sm">
+              Wybór się zmienił, potwierdź jeszcze raz.
+            </p>
+          )}
           <div className="flex items-center gap-2">
             {action}
             {aside}

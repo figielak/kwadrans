@@ -1,5 +1,5 @@
 import { GAMES } from "@kwadrans/games";
-import { CaretDown, Question, Warning, X } from "@phosphor-icons/react";
+import { Question, Warning, X } from "@phosphor-icons/react";
 import { useId, useRef } from "react";
 import { HOW_TO_PLAY, type HowToPlay } from "./howToPlay.ts";
 
@@ -20,7 +20,7 @@ function Section({ title, items, warn = false }: { title: string; items: string[
   );
 }
 
-/** Treść karty „Jak grać”, wspólna dla rozwijanej sekcji i okienka w partii. */
+/** Treść karty „Jak grać”, ta sama przed partią i w jej trakcie. */
 export function RulesBody({ card }: { card: HowToPlay }) {
   return (
     <div className="flex flex-col gap-3">
@@ -32,27 +32,10 @@ export function RulesBody({ card }: { card: HowToPlay }) {
   );
 }
 
-/** Zwinięta sekcja pod opisem gry (przed partią). Nie otwiera się sama. */
-export function RulesDetails({ gameId, onOpen }: { gameId: string; onOpen?: () => void }) {
-  const card = HOW_TO_PLAY[gameId];
-  if (!card) return null;
-  return (
-    <details className="group -mx-4 -mb-4 border-t border-line" onToggle={(e) => e.currentTarget.open && onOpen?.()}>
-      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2.5 px-4 font-semibold [&::-webkit-details-marker]:hidden">
-        <Question size={20} className="shrink-0" aria-hidden />
-        <span className="flex-1">Jak grać</span>
-        <CaretDown size={16} weight="bold" className="shrink-0 text-fg-muted transition-transform duration-180 group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="px-4 pb-4">
-        <RulesBody card={card} />
-      </div>
-    </details>
-  );
-}
-
 /** Ikona „?” z okienkiem w trakcie partii; stan otwarcia jest lokalny, czas tury biegnie dalej. */
-/** `onOpen` zgłasza otwarcie do statystyk gier (serwer liczy osobę raz). `landscape`: okno obrócone jak plansza Kampus Tour. */
-export function RulesButton({ gameId, onOpen, landscape = false }: { gameId: string; onOpen?: () => void; landscape?: boolean }) {
+/** `onOpen` zgłasza otwarcie do statystyk gier (serwer liczy osobę raz). `landscape`: okno obrócone jak plansza Kampus Tour.
+    `before`: ekran gry przed partią, przycisk z podpisem i bez zdania o czasie. */
+export function RulesButton({ gameId, onOpen, landscape = false, before = false }: { gameId: string; onOpen?: () => void; landscape?: boolean; before?: boolean }) {
   const card = HOW_TO_PLAY[gameId];
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -69,21 +52,22 @@ export function RulesButton({ gameId, onOpen, landscape = false }: { gameId: str
         </button>
       </div>
       <RulesBody card={card} />
-      <p className="text-sm text-fg-muted">Czas tury biegnie dalej.</p>
+      {!before && <p className="text-sm text-fg-muted">Czas tury biegnie dalej.</p>}
     </div>
   );
   return (
     <>
       <button
         type="button"
-        className="btn-icon"
+        className={before ? "btn btn-ghost w-16 shrink-0 flex-col gap-px p-0 text-[11px]" : "btn-icon"}
         aria-label="Jak grać"
         onClick={() => {
           ref.current?.showModal();
           onOpen?.();
         }}
       >
-        <Question size={24} aria-hidden />
+        <Question size={before ? 20 : 24} aria-hidden />
+        {before && <span aria-hidden>Jak grać</span>}
       </button>
       {/* showModal() daje Esc, pułapkę fokusu i top layer nad Momentem i reakcjami. Klik w tło trafia w sam <dialog>. */}
       {landscape ? (

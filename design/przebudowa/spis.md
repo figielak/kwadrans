@@ -106,6 +106,8 @@ Dane są zmyślone: główny gracz to Bartek, znajomi to Ola, Zuza, Kuba, Maja i
 |---|---|---|
 | `setup-03-turniej.png` + `-cale` | gospodarz, 6 osób, zaznaczone gry | 1494 px |
 | `setup-07-turniej-gosc.png` + `-cale` | gość | 1424 px |
+| `setup-08-turniej-zestaw.png` + `-cale` | gospodarz, rozwinięty zestaw (tylko w zestawie po zmianach) | |
+| `setup-09-potwierdz.png` | gość był gotowy, zestaw się zmienił (tylko w zestawie po zmianach) | |
 
 ## Igrzyska
 

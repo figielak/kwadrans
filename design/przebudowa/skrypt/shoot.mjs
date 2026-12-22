@@ -156,6 +156,7 @@ const worlds = {
     await p.msg("pickGame", { gameId: "kropki-i-kreski" }); await w.shot(p, "setup-02-tryby-szesc", "Ekran gry głównej", "gospodarz, tryby, 6 osób przy grze dla 4", 900);
     await p.msg("pickTournament", { length: 10 }); await sleep(200); bots[0].send("markGame", { id: "refleks", mark: "must" }); bots[1].send("markGame", { id: "sudoku", mark: "skip" });
     await p.msg("markGame", { id: "wieza", mark: "must" }); await w.shot(p, "setup-03-turniej", "Turniej", "gospodarz, 6 osób, zaznaczone gry", 900);
+    await p.locator("summary").filter({ hasText: "Zestaw gier" }).click(); await w.shot(p, "setup-08-turniej-zestaw", "Turniej", "gospodarz, rozwinięty zestaw", 1200);
     await p.msg("pickCup"); await sleep(200); readyAll(bots); await w.shot(p, "setup-04-igrzyska", "Igrzyska", "gospodarz, 6 osób, wszyscy gotowi", 900);
     await p.msg("pickGame", { gameId: null }); for (const b of bots.splice(1)) b.room.leave(); await sleep(500);
     await p.msg("pickGame", { gameId: "statki" }); await w.shot(p, "setup-05-cztery-tryby", "Ekran gry głównej", "gospodarz, 2 osoby, cztery tryby, pojedynek", 1200);
@@ -169,6 +170,7 @@ const worlds = {
     await p.tap2("Zgłaszam gotowość"); await w.shot(p, "mini-06-gosc-gotowy", "Lista mini-gier", "gość gotowy");
     h.send("pickGame", { gameId: "memory" }); await w.shot(p, "setup-06-gosc", "Ekran gry głównej", "gość, tryby tylko do odczytu", 1000);
     h.send("pickTournament", { length: 5 }); await w.shot(p, "setup-07-turniej-gosc", "Turniej", "gość", 900);
+    await p.tap2("Zgłaszam gotowość"); await sleep(400); h.send("pickTournament", { length: 6 }); await w.shot(p, "setup-09-potwierdz", "Turniej", "gość był gotowy, gospodarz zmienił zestaw", 700);
     h.send("pickGame", { gameId: null }); await sleep(300);
     const me = await meIn(h, "Bartek"); h.send("kick", { id: me }); await w.shot(p, "home-09-wyrzucony", "Strona główna", "komunikat po wyrzuceniu z pokoju", 1200);
   },

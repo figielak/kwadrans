@@ -134,8 +134,12 @@ Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 96 px, na któ
 „Losuj” to krótka ruletka: obrys `fg` 3 px skacze po widocznych kaflach, reszta ma krycie 50%, taca mówi „Losuję…”.
 Gość widzi kartę wybranej gry: nazwa, podgląd 192 px z podpisem „Podgląd”, opis i pod nią rekordy, z pierwszym wynikiem nad tacą.
 Taca rośnie po wyborze, więc dotknięty kafel, który by przykryła, przewija się nad nią.
-Ekran gry głównej (`Setup.tsx`): opis w jednym zdaniu 14 px (reszta w zwiniętym „Jak grać”), pod nim gracze tym samym rzędem awatarów co w lobby, niżej tryby jednym rzędem nazw
-(przy czterech dwa na dwa, bez trybu zapisanego zaznaczony domyślny) i pod nimi opis tylko wybranego. Bilans pojedynku w tej grze stoi pod awatarem rywala (mono 11 px, „5:1”), bez osobnej pigułki.
+Ekran gry głównej (`Setup.tsx`): karta ze scenką gry (`GameScene`, 80×50, nieruchomy kadr w kolorach graczy), nazwą, opisem w jednym zdaniu 14 px i przyciskiem „Jak grać” (ikona nad podpisem), pod nią gracze
+tym samym rzędem awatarów co w lobby, niżej tryby jednym rzędem nazw (przy czterech dwa na dwa, bez trybu zapisanego zaznaczony domyślny); opis tylko wybranego stoi w wierszu „Tryb”, nad przyciskami.
+Bilans pojedynku w tej grze stoi pod awatarem rywala (mono 11 px, „5:1”), wszystkie na jednym poziomie, z podpisem „Pojedynki · ty pierwszy” w wierszu „Gracze”.
+Znak gotowości i „Zagraj” po ostatnim potwierdzeniu wskakują (`stone-pop`), zastane stoją od razu. Tryby mieszczą się nad tacą także w Statkach (`baza.mjs`, świat „ustawienia”).
+Turniej: gracze, liczba gier, zwinięty „Zestaw gier” z podsumowaniem; w środku listy „Na pewno” i „Wykluczone” (nick autora, X zdejmuje) i kafle jak na liście mini-gier. Same losowe gry to zdanie „Wylosujemy 5 gier”, bez pasków.
+Igrzyska: konkurencje na jednej powierzchni z kreskami, bo niczego się tu nie wybiera.
 Całość z „Start” mieści się nad tacą przy 6 osobach.
 
 Do skopiowania: gdy ekran ma jedną informację do przekazania (kod), powiększ ją; reszta zostaje w ciszy brązu.

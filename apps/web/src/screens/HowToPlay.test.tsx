@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { RulesBody, RulesButton, RulesDetails } from "./HowToPlay.tsx";
+import { RulesBody, RulesButton } from "./HowToPlay.tsx";
 import { HOW_TO_PLAY } from "./howToPlay.ts";
 
 const card = HOW_TO_PLAY.podrobka!;
@@ -12,19 +12,6 @@ describe("RulesBody", () => {
     for (const line of [card.goal, ...card.flow, ...card.scoring, ...card.watch]) {
       expect(html).toContain(line.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;"));
     }
-  });
-});
-
-describe("RulesDetails", () => {
-  test("gra bez karty daje pusty markup", () => {
-    expect(renderToStaticMarkup(<RulesDetails gameId="nie-ma" />)).toBe("");
-  });
-  test("karta to zwinięte <details> z summary min-h-12 „Jak grać”", () => {
-    const html = renderToStaticMarkup(<RulesDetails gameId="podrobka" />);
-    expect(html).toMatch(/^<details/);
-    expect(html).not.toMatch(/<details[^>]*\sopen/);
-    expect(html).toMatch(/<summary[^>]*min-h-1[23][^>]*>[\s\S]*Jak grać/);
-    expect(html).not.toContain("—");
   });
 });
 
@@ -40,6 +27,11 @@ describe("RulesButton", () => {
     expect(html).toContain("Czas tury biegnie dalej");
     expect(html).toContain("Podróbka");
     expect(html).not.toContain("—");
+  });
+  test("31-09: przed partią przycisk ma widoczny podpis, a okno nie mówi o czasie tury", () => {
+    const html = renderToStaticMarkup(<RulesButton gameId="podrobka" before />);
+    expect(html).toContain(">Jak grać</span>");
+    expect(html).not.toContain("Czas tury");
   });
   test("Kampus Tour: karta w układzie poziomym, obrócona jak plansza (22-03, W11)", () => {
     const html = renderToStaticMarkup(<RulesButton gameId="kampus-tour" landscape />);

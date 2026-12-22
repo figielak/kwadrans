@@ -54,35 +54,40 @@ interface TileProps {
   wishes?: ReturnType<typeof wishDots>[string];
   /** Gdzie stoi kafel: ta sama gra bywa w obu miejscach naraz. */
   place: "game" | "for-you";
+  /** Turniej: własny znak w rogu zamiast ptaszka, pełny opis dla czytnika i podgląd zawsze nieruchomy. */
+  sign?: ReactNode;
+  label?: string;
+  dim?: boolean;
   /** Stała dolna linia: miejsce w rekordach albo powód propozycji. */
   children?: ReactNode;
   onPick: (gameId: string, tile: HTMLElement) => void;
 }
 
 /** Jeden kafel mini-gry dla siatki i „Dla was teraz”: nieruchoma klatka podglądu, nazwa i linia pod nią. Wybrany się animuje, ma obrys i ptaszka. */
-function MiniTile({ id, color, picked, hop, disabled, wishes, place, children, onPick }: TileProps) {
+export function MiniTile({ id, color, picked, hop, disabled, wishes, place, sign, label, dim, children, onPick }: TileProps) {
   const TileIcon = ICONS[id] ?? Play;
   const on = picked && !hop;
   return (
     <button
       type="button"
       aria-pressed={picked}
+      aria-label={label}
       disabled={disabled}
       data-game={place === "game" ? id : undefined}
       data-for-you={place === "for-you" ? id : undefined}
       data-spot={place === "game" ? id : `dla-was:${id}`}
-      className={`relative flex min-h-20 min-w-0 flex-col items-start gap-1 rounded-btn bg-raised p-2 text-left press ${hop === "off" ? "opacity-50" : ""}`}
+      className={`relative flex min-h-20 min-w-0 flex-col items-start gap-1 rounded-btn bg-raised p-2 text-left press ${hop === "off" ? "opacity-50" : dim ? "opacity-60" : ""}`}
       style={hop === "on" ? { boxShadow: "inset 0 0 0 3px var(--color-fg)" } : on ? { boxShadow: `inset 0 0 0 2px ${color ?? "var(--color-fg)"}` } : undefined}
       onClick={(e) => onPick(id, e.currentTarget)}
     >
       <span data-thumb className="block w-full">
-        {PREVIEWS[id] ? <GamePreview id={id} color={color} still={!on} /> : <TileIcon size={20} weight={on ? "fill" : "regular"} aria-hidden />}
+        {PREVIEWS[id] ? <GamePreview id={id} color={color} still={!on || !!label} /> : <TileIcon size={20} weight={on ? "fill" : "regular"} aria-hidden />}
       </span>
       <span className="text-sm leading-tight font-bold">{GAMES[id].name}</span>
       <span className="mt-auto flex min-h-3.5 max-w-full items-center gap-1 text-[11px] leading-tight text-fg-muted">{children}</span>
-      {on && (
+      {(on || sign) && (
         <span className="absolute top-1.5 left-1.5 grid size-5 place-items-center rounded-full text-bg" style={{ backgroundColor: color ?? "var(--color-fg)" }} aria-hidden>
-          <Check size={12} weight="bold" />
+          {sign ?? <Check size={12} weight="bold" />}
         </span>
       )}
       <WishMarks wishes={wishes} />

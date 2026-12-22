@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { BLURBS, ICONS, Lobby, Players, TASKS, wishDots } from "./Lobby.tsx";
 import { MiniGameGrid, SECTIONS } from "./MiniGames.tsx";
+import { SCENES } from "./scenes.tsx";
 import { CupSetup, Setup, TournamentSetup } from "./Setup.tsx";
 
 // Setup przez MiniGames i net.ts czyta `location` już przy imporcie; testy idą w node.
@@ -273,7 +274,7 @@ const setupHtml = (gameId: string, { me = "p1", ready = [] as string[], seats = 
   return renderToStaticMarkup(createElement(Setup, { view, me, dropped: false, send: () => {}, onLeave: () => {} }));
 };
 
-test("15-03: Setup gry z kartą ma „Jak grać” za opisem", () => {
+test("15-03, 31-09: Setup gry z kartą ma „Jak grać” za opisem", () => {
   const html = setupHtml("podrobka");
   expect(html).toContain("Jak grać");
   expect(html.indexOf(BLURBS.podrobka!)).toBeGreaterThan(-1);
@@ -282,13 +283,13 @@ test("15-03: Setup gry z kartą ma „Jak grać” za opisem", () => {
 
 test("ekran gry: nagłówek listy liczy gotowość gości, oglądający mają podpis „ogląda” pod awatarem", () => {
   const html = setupHtml("podrobka", { ready: ["p2"] });
-  expect(html).toContain("Gotowość 1/2");
+  expect(html).toMatch(/Gotowi goście <span[^>]*>1\/2</);
   expect(html).not.toContain("W pokoju");
   expect(html).not.toContain("ogląda");
   const split = setupHtml("podrobka", { seats: ["p1", "p2"] });
   expect(split.match(/>ogląda</g)).toHaveLength(1);
-  expect(split).toContain("Gotowość 0/1");
-  expect(setupHtml("podrobka", { seats: ["p1"] })).not.toContain("Gotowość");
+  expect(split).toMatch(/Gotowi goście <span[^>]*>0\/1</);
+  expect(setupHtml("podrobka", { seats: ["p1"] })).not.toContain("Gotowi goście");
 });
 
 test("ekran gry: gotowość to znak ✓ bez słowa, „czeka” zostaje słowem, gospodarz nie ma statusu", () => {
@@ -389,7 +390,7 @@ test("opisy gier z kartą nie powtarzają punktacji z „Jak grać”", () => {
 
 test("15-03: TournamentSetup nie pokazuje „Jak grać”", () => {
   const setup = read("Setup.tsx");
-  expect(setup).toContain("<RulesDetails");
+  expect(setup).toContain("<RulesButton before");
   expect(setup.slice(setup.indexOf("export function TournamentSetup"))).not.toContain("Rules");
 });
 
@@ -441,4 +442,24 @@ test("W09: tryby to jeden rząd nazw, opis tylko wybranego trybu", () => {
   expect(html).toMatch(/aria-label="Tryb"[^>]*grid-template-columns:repeat\(2/);
   // Cztery tryby Statków w dwóch rzędach po dwa.
   expect(setupHtml("statki")).toMatch(/grid-template-columns:repeat\(2, minmax\(0, 1fr\)\)/);
+});
+
+test("31-09: każda gra główna ma scenkę", () => {
+  for (const g of Object.values(GAMES).filter((d) => isMainGame(d.id) && !d.long)) expect(SCENES[g.id], g.id).toBeDefined();
+});
+
+test("31-09: opis wybranego trybu stoi nad trybami, żeby taca go nie zasłoniła", () => {
+  const html = setupHtml("statki");
+  expect(html.indexOf('id="mode-hint"')).toBeGreaterThan(-1);
+  expect(html.indexOf('id="mode-hint"')).toBeLessThan(html.indexOf('aria-label="Tryb"'));
+});
+
+test("31-09: turniej ma zwinięty zestaw, a po rozwinięciu listy z autorami", () => {
+  expect(tournament()).toMatch(/<details(?![^>]*open)/);
+  expect(tournament()).toContain("Wylosujemy 8 gier");
+  const html = tournament(["refleks"], ["balon"]);
+  expect(html).toContain("1 na pewno · 7 losowych · 1 wykluczona");
+  expect(html).toContain("Zmieniasz zestaw dla wszystkich.");
+  expect(html).toContain("Refleks: z powrotem losowo");
+  expect(html).toContain("na pewno · Ola");
 });
