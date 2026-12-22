@@ -1,10 +1,11 @@
-import { type RybyGear, type RybyHaulFish, type RybySpeciesId, rybySpecies } from "@kwadrans/games";
+import { type RybyGear, type RybyHaulFish, type RybySpeciesId, rybySpecies, type RybyWater } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
 import { CAUGHT_LENGTH, drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
 import { createFight, DANGER, distanceOf, type Fight, isHot, outcomeOf, phaseOf, react, stepFight, textOf } from "./rybyFight.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
+import { createCamera, sceneTime, type SeenFish } from "./rybyKamera.ts";
 import { lessonText } from "./rybyNauka.ts";
 import { fitCanvas } from "./sloikDraw.ts";
 
@@ -18,6 +19,8 @@ const NIBBLES = [0.45, 0.72];
 const NIBBLE_MS = 260;
 /** Zatrzymanie klatki po rozstrzygnięciu holu, a po nim lot ryby albo ucieczka. */
 const FREEZE_MS = 100;
+/** Niewybrane cienie odpływają. */
+const GHOST_MS = 700;
 const LEAP_MS = 750;
 const ESCAPE_MS = 650;
 
@@ -63,6 +66,7 @@ function useHold() {
 }
 
 type Props = {
+  water: RybyWater;
   fish: RybyHaulFish;
   /** Mój sprzęt; siłę ryby zmienia tylko wędka, reszta jest na obrazku. */
   gear: RybyGear;
@@ -78,7 +82,7 @@ type Props = {
 };
 
 /** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. */
-export function Hol({ fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Props) {
+export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<{ text: string; alarm?: boolean }>({ text: "Czekaj na branie…" });
@@ -96,6 +100,14 @@ export function Hol({ fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Pr
     resize.observe(canvas);
     fitCanvas(canvas);
     const fx = createFx();
+    const camera = createCamera("play");
+    const seen = camera.seen();
+    const corner = canvas.getBoundingClientRect();
+    const local = (f: SeenFish) => ({ x: f.x - corner.left, y: f.y - corner.top });
+    const mine = seen.find((f) => f.chosen);
+    /** Skąd cień płynie do spławika: z miejsca, w którym gracz go wybrał. */
+    const origin = mine ? local(mine) : { x: -canvas.clientWidth * 0.25, y: canvas.clientHeight * 0.4 };
+    const others = seen.filter((f) => !f.chosen).map((f) => ({ ...local(f), size: f.size }));
     const fresh = createFight(fish, gear.rod);
     const startAt = distanceOf(fresh);
 
@@ -188,8 +200,11 @@ export function Hol({ fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Pr
         bobber = { x: tip.x + (width / 2 - tip.x) * easeOut(cast), y: tip.y + (start - tip.y) * easeOut(cast) - Math.sin(Math.PI * cast) * 60 + (cast === 1 ? Math.sin(time * 3) * 2 : 0), sunk };
         line = { x: bobber.x, y: bobber.y, tension: 0.3, color: "text", tremble: 0 };
         // Cień podpływa do spławika tym bliżej, im bliżej branie.
-        from = { x: width / 2 - (1 - easeOut(near)) * width * 0.75 - 30, y: start + 14 };
-        scene = { ...from, angle: 0, scale: 0.8, wag: Math.sin(time * 7) * 0.3, alpha: 0.35 + 0.45 * near, size: fish.size, lit: null };
+        const swim = near * near * (3 - 2 * near);
+        const side = origin.x > width / 2 ? 1 : -1;
+        from = { x: origin.x + (width / 2 + side * 30 - origin.x) * swim, y: origin.y + (start + 14 - origin.y) * swim };
+        angle = side > 0 ? Math.PI : 0;
+        scene = { ...from, angle, scale: 1 - 0.2 * swim, wag: Math.sin(time * 7) * 0.3, alpha: 0.7 + 0.1 * near, size: fish.size, lit: null };
       } else {
         const scale = 0.75 + (1 - distance) * 0.35;
         if (!result) {
@@ -239,7 +254,12 @@ export function Hol({ fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Pr
       }
 
       if (canvas.width && canvas.height) {
-        drawRyby(c, { width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, gear, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
+        const gone = Math.min(1, waited / GHOST_MS);
+        const ghosts = reducedMotion || gone === 1 ? [] : others.map((f) => {
+          const dir = f.x > width / 2 ? 1 : -1;
+          return { ...f, x: f.x + dir * gone * gone * width * 0.5, dir, alpha: 0.7 * (1 - gone) } as const;
+        });
+        drawRyby(c, { place: { water, view: camera.frame(canvas), time: sceneTime() }, ghosts, width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, gear, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
       }
 
       if (barRef.current) barRef.current.style.width = `${fight.haul.tension}%`;
@@ -258,13 +278,13 @@ export function Hol({ fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Pr
       cancelAnimationFrame(raf);
       resize.disconnect();
     };
-  }, [fish, gear, waitMs, lesson]);
+  }, [water, fish, gear, waitMs, lesson]);
 
   return (
     <div className="flex grow touch-none flex-col gap-3.5 select-none [-webkit-touch-callout:none]" {...on}>
       <Water>
         <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Woda, wędka i ryba na żyłce" />
-        <p className={`absolute inset-x-3 top-3 flex h-10 items-center justify-center gap-2 text-lg font-bold ${status.alarm ? "rounded-chip bg-bg text-warning-text" : ""}`} role="status">
+        <p className={`absolute top-2 left-1/2 flex h-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-chip bg-bg px-4 font-bold empty:hidden ${status.alarm ? "text-warning-text" : ""}`} role="status">
           {status.alarm && <Warning size={22} weight="fill" aria-hidden />}
           {waiting || status.text}
         </p>

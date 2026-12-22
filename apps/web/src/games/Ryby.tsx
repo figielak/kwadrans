@@ -1,12 +1,16 @@
 import {
   isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
 } from "@kwadrans/games";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
 import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
 import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
 import { LOST } from "./rybyFight.ts";
+import { Film, type Frame } from "./RybyFilm.tsx";
+import { reducedMotion } from "./rybyFx.ts";
+import { createCamera, sceneTime } from "./rybyKamera.ts";
+import { drawPlace } from "./rybyKrajobraz.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
 import { Coins, Port, Shop } from "./RybyPort.tsx";
@@ -35,9 +39,24 @@ function Shadow({ size, className = "" }: { size: RybySize; className?: string }
   );
 }
 
+/** Woda po straconej rybie: to samo miejsce co w holu, tylko przygaszone. */
+function EmptyWater({ water }: { water: RybyWater }) {
+  const draw = useMemo<Frame>(() => {
+    const camera = createCamera("play");
+    return (c, { width, height, time, ink }) => {
+      drawPlace(c, water, width, height, sceneTime(), camera.frame(c.canvas));
+      c.globalAlpha = 0.5 * (reducedMotion ? 1 : Math.min(1, time / 0.3));
+      c.fillStyle = ink.bg;
+      c.fillRect(0, 0, width, height);
+      c.globalAlpha = 1;
+    };
+  }, [water]);
+  return <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" />;
+}
+
 type Result = { before: RybyRun; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
 
-function Outcome({ before, fish, event, distance, reloaded, album }: Result & { album: readonly RybyAlbumEntry[] }) {
+function Outcome({ before, fish, event, distance, reloaded, album, water }: Result & { album: readonly RybyAlbumEntry[]; water: RybyWater }) {
   const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance));
   const badge = extra && <p className={`mt-2 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>;
   if (fish)
@@ -56,6 +75,7 @@ function Outcome({ before, fish, event, distance, reloaded, album }: Result & { 
   const [title, reason] = reloaded ? ["Ryba uciekła", "Strona zamknęła się w trakcie holu."] : event?.type === "lost" ? LOST[event.reason] : ["Ryba uciekła", ""];
   return (
     <Water>
+      <EmptyWater water={water} />
       <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-4 text-center" role="status">
         <Shadow size="medium" className="opacity-50" />
         <p className="mt-2 text-2xl font-extrabold">{title}</p>
@@ -142,7 +162,7 @@ const Note = ({ children }: { children: ReactNode }) => (
 /** `idle`: woda albo port, zależnie od stanu z serwera. `unlinked`: inne urządzenie odłączyło to. `before`: wyprawa sprzed tego holu. */
 type Phase =
   | { type: "loading" | "idle" | "broken" | "unlinked" }
-  | { type: "fight"; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
+  | { type: "fight"; water: RybyWater; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
   | ({ type: "outcome" } & Result)
   | { type: "summary"; run: RybyRun };
 
@@ -216,7 +236,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   /** Akcja spoza holu; przycisk czeka na odpowiedź. */
   const act = async (action: RybyAction): Promise<RybyPlayerState | null> => {
     setBusy(true);
-    setChosen(null);
+    // Wybrany cień musi dotrwać do zmiany ekranu: hol zaczyna od jego miejsca.
+    if (action.type !== "pick") setChosen(null);
     try {
       const { state: next } = await send(action);
       setState(next);
@@ -224,7 +245,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       // Także po odmowie: gdy przepadła tylko odpowiedź, stan mówi, że ryba już czeka na haczyku.
       if (action.type === "pick" && trip?.hooked && trip.fish) {
         const { id, waitMs } = trip.hooked;
-        setPhase({ type: "fight", id, fish: trip.fish, gear, waitMs, lesson: trip.lessons ? trip.casts : null, before: trip, ended: false });
+        setPhase({ type: "fight", water: trip.water, id, fish: trip.fish, gear, waitMs, lesson: trip.lessons ? trip.casts : null, before: trip, ended: false });
       } else setPhase({ type: "idle" });
       return next;
     } catch (error) {
@@ -232,6 +253,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       return null;
     } finally {
       setBusy(false);
+      setChosen(null);
     }
   };
 
@@ -314,6 +336,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
           <Hud run={phase.before} coins={coins} />
           <Hol
             key={phase.id}
+            water={phase.water}
             fish={phase.fish}
             gear={phase.gear}
             waitMs={phase.waitMs}
@@ -336,7 +359,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       return (
         <>
           {trip && <Hud run={trip} coins={coins} />}
-          <Outcome {...phase} album={album} />
+          <Outcome {...phase} album={album} water={trip?.water ?? "staw"} />
           <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
         </>
       );
@@ -362,7 +385,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
               Do portu
             </button>
           </div>
-          <Pool key={trip.casts} trip={trip} chosen={chosen} busy={busy} onChoose={setChosen} />
+          <Pool key={trip.casts} trip={trip} gear={gear} chosen={chosen} busy={busy} onChoose={setChosen} />
           <Cast trip={trip} chosen={chosen} rod={gear.rod} note={note} busy={busy} onCast={() => chosen && void act({ type: "pick", size: chosen })} />
         </>
       );

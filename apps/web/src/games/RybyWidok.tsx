@@ -4,7 +4,8 @@ import { RYBY_SCENES } from "./colors.ts";
 import { drawFx, placeFish } from "./rybyDraw.ts";
 import { Film, type Frame } from "./RybyFilm.tsx";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
-import { drawReeds, drawWaters, horizonOf, SWELL } from "./rybyKrajobraz.ts";
+import { createCamera, sceneTime } from "./rybyKamera.ts";
+import { drawReeds, drawWaters, SWELL } from "./rybyKrajobraz.ts";
 import { drawFloat, drawRodAt, drawStand } from "./rybySprzet.ts";
 
 /** Czas dojazdu kamery do wybranego łowiska (stała wygładzania). */
@@ -15,8 +16,10 @@ const FIRST_JUMP_S = 1.3;
 const JUMP_EVERY_S = 5.2;
 const JUMP_S = 1.05;
 const NIBBLE_EVERY_S = 3.4;
-/** Od „Wypłyń” do zmiany ekranu: najmocniejsza chwila portu, ale krótsza niż pół sekundy. */
-export const SAIL_MS = 420;
+/** Od „Wypłyń” do wysłania prośby. Łódź płynie dalej, póki serwer nie odpowie, więc obraz nigdy nie staje. */
+export const SAIL_MS = 360;
+/** Rozpęd kamery przy wypływaniu. */
+const DEPART_S = 0.55;
 const SHADOWS = 3;
 
 type Jump = { id: RybySpeciesId | null; x: number; dir: 1 | -1; at: number; up: number; out: boolean };
@@ -34,6 +37,7 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
 
   const draw = useMemo<Frame>(() => {
     const fx = createFx();
+    const lens = createCamera("port");
     let camera = RYBY_WATERS.indexOf(water);
     let jump: Jump | null = null;
     let next = FIRST_JUMP_S;
@@ -41,17 +45,17 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
     let landed = false;
     let nibble = 0;
     let sail = 0;
+    let away = 0;
     let shown = water;
     return (c, { width, height, time, dt, ink }) => {
       const s = now.current;
       const goal = RYBY_WATERS.indexOf(s.water);
       camera = reducedMotion ? goal : Math.abs(goal - camera) < 0.002 ? goal : camera + (goal - camera) * (1 - Math.exp(-dt / PAN_MS));
       fx.advance(dt);
-      const top = horizonOf(height);
       const open = (id: RybyWater) => isRybyWaterOpen(id, s.gear);
       const here = Math.max(0, 1 - Math.abs(goal - camera) * 1.6);
       const shake = fx.shake(time * 1000);
-      const t = reducedMotion ? 4 : time;
+      const t = sceneTime();
 
       if (shown !== s.water) {
         shown = s.water;
@@ -61,12 +65,16 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
       c.save();
       // Kadr jest minimalnie większy, żeby drgnięcie nie odsłoniło brzegu.
       sail = s.sailing ? Math.min(1, sail + dt / SAIL_MS) : 0;
-      const zoom = 1.03 + 0.16 * sail * sail;
+      away = s.sailing ? away + dt / 1000 : 0;
+      const zoom = 1 + (Math.abs(shake.x) + Math.abs(shake.y) + Math.abs(shake.roll) * 200) * 0.006;
+      // Łódź rusza: horyzont idzie w górę, a wybór cienia prowadzi ten ruch dalej.
+      const view = lens.frame(c.canvas, 1 - Math.exp(-((away / DEPART_S) ** 2)));
+      const top = view.horizon;
       c.translate(width / 2 + shake.x, height / 2 + shake.y);
       c.rotate(shake.roll);
       c.scale(zoom, zoom);
       c.translate(-width / 2, -height / 2);
-      drawWaters(c, camera, width, height, t, open);
+      drawWaters(c, camera, width, height, t, view, open);
 
       // Cienie pod powierzchnią: tyle, że wiadomo, że coś tam pływa.
       for (let i = 0; i < SHADOWS; i++) {
@@ -110,13 +118,13 @@ export function Widok({ water, gear, caught, sailing, label }: Props) {
           c.restore();
         }
       }
-      drawReeds(c, width, height, t, 1 - Math.min(1, camera * 2));
+      drawReeds(c, width, height, t, (1 - Math.min(1, camera * 2)) * (1 - view.play));
 
       // Mój sprzęt: łódź kołysze się z falą, wędka razem z nią.
       const swell = reducedMotion ? 0 : SWELL[s.water];
       const rock = s.gear.boat > 1 ? Math.sin(time * 1.25) * swell : 0;
-      const lift = rock * 2.2 + sail * 26;
-      const from = { x: width * 0.66, y: height * 0.6 + lift };
+      const lift = rock * 2.2 + Math.sin(Math.PI * sail) * 14;
+      const from = { x: width * (0.66 + 0.08 * view.play), y: height * (0.6 + 0.12 * view.play) + lift };
       const rest = { x: width * 0.38, y: top + (height - top) * 0.5 };
       const fly = reducedMotion ? 1 : Math.min(1, time / CAST_S);
       const bob = Math.sin(time * 2.1) * 2.2 * (reducedMotion ? 0 : 1);

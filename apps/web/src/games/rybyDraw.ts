@@ -1,6 +1,8 @@
-import type { RybyGear, RybySize, RybySpeciesId } from "@kwadrans/games";
+import type { RybyGear, RybySize, RybySpeciesId, RybyWater } from "@kwadrans/games";
 import { RYBY_LOOKS, RYBY_WATER } from "./colors.ts";
 import { type FishPose, paintFish } from "./rybyLook.ts";
+import type { SceneView } from "./rybyKamera.ts";
+import { drawPlace } from "./rybyKrajobraz.ts";
 import { drawFloat, drawRodAt, drawStand } from "./rybySprzet.ts";
 
 // Scena holu „Na ryby” na Canvas 2D. Rysuje to, co dostanie, i niczego nie liczy z zasad.
@@ -48,6 +50,10 @@ export interface RybyScene {
   bobber: { x: number; y: number; sunk: number } | null;
   fish: { x: number; y: number; angle: number; scale: number; wag: number; alpha: number; size: RybySize; air?: boolean; lit: { species: RybySpeciesId; pose: FishPose; dark: boolean } | null } | null;
   gear: RybyGear;
+  /** Łowisko w tle z linią wody; bez niego sama woda (sklep). */
+  place?: { water: RybyWater; view: SceneView; time: number };
+  /** Niewybrane cienie odpływają na początku holu. */
+  ghosts?: { x: number; y: number; size: RybySize; dir: 1 | -1; alpha: number }[];
   drops: Drop[];
   ripples: Ripple[];
   labels: Label[];
@@ -196,7 +202,9 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
   c.translate(s.width / 2 + s.shake.x, s.height / 2 + s.shake.y);
   c.rotate(s.shake.roll);
   c.translate(-s.width / 2, -s.height / 2);
-  drawWater(c, s, ink);
+  if (s.place) drawPlace(c, s.place.water, s.width, s.height, s.place.time, s.place.view);
+  else drawWater(c, s, ink);
+  for (const g of s.ghosts ?? []) drawFish(c, { ...g, angle: g.dir > 0 ? 0 : Math.PI, scale: 1, wag: Math.sin(s.time * 12) * 0.3, lit: null }, ink);
 
   c.strokeStyle = ink.text;
   for (const r of s.ripples) {
@@ -210,7 +218,15 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
 
   // Żyłka pod rybą, żeby nie przecinała jej, gdy ryba się odwraca. Wyciągnięta ryba leci nad wodą, więc jest nad wędką.
   drawLine(c, s, ink);
-  if (s.fish && !s.fish.air) drawFish(c, s.fish, ink);
+  if (s.fish && !s.fish.air) {
+    // Uciekająca ryba znika pod linią wody, a nie na niebie.
+    c.save();
+    c.beginPath();
+    c.rect(-20, s.place ? s.place.view.horizon : -20, s.width + 40, s.height + 40);
+    c.clip();
+    drawFish(c, s.fish, ink);
+    c.restore();
+  }
   if (s.bobber) {
     const { x, y, sunk } = s.bobber;
     c.globalAlpha = 1 - sunk * 0.7;

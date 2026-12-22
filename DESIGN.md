@@ -60,6 +60,7 @@ Owocowy słoik rysuje się na Canvas 2D; kolory owoców i szkła są w `games/co
 „Na ryby”: 24 gatunki opisuje `rybyLook.ts` (obrys, płetwy, wzór), kolory `RYBY_LOOKS` w `games/colors.ts`; ten sam model rysuje canvas i SVG (`RybyRyba.tsx`). Ryby z jednego łowiska mają różnić się także bez barw, a cień w wodzie jest wspólny. Wzornik: `/dev/ryby/gatunki` w `pnpm dev`.
 Album: dwie karty w rzędzie na `surface`, złowiona ma rysunek, najdłuższą długość, medal i liczbę sztuk, brakująca tylko sylwetkę `line-2` i łowisko, bez nazwy i rzadkości; legendarna ma obrys `fg-muted`.
 Port: scena łowiska zajmuje całe wolne miejsce ekranu i niesie klimat (staw o zachodzie, jezioro o świcie, morze w nocy, kolory `RYBY_SCENES`), z moim sprzętem i rybami, które gracz już tu złowił. Napisy na scenie stoją na tabliczkach `bg`.
+Klimat łowiska zostaje w wyborze, holu i odsłonie: u góry pasek nieba, niżej jaśniejsza woda (`play` w `RYBY_SCENES`), żeby ciemny cień i żyłka były czytelne. Teksty na wodzie stoją na tabliczce `bg` albo na przyciemnieniu.
 Łowiska to przełącznik pod sceną; zamknięte można obejrzeć przyciemnione, a wypełniony przycisk mówi wtedy, ile brakuje do łodzi. Poza tym jedyny wypełniony przycisk to „Wypłyń”. Sklep pokazuje w każdej z czterech drabinek tylko następny poziom.
 Sprzęt rysuje `rybySprzet.ts` (kolory `RYBY_KIT`), ten sam w holu, porcie i sklepie; każdy poziom ma inny kształt, nie tylko kolor.
 Medale mają własne kolory (`RYBY_MEDALS`) i zawsze nazwę słowem albo dla czytnika; `gold` zostaje dla korony lidera.
