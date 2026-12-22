@@ -14,7 +14,7 @@ Changelog, How to play, and shared UI pieces.
 - `apps/web/src/screens/MiniGames.tsx:68` `MiniTile`, `:113` `MiniGameGrid`, `:192` `ForYou`; `apps/web/src/screens/forYou.ts:24` `forYouNow`
 - `apps/web/src/screens/results.ts:184` `resultModel`, `:234` `eveningLine`, `:247` `revealStep`, `:162` `keepUnits`, `:92` `seriesHero`; `apps/web/src/screens/home.ts:20` `homeGoals`; `apps/web/src/screens/format.ts:19` `FORMAT`
 - Shared base (31) in `apps/web/src/screens/`: `trail.ts` `useTrail` (scroll and focus on return), `motion.ts` `useFlight`, `useShow`, `share.tsx` `useShare`, `radios.ts` `onRadioKeys`, `scenes.tsx` `GameScene`
-- `apps/web/src/screens/Vote.tsx:13` `VoteStage` (full screen; `VoteCards` in `ui.tsx` only for the Kampus Tour panel); `records.ts:37` `recordSections`; `evening.ts:47` `titleBlocks`; `profile.ts:64` `highlight`
+- `apps/web/src/screens/Vote.tsx:13` `VoteStage` (full screen; `VoteCards` in `ui.tsx` only for the Kampus Tour panel); `apps/web/src/screens/records.ts:37` `recordSections`; `apps/web/src/screens/evening.ts:47` `titleBlocks`; `apps/web/src/screens/profile.ts:64` `highlight`
 - `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`; `VERSION` (`:220`)
 
 ## Invariants
