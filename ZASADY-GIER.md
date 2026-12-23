@@ -78,6 +78,9 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Gry rozstrzygające remis średnim czasem (Kolor liter, Liczenie, Inny element, Obrót, Literówka, Dziesiątki, Stój!) porównują średnią
   zaokrągloną do ms (`averageMs`), tą samą w miejscach partii i w `record.tie`; różnica ułamka ms to remis.
   W rekordach brak drugiego kryterium (stare zapisy) stoi za znanym, dwa braki remisują, brak nigdy nie liczy się jak zero; SQL i `compareRecords` mają ten sam porządek.
+- **Rekordy od zera (2026-12-23, wersja 2.3.0):** Stoper, Przytrzymaj, Za zasłoną, Rytm, Stój!, Narysuj koło, Środek, Nożyczki, Odcień, Balon, Kolor liter, Obrót, Literówka,
+  Sekwencja i Trzy kubki dostały zasady, po których stare wyniki są nieporównywalne. Serwer raz kasuje ich rekordy z rekordową partią (wersja 4 bazy w `stats.ts`);
+  historia partii, wygrane i pojedynki zostają. W pozostałych mini-grach rekordy zostają bez przeliczania.
 - Odświeżenie strony w trakcie = partia od nowa na kliencie. `nonce` w stanie (Stoper, Narysuj koło, Rytm, Sudoku) służy tylko do tego,
   żeby rewanż zamontował komponent od nowa.
 - Ranking, miejsca i rekord mini-gry składa `ranked` (core.ts). Wyjątek: Narysuj koło ma własne `isOver`, bo gracz oddaje do 10 wyników
@@ -104,7 +107,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 ### Sekwencja (`simon`)
 - Sekwencja 100 kolorów (0-3), najwyżej dwa takie same z rzędu. Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. Pierwsza seria ma 3 kroki (`START`), więc pomyłka w niej daje 0.
 - Pokaz przyspiesza: pole świeci `max(220, 450 − 20·(n − 3))` ms (`litMs`), przerwa jest zawsze 150 ms (`GAP_MS`), żeby dwa takie same pola było widać osobno.
-  Do 2026-12-23 seria zaczynała się od 1 kroku, a pokaz miał stałe 450 ms; rekordy z tamtej wersji zostają w tym samym rankingu.
+  Do 2026-12-23 seria zaczynała się od 1 kroku, a pokaz miał stałe 450 ms; rekordy z tamtej wersji skasowano.
 - Wynik: `score` = najdłuższa powtórzona seria, więcej lepiej. Walidacja: liczba całkowita 0-100.
 - Po ukończeniu serii klient wysyła `{ type: "progress", score }`. Serwer zapisuje ostatnią zaliczoną serię w `progress`.
   Postęp nie maleje, powtórzenie tej samej wartości nie dodaje serii; wynik końcowy nie może być mniejszy niż zapisany postęp.
@@ -118,8 +121,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Limit jest skończony, niezależnie od bufora 100 kolorów. Model czasu dla najwolniejszego pokazu: `T(N) ≈ N + (0,6+d)·N(N+1)/2`,
   gdzie `d` to założony średni czas decyzji na pole, a nie pomiar; nie obiecujemy ukończenia dowolnej serii w 300 s.
   Nie dodajemy szybkości jako drugiego kryterium: równe serie to remis.
-- Stare rekordy i detail pozostają bez resetu/przeliczania. Historyczny detail bez `progress` pokazuje zapisany wynik;
-  nie odtwarzamy utraconych serii dawnych timeoutów.
+- Rekordy sprzed 2026-12-23 skasowano, a utraconych serii dawnych timeoutów nie odtwarzamy.
 
 ### Stoper (`stoper`)
 - Trzy próby z celami 5, 10 i 7 s (`TARGETS_MS`), te same w każdej partii, żeby wyniki dało się porównać. Przed każdą odliczanie 3, 2, 1 (dotknięcia ignorowane);
@@ -131,8 +133,8 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Wynik: `deviation` = średnia odchyłka bez znaku, zaokrąglona do ms (int, od 0 do `WORST_MS` = 7333), mniej lepiej. Limit czasu: `WORST_MS`.
 - Ruch może też zawierać `tries`: trzy czasy zatrzymania w pełnych ms, każdy od 0 do 1,5 celu, zgodne z `deviation`.
   Serwer zachowuje je w mapie `tries` na potrzeby wyników i rekordowej partii. Ruch bez `tries` i timeout pozostają dozwolone.
-- Dawniej (do 2026-12-23) była jedna próba na 10 s, a jeszcze wcześniej losowy cel 6-14 s. Te rekordy zostają bez przeliczania, choć jedna szczęśliwa próba
-  jest łatwiejsza niż średnia z trzech; zapisana rekordowa partia dalej się otwiera (`target`, `stops`). `stateVersion` 1: trwająca dawna partia wraca do lobby.
+- Dawniej (do 2026-12-23) była jedna próba na 10 s, a jeszcze wcześniej losowy cel 6-14 s. Te rekordy skasowano, bo jedna szczęśliwa próba
+  jest łatwiejsza niż średnia z trzech. `stateVersion` 1: trwająca dawna partia wraca do lobby.
 
 ### Tabela Schultego (`schulte`)
 - Siatka 5×5 z liczbami 1-25 w losowym układzie, dotykasz po kolei od 1.
@@ -182,7 +184,7 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
 - Ekran zachowuje każde trafienie, także poniżej 150 ms, i cały czas ponad 5 s. Czasy to różnice zaokrąglonych
   znaczników monotonicznego zegara w pełnych ms; 0 ms może wynikać z rozdzielczości zegara. Od końca 30000 ms
   nowe odpowiedzi nie są przyjmowane, wynik jest wysyłany raz. Pula pytań i dostaw zapętla się jak dotychczas.
-  Historyczne rekordy/detail pozostają bez przeliczania; nowe wyniki używają poprawionego pomiaru.
+  Historyczne rekordy i detail Liczenia i Innego elementu pozostają bez przeliczania; nowe wyniki używają poprawionego pomiaru.
 - **Kolor liter**: nazwa koloru (CZERWONY, NIEBIESKI, ŻÓŁTY, ZIELONY) napisana kolorem liter; odpowiedź to kolor liter, nie słowo.
   W 25% plansz słowo zgadza się z kolorem (żeby nie dało się grać „zawsze inny”): dokładnie jedna w każdej kolejnej czwórce plansz,
   na losowej pozycji. Zgodne plansze są szybsze, więc każda partia ma ich tyle samo.
@@ -191,7 +193,7 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
   Zmianę widać na plakietce „Teraz słowo!” i obrysie pytania w kolorze gracza, z wibracją nowej fazy 40; zegar się nie zatrzymuje.
   Po pomyłce pytanie zostaje przez sekundę blokady z zaznaczoną dobrą odpowiedzią i zdaniem „Litery były zielone. Słowo cię oszukało!”.
   Seria świeci od 5, 10 i 20 trafień, a po partii widać najdłuższą serię i najszybszą odpowiedź (tylko na tym telefonie, serwer ich nie zapisuje).
-  Dawne partie były bez odwrócenia i z powtórkami plansz; ich rekordy zostają w tym samym rankingu bez przeliczania, więc nie są w pełni porównywalne.
+  Dawne partie były bez odwrócenia i z powtórkami plansz, więc ich rekordy skasowano.
 - **Liczenie**: działania losowane z czterech typów potasowanymi czwórkami (w każdej kolejnej czwórce po jednym, więc w puli po 50): `a + b` (10-99), `a − b` (a 20-99, b 10-a, wynik ≥ 0),
   `a × b` (2-9 × 2-12), `a : b` (dzielnik 2-9, wynik 2-12, zawsze bez reszty). Złe odpowiedzi to typowe pomyłki
   blisko poprawnej: ±1, ±2, ±10, ±20 przy dodawaniu i odejmowaniu, ±1, ±2, ±a, ±b przy mnożeniu, ±1, ±2, ±3 przy dzieleniu;
@@ -224,7 +226,7 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
 - Nad płótnem stoi rząd dziesięciu prób z małymi rysunkami (te z trójki w kolorze gracza) i średnia, od trzeciej próby. Po odświeżeniu strony zamiast wcześniejszych rysunków są same oceny.
 - Od trzeciej próby „Zostaw ten wynik i zakończ”. Dziesiąta próba jest wysyłana po 1,8 s, żeby było widać jej ocenę.
 - Wynik 0-1000 (dziesiąte części procenta), więcej lepiej. Stan trzyma trzy najlepsze próby (`top`) i oceny wszystkich po kolei (`scores`).
-  Rekordy sprzed średniej z trzech (jedna najlepsza próba) zostają bez przeliczania, choć dziś trudniej je pobić; ich rekordowa partia pokazuje tę jedną próbę.
+  Rekordy sprzed średniej z trzech (jedna najlepsza próba) skasowano, bo dziś trudniej byłoby je pobić.
 - Ekran końcowy: karta na gracza w kolejności rankingu (nick, duży wynik), pod nią trzy najlepsze próby z przerywanym idealnym okręgiem i oceną; bez osobnej tabeli wyników.
 - Koniec, gdy każdy ma 10 prób (pusta lista kończy pozostałe). Dlatego Koło nie używa `ranked`: koniec zależy od `waitingFor`, nie od pierwszego wyniku (ZASADY-GIER §1).
 
@@ -237,7 +239,7 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
   zapisana w dziesiątych częściach (int). Mniej lepiej. CIEDE2000 jest bliższe temu, co widzi oko: dawne CIE76 za tę samą widoczną różnicę odejmowało od 9 do 25 punktów.
   Podwojenie trzyma typowy wynik z pamięci tam, gdzie był (około 85%), a losowy strzał daje około 30%.
 - Pusta lista = limit czasu = 5 × 100.
-- Rekordy sprzed zmiany (pięć pojedynczych kolorów, CIE76) zostają bez przeliczania, choć nie są porównywalne; stara rekordowa partia pokazuje pary kolorów bez procentów.
+- Rekordy sprzed zmiany (pięć pojedynczych kolorów, CIE76) skasowano, bo nie są porównywalne.
 - Ekran: pasek `Stats` z licznikiem „Kolor 1/5” i średnią dotychczasowych, wzór i podgląd mają ten sam rozmiar (duże pole wydaje się jaśniejsze i bardziej nasycone), suwaki startują losowo,
   przycisk „Zatwierdź kolor” w kolorze gracza; wszystko mieści się na 360×640. Po zatwierdzeniu, także ostatniego koloru, wzór i odpowiedź stoją obok siebie, a suwaki zostają na miejscu:
   na każdym jest znak wzoru, pasek pomyłki od gałki gracza (0,4 s; na barwie krótszą drogą, także przez brzeg) i podpowiedź z `hints`
@@ -325,7 +327,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim punktem. Dzięki temu przypadkowe stuknięcie w puste pole nie psuje rundy.
 - Wynik = suma 9 najmniejszych błędów (`COUNTED`), zapisana w dziesiątych częściach procenta (int), mniej lepiej. Najgorsza runda odpada, więc jedna wpadka nie przekreśla partii.
 - Pusta lista = limit czasu = 9 × 100% (więcej niż najgorsza uczciwa partia).
-- Rekordy sprzed zmiany (10 prostych, suma wszystkich rund) zostają bez przeliczania, choć nie są porównywalne; stara rekordowa partia dalej się pokazuje.
+- Rekordy sprzed zmiany (10 prostych, suma wszystkich rund) skasowano, bo nie są porównywalne.
 - Ekran: kwadratowy kafel z linią (poprzeczne kreski na końcach). Liczy się miejsce podniesienia palca: punkt można przytrzymać
   i przesunąć. W trakcie celowania pierścień pokazuje najbliższy punkt linii
   (tylko w strefie akceptacji). Puszczenie poza strefą: potrząśnięcie linii i „Dotknij bliżej linii”, bez wibracji (to nie pomyłka), runda trwa dalej.
@@ -345,15 +347,15 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Losowe jest tylko to, które bodźce są czerwone: dokładnie co trzeci (`round(N / 3)`), w kolejności potasowanej na serwerze.
 - Jedno dotknięcie na bodziec. Zielony = trafienie, czerwony = błąd. Dotknięcie szybciej niż 200 ms od pojawienia się (`MIN_REACTION_MS`)
   to spóźniony palec z poprzedniego bodźca albo zgadywanie: ekran je ignoruje, a bodziec dalej czeka. Przepuszczony zielony nic nie kosztuje (brak punktu).
-- Czas reakcji liczy ekran od pierwszej klatki z bodźcem do znacznika dotyku, jak w Refleksie; starsze rekordy zostają bez przeliczania.
+- Czas reakcji liczy ekran od pierwszej klatki z bodźcem do znacznika dotyku, jak w Refleksie.
 - Jeden ruch z `taps`: czas reakcji na każdy bodziec w ms (int) albo `null`, gdy nie było dotknięcia. Wynik liczy serwer:
   `times` (reakcje na zielone) i `errors` (dotknięte czerwone).
 - Trafienie do 400 ms (`FAST_MS`) to 2 punkty, wolniejsze 1, błąd zabiera 4, nie mniej niż 0, więcej lepiej (najwięcej 54). Przy remisie niższa średnia reakcji; dwa wyniki bez trafień to remis,
   a zero punktów z trafieniami jest wyżej niż zero bez trafień.
 - Kara jest punktowa, nie blokadą 1 s jak w innych grach na czas: blokada zjadałaby kolejne bodźce, a −4 przy 1/3 czerwonych
   i tak zeruje nawet szybkie klepanie na oślep (2 × 27 − 4 × 14 < 0).
-- Stan trzyma też `taps` każdego gracza, `stateVersion` 1. Dawne partie (trafienie 1 punkt, błąd −2, dotknięcia od 100 ms) nie mają `taps`:
-  ich rekordy zostają bez przeliczania, a ekran rekordowej partii liczy je po staremu (`oldScore`), bez przebiegu.
+- Stan trzyma też `taps` każdego gracza, `stateVersion` 1. Dawne partie (trafienie 1 punkt, błąd −2, dotknięcia od 100 ms) nie mają `taps`;
+  ich rekordy skasowano 2026-12-23.
 - Walidacja: najwyżej tyle czasów, ile bodźców, każdy od 200 ms do odstępu swojego bodźca. Pusta lista = limit czasu = 0 pkt.
 - Ekran: zielony z napisem „Dotknij”, czerwony z dłonią i „Stój!” (kolor nie jest jedynym sygnałem), bez przejścia. Trafienie gasi pole, pokazuje „+2” albo „+1”
   z czasem i puszcza falę spod palca, większą przy szybszej reakcji (znika najpóźniej z następnym bodźcem). Błąd to „−4”, czerwony błysk z potrząśnięciem i wibracja 60.
@@ -405,7 +407,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Kubek z każdego miejsca listy idzie na następne, z ostatniego na pierwsze (`moveCup`).
 - **Karuzela** przesuwa wszystkie trzy kubki naraz, w losową stronę i w czasie jednej zamiany. W rundzie jest ich `carousels(r)` = min(3, ⌊(r + 1) / 5⌋):
   od rundy 5 jedna, od 10 dwie, od 15 trzy; zastępują zwykłe zamiany, nigdy pierwszą i nigdy jedna po drugiej.
-  Do 2026-12-23 były same pary, a kulkę zawsze było widać 1 s; rekordy z tamtej wersji zostają w tym samym rankingu.
+  Do 2026-12-23 były same pary, a kulkę zawsze było widać 1 s; rekordy z tamtej wersji skasowano.
   Ta sama para nie pada dwa razy z rzędu, także odwrócona (druga zamiana cofałaby pierwszą).
   Gdzie kulka jest po tasowaniu, liczy `ballAt(round)`: ta sama funkcja na serwerze i w ekranie.
 - Jeden ruch z `picks`: wskazane miejsce (int 0-2) w kolejnych rozegranych rundach.
@@ -540,7 +542,7 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   o pół uderzenia wynik jest przypadkowy.
 - Walidacja: dokładnie 3 listy, w każdej najwyżej 6 czasów całkowitych od 300 do 8 odstępów, ściśle rosnących; runda może być pusta. Pusta lista rund = limit czasu = 308 ms.
 - Stan trzyma `intervals`, `results` i `taps` (listy rund każdego gracza), `stateVersion` 1. Dawne partie miały jedną próbę 10 s po 8 uderzeniach
-  (`interval`, płaskie `taps` albo brak); ich rekordy zostają bez przeliczania, choć liczyły się inaczej, a ekran rekordowej partii pokazuje przy nich odchyłkę i tempo.
+  (`interval`, płaskie `taps` albo brak); ich rekordy skasowano 2026-12-23, bo liczyły się inaczej.
 - Grający nie widzi limitu tury ani licznika sekund (tykanie co sekundę podawałoby tempo 60 BPM).
 - Jedyna gra z dźwiękiem: metronom klika (WebAudio), błyska polem (pierwsze uderzenie mocniej) i wibruje 30. Bez gestu
   (start sam po 15 s instrukcji) albo przy wyciszonym telefonie zostaje wahadło, błysk i wibracja, więc gra jest grywalna bez dźwięku.
@@ -590,11 +592,11 @@ Przebieg, walidacja i ekran końcowy jak w Kolorze liter (`quiz.ts`, `Quiz.tsx`)
   taka figura jest losowana od nowa.
 - `b` to `a` (albo odbicie `a`, gdy `mirror`) obrócone o 90, 180 albo 270°. Sześć rodzajów planszy (3 kąty × ta sama/lustro)
   idzie potasowanymi szóstkami: w każdej kolejnej szóstce par każdy rodzaj raz, więc każda partia ma ich tyle samo.
-  Dawne partie miały kąt i `mirror` losowane osobno; ich rekordy zostają bez przeliczania.
+  Dawne partie miały kąt i `mirror` losowane osobno.
 - **Finał na skos**: w parach pokazanych od 20. sekundy (`TILT_MS`, ostatnie 10 s) druga figura jest przekręcona dodatkowo o 45° (`TILT`).
   Pary i odpowiedzi się nie zmieniają. Decyduje chwila pokazania, więc para, która już stoi, się nie przekręca.
   Zmianę widać na plakietce „Teraz na skos!” i obrysie pytania w kolorze gracza, z wibracją nowej fazy 40; zegar się nie zatrzymuje.
-  Dawne partie były bez finału na skos; ich rekordy zostają w tym samym rankingu bez przeliczania, więc nie są w pełni porównywalne.
+  Dawne partie były bez finału na skos, więc ich rekordy skasowano 2026-12-23.
 - Obie figury pary mają na ekranie tę samą skalę, dobraną do większego wymiaru pary, więc rozmiar niczego nie zdradza.
 - Po pomyłce para zostaje przez sekundę blokady: druga figura obraca się i nakłada na pierwszą (`fit`). Ta sama pasuje w całości i zielenieje,
   a w lustrze klocki, które nie trafiają, świecą kolorem ostrzeżenia. Zaznaczona jest też dobra odpowiedź.
@@ -618,7 +620,7 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   trzy z błędem i jedno poprawne, które trzeba znaleźć. Stoi ono na pozycji `wrong`, więc stan gry się nie zmienia.
   Decyduje chwila pokazania, więc plansza, która już stoi, zostaje bez zmian. Zmianę widać na plakietce „Teraz znajdź poprawne!”
   nad słowami i obrysie siatki w kolorze gracza, z wibracją nowej fazy 40; zegar się nie zatrzymuje.
-  Dawne partie były bez finału i z krótszą listą słów; ich rekordy zostają w tym samym rankingu bez przeliczania, więc nie są w pełni porównywalne.
+  Dawne partie były bez finału i z krótszą listą słów, więc ich rekordy skasowano 2026-12-23.
 - Pomyłka blokuje na 1 s i zabiera punkt, potem przychodzi następna plansza (bez drugiej próby). Przez blokadę błędne słowo poprawia się na oczach gracza,
   a nad siatką stoi „ogród, nie ogrud”: zwykle chodzi o słowo przeoczone, w finale o dotknięte. Dobra odpowiedź jest zaznaczona.
 - Po partii widać najdłuższą serię, najszybszą odpowiedź i „Do zapamiętania”: poprawną pisownię najwyżej trzech ostatnich słów z pomyłek
@@ -661,8 +663,8 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Cele (`targets`) losuje serwer: 5 czasów w pełnych ms, każdy 1000-5000 (`MIN_MS`, `MAX_MS`), te same dla wszystkich.
   Suma celów to zawsze 15 000 ms (`TOTAL_MS`, losowanie do skutku przez `withSum`): odchyłka rośnie z długością celu, więc każda partia jest równie trudna.
   Bez `nonce`: pięć losowych ms praktycznie się nie powtarza, więc rewanż montuje ekran od nowa po samych celach.
-- `stateVersion` 1 od finału: trwająca dawna partia wraca do lobby. Rekordy sprzed finału (do 2026-12-23) zostają bez przeliczania, choć dawna
-  piąta runda była łatwiejsza; zapisana rekordowa partia dalej się otwiera.
+- `stateVersion` 1 od finału: trwająca dawna partia wraca do lobby. Rekordy sprzed finału (do 2026-12-23) skasowano, bo dawna
+  piąta runda była łatwiejsza.
 - Jeden ruch z `holds`: czasy trzymania w ms (int) w kolejnych rundach, mierzone na kliencie między dotknięciem a puszczeniem.
 - Wynik liczy serwer: odchyłka rundy (`deviation`) = |czas trzymania − cel|, ucięta do celu; wynik = suma z 5 rund w ms (int), mniej lepiej,
   równe to remis. Ucięcie sprawia, że puszczenie od razu i trzymanie bez końca kosztują tyle samo.
@@ -679,7 +681,7 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   tej samej dla wszystkich: tyle stuknięć balon wytrzymuje, następne go rozrywa. Pierwsze 4 stuknięcia są zawsze bezpieczne, a zakres podaje instrukcja.
   Ryzyko ma się opłacać: stop zawsze na 4 daje 40 pkt bez pęknięć, najlepszy stały stop (16) daje 96 pkt i cztery pęknięcia.
   Suma to zawsze 175 (`TOTAL`), a ta sama strategia stop daje w każdej partii ten sam wynik (stały komplet zamiast samej stałej sumy, ZASADY §3).
-  Dawne partie miały komplet 11-20, a wcześniej wytrzymałości 1-30 o sumie 155 (`withSum`); ich rekordy i tabele zostają bez przeliczania.
+  Dawne partie miały komplet 11-20, a wcześniej wytrzymałości 1-30 o sumie 155 (`withSum`); ich rekordy skasowano 2026-12-23.
   Komplet 11-20 dawał 110 pkt bez ryzyka (stop na 11); w nowym ten wynik nadal da się przebić, ale trzeba ryzykować i pamiętać, które balony już były.
 - „Zgarnij” dopisuje punkty balonu do sumy i daje następny balon. Pęknięcie daje za ten balon 0 (zgarnięte wcześniej punkty zostają).
   Zgarnąć można też pusty balon (0 stuknięć, 0 punktów, bez pęknięcia).
@@ -806,7 +808,7 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   która stoi tam, gdzie naprawdę była w chwili dotknięcia (bez cofania i dojazdu), a na końcu wskakuje werdykt z odchyłką; dotknięcie pomija pokaz.
 - Rundy 7 i 8 to finał: po 2,5 s przerwy obie kulki ruszają naraz, każda na swoim torze, i dotyka się toru tej, która jest na mecie. Do met dojeżdżają
   co najmniej 0,7 s po sobie (`FINAL_GAP_MS`; odstęp robi `visible`). To dalej dwa zwykłe pomiary, a odsłona obu czeka, aż zatrzymane są obie.
-  Kształt stanu i ruchu się nie zmienia, więc `stateVersion` zostaje. Rekordy sprzed finału (do 2026-12-23) zostają bez przeliczania, choć było łatwiej.
+  Kształt stanu i ruchu się nie zmienia, więc `stateVersion` zostaje. Rekordy sprzed finału (do 2026-12-23) skasowano, bo było łatwiej.
 - Rundy (`rounds`) losuje serwer, te same dla wszystkich. Każda to dwa niezależne czasy w pełnych ms: `visible` 800-2000
   (`MIN_VISIBLE`, `MAX_VISIBLE`: tyle kulkę widać) i `hidden` 1000-4000 (`MIN_HIDDEN`, `MAX_HIDDEN`: tyle jedzie za zasłoną do mety).
   Suma `hidden` to zawsze 20 000 ms (`TOTAL_HIDDEN`, losowanie do skutku przez `withSum`): odchyłka rośnie z czasem za zasłoną,
@@ -837,7 +839,7 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Kształt jest losowo przesunięty w polu (margines 0,05 od krawędzi), żeby środek kafla niczego nie podpowiadał.
 - Każdy kształt to jeden gęsty wielokąt (współrzędne 0-1 w ułamkach pola, zaokrąglone do 3 miejsc). Dziura i druga wyspa są dołączone mostkiem o zerowej szerokości,
   który nie ma pola. Dziury się nie liczy, a obie wyspy liczą się razem. Ekran rysuje ten sam wielokąt, bez obrysu, więc pole na ekranie i na serwerze jest to samo.
-- Rekordy sprzed zmiany kształtów (pięć mniejszych plam) zostają bez przeliczania, choć nie są w pełni porównywalne; stara rekordowa partia dalej się rysuje.
+- Rekordy sprzed zmiany kształtów (pięć mniejszych plam) skasowano, bo nie są porównywalne.
 - Cięcie to prosta przez punkt dotknięcia i punkt puszczenia palca (`a`, `b`), przedłużona w obie strony; jak długi był ruch, nie ma znaczenia.
 - Wynik liczy serwer: `split` obcina wielokąt do obu stron prostej, `share` to udział jednej strony w polu kształtu.
   Gdy prosta tnie kształt na więcej niż dwa kawałki, liczą się strony prostej (kawałki po tej samej stronie się sumują).

@@ -19,6 +19,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
       "W Narysuj koło liczy się średnia z trzech najlepszych prób. Środek ma też łuki i łamane, a najgorsza runda odpada. W Odcieniu na koniec zapamiętujesz dwa kolory naraz",
       "Kolor liter, Obrót i Literówka mają zwrot na ostatnie 10 sekund: wybierasz słowo zamiast koloru, figura staje na skos, a szukasz jedynego poprawnego słowa",
       "W Balonie ryzyko bardziej się opłaca, bo balony wytrzymują od 4 do 31 stuknięć. W Śledzeniu dotykasz kulek, a powtórka pokazuje, gdzie zgubiła się twoja. Inny element co jakiś czas daje łatwą planszę",
+      "Piętnaście gier z nowymi zasadami zaczyna rekordy od zera, bo starych wyników nie dałoby się uczciwie porównać: Stoper, Przytrzymaj, Za zasłoną, Rytm, Stój!, Narysuj koło, Środek, Nożyczki, Odcień, Balon, Kolor liter, Obrót, Literówka, Sekwencja i Trzy kubki. Historia partii i wygrane zostają",
     ],
   },
   {
