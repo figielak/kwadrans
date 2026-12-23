@@ -21,6 +21,8 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - 28:D-06 An attempt belongs to the week it started in. When the week ends an unfinished one keeps the points it has and cannot be played on. Leaving keeps it open; starting already uses it up. A reload during a haul loses the fish (27:D-07).
 - 28:D-07 Records count the catcher, not the owner (33 may move fish). Equal length: the earlier fish keeps the record. A record in a species missing from my album shows holder and length, but no name (27-10 hides names).
 - 28:D-08 Players are profiles, shown by nick. The contest opens after the first normal trip, because lessons teach the haul.
+- 28:D-09 (2026-12-23, the user's choice) Players read „Połów tygodnia”, not „Zawody”, which is already a group of games in the lobby. Code, tables and routes keep `contest` and `rybyZawody`.
+  Never write „w połowie”: it reads as „halfway”; use „miejsce”, „ranking” or „podejście” instead.
 
 ## Tasks
 - [x] **28-01 Write down the rules**
@@ -61,7 +63,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   The reveal gets a line when my catch takes a record („Rekord! Kuba miał 118 cm”), above the album line of `albumNews`. No inflected nicks.
   Accept: two browser contexts: Ala beats Ola's record, Ola sees the news once and the new holder; album and reveal still fit 360×640.
 - [ ] **28-09 The live tile**
-  `Home.tsx`: the small line of the tile „Na ryby” from `GET /tile`, first match wins: „Pobity rekord”, „Nowe zawody” (no attempt this week), „2. w zawodach”, „album 7/24”, and „album 24 ryb” without a profile or an answer. A dot for the first two.
+  `Home.tsx`: the small line of the tile „Na ryby” from `GET /tile`, first match wins: „Pobity rekord”, „Nowy połów” (no attempt this week), „2. miejsce”, „album 7/24”, and „album 24 ryb” without a profile or an answer. A dot for the first two.
   There is room for about 14 characters and Home has 5 px to spare, so the full sentence stands on the start screen (`RybyStart.tsx`). The request goes in parallel with the others and never delays Home.
   Accept: `design/przebudowa/skrypt/start.mjs` with the five states: nothing cut, tiles above the tray at 360×640.
 - [ ] **28-10 Acceptance**

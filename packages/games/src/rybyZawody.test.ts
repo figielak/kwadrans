@@ -5,7 +5,7 @@ import { coins, haulFish, isOpen, SPECIES, speciesOf, WATERS } from "./rybyGatun
 import type { Action } from "./rybyWyprawa.ts";
 import { actAttempt, type Attempt, CONTEST, contestActionSchema, contestPoints, contestTable, contestWater, publicAttempt, startAttempt } from "./rybyZawody.ts";
 
-// Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19, „Zawody tygodnia”:
+// Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19, „Połów tygodnia”:
 // - łowiska zmieniają się co tydzień po kolei, a sprzęt jest pożyczony i zależy tylko od łowiska,
 // - podejście to 10 rzutów; ryby rzutu zależą tylko od jego losowości, a nie od wcześniejszych wyborów,
 // - punkty to monety za rybę, a za dużą połowa, bez premii; strata daje 0 i zużywa rzut,

@@ -138,8 +138,8 @@ To **gra bez pokoju**: nie jest `GameDefinition`, nie ma jej w `GAMES`, lobby, t
 Otwiera ją kafel „Na ryby” na ekranie głównym (bez nicku najpierw o niego prosi), a „Wróć” z karty wędkarskiej i z portu prowadzi z powrotem.
 Otwarta gra ma w adresie `/#ryby`, więc odświeżenie wraca do niej. Jej ekrany to osobny plik, pobierany dopiero przy wejściu.
 
-**Co widzą inni:** nick, punkty z zawodów tygodnia i rekordy gatunków (długość ryby, kto ją złowił i czyj rekord pobił). Monety, sprzęt, album i kod postępu widzi tylko właściciel.
-Zawody tygodnia to jedno łowisko i pożyczony sprzęt, taki sam dla wszystkich, więc postęp nie daje przewagi, a nagrodą jest miejsce. To ranking samej gry: nie należy do „Zawodów” (2.5) ani do ekranu „Rekordy”.
+**Co widzą inni:** nick, punkty z połowu tygodnia i rekordy gatunków (długość ryby, kto ją złowił i czyj rekord pobił). Monety, sprzęt, album i kod postępu widzi tylko właściciel.
+Połów tygodnia to jedno łowisko i pożyczony sprzęt, taki sam dla wszystkich, więc postęp nie daje przewagi, a nagrodą jest miejsce. To ranking samej gry: nie należy do „Zawodów” (2.5) ani do ekranu „Rekordy”.
 
 ## 3. Architektura
 
@@ -156,7 +156,7 @@ Jawny wyjątek: kanał `live` przenosi dekoracyjną liczbę zgłaszaną przez kl
 nie zmienia stanu zasad, wyników ani rekordów; serwer sprawdza tylko dostęp, format i limit wysyłki.
 
 **Gra bez pokoju** („Na ryby”): zasady to też czyste funkcje w `packages/games`, ale klient wysyła akcje przez HTTP (`/api/ryby`), a serwer trzyma zapis w SQLite
-(`ryby_profiles`, `ryby_keys`, `ryby_fish`, zawody tygodnia w `ryby_weeks` i `ryby_attempts`, a pobite rekordy w `ryby_news`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.
+(`ryby_profiles`, `ryby_keys`, `ryby_fish`, połów tygodnia w `ryby_weeks` i `ryby_attempts`, a pobite rekordy w `ryby_news`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.
 Gracza rozpoznaje losowy klucz w ciasteczku HttpOnly (w bazie tylko jego skrót), a nie nick. Każda akcja to jedna transakcja, a powtórka po zerwanym połączeniu jest bezpieczna.
 
 ### Interfejs gry
