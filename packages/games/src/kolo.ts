@@ -5,6 +5,8 @@ import { type GameDefinition, type PlayerId, rankPlaces, rankResults } from "./c
 export type Point = [number, number];
 
 export const ATTEMPTS = 10;
+/** Tyle najlepszych prób składa się na wynik (średnia); brakująca liczy się jak 0. */
+export const COUNTED = 3;
 export const MIN_POINTS = 20;
 export const MAX_POINTS = 1000;
 /** Mniejsze koło łatwiej narysować płynnie, więc nie liczy się. */
@@ -16,7 +18,7 @@ const GAP_FREE = 0.03;
 /** Jak ostro kara rośnie z błędem promienia; do strojenia na rysunkach z telefonu. */
 const STRICTNESS = 4;
 
-/** Pusty rysunek kończy pozostałe próby (zostaje najlepsza, bez żadnej 0 pkt). */
+/** Pusty rysunek kończy pozostałe próby (zostaje średnia z oddanych, bez żadnej 0 pkt). */
 export type Move = { type: "result"; points: Point[] };
 
 export interface Result {
@@ -32,10 +34,10 @@ export interface State {
   nonce: number;
   /** Oddane próby; niedokończone koło klient odrzuca sam, więc się nie liczy. */
   attempts: Record<PlayerId, number>;
-  /** Najlepsza próba każdego gracza. */
-  best: Record<PlayerId, Result>;
-  /** Najgorsza próba, do pokazania obok najlepszej. */
-  worst: Record<PlayerId, Result>;
+  /** Najwyżej COUNTED najlepszych prób, od najlepszej. */
+  top: Record<PlayerId, Result[]>;
+  /** Oceny wszystkich prób po kolei, do rzędu prób na ekranie. */
+  scores: Record<PlayerId, number[]>;
 }
 
 export type View = State;
@@ -99,7 +101,19 @@ export function judge(points: Point[]): Result & { status: "ok" | "unfinished" |
 
 const inCanvas = (v: number) => v >= 0 && v <= 1;
 
-const byScore = (a: { score: number }, b: { score: number }) => b.score - a.score;
+/** Rysunki, z których jest wynik. Rekordowe partie sprzed średniej z trzech mają w stanie jedną najlepszą próbę (`best`). */
+export function drawings(state: State, player: PlayerId): Result[] {
+  const old = (state as { best?: Record<PlayerId, Result> }).best?.[player];
+  return state.top?.[player] ?? (old ? [old] : []);
+}
+
+/** Średnia z trzech najlepszych (int); w starej rekordowej partii wynik jej jedynej próby. */
+export function total(state: State, player: PlayerId): number {
+  const counted = drawings(state, player);
+  return state.top ? Math.round(counted.reduce((sum, r) => sum + r.score, 0) / COUNTED) : (counted[0]?.score ?? NaN);
+}
+const totals = (state: State) => Object.fromEntries(state.players.map((p) => [p, total(state, p)]));
+const byScore = (a: number, b: number) => b - a;
 
 // ponytail: klient może wysłać okrąg wygenerowany kodem; między znajomymi wystarczy.
 export const kolo: GameDefinition<State, Move> = {
@@ -107,11 +121,13 @@ export const kolo: GameDefinition<State, Move> = {
   name: "Narysuj koło",
   minPlayers: 1,
   maxPlayers: 6,
+  // 1: wynik to średnia z trzech najlepszych prób (`top`, `scores` zamiast `best`, `worst`).
+  stateVersion: 1,
   live: { kind: "round", total: ATTEMPTS },
   turnSeconds: 120,
   moveSchema: z.object({ type: z.literal("result"), points: z.array(z.tuple([z.number(), z.number()])).max(MAX_POINTS) }),
 
-  setup: (players, rng) => ({ players, nonce: Math.floor(rng() * 2 ** 32), attempts: {}, best: {}, worst: {} }),
+  setup: (players, rng) => ({ players, nonce: Math.floor(rng() * 2 ** 32), attempts: {}, top: {}, scores: {} }),
 
   validateMove: (state, player, { points }) =>
     state.players.includes(player) &&
@@ -119,32 +135,24 @@ export const kolo: GameDefinition<State, Move> = {
     (points.length === 0 || (points.length >= MIN_POINTS && points.length <= MAX_POINTS && points.every(([x, y]) => inCanvas(x) && inCanvas(y)))),
 
   applyMove: (state, player, { points }) => {
-    const best = state.best[player];
-    const worst = state.worst[player];
-    if (points.length === 0) {
-      const none = { score: 0, points: [] };
-      return {
-        ...state,
-        attempts: { ...state.attempts, [player]: ATTEMPTS },
-        best: { ...state.best, [player]: best ?? none },
-        worst: { ...state.worst, [player]: worst ?? none },
-      };
-    }
+    const top = state.top[player] ?? [];
+    const scores = state.scores[player] ?? [];
+    const done = points.length === 0;
     const { score, points: cut } = judge(points);
-    const now = { score, points: cut };
     return {
       ...state,
-      attempts: { ...state.attempts, [player]: (state.attempts[player] ?? 0) + 1 },
-      best: { ...state.best, [player]: best && best.score >= score ? best : now },
-      worst: { ...state.worst, [player]: worst && worst.score <= score ? worst : now },
+      attempts: { ...state.attempts, [player]: done ? ATTEMPTS : (state.attempts[player] ?? 0) + 1 },
+      // Sortowanie jest stabilne: przy równej ocenie zostaje wcześniejsza próba.
+      top: { ...state.top, [player]: done ? top : [...top, { score, points: cut }].sort((a, b) => b.score - a.score).slice(0, COUNTED) },
+      scores: { ...state.scores, [player]: done ? scores : [...scores, score] },
     };
   },
 
   playerView: (state): View => state,
 
-  isOver: (state) => (kolo.waitingFor(state).length ? null : rankResults(state.players, state.best, byScore)),
-  places: (state) => rankPlaces(state.players, state.best, byScore),
-  record: { lower: false, score: (state, player) => state.best[player]?.score ?? NaN },
+  isOver: (state) => (kolo.waitingFor(state).length ? null : rankResults(state.players, totals(state), byScore)),
+  places: (state) => rankPlaces(state.players, totals(state), byScore),
+  record: { lower: false, score: (state, player) => (state.top && !(player in state.top) ? NaN : total(state, player)) },
 
   waitingFor: (state) => state.players.filter((p) => (state.attempts[p] ?? 0) < ATTEMPTS),
 

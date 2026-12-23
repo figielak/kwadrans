@@ -304,7 +304,7 @@ animacja tylko go dogania na ekranie.
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
   | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s` |
-  | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
+  | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; kolor oceny biegnie po narysowanym kole razem z dobiegającym procentem; pętla w podglądzie koła) | `0.5s` Gomoku i ocena w Narysuj koło; `2.5s` podgląd Narysuj koło |
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
@@ -314,7 +314,7 @@ animacja tylko go dogania na ekranie.
   | `wieza-wave` | Wieża: błysk idealnego trafienia schodzi po piętrach serii (40 ms na piętro, najwyżej 8) | `0.4s` |
   | `wieza-note` | Wieża: ocena obok położonego piętra, nigdy na torze następnego klocka; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
   | `tort-apart` | Tort po „Pokrój” i Nożyczki po cięciu: kawałki rozsuwają się, wszystkie naraz | `0.3s` |
-  | `tort-shine` | Tort i Nożyczki: idealne cięcie raz rozbłyska | `0.5s` |
+  | `tort-shine` | Tort i Nożyczki: idealne cięcie raz rozbłyska; Narysuj koło: nowa najlepsza próba | `0.5s` |
   | `nozyczki-spark` | Nożyczki: iskra biegnie wzdłuż cięcia w kierunku ruchu palca, razem z rozsunięciem części | `0.25s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
@@ -415,6 +415,7 @@ animacja tylko go dogania na ekranie.
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Tort: „Pokrój”, i Nożyczki: cięcie, bo to finał celowania (tak samo przy dobrym i złym) | 25 |
+  | Narysuj koło: nowa najlepsza próba, po odsłonie oceny | 25 |
   | Wieża: klocek siada na wieży, bo układanie jest całą grą (pudło to 60) | 8 |
   | Na ryby: zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: znak kodu wskakuje w swoje pole | 8 |
@@ -431,7 +432,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach oraz Klocki i Wieża, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło oraz Klocki i Wieża, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

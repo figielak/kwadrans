@@ -211,7 +211,7 @@ export type { Symbol as InnySymbol, View as InnyView } from "./inny.ts";
 export { SIDE as DZIESIATKI_SIDE, take as dziesiatkiTake, TARGET as DZIESIATKI_TARGET, type View as DziesiatkiView } from "./dziesiatki.ts";
 export { type Cells as ObrotCells, score as obrotScore, type View as ObrotView } from "./obrot.ts";
 export { score as literowkaScore, type View as LiterowkaView } from "./literowka.ts";
-export { ATTEMPTS as KOLO_ATTEMPTS, judge as koloJudge, MAX_POINTS as KOLO_MAX_POINTS, type Point as KoloPoint, type View as KoloView } from "./kolo.ts";
+export { ATTEMPTS as KOLO_ATTEMPTS, COUNTED as KOLO_COUNTED, drawings as koloDrawings, judge as koloJudge, MAX_POINTS as KOLO_MAX_POINTS, type Point as KoloPoint, total as koloTotal, type View as KoloView } from "./kolo.ts";
 export { COUNT as KOLOR_COUNT, distance as kolorDistance, type Hsb, hints as kolorHints, hsbToRgb as kolorHsbToRgb, SHOW_MS as KOLOR_SHOW_MS, type View as KolorView } from "./kolor.ts";
 export { MAX_ANSWER as KAT_MAX_ANSWER, type Round as KatRound, SHOW_MS as KAT_SHOW_MS, type View as KatView } from "./kat.ts";
 export { BALLOONS as BALON_BALLOONS, MAX_SAFE as BALON_MAX_SAFE, score as balonScore, type View as BalonView } from "./balon.ts";

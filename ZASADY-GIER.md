@@ -179,10 +179,10 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
 
 ### Narysuj koło (`kolo`)
 - Limit 120 s na wszystkie próby, wspólny termin od końca instrukcji: ani próba, ani koniec prób rywala go nie odnawia.
-- Do 10 prób palcem, liczy się najlepsza. Punkty rysunku w układzie 0-1 względem kwadratowego płótna.
+- Do 10 prób palcem, liczy się średnia z trzech najlepszych (`COUNTED`), a brakująca do trzech liczy się jak 0. Punkty rysunku w układzie 0-1 względem kwadratowego płótna.
 - Na środku płótna jest mała kropka (pomoc w wyobrażeniu sobie koła); ocena nie zależy od położenia rysunku.
 - Każda próba to osobny ruch `result` z `points` (20-1000 punktów, wszystkie w 0-1). Pusta lista kończy pozostałe próby
-  (zostaje dotychczasowa najlepsza); to też ruch po limicie czasu.
+  (zostaje średnia z dotychczasowych trzech najlepszych); to też ruch po limicie czasu.
 - Ocenę liczy serwer (`judge`), klient woła tę samą funkcję przed wysłaniem i niedokończonego koła nie wysyła, więc nie zużywa próby.
   Odrzucony rysunek: potrząśnięcie płótna i powód pod nim, bez wibracji (ruch zignorowany, nie pomyłka).
 - `judge`: obcina rysunek po pełnym obrocie (zakładka nie liczy się), dopasowuje okrąg (metoda Kåsy), potem:
@@ -190,10 +190,14 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
   - promień poniżej 0,15: `small`, 0 pkt,
   - inaczej `score = 1000 × (1 − 4 × średni błąd promienia / r)² × (1 − przerwa)`, gdzie przerwa między początkiem
     a końcem liczona w częściach obwodu, pierwsze 3% za darmo.
-- `judge` zwraca też dopasowany okrąg (`circle`). Po próbie klient pokazuje go przerywaną linią, rysunek koloruje według
-  odchylenia od niego (zielony blisko, czerwony od 10% promienia), a na środku płótna wynik z porównaniem do najlepszej próby.
-- Wynik 0-1000 (dziesiąte części procenta), więcej lepiej. Stan trzyma `best` i `worst` każdego gracza.
-- Ekran końcowy: karta na gracza w kolejności rankingu (nick, duży najlepszy wynik), pod nią miniatury „Najlepsza” (z przerywanym idealnym okręgiem) i „Najgorsza”; bez osobnej tabeli wyników.
+- `judge` zwraca też dopasowany okrąg (`circle`). Po próbie przez 0,5 s kolor biegnie po rysunku od początku do końca (zielony blisko okręgu, czerwony od 10% promienia), a procent w środku koła dobiega razem z nim;
+  potem pojawia się przerywany okrąg, znak najgorszego miejsca, „Najlepsza próba!”, „W trójce” albo „Poza trójką” i jedno zdanie o błędzie, który kosztował najwięcej
+  (`diagnose` w `koloShow.ts`: przerwa, koniec obok początku, owal, falowanie, jedno wgniecenie). Dotknięcie płótna od razu zaczyna następną próbę i przerywa odsłonę.
+- Nad płótnem stoi rząd dziesięciu prób z małymi rysunkami (te z trójki w kolorze gracza) i średnia, od trzeciej próby. Po odświeżeniu strony zamiast wcześniejszych rysunków są same oceny.
+- Od trzeciej próby „Zostaw ten wynik i zakończ”. Dziesiąta próba jest wysyłana po 1,8 s, żeby było widać jej ocenę.
+- Wynik 0-1000 (dziesiąte części procenta), więcej lepiej. Stan trzyma trzy najlepsze próby (`top`) i oceny wszystkich po kolei (`scores`).
+  Rekordy sprzed średniej z trzech (jedna najlepsza próba) zostają bez przeliczania, choć dziś trudniej je pobić; ich rekordowa partia pokazuje tę jedną próbę.
+- Ekran końcowy: karta na gracza w kolejności rankingu (nick, duży wynik), pod nią trzy najlepsze próby z przerywanym idealnym okręgiem i oceną; bez osobnej tabeli wyników.
 - Koniec, gdy każdy ma 10 prób (pusta lista kończy pozostałe). Dlatego Koło nie używa `ranked`: koniec zależy od `waitingFor`, nie od pierwszego wyniku (ZASADY-GIER §1).
 
 ### Odcień (`kolor`)

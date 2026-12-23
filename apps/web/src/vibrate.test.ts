@@ -58,10 +58,17 @@ describe("tabela wibracji", () => {
 });
 
 describe("zignorowany ruch: shake i powód, bez wibracji", () => {
-  test.each(["Srodek", "Kolo"])("%s", (game) => {
+  test.each(["Srodek"])("%s", (game) => {
     const code = read(`games/${game}.tsx`);
     expect(code).not.toContain("vibrate");
     expect(code).toContain("animate-[shake_0.3s_ease-out]");
+  });
+
+  test("Kolo: wibruje tylko nowa najlepsza próba, odrzucony rysunek nie", () => {
+    const code = read("games/Kolo.tsx");
+    expect(code).toContain("animate-[shake_0.3s_ease-out]");
+    expect(code.match(/navigator\.vibrate/g)).toHaveLength(1);
+    expect(code).toMatch(/if \(record\) navigator\.vibrate\?\.\(VIBRATE\.line\)/);
   });
 
   test("Nozyczki: wibruje tylko przyjęte cięcie, zignorowany ruch wychodzi wcześniej", () => {
