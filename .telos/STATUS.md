@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 27-ryby-postep
+Phase: 28-ryby-rywalizacja
 Task: none
-Next: /telos:close 27
+Next: /telos:plan 28
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 27 closed: Na ryby, a solo fishing game with saved progress, version 2.1.0
 - 32 closed: rewarding shared moments on platform screens, part of version 1.17.0
 - 31 closed: platform screens rebuilt (picking a game, lobby, vote, results, home, records, profile, evening), version 1.17.0
-- 30 closed: Klocki, long solo game for 1-6 players with rewards and stars; Owocowy słoik also left the mini games, version 1.15.0

@@ -25,6 +25,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-23 phase 27: closed 27-ryby-postep: a browser at 360x640 kept coins, gear and album through a reload, SIGTERM, SIGKILL and a move by code, checked in SQLite; all 24 species reached in simulation; pace retuned to about 6 h for all gear (D-13); not checked on a phone
 - 2026-12-22 decision 27: Na ryby: all gear takes about 10 hours with 13 purchases (six floats, a sonar marking species missing from the album), the user's choice over raising prices alone, which left gaps of about 30 trips
 - 2026-12-22 phase 26: closed 26-ryby-prototyp: user picked the hold and release haul and decided go; typecheck, tests and build pass; a bot played the whole first trip with lessons at 360x640; not checked on a phone by Claude
 - 2026-12-22 decision 26: Na ryby: go. A flex game: album for new players, biggest and rarest fish for regulars, coins with rod, float and boat upgrades. Gear opens waters, species and heavier fish but never changes the length roll, so records stay fair. Limited and 1/1 fish come in 28, trading and custom looks later
@@ -54,4 +55,3 @@
 - 2026-11-18 remove quick: Ręczne skróty w .telos/ (GAMES, AUDIT, PROPOSALS, LESSONS) dezaktualizowały się bez kotwicy; wiedza w .telos/areas/, archiwum 53da0f3
 - 2026-11-18 phase 17: closed 17-statystyki-i-profile: historia partii, profil gracza i ukryty raport /statystyki (17-01..17-07)
 - 2026-11-18 phase 13: closed 13-zapis-pokoi: pokoje w SQLite wracają po restarcie, deployu i awarii (13-01..13-07), wpis 1.2.0 w changelogu
-- 2026-11-18 phase 07: closed 07-atrakcyjnosc: etapy 0-3 (pomiar, wyniki, wspólny start, live, chwile i reakcje, głosowanie, tabela wieczoru, Szybka seria, podsumowanie wieczoru), 23/23 zadań; etapy 4-5 przeniesione do osobnej fazy

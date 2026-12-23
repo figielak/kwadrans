@@ -1,9 +1,8 @@
-<!-- telos-area: commit 31097a20d591db45cfa06fb1c0dea50317c9f9c6 · 2026-12-22 · paths: apps/web/src/screens/ -->
+<!-- telos-area: commit d9edbe6f553ac5ba5debd565d1c5f86ed723a99a · 2026-12-23 · paths: apps/web/src/screens/ -->
 # web-screens
 
 ## Purpose
-Platform screens: Home, Lobby, Setup, game shell, mini games, Records, Profile, `/statystyki`, Evening,
-Changelog, How to play, and shared UI pieces.
+Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki`, Evening …) and shared UI.
 
 ## Entry points
 - `apps/web/src/screens/Game.tsx`: `:51` `MAIN_SCORE`, `:75` `SCORE_ON_DOTS`, `:884` `SIMULTANEOUS`, `:891` `isSimultaneous`, `:972` `OverActions`, `:1065` `NextActions`
@@ -17,6 +16,8 @@ Changelog, How to play, and shared UI pieces.
 - `apps/web/src/screens/Vote.tsx:13` `VoteStage` (`VoteCards` only for Kampus Tour); `apps/web/src/screens/records.ts:37` `recordSections`; `apps/web/src/screens/evening.ts:47` `titleBlocks`; `apps/web/src/screens/profile.ts:64` `highlight`
 - `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`; `VERSION`; history starts at 2.0.0
 
+- `apps/web/src/screens/Home.tsx` `go("ryby")` — Na ryby without a room; `/#ryby` brings a reload back to the game
+
 ## Invariants
 - A new main game (`isMainGame`) is wired in `Game.tsx` (score, simultaneous phases, mount), `Lobby.tsx` (`ICONS`, `BLURBS`) and `howToPlay.ts` (`ZASADY.md` §6).
 
@@ -26,13 +27,13 @@ Changelog, How to play, and shared UI pieces.
 - Rebuild (31): the pick goes to the server on tap and the show only catches up; guest wishes stand in the host tray, so tiles never move under a finger; Records tabs are named by result type, because Klocki and Owocowy słoik have records but are main games.
 - Goal texts avoid inflecting nicks („Przed twoim rekordem: Igor, …”).
 - `Confetti.tsx` only for the series and evening champion; `revealDelay` adds 0.3 s before the winner (32).
-- `FORMAT.gap` returning "" hides the hero gap (Poprawka: the winner has zero cards) (14).
 
 ## Rejected
 - Colour per game category for tile identity — colour means a player; shape and preview carry the game (19).
 
 ## Pitfalls
+- Home has 5 px to spare above the tray at 360×640 for a returning player with two goals; `start.mjs` measures it (27-13).
 - Every platform `Screen` needs a `name`, and whatever opens a next screen a `data-spot`; without them „Wróć” loses the place and focus.
 - The host tray grows on a mini-game pick; `revealPick` scrolls the tapped tile above it. The tray is sticky in flow, so no bottom padding.
 - Every result number once, in the `FORMAT` unit (21-03). Goals skip zero scores in higher-is-better games.
-- Kampus Tour summary gets `evening` and `pop` from `Game.tsx`; it has no reveal, so its win vibration does not wait for one.
+

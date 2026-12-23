@@ -1,4 +1,4 @@
-<!-- telos-area: commit 31097a20d591db45cfa06fb1c0dea50317c9f9c6 · 2026-12-22 · paths: apps/web/src/index.css, apps/web/src/a11y.test.ts, apps/web/src/animations.test.ts, apps/web/src/tokens.test.ts, apps/web/src/words.test.ts, apps/web/src/states.test.ts, apps/web/src/hierarchy.test.ts, apps/web/src/descriptions.test.ts, apps/web/src/style-guard.test.ts, apps/web/src/games/colors.ts, apps/web/src/fresh.test.ts, apps/web/src/numbers.test.ts -->
+<!-- telos-area: commit d9edbe6f553ac5ba5debd565d1c5f86ed723a99a · 2026-12-23 · paths: apps/web/src/index.css, apps/web/src/a11y.test.ts, apps/web/src/animations.test.ts, apps/web/src/tokens.test.ts, apps/web/src/words.test.ts, apps/web/src/states.test.ts, apps/web/src/hierarchy.test.ts, apps/web/src/descriptions.test.ts, apps/web/src/style-guard.test.ts, apps/web/src/games/colors.ts, apps/web/src/fresh.test.ts, apps/web/src/numbers.test.ts -->
 # web-style
 
 ## Purpose
@@ -11,7 +11,7 @@ Design tokens, classes and keyframes in `index.css`, plus the consistency tests 
   `a11y.test.ts`, `states.test.ts`, `hierarchy.test.ts`, `fresh.test.ts`, `descriptions.test.ts` in `apps/web/src/`
 
 ## Invariants
-- The style-guard exception list stays empty (20-13); content colours only in `games/colors.ts`.
+- The style-guard exception list stays empty (20-13); content colours only in `games/colors.ts` (Na ryby: `RYBY_*`).
 
 ## Decisions
 - Style G (20): browns `bg`/`surface`/`raised`, peach `accent` with `accent-ink`, `warning` for bars, `warning-text` for text. Old token names were removed, not aliased.
