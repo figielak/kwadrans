@@ -116,7 +116,7 @@ export function Waga({ view, no, kept, onDone }: { view: RybyContestView; no: nu
       <section className="relative -mx-4 -mt-6 flex min-h-80 grow flex-col" onPointerDown={() => void (skip.current = true)}>
         <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" label={hung.length ? `Na wadze: ${hung.map((fish) => rybySpecies(fish.species).name).join(", ")}` : run?.landed ? "Waga portowa" : "Na wadze wisi stary but"} />
         <div className="absolute bottom-1.5 left-4">
-          <More n={more} />
+          {hung.length > 0 && <More n={more} />}
         </div>
       </section>
       <div className="flex items-end justify-between gap-3">

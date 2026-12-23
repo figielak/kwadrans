@@ -69,7 +69,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - [x] **28-11 The contest gets its own place** (2026-12-23, the user's choice from three mock-ups)
   A notice board on the water of the week instead of plain tiles: the notice, borrowed gear, a slip per attempt, the ranking on planks. After an attempt a harbour scale: every fish moves the needle past the rivals.
   Accept: at 360×640 the empty week, the middle of the week and the summary fit without sideways scrolling; close results never cover each other; reduced motion shows the final picture at once.
-- [ ] **28-10 Acceptance**
+- [x] **28-10 Acceptance**
   `CHANGELOG` 2.2.0 in the player's language, `ZASADY.md` (new vibration or animation only if one was added), `DESIGN.md` for the new screens.
   Two contexts at 360×640 against a real server with a movable clock: three attempts, ranking, Monday, last podium, a beaten record, the tile, a restart in the middle; compare each with the database. Reduced motion stands still; p95 of code per frame under 8 ms at 4x CPU throttling.
   All checks of the project pass. Leave the dev servers running.
@@ -118,3 +118,10 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   `start.mjs` has the new world `ryby-kafel`: five states and a tile request that never answers; nothing cut, 5 px above the tray as before. A real server showed all changes in a row: guest, new contest, place, beaten record, read.
 - 28-11: `RybyTablica.tsx` is the board, `RybyWaga.tsx` with `rybyWaga.ts` the scale; `climbed` and `dial` in `rybyZawodyShow.ts` hold their rules. Checked in Chromium at 360×640 and 360×860 with faked weeks (empty, five and eight players, close results,
   a long nick, reduced motion, an attempt whose fish the page no longer knows) and once through the real game and server, there only with a 0-point attempt. Not checked: a real phone, and an attempt with fish played by hand.
+- 28-10, evidence for Done when: three contexts at 360×640 against the real server and the production build, server clock moved by a preload, every step compared with SQLite. No page errors; build, types and all tests pass.
+  Same ranking for Ala and Ola and equal to the database, also after three attempts; a fourth is refused. Same casts gave both the same fish. Holders of all caught species equal the longest fish in the database for both players.
+  Ala beat Ola's roach (30,1 over 26,7 cm): Ola's tile said „Pobity rekord”, the bell showed it once and was quiet after a reload. Every tile text matched the state from the server, on Thursday, after the attempts and on Monday.
+  Server killed with SIGKILL during a haul played on screen: the result still counted (9 casts, 9 landed), the attempt went on after a reload. Sunday 23:59 was the same week, Monday 00:00:01 a new one with another water and an empty ranking;
+  an attempt left open was refused with a message, the last week stayed untouched and its podium matched the database on both devices.
+- 28-10, code per frame at 4x CPU throttling, p95: harbour 5,6 ms, board 1,1, choice of shadow 4,0, haul 1,8, scale 3,3 (limit 8). Reduced motion: board and scale do not change between two screenshots 0,5 s apart.
+- 28-10, not checked: a real phone.

@@ -4,6 +4,18 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.2.0",
+    title: "Połów tygodnia",
+    date: "2026-12-23",
+    changes: [
+      "Na ryby ma Połów tygodnia: co poniedziałek nowe łowisko, a dla wszystkich ten sam pożyczony sprzęt i te same ryby. Masz trzy podejścia po 10 rzutów i liczy się najlepsze. Otwiera się po pierwszej wyprawie",
+      "Podejścia i ranking wiszą na tablicy na przystani, a obok nich podium zeszłego tygodnia. Po podejściu ryby trafiają na wagę i od razu widać, kogo udało się minąć",
+      "Ryby z Połowu tygodnia wracają do wody: dają punkty, ale nie monety ani album. Duża liczy się za połowę",
+      "Każdy gatunek ma rekord: w albumie widać, kto ma najdłuższą rybę. Gdy ktoś pobije twój rekord, dowiesz się tego pod dzwonkiem w porcie",
+      "Kafel Na ryby na ekranie głównym mówi, co nowego: pobity rekord, nowy połów albo twoje miejsce",
+    ],
+  },
+  {
     version: "2.1.0",
     title: "Na ryby",
     date: "2026-12-23",
