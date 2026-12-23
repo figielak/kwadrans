@@ -46,6 +46,16 @@ export function nearestMedal(album: readonly RybyAlbumEntry[]) {
 
 export const freshIn = (album: readonly RybyAlbumEntry[], seen: readonly string[] | null) => album.map((e) => e.species).filter((id) => !seen?.includes(id));
 
+const RARITY = ["common", "uncommon", "rare", "legendary"];
+/** Ryba na zdjęcie w karcie wędkarskiej: najrzadsza, a wśród równych najbliższa rekordu swojego gatunku. */
+export function pride(album: readonly RybyAlbumEntry[]): RybyAlbumEntry | null {
+  const rank = ({ species, mm }: RybyAlbumEntry) => {
+    const { rarity, mm: [min, max] } = rybySpecies(species);
+    return RARITY.indexOf(rarity) + (mm - min) / (max - min + 1);
+  };
+  return album.reduce<RybyAlbumEntry | null>((best, entry) => (!best || rank(entry) > rank(best) ? entry : best), null);
+}
+
 const SEEN = "mg.ryby.album";
 /** Gatunki widziane w albumie na tym urządzeniu; null przed pierwszą wizytą. */
 export function readSeen(): string[] | null {

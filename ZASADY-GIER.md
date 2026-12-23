@@ -1804,6 +1804,8 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 
 ### Kod postępu
 
+- Postęp to **karta wędkarska**. Każde wejście do gry zaczyna się od niej: „Kontynuuj”, „Od nowa” albo „Mam kod”; nowy gracz ma „Zacznij łowić” i „Mam kod”.
+- „Od nowa” niczego nie kasuje: odłącza to urządzenie, a stara karta zostaje pod swoim kodem, który gracz widzi przed decyzją.
 - Postęp należy do urządzenia, a nie do nicku. Kod z 6 znaków („Postęp” w porcie) podłącza do niego kolejne urządzenie i ratuje go po wyczyszczeniu przeglądarki. Kto zna kod, gra tym postępem.
 - Wczytanie cudzego kodu nie łączy postępów: urządzenie przechodzi na drugi profil, a pierwszy zostaje pod swoim kodem, który ekran pokazuje przed przełączeniem i przed odłączeniem.
 - „Nowy kod” unieważnia stary, a podłączone urządzenia zostają. „Wyloguj pozostałe urządzenia” zostawia tylko to i też zmienia kod. Odłączone urządzenie dowiaduje się o tym, zanim zacznie od nowa.

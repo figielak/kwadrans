@@ -281,6 +281,7 @@ animacja tylko go dogania na ekranie.
   | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
   | `poprawka-draw` | Poprawka: nowa karta wpada do mojej ręki znad stołu | `0.45s` |
   | `poprawka-stamp` | Poprawka: pieczątka skutku („+2”, pauza, zamiana, „×2”) wbija się i gaśnie | `1.4s` |
+  | `ryby-stamp` | Na ryby: pieczątka „Skopiowano” wbija się w kartę wędkarską i zostaje | `0.3s` |
   | `poprawka-hit` | Poprawka: miejsce osoby trafionej cudzą kartą drga, nie ekran | `0.4s` |
   | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
   | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
@@ -312,7 +313,7 @@ animacja tylko go dogania na ekranie.
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; awatar gościa, gdy zgłasza gotowość | `0.35s` |
-  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju po błędzie | `0.3s` |
+  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
   | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
@@ -407,6 +408,8 @@ animacja tylko go dogania na ekranie.
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
+  | Na ryby: znak kodu wskakuje w swoje pole | 8 |
+  | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta | 30 |
   | Na ryby: roleta sklepu opada na ladę | 20 |
   | Na ryby: moneta spada na ladę przy przytrzymaniu „Kup” | 8 |
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |

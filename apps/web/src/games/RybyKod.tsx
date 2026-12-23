@@ -1,18 +1,24 @@
 import { ROOM_CODE_ALPHABET, type RybyPlayerState } from "@kwadrans/games";
-import { ArrowLeft, Copy } from "@phosphor-icons/react";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { plural } from "../screens/format.ts";
+import { ArrowLeft, ArrowsClockwise, Copy } from "@phosphor-icons/react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useShare } from "../screens/share.tsx";
-import { Sheet } from "../screens/ui.tsx";
-import { rybyNet } from "./rybyNet.ts";
-import { money } from "./rybySklep.ts";
+import { Sheet, StickyBar } from "../screens/ui.tsx";
+import { VIBRATE } from "../vibrate.ts";
+import { RYBY_SCENES } from "./colors.ts";
+import { Film, type Frame } from "./RybyFilm.tsx";
+import { reducedMotion } from "./rybyFx.ts";
+import { BACKDROP, PANEL_IN, sceneTime } from "./rybyKamera.ts";
+import { CODE_LENGTH, Karta, PoleKodu } from "./RybyKarta.tsx";
+import { drawPlace } from "./rybyKrajobraz.ts";
+import { rybyNet, writePending } from "./rybyNet.ts";
+import { KeepCode, Odejscie, Question, worth } from "./RybyPytanie.tsx";
 
-/** Długość kodu z serwera (`CODE_LENGTH` w apps/server/src/ryby.ts). */
-const LENGTH = 6;
-const clean = (text: string) => [...text.toUpperCase()].filter((c) => ROOM_CODE_ALPHABET.includes(c)).join("").slice(0, LENGTH);
+const clean = (text: string) => [...text.toUpperCase()].filter((c) => ROOM_CODE_ALPHABET.includes(c)).join("").slice(0, CODE_LENGTH);
 
 const REFUSED = { wrong: "Nie ma takiego kodu. Sprawdź znaki i spróbuj jeszcze raz.", limit: "Za dużo złych kodów. Spróbuj za godzinę." } as const;
-type Ask = "renew" | "switch" | "unlink" | "others";
+type Ask = "renew" | "switch" | "others";
+/** Karta najpierw pokazuje, czyja jest, a potem sama odwraca się na kod. */
+const FLIP_MS = 650;
 
 type Props = {
   /** Null: na tym urządzeniu nie ma jeszcze postępu. */
@@ -26,9 +32,15 @@ type Props = {
 /** Przenosiny kodem. Zanim urządzenie zostawi swój profil, gracz widzi kod, pod którym ten profil zostaje. */
 export function RybyKod({ state, onBack, onProfile, onError }: Props) {
   const [code, setCode] = useState<string | null>(null);
+  const [side, setSide] = useState(reducedMotion);
+  const [stamp, setStamp] = useState(0);
   const [typed, setTyped] = useState("");
   const [refused, setRefused] = useState<string | null>(null);
+  /** Każda odmowa to nowe potrząśnięcie pól. */
+  const [misses, setMisses] = useState(0);
   const [ask, setAsk] = useState<Ask>("renew");
+  const [leaving, setLeaving] = useState(false);
+  const [arrived, setArrived] = useState<RybyPlayerState | null>(null);
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const sheet = useRef<HTMLDialogElement | null>(null);
@@ -53,6 +65,7 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
   useEffect(() => {
     if (!known) return;
     let alive = true;
+    const flip = setTimeout(() => setSide(true), FLIP_MS);
     rybyNet.code(() => alive && setSlow(true)).then(
       (mine) => {
         if (!alive) return;
@@ -61,17 +74,25 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
       },
       (error) => alive && onError(error),
     );
-    return () => void (alive = false);
+    return () => {
+      alive = false;
+      clearTimeout(flip);
+    };
     // Kod wczytuje się raz, na wejściu.
   }, [known]);
 
+  const refuse = (why: string) => {
+    navigator.vibrate?.(VIBRATE.mistake);
+    setRefused(why);
+    setMisses(misses + 1);
+  };
   /** Kod mogło zmienić inne urządzenie, więc przed rozstaniem z profilem pytamy o świeży. */
   const open = async (next: Ask) => {
-    if (next === "switch" || next === "unlink") {
+    if (next === "switch") {
       const fresh = await run(() => rybyNet.code(late));
       if (!fresh) return;
       setCode(fresh.value);
-      if (next === "switch" && fresh.value === typed) return setRefused("To kod tego urządzenia.");
+      if (fresh.value === typed) return refuse("To kod tego urządzenia.");
     }
     setAsk(next);
     sheet.current?.showModal();
@@ -82,77 +103,111 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
     const got = await run(() => rybyNet.link(typed, late));
     close();
     if (!got) return;
-    if (typeof got.value === "string") setRefused(REFUSED[got.value]);
-    else onProfile(got.value);
+    if (typeof got.value === "string") return refuse(REFUSED[got.value]);
+    // Od tej chwili urządzenie ma już nową kartę, także gdy gracz zamknie stronę na powitaniu.
+    writePending(null);
+    navigator.vibrate?.(VIBRATE.stamp);
+    scrollTo(0, 0);
+    setArrived(got.value);
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (typed.length < LENGTH || busy) return;
+    if (typed.length < CODE_LENGTH || busy) return;
     void (known ? open("switch") : link());
   };
   const change = async (job: () => Promise<string>) => {
     const got = await run(job);
     close();
-    if (got) setCode(got.value);
+    if (!got) return;
+    setStamp(0);
+    setSide(true);
+    setCode(got.value);
   };
-  const unlink = async () => {
-    const got = await run(() => rybyNet.unlink(late));
-    if (got) onProfile(null);
+  /** Potwierdza pieczątka na karcie, więc bez komunikatu u góry. */
+  const copyCode = async () => {
+    if (!code || (await copy(code, "")) !== "copied") return;
+    navigator.vibrate?.(VIBRATE.stamp);
+    setSide(true);
+    setStamp((n) => n + 1);
   };
 
-  const mine = state && `${plural(state.save.coins, "moneta", "monety", "monet").replace(/^\S+/, money(state.save.coins))} i ${plural(state.album.length, "gatunek", "gatunki", "gatunków")}`;
-  const full = typed.length === LENGTH;
+  const full = typed.length === CODE_LENGTH;
   const offline = slow && (
     <p className="text-center text-sm font-semibold" role="status">
       Brak połączenia, próbuję dalej…
     </p>
   );
 
+  if (arrived)
+    return (
+      <>
+        <Dusk />
+        <div className={`mt-10 text-center ${PANEL_IN}`} role="status">
+          <h1 className="text-4xl leading-tight font-extrabold tracking-tight">Witaj, {arrived.nick}</h1>
+          <p className="mt-1 font-semibold">Twoja karta jest już na tym urządzeniu.</p>
+        </div>
+        <div className="mt-6 rotate-0 transition-[rotate,translate,opacity] duration-500 ease-settle starting:-translate-y-80 starting:rotate-12 starting:opacity-0">
+          <Karta state={arrived} arriving />
+        </div>
+        <StickyBar className="mt-auto">
+          <button type="button" className="btn btn-primary w-full" onClick={() => onProfile(arrived)}>
+            Do portu
+          </button>
+        </StickyBar>
+      </>
+    );
+
   return (
     <>
+      <Dusk />
       {element}
-      <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" disabled={busy} onClick={onBack}>
-        <ArrowLeft size={16} weight="bold" aria-hidden />
-        Wróć
-      </button>
-      <h1 className="screen-title">Przenieś postęp</h1>
+      <div className="-mt-2 flex min-h-12 items-center gap-3">
+        <button type="button" className="press flex min-h-12 items-center gap-1.5 rounded-btn bg-bg/85 px-3.5 text-sm" disabled={busy} onClick={onBack}>
+          <ArrowLeft size={16} weight="bold" aria-hidden />
+          Wróć
+        </button>
+        <h1 className="text-2xl font-extrabold tracking-tight">{known ? "Przenieś postęp" : "Mam kod"}</h1>
+      </div>
       {offline}
       {known && (
-        <section className="tile grid gap-3 p-4">
-          <h2 className="label">Twój kod</h2>
-          <Code code={code} />
-          <p className="text-sm text-fg-muted">Wpisz go na drugim urządzeniu. Uratuje też postęp, gdy przeglądarka wyczyści dane. Kto zna kod, gra twoim postępem.</p>
+        <section className="grid gap-2.5" aria-label="Twój kod">
+          <button type="button" className="press relative block w-full text-left" aria-label={side ? "Pokaż przód karty" : "Pokaż kod na karcie"} onClick={() => setSide(!side)}>
+            <Karta state={state} back={{ code, stamp, shown: side }} />
+          </button>
+          {/* Przycisk z kartą ma własną nazwę, więc kod dla czytnika stoi osobno. */}
+          <p className="sr-only" role="status">
+            {code && `Twój kod: ${[...code].join(" ")}`}
+            {stamp > 0 && ". Skopiowano"}
+          </p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className="btn btn-ghost" disabled={busy || !code} onClick={() => void open("renew")}>
+            <button type="button" className="btn btn-ghost bg-bg" disabled={busy || !code} onClick={() => void open("renew")}>
+              <ArrowsClockwise size={18} weight="bold" aria-hidden />
               Nowy kod
             </button>
-            <button type="button" className={`btn ${full ? "btn-ghost" : "btn-primary"}`} disabled={!code} onClick={() => code && void copy(code, "Skopiowano kod")}>
+            <button type="button" className={`btn ${full ? "btn-ghost bg-bg" : "btn-primary"}`} disabled={!code} onClick={() => void copyCode()}>
               <Copy size={18} weight="bold" aria-hidden />
               Kopiuj
             </button>
           </div>
         </section>
       )}
-      <form className="tile grid gap-3 p-4" onSubmit={submit}>
-        <label htmlFor="ryby-code" className="label">
+      <form className={`tile grid gap-3 p-4 ${known ? "" : "mt-6"}`} onSubmit={submit}>
+        <label htmlFor="ryby-code" className="font-bold">
           Kod z innego urządzenia
         </label>
-        <input
+        <PoleKodu
           id="ryby-code"
-          className="field text-center font-mono font-bold tracking-widest uppercase tabular-nums"
           value={typed}
-          autoComplete="off"
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          aria-invalid={!!refused}
-          aria-describedby={refused ? "ryby-code-error" : undefined}
-          onChange={(e) => {
-            setTyped(clean(e.target.value));
+          error={!!refused}
+          misses={misses}
+          onChange={(text) => {
+            const next = clean(text);
+            if (next.length > typed.length) navigator.vibrate?.(VIBRATE.letter);
+            setTyped(next);
             setRefused(null);
           }}
         />
-        {!known && <p className="text-sm text-fg-muted">Znajdziesz go na drugim urządzeniu: w porcie dotknij „Postęp”.</p>}
+        {!known && !refused && <p className="text-sm text-fg-muted">Znajdziesz go na drugim urządzeniu: w porcie dotknij „Postęp”.</p>}
         {refused && (
           <p id="ryby-code-error" className="text-sm font-semibold text-warning-text" role="alert">
             {refused}
@@ -163,15 +218,16 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
         </button>
       </form>
       {known && (
-        <div className="grid gap-2">
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void open("others")}>
-            Wyloguj pozostałe urządzenia
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn btn-ghost bg-bg px-2 text-sm" disabled={busy} onClick={() => void open("others")}>
+            Wyloguj inne urządzenia
           </button>
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void open("unlink")}>
+          <button type="button" className="btn btn-ghost bg-bg px-2 text-sm" disabled={busy} onClick={() => setLeaving(true)}>
             Odłącz to urządzenie
           </button>
         </div>
       )}
+      {leaving && state && <Odejscie state={state} title="Odłączyć to urządzenie?" go="Odłącz" onCopy={copy} onClose={() => setLeaving(false)} onLeft={() => onProfile(null)} onError={onError} />}
       <Sheet dialogRef={sheet} label="Potwierdź">
         <div className="grid gap-3 text-center">
           {ask === "renew" && (
@@ -180,29 +236,17 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
             </Question>
           )}
           {ask === "others" && (
-            <Question title="Wylogować pozostałe urządzenia?" stay="Anuluj" go="Wyloguj" busy={busy} onStay={close} onGo={() => void change(() => rybyNet.unlinkOthers(late))}>
+            <Question title="Wylogować inne urządzenia?" stay="Anuluj" go="Wyloguj" busy={busy} onStay={close} onGo={() => void change(() => rybyNet.unlinkOthers(late))}>
               <p>Postęp zostanie tylko tutaj. Dostaniesz też nowy kod, a stary przestanie działać.</p>
             </Question>
           )}
-          {ask === "switch" && (
-            <Question title="Przełączyć na inny postęp?" stay="Zostań" go="Przełącz" busy={busy || !code} onStay={close} onGo={() => void link()}>
-              <p>
-                Zniknie stąd obecny postęp: {mine}. Wrócisz do niego tylko tym kodem, więc <b>zapisz go teraz</b>:
+          {ask === "switch" && state && (
+            <Question title="Zamienić kartę?" stay="Zostań" go="Zamień" busy={busy || !code} onStay={close} onGo={() => void link()}>
+              <p className="text-pretty">
+                Wczytasz kartę spod kodu <span className="font-mono whitespace-nowrap tabular-nums">{typed}</span>. Obecna ({worth(state)}) zniknie z tego urządzenia i wrócisz do niej tylko tym kodem. <b>Zapisz go teraz</b>:
               </p>
-              <Code code={code} />
-              <CopyRow code={code} onCopy={copy} />
-              <p className="text-sm text-fg-muted">
-                Postępy się nie połączą. Pojawi się ten spod kodu <span className="font-mono whitespace-nowrap tabular-nums">{typed}</span>.
-              </p>
-            </Question>
-          )}
-          {ask === "unlink" && (
-            <Question title="Odłączyć to urządzenie?" stay="Zostań" go="Odłącz" busy={busy || !code} onStay={close} onGo={() => void unlink()}>
-              <p>
-                Zniknie stąd postęp: {mine}. Wrócisz do niego tylko tym kodem, więc <b>zapisz go teraz</b>:
-              </p>
-              <Code code={code} />
-              <CopyRow code={code} onCopy={copy} />
+              <KeepCode code={code} onCopy={copy} />
+              <p className="text-sm text-fg-muted">Postępy się nie połączą.</p>
             </Question>
           )}
           {offline}
@@ -212,36 +256,19 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
   );
 }
 
-const Code = ({ code }: { code: string | null }) => (
-  <p className="text-center font-mono text-4xl font-bold tracking-widest tabular-nums select-all" data-code>
-    {code ?? "······"}
-  </p>
-);
-
-const CopyRow = ({ code, onCopy }: { code: string | null; onCopy: (text: string, done: string) => Promise<unknown> }) => {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button type="button" className="btn btn-ghost" disabled={!code} onClick={() => code && void onCopy(code, "Skopiowano kod").then((result) => setCopied(result === "copied"))}>
-      <Copy size={18} weight="bold" aria-hidden />
-      {copied ? "Skopiowano" : "Kopiuj kod"}
-    </button>
-  );
-};
-
-/** Pytanie w oknie: bezpieczna odpowiedź jest wypełniona. */
-function Question({ title, stay, go, busy, onStay, onGo, children }: { title: string; stay: string; go: string; busy: boolean; onStay: () => void; onGo: () => void; children: ReactNode }) {
-  return (
-    <>
-      <h2 className="text-xl font-extrabold">{title}</h2>
-      {children}
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={onGo}>
-          {go}
-        </button>
-        <button type="button" className="btn btn-primary" onClick={onStay}>
-          {stay}
-        </button>
-      </div>
-    </>
-  );
+/** Staw o zachodzie pod panelami, przygaszony, żeby karta była najjaśniejsza. */
+function Dusk() {
+  const draw = useCallback<Frame>((c, { width, height, ink }) => {
+    drawPlace(c, "staw", { width, height, horizon: height * 0.3, top: 0, above: 0, below: 0, shift: 0, zoom: 1, play: 0 }, sceneTime());
+    c.globalAlpha = 0.38;
+    c.fillStyle = RYBY_SCENES.veil;
+    c.fillRect(0, 0, width, height);
+    const floor = c.createLinearGradient(0, height * 0.5, 0, height);
+    floor.addColorStop(0, `${ink.bg}00`);
+    floor.addColorStop(1, ink.bg);
+    c.globalAlpha = 1;
+    c.fillStyle = floor;
+    c.fillRect(0, 0, width, height);
+  }, []);
+  return <Film draw={draw} still={reducedMotion} className={`${BACKDROP} -z-1`} />;
 }

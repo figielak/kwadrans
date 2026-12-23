@@ -31,6 +31,10 @@ export const VIBRATE = {
   star: [30, 50, 30, 50, 60],
   /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
   jerk: 25,
+  /** Na ryby: znak kodu wskakuje w swoje pole. */
+  letter: 8,
+  /** Na ryby: pieczątka na karcie wędkarskiej i wczytana karta. */
+  stamp: 30,
   /** Na ryby: roleta sklepu opada na ladę. */
   shutter: 20,
   /** Na ryby: moneta spada na ladę, gdy gracz przytrzymuje „Kup”. */

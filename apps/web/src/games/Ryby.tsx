@@ -19,7 +19,9 @@ import { Shop } from "./RybySklep.tsx";
 import { RybyMedal } from "./RybyMedal.tsx";
 import { CountUp } from "./RybyLicznik.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
+import { writeSeen } from "./rybyAlbum.ts";
 import { RybyKod } from "./RybyKod.tsx";
+import { RybyStart } from "./RybyStart.tsx";
 import { type Answer, isUnlinked, readPending, rybyNet, writePending } from "./rybyNet.ts";
 import { Odslona } from "./RybyOdslona.tsx";
 import { albumNews, cm, lookOf, praise } from "./rybyShow.ts";
@@ -189,6 +191,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const [chosen, setChosen] = useState<RybySize | null>(null);
   /** Wybrane łowisko; bez wyboru najdalsze, na które dopływa łódka. */
   const [picked, setPicked] = useState<RybyWater | null>(null);
+  /** Każde wejście do gry zaczyna się od karty; stan wczytuje się i rozlicza pod nią. */
+  const [start, setStart] = useState(true);
   const answer = useRef<Promise<Answer> | null>(null);
   /** Monety, z którymi gracz wypłynął: po powrocie port dolicza zarobek na jego oczach. */
   const [purse, setPurse] = useState<number | null>(null);
@@ -267,6 +271,14 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const album = state?.album ?? [];
   const note = slow ? OFFLINE : null;
 
+  /** Inna karta na tym urządzeniu; null to nowa. */
+  const change = (next: RybyPlayerState | null) => {
+    // Niepotwierdzony hol należał do poprzedniego profilu; numery holów mogą się powtarzać.
+    writePending(null);
+    writeSeen(next?.album ?? []);
+    setStart(false);
+    open(next).catch(broken);
+  };
   /** Wyprawa prosto z albumu albo sklepu. */
   const sailTo = (water: RybyWater) => {
     setPicked(water);
@@ -290,10 +302,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         state={state}
         onBack={() => onView("game")}
         onProfile={(next) => {
-          // Niepotwierdzony hol należał do poprzedniego profilu; numery holów mogą się powtarzać.
-          writePending(null);
           onView("game");
-          open(next).catch(broken);
+          change(next);
         }}
         onError={(error) => {
           onView("game");
@@ -315,6 +325,18 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         onBuy={async (item, level) => ((await act({ type: "buy", item, level }))?.save.gear[item] ?? 0) >= level}
       />
     );
+  const gone = phase.type === "unlinked";
+  if (gone || (start && phase.type !== "loading" && phase.type !== "broken"))
+    return (
+      <RybyStart
+        state={state}
+        gone={gone}
+        onGo={() => (gone ? change(null) : setStart(false))}
+        onCode={() => onView("move")}
+        onFresh={() => change(null)}
+        onError={broken}
+      />
+    );
   return (
     <>
       <header className="flex min-h-12 items-center justify-between gap-3">
@@ -332,23 +354,6 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         <>
           <p className="tile p-4">Nie udało się wczytać gry. Odśwież stronę.</p>
           <Action onClick={() => location.reload()}>Odśwież</Action>
-        </>
-      );
-    if (phase.type === "unlinked")
-      return (
-        <>
-          <p className="tile p-4">To urządzenie zostało odłączone od postępu. Wpisz kod, żeby do niego wrócić, albo zacznij od nowa.</p>
-          <button type="button" className="btn btn-ghost" onClick={() => setPhase({ type: "idle" })}>
-            Zacznij od nowa
-          </button>
-          <Action
-            onClick={() => {
-              setPhase({ type: "idle" });
-              onView("move");
-            }}
-          >
-            Wpisz kod
-          </Action>
         </>
       );
     if (phase.type === "fight")

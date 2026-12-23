@@ -1,6 +1,6 @@
 import type { RybyAlbumEntry } from "@kwadrans/games";
 import { expect, test } from "vitest";
-import { freshIn, medalGoal, medalShares, nearestMedal } from "./rybyAlbum.ts";
+import { freshIn, medalGoal, medalShares, nearestMedal, pride } from "./rybyAlbum.ts";
 
 /** Płoć ma od 120 do 350 mm, lin od 200 do 600 mm. */
 const entry = (species: RybyAlbumEntry["species"], mm: number): RybyAlbumEntry => ({ species, mm, count: 1, firstAt: 0 });
@@ -27,4 +27,10 @@ test("nowe są gatunki, których nie było przy ostatniej wizycie", () => {
   expect(freshIn(album, ["ploc"])).toEqual(["lin"]);
   expect(freshIn(album, null)).toEqual(["ploc", "lin"]);
   expect(freshIn(album, ["ploc", "lin"])).toEqual([]);
+});
+
+test("na zdjęciu w karcie jest najrzadsza ryba, a wśród równych największa w swoim gatunku", () => {
+  expect(pride([])).toBe(null);
+  expect(pride([entry("ploc", 350), entry("lin", 300)])?.species).toBe("ploc");
+  expect(pride([entry("ploc", 350), entry("wzdrega", 150)])?.species).toBe("wzdrega");
 });

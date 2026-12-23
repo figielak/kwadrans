@@ -104,6 +104,8 @@ export const RYBY_SHOP = {
   wall: "#4a2f1e", wallDark: "#38220f", seam: "#22140a", counter: "#a06a3a", counterEdge: "#c98f52", counterDark: "#5f3c20", front: "#2e1c10",
   lamp: "#ffd894", shade: "#8c2f26", cloth: "#140c07", slat: "#7a4f2c", slatDark: "#573619", slatEdge: "#966437", parcel: "#b98a55", parcelDark: "#8f6537", string: "#f1e3c4",
 } as const;
+/** Na ryby: karta wędkarska, czyli mój postęp na ekranie startowym i przy przenoszeniu. */
+export const RYBY_CARD = { paper: "#f0e5ca", edge: "#c3b58f", band: "#23505a", bandInk: "#f0e5ca", ink: "#1f2a2b", soft: "#4f5c58", photo: "#5a93ab", frame: "#ffffff", stamp: "#a8261f" } as const;
 /** Na ryby: medale za długość; obok zawsze stoi słowo. Nie `gold` z tokenów, bo ten ma tylko korona lidera. */
 export const RYBY_MEDALS = { bronze: "#d08a5a", silver: "#ccd6dc", gold: "#ffd24a" } as const;
 /** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
