@@ -31,8 +31,13 @@ export const VIBRATE = {
   star: [30, 50, 30, 50, 60],
   /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
   jerk: 25,
-  /** Na ryby: kupiony sprzęt. */
+  /** Na ryby: roleta sklepu opada na ladę. */
+  shutter: 20,
+  /** Na ryby: moneta spada na ladę, gdy gracz przytrzymuje „Kup”. */
+  coin: 8,
+  /** Na ryby: kupiony sprzęt; droższy trzęsie dłużej, najlepszy jak legendarna ryba. */
   bought: 30,
+  boughtBig: [30, 50, 60],
   /** Na ryby: rzadka albo legendarna ryba pokazuje się w odsłonie. */
   reveal: [30, 50, 30, 50, 60],
   /** Na ryby: nowy gatunek zapala się w albumie. */

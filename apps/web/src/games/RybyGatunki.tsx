@@ -5,7 +5,7 @@ import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
 import { Film, type Frame } from "./RybyFilm.tsx";
 import { FISH_BOX, type FishPose, LOOKS } from "./rybyLook.ts";
 import { Odslona } from "./RybyOdslona.tsx";
-import { GearIcon, Kit } from "./RybyPort.tsx";
+import { GearIcon, Kit } from "./RybyTowar.tsx";
 import { GEAR_ITEMS, ITEM_NAME, LEVELS } from "./rybySklep.ts";
 import { Ryba } from "./RybyRyba.tsx";
 import { cm, WATER_NAME } from "./rybyShow.ts";

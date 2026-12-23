@@ -99,6 +99,11 @@ export const RYBY_SCENES = {
   jezioro: { sky: ["#2b5580", "#5f93b4", "#b5cfd0", "#ffe0bd"], water: ["#a9c4c6", "#4c8099", "#235570", "#12364c"], play: ["#93b6bd", "#5a93ab", "#40809c", "#2f6f8c"], light: "#fff0cc", far: "#5c7f9c", mid: "#3c6478", near: "#1f4450", snow: "#f1f7fa", mist: "#eaf4f4", wave: "#e6f6fa", glow: "#7fb4cc" },
   glebina: { sky: ["#0a1030", "#17265a", "#2b4584"], water: ["#2f4c86", "#16295a", "#0b1536"], play: ["#4166ae", "#3a60aa", "#34599f", "#2f5297"], light: "#f4f0da", far: "#8f8c80", near: "#0a1128", tower: "#dfe3ea", lamp: "#ffe08a", wave: "#a9c6ff", glow: "#4a6fd0" },
 } as const;
+/** Na ryby: wnętrze sklepu; `cloth` to cień sprzętu, którego gracz jeszcze nie odkrył. */
+export const RYBY_SHOP = {
+  wall: "#4a2f1e", wallDark: "#38220f", seam: "#22140a", counter: "#a06a3a", counterEdge: "#c98f52", counterDark: "#5f3c20", front: "#2e1c10",
+  lamp: "#ffd894", shade: "#8c2f26", cloth: "#140c07", slat: "#7a4f2c", slatDark: "#573619", slatEdge: "#966437", parcel: "#b98a55", parcelDark: "#8f6537", string: "#f1e3c4",
+} as const;
 /** Na ryby: medale za długość; obok zawsze stoi słowo. Nie `gold` z tokenów, bo ten ma tylko korona lidera. */
 export const RYBY_MEDALS = { bronze: "#d08a5a", silver: "#ccd6dc", gold: "#ffd24a" } as const;
 /** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */

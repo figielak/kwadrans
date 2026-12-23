@@ -13,7 +13,9 @@ import { createCamera, PANEL_IN } from "./rybyKamera.ts";
 import { drawShore } from "./rybySprzet.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
-import { Coins, Port, Shop } from "./RybyPort.tsx";
+import { Coins, Port } from "./RybyPort.tsx";
+import { useRoleta } from "./RybyRoleta.tsx";
+import { Shop } from "./RybySklep.tsx";
 import { RybyMedal } from "./RybyMedal.tsx";
 import { CountUp } from "./RybyLicznik.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
@@ -265,6 +267,13 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const album = state?.album ?? [];
   const note = slow ? OFFLINE : null;
 
+  /** Wyprawa prosto z albumu albo sklepu. */
+  const sailTo = (water: RybyWater) => {
+    setPicked(water);
+    setPurse(coins);
+    onView("game");
+    void act({ type: "startTrip", water });
+  };
   if (view === "album")
     return (
       <RybyAlbum
@@ -272,12 +281,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         gear={gear}
         onBack={() => onView("game")}
         onShop={() => onView("shop")}
-        onSail={(water) => {
-          setPicked(water);
-          setPurse(coins);
-          onView("game");
-          void act({ type: "startTrip", water });
-        }}
+        onSail={sailTo}
       />
     );
   if (view === "move")
@@ -306,6 +310,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         note={note}
         onBack={() => onView("game")}
         onMove={() => onView("move")}
+        onSail={sailTo}
         // Po zgubionej odpowiedzi powtórka dostaje odmowę, więc o zakupie mówi stan, a nie zdarzenie.
         onBuy={async (item, level) => ((await act({ type: "buy", item, level }))?.save.gear[item] ?? 0) >= level}
       />
@@ -437,9 +442,15 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
 
 export function Ryby() {
   const [view, setView] = useState<View>("game");
+  const { element, roll } = useRoleta();
+  /** Do sklepu i ze sklepu przechodzi się pod roletą. */
+  const go = (next: View) => (next === "shop" || view === "shop" ? roll(() => setView(next)) : setView(next));
   return (
-    <Screen name={view === "game" ? "ryby" : `ryby-${view}`} dropped={false}>
-      <Game view={view} onView={setView} />
-    </Screen>
+    <>
+      <Screen name={view === "game" ? "ryby" : `ryby-${view}`} dropped={false}>
+        <Game view={view} onView={go} />
+      </Screen>
+      {element}
+    </>
   );
 }

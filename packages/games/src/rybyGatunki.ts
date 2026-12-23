@@ -22,7 +22,7 @@ export type GearItem = keyof typeof GEAR;
 export type Gear = Record<GearItem, number>;
 
 /** Szansa gatunku w rzucie, wśród cieni jego wielkości, dla kolejnych spławików. Resztę dzielą po równo pospolite. */
-const ODDS: Record<Exclude<Rarity, "common">, readonly number[]> = {
+export const ODDS: Record<Exclude<Rarity, "common">, readonly number[]> = {
   uncommon: [0, 0.12, 0.18, 0.18, 0.21, 0.24],
   rare: [0, 0, 0, 0.04, 0.07, 0.07],
   legendary: [0, 0, 0, 0, 0, 0.008],

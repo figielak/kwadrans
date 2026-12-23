@@ -315,24 +315,136 @@ export function drawStand(c: C, gear: RybyGear, width: number, height: number, t
   drawDeck(c, gear.boat, width, height);
 }
 
-/** Miniatura jednego poziomu do sklepu, w polu `size` × `size`. */
-export function drawGearIcon(c: C, item: RybyGearItem, level: number, size: number, time: number, ink: RybyInk) {
-  if (item === "rod") {
-    const at = (x: number, y: number) => ({ x: size * x, y: size * y });
-    drawRodAt(c, level, at(0.84, 0.98), at(0.62, 0.42), at(0.1, 0.12), at(0.68, 0.78), 2.4, ink);
-  } else if (item === "float") {
-    drawFloat(c, level, size / 2, size * 0.58, size / 44, time);
-    c.fillStyle = `${ink.water}99`;
-    c.fillRect(0, size * 0.72, size, size);
-  } else if (item === "boat") {
+/** Cała łódka z boku, w polu 130 × 130 ze środkiem w (0, 0): w scenie widać tylko jej burtę. Poziom 1 to stołek na brzegu. */
+function drawBoat(c: C, level: number, time: number) {
+  if (level === 1) {
+    c.strokeStyle = K.woodDark;
+    c.lineWidth = 6;
+    c.beginPath();
+    for (const x of [-22, 22]) {
+      c.moveTo(x * 0.6, 4);
+      c.lineTo(x, 36);
+    }
+    c.stroke();
+    box(c, -30, -6, 60, 11, 5, K.wood);
+    c.strokeStyle = K.grass;
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i < 13; i++) {
+      const x = -54 + i * 9;
+      c.moveTo(x, 40);
+      c.lineTo(x + ((i % 3) - 1) * 4, 27 - (i % 4) * 3);
+    }
+    c.stroke();
+    box(c, -58, 37, 116, 8, 4, K.grassDark);
+    return;
+  }
+  const hull = (color: string, top: number, inset = 0) => {
+    c.beginPath();
+    c.moveTo(-58 + inset, top);
+    c.lineTo(62 - inset, top - (level === 3 ? 6 : 8));
+    c.quadraticCurveTo(48 - inset, 30, 26, 32);
+    c.lineTo(-44 + inset * 0.6, 32);
+    c.quadraticCurveTo(-56 + inset, 24, -58 + inset, top);
+    c.fillStyle = color;
+    c.fill();
+  };
+  if (level === 2) {
+    c.strokeStyle = K.oar;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-4, -16);
+    c.lineTo(-42, 40);
+    c.stroke();
+    hull(K.wood, 2);
     c.save();
-    c.scale(size / 130, size / 130);
-    c.translate(0, -22);
-    drawDeck(c, level, 130, 130);
+    c.clip();
+    c.strokeStyle = K.woodDark;
+    c.lineWidth = 3;
+    for (const y of [11, 21]) {
+      c.beginPath();
+      c.moveTo(-60, y + 2);
+      c.lineTo(62, y - 4);
+      c.stroke();
+    }
     c.restore();
-    c.fillStyle = level === 1 ? K.grassDark : level === 2 ? K.woodDark : K.sea;
-    c.fillRect(0, size * 0.8, size, size);
-  } else drawSonar(c, level, size / 2, size * 0.44, size / 66, time);
+    c.strokeStyle = K.oar;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-58, 2);
+    c.lineTo(62, -6);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(24, -20);
+    c.lineTo(-4, 34);
+    c.stroke();
+    c.lineWidth = 12;
+    c.beginPath();
+    c.moveTo(-3, 32);
+    c.lineTo(-11, 47);
+    c.stroke();
+    dot(c, 13, 0, 4, K.steel);
+    return;
+  }
+  // Silnik, szyba i pasy.
+  box(c, -66, -16, 16, 22, 4, K.carbon);
+  box(c, -61, 4, 6, 34, 2, K.steelDark);
+  hull(K.white, 0);
+  c.save();
+  c.clip();
+  c.fillStyle = K.red;
+  c.fillRect(-70, 9, 140, 7);
+  c.fillStyle = K.sea;
+  c.fillRect(-70, 16, 140, 20);
+  c.restore();
+  c.fillStyle = `${K.steel}aa`;
+  c.beginPath();
+  c.moveTo(2, -3);
+  c.lineTo(16, -26);
+  c.lineTo(23, -26);
+  c.lineTo(25, -4);
+  c.fill();
+  box(c, -34, -13, 22, 11, 4, K.red);
+  c.strokeStyle = K.steel;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(34, -4);
+  c.lineTo(36, -15);
+  c.lineTo(58, -16);
+  c.stroke();
+  dot(c, -30, -24, 4, K.lime);
+  c.save();
+  c.globalAlpha *= 0.3 + 0.2 * Math.sin(time * 3);
+  dot(c, -30, -24, 9, K.lime);
+  c.restore();
+  c.strokeStyle = K.steel;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(-30, -20);
+  c.lineTo(-30, -12);
+  c.stroke();
+}
+
+/** Jeden przedmiot na ladzie, w odsłonie i na półce: środek w (0, 0), mieści się w polu `size` × `size`. */
+export function drawGoods(c: C, item: RybyGearItem, level: number, size: number, time: number, ink: RybyInk) {
+  c.save();
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.scale(size / 130, size / 130);
+  if (item === "rod") drawRodAt(c, level, { x: 52, y: 54 }, { x: 14, y: -20 }, { x: -56, y: -50 }, { x: 30, y: 38 }, 2.4 + time * 0.8, ink);
+  else if (item === "float") drawFloat(c, level, 0, 12, 2.7, time);
+  else if (item === "boat") drawBoat(c, level, time);
+  else if (level > 1) drawSonar(c, level, 0, -10, 1.95, time);
+  else {
+    // Puste miejsce na echosondę.
+    c.strokeStyle = K.steelDark;
+    c.lineWidth = 4;
+    c.setLineDash([9, 10]);
+    c.beginPath();
+    c.roundRect(-38, -30, 76, 56, 10);
+    c.stroke();
+  }
+  c.restore();
 }
 
 /** Łowisko z moim sprzętem w spoczynku, bez ryb: tło wyniku. */

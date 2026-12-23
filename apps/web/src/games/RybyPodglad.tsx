@@ -124,7 +124,7 @@ export function RybyPodglad({ id, mine, gear, onGo, onClose, onSail, onShop }: P
     <dialog
       ref={dialog}
       aria-label={entry ? name : "Nieznana ryba"}
-      className="mx-auto my-0 h-dvh max-h-none w-full max-w-md bg-surface p-0 text-fg open:flex open:flex-col"
+      className="mx-auto my-0 h-dvh max-h-none w-full max-w-md bg-surface p-0 text-fg outline-none open:flex open:flex-col"
       onClose={onClose}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") go(1);

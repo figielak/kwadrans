@@ -18,7 +18,8 @@ export function Film({ draw, still = false, at = 0, className, label }: { draw: 
     let last = start;
     const paint = (now: number, time: number) => {
       const width = canvas.clientWidth;
-      if (!canvas.width || !canvas.height) return;
+      // Zdjęte ze strony płótno ma jeszcze stare piksele, ale już żadnego miejsca.
+      if (!canvas.width || !canvas.height || !width || !canvas.clientHeight) return;
       const ratio = canvas.width / width;
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, width, canvas.clientHeight);
