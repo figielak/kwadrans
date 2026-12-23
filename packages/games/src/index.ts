@@ -297,6 +297,7 @@ export {
   CONTEST as RYBY_CONTEST,
   type ContestAction as RybyContestAction,
   contestActionSchema as rybyContestActionSchema,
+  contestPoints as rybyContestPoints,
   type ContestRow as RybyContestRow,
   contestTable as rybyContestTable,
   contestWater as rybyContestWater,

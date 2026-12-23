@@ -32,7 +32,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   `publicAttempt` (through `publicSave`, plus casts left), `contestTable(rows)` with shared places. zod schema of the actions here, not in `apps/server`.
   Cover: the same rngs give two players the same fish whatever they picked before; a repeated result; no species in the public view; the end after 10 casts; no rewards; a tie; the input is not mutated.
   Leave `act` and `SAVE_VERSION` alone. Accept: the test file and `pnpm run typecheck` pass.
-- [ ] **28-03 Tune the borrowed gear and the points**
+- [x] **28-03 Tune the borrowed gear and the points**
   Throwaway simulation in the session scratchpad with weak, average and good bots (reaction 26/18/13 ticks, let go at tension 82/72/70, back at 45/45/50), 300 attempts per water.
   Targets: good beats average in 65-85% of weeks (best of 3); average beats weak in at least 70%; one fish gives at most half of the points in at least 80% of attempts; always taking the biggest shadow is not best for average.
   Try coins as points first. If rare fish decide too much, change the points of the contest, never the coins of the game.
@@ -81,3 +81,16 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - `POMYSLY-NA-GRY.md` has the user's uncommitted changes; do not stage it.
 - 28-02, for 28-04 and 28-07: every contest action carries `week` and `attempt`, because haul numbers repeat between attempts and a late result must not hit the next one; the server compares both.
   `actAttempt` takes the shared rng of cast `trip.casts + 1` for `finish`, but a private random one for `pick`: the public wait time would otherwise reveal the hidden fish.
+- 28-03, final numbers: rod 2 / 3 / 3 (Staw / Jezioro / Głębina), float 4, no sonar; a big fish gives half of its coins as points (`contestPoints`), the rest full coins. `actAttempt` writes the points into the events, the sum and the best fish.
+  Fresh seeds 31, 32 and 33, 300 weeks each per water, every haul through `actAttempt`; each bot picks the shadow that pays it best. Bots rebuilt from 26 and 27, landed shares close to those notes (weak lands big fish more often).
+
+  | Target | Staw | Jezioro | Głębina |
+  |---|---|---|---|
+  | good beats average in 65-85% of weeks | 85, 78, 84 | 82, 86, 81 | 81, 82, 83 |
+  | average beats weak in at least 70% | 95-96 | 96-99 | 97-98 |
+  | attempts where one fish gives at most half (at least 80%), weak / average / good | 91 / 95 / 98 | 98 / 100 / 100 | 98 / 100 / 100 |
+  | average, mean points small / medium / big | 121 / 224 / 117 | 242 / 473 / 301 | 432 / 757 / 63 |
+
+  One seed of nine is 1 point over the first target, the mean of each water is 82-83. Rejected: full coins with the matching rod (good wins 89-99%, big is best for average on Jezioro and Głębina), square-root points (good wins even more often),
+  half points with rod 4 in Głębina (90%). Known weakness: in Głębina the bots never want the big shadow, so the choice there is small or medium.
+- 28-03, for 28-07: the hint under a shadow must show contest points, not coins, and say that a big fish counts for half.

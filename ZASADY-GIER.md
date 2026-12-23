@@ -1938,3 +1938,6 @@ Nie mylić z grupą gier „Zawody” z §18: to osobny ranking wewnątrz „Na 
 Symulacja botów na prawdziwych zasadach (faza 27, 30 graczy, około 8 s między holami, zawsze najtańszy następny sprzęt): przeciętny gracz kupuje pierwszy sprzęt po około 18 rybach (9 minut),
 a między zakupami łowi najwyżej około 90 ryb (54 minuty). Cały sprzęt (13 zakupów) ma po około 6 godzinach, dobry po 5, słaby po 11. Album trwa dłużej.
 Ryba odblokowana nową wędką płaci przeciętnemu graczowi za minutę mniej więcej tyle, co średnie ryby z tego łowiska, a dobremu wyraźnie więcej. Wyższa stawka kazałaby przeciętnemu tracić prawie połowę holi.
+
+Zawody (faza 28, 900 tygodni na łowisko): w najlepszym z trzech podejść dobry gracz wygrywa z przeciętnym w około 82% tygodni, a przeciętny ze słabym w około 97%.
+Za pełne monety i z wędką do każdej ryby dobry wygrywał w 89-99%, a na Jeziorze i w Głębinie największy cień był najlepszy także dla przeciętnego.

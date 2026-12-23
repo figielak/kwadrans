@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Rng } from "./core.ts";
-import { type Gear, SPECIES, type SpeciesId, type Water, WATERS } from "./rybyGatunki.ts";
+import { coins, type Gear, SPECIES, type SpeciesId, speciesOf, type Water, WATERS } from "./rybyGatunki.ts";
 import { act, type Action, type Event, finishAction, newSave, pickAction, publicSave, type PublicSave, type Refusal, type Save, type Trip } from "./rybyWyprawa.ts";
 
 // Zawody tygodnia w „Na ryby” jako czyste funkcje. Zasady: ZASADY-GIER.md §19.
@@ -12,12 +12,12 @@ export const CONTEST = {
   /** Sprzęt pożyczony na czas podejścia. Bez echosondy, bo zależy od albumu gracza. */
   loan: {
     staw: { rod: 2, float: 4, boat: 1, sonar: 1 },
-    jezioro: { rod: 4, float: 4, boat: 2, sonar: 1 },
-    glebina: { rod: 4, float: 4, boat: 3, sonar: 1 },
+    jezioro: { rod: 3, float: 4, boat: 2, sonar: 1 },
+    glebina: { rod: 3, float: 4, boat: 3, sonar: 1 },
   } satisfies Record<Water, Gear>,
 } as const;
 
-/** Punkty podejścia to `trip.coins`. Po ostatnim rzucie `trip` zostaje, ale bez cieni. */
+/** Punkty podejścia to `trip.coins`, a punkty ryby `Catch.coins`. Po ostatnim rzucie `trip` zostaje, ale bez cieni. */
 export type Attempt = Save & { trip: Trip };
 export type AttemptOutcome = { attempt: Attempt; events: Event[] };
 
@@ -33,6 +33,12 @@ export type ContestAction = z.infer<typeof contestActionSchema>;
 /** Album z rekordową rybą każdego gatunku: żadna ryba nie daje w nim premii. */
 const FULL_ALBUM: ReadonlyMap<SpeciesId, number> = new Map(SPECIES.map(({ id, mm }) => [id, mm[1]]));
 const ALL_SPECIES: ReadonlySet<SpeciesId> = new Set(FULL_ALBUM.keys());
+
+/** Duża ryba liczy się za połowę: za pełne monety dobry gracz wygrywał prawie każdy tydzień, a największy cień był najlepszy dla każdego. */
+export function contestPoints(id: SpeciesId, mm: number): number {
+  const full = coins(id, mm);
+  return speciesOf(id).size === "big" ? Math.round(full / 2) : full;
+}
 
 /** `week`: kolejny numer tygodnia. */
 export const contestWater = (week: number): Water => WATERS[week % WATERS.length];
@@ -55,11 +61,19 @@ export function actAttempt(attempt: Attempt, action: Action, rng: Rng, now: numb
   if (action.type === "pick" && attempt.trip.casts >= CONTEST.casts) return { refusal: "phase" };
   const result = act(attempt, action, rng, now, FULL_ALBUM);
   if ("refusal" in result) return result;
-  const { save, events } = result;
-  if (save === attempt) return { attempt, events };
+  const { save } = result;
+  if (save === attempt) return { attempt, events: result.events };
   if (!save.trip) throw new Error("Zepsute podejście w zawodach: brak wyprawy");
-  const trip = save.trip.casts < CONTEST.casts ? save.trip : { ...save.trip, shadows: [] };
-  return { attempt: { ...save, trip }, events };
+  const events = result.events.map((event) => (event.type === "caught" ? { ...event, coins: contestPoints(event.species, event.mm) } : event));
+  let { coins: points, best } = attempt.trip;
+  for (const event of events) {
+    if (event.type !== "caught") continue;
+    points += event.coins;
+    if (!best || event.coins > best.coins) best = { species: event.species, mm: event.mm, coins: event.coins };
+  }
+  const trip = { ...save.trip, coins: points, best, shadows: save.trip.casts < CONTEST.casts ? save.trip.shadows : [] };
+  const last = action.type === "finish" ? { haul: action.haul, events } : save.last;
+  return { attempt: { ...save, coins: points, trip, last }, events };
 }
 
 export type PublicAttempt = PublicSave & { trip: NonNullable<PublicSave["trip"]>; castsLeft: number };
