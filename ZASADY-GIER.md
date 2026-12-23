@@ -161,7 +161,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Ekran: trafiony kafelek błyska na zielono, pomyłka na czerwono z potrząśnięciem; lokalny zegar ma etykietę „Twój czas”.
 
 ### Kolor liter (`stroop`) i Liczenie (`liczenie`)
-Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny element, Obrót i Literówka).
+Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka). Ekran Koloru liter i tych trzech gier to wspólny `Quiz.tsx`, a Liczenie ma własny (`Liczenie.tsx`) z tym samym przebiegiem.
 - 30 s pytań z czterema odpowiedziami; serwer losuje pulę 200 pytań, powtarzaną po wyczerpaniu. Rozmiar puli nie ogranicza liczby trafień.
 - Pomyłka blokuje na 1 s (inaczej losowe klepanie byłoby szybsze niż myślenie).
 - Wynik: `times` (czasy poprawnych) i `errors`. Ranking jak w Refleksie: trafienia, potem niższa średnia. `errors` nie wpływa na ranking, ale jest widoczne w pasku statystyk i w wynikach.
@@ -184,6 +184,11 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
   blisko poprawnej: ±1, ±2, ±10, ±20 przy dodawaniu i odejmowaniu, ±1, ±2, ±a, ±b przy mnożeniu, ±1, ±2, ±3 przy dzieleniu;
   dodatnie i bez powtórek. Liczby z działania nie ma wśród opcji: działanie z wynikiem równym `a` albo `b` (49 : 7) jest losowane od nowa w tym samym rodzaju.
   Dawne partie miały rodzaje losowane osobno; ich rekordy zostają bez przeliczania.
+  Ekran: przez sekundę blokady po pomyłce w polu działania stoi rozwiązanie („37 + 28 = 65”) i różnica („Wybrane 85, o 20 za dużo”), a dobra odpowiedź ma neutralną ramkę.
+  Od 5, 10 i 15 trafień z rzędu ramka działania ma coraz mocniejszy kolor gracza, a pomyłka ją gasi; seria nie wpływa na wynik.
+  Przez ostatnie 5 s pod działaniem stoi odliczanie. Po czasie wynik idzie od razu na serwer, a ekran gry przechodzi płynnie w wynik.
+  Koniec: solo duży wynik, a pod wynikiem średni czas każdego rodzaju działań i dwa pierwsze pomylone działania z rozwiązaniem (`liczenieShow.ts`).
+  Które działania były pomyłką, wie tylko ekran, na którym toczyła się partia, więc po odświeżeniu i w rekordowej partii z pomyłkami tej części nie ma.
 
 ### Narysuj koło (`kolo`)
 - Limit 120 s na wszystkie próby, wspólny termin od końca instrukcji: ani próba, ani koniec prób rywala go nie odnawia.

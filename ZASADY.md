@@ -309,8 +309,8 @@ animacja tylko go dogania na ekranie.
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
-  | `schulte-wave` | Tabela Schultego: po ostatniej liczbie pola zapalają się kolorem gracza i znikają, falą od ostatniego pola (do 0,24 s opóźnienia), w Sudoku blok po bloku, w Dziesiątkach po skosie; przy `prefers-reduced-motion` jej nie ma | `0.4s` |
-  | `schulte-veil` | Tabela Schultego, Sudoku i Dziesiątki: nieruchomy ekran gry na czas fali przechodzi płynnie w gotowy pod spodem wynik; dotknięcie skraca pokaz | `0.95s` tło, `0.65s` stary ekran, `0.2s` po dotknięciu |
+  | `schulte-wave` | Tabela Schultego: po ostatniej liczbie pola zapalają się kolorem gracza i znikają, falą od ostatniego pola (do 0,24 s opóźnienia), w Sudoku blok po bloku, w Dziesiątkach i na odpowiedziach Liczenia po skosie; przy `prefers-reduced-motion` jej nie ma | `0.4s` |
+  | `schulte-veil` | Tabela Schultego, Sudoku, Dziesiątki i Liczenie: nieruchomy ekran gry na czas fali przechodzi płynnie w gotowy pod spodem wynik; dotknięcie skraca pokaz | `0.95s` tło, `0.65s` stary ekran, `0.2s` po dotknięciu |
   | `sudoku-line` | Sudoku: pola domkniętego wiersza, kolumny lub bloku błyskają kolorem gracza, od wpisanego pola na zewnątrz (do 0,12 s opóźnienia); cyfry cały czas czytelne | `0.45s` |
   | `kropki-count` | Policz kropki: policzona kropka zapala się kolorem gracza, po kolei przez 0,6 s | `0.25s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
@@ -319,7 +319,7 @@ animacja tylko go dogania na ekranie.
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość | `0.35s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
-  | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
+  | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze i po Liczeniu działanie po działaniu; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
   | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy | `0.45s` |
