@@ -1,3 +1,4 @@
+import { RYBY_CONTEST } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { ease } from "../screens/motion.ts";
 import { VIBRATE } from "../vibrate.ts";
@@ -48,8 +49,29 @@ function FlyingCoins() {
   );
 }
 
-/** Pasek wyprawy: jeden niski rząd desek, żeby woda miała jak najwięcej miejsca. `earned`: tyle monet właśnie wpada. */
-export function Pasek({ landed, coins, earned = 0, children }: { landed: number; coins: number; earned?: number; children?: ReactNode }) {
+/** Pasek wyprawy: jeden niski rząd desek, żeby woda miała jak najwięcej miejsca. `earned`: tyle monet właśnie wpada. `cast`: numer rzutu, tylko na ekranie „Połów tygodnia”, gdzie `coins` to punkty. */
+export function Pasek({ landed, coins, earned = 0, cast, children }: { landed: number; coins: number; earned?: number; cast?: number; children?: ReactNode }) {
+  if (cast)
+    return (
+      <div className="flex items-center gap-2">
+        <h1 className="sr-only">Połów tygodnia</h1>
+        <p className={`${PLATE} font-bold`} style={WOOD}>
+          <span>
+            Rzut <span className="font-mono tabular-nums">{cast}</span> z <span className="font-mono tabular-nums">{RYBY_CONTEST.casts}</span>
+          </span>
+        </p>
+        <p className={`${PLATE} font-bold`} style={WOOD}>
+          <span className="sr-only">Punkty: {money(coins)}</span>
+          <span aria-hidden>
+            <span className="font-mono text-lg tabular-nums [word-spacing:-0.35em]">
+              <CountUp key={earned ? "earned" : "still"} from={coins - earned} to={coins} show={money} />
+            </span>{" "}
+            pkt
+          </span>
+        </p>
+        {children}
+      </div>
+    );
   return (
     <div className="flex items-center gap-2">
       <h1 className="sr-only">Na ryby</h1>
@@ -76,8 +98,8 @@ export function Pasek({ landed, coins, earned = 0, children }: { landed: number;
   );
 }
 
-export const DoPortu = ({ disabled, onClick }: { disabled: boolean; onClick: () => void }) => (
+export const DoPortu = ({ disabled, onClick, children = "Do portu" }: { disabled: boolean; onClick: () => void; children?: string }) => (
   <button type="button" className={`press ml-auto ${PLATE} font-bold`} style={WOOD} disabled={disabled} onClick={onClick}>
-    Do portu
+    {children}
   </button>
 );

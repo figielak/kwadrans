@@ -53,7 +53,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   In `rybyApi.ts`: `GET /contest` (week, water, end, my attempts and the open one, table, podium of the last week), `POST /contest/action`, `GET /records` (24 records and the last 10 news), `POST /news/seen`, `GET /tile` (small, read only, does not renew anything
   and never answers 401: no profile gives the plain tile). Same cookie, limits and origin check. Answers carry no profile ids and mark my rows with `me`.
   Accept: tests over real HTTP with two cookies cover both views, a visitor, a player before the first trip, limits and a repeated result.
-- [ ] **28-07 Play the contest**
+- [x] **28-07 Play the contest**
   Entry in the harbour (`RybyPort.tsx`), new `RybyZawody.tsx`: water, days left, attempts, borrowed gear, ranking, last podium, one filled button „Podejście 2 z 3”; one line that the fish go back. Fishing reuses `Pool`, `Hol` and `Odslona` with borrowed gear;
   the bar shows points and „Rzut 4 z 10” instead of coins. After 10 casts: points, best attempt, place, who is just above and by how much.
   `rybyNet.ts`: the same endless retry. `mg.ryby.pending` must say whether the haul belongs to the contest, because haul numbers repeat. Split `Game` in `Ryby.tsx` only as far as both modes need it.
@@ -104,3 +104,8 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - 28-06, for 28-07 to 28-09: answers are typed as `RybyContestView`, `RybyRecordsView` and `RybyTileView` in `@kwadrans/games`. `POST /contest/action` takes `{ nick, action }` like `/action` and shares its limit of 10 a second; a start refreshes the nick.
   Every action answers with the whole contest view, a refusal with 409 and the current one. `POST /news/seen` takes `{ last }`, the id of the newest news shown. `GET /tile` gives null without a profile and leaves the cookie alone,
   so the game itself still learns about an unlinked device; `beaten` is only about my own lost records.
+- 28-07: the steps of one cast shared by the trip and the contest moved from `Ryby.tsx` to `RybyRzut.tsx` (`Cast`, `Walka`, `Outcome`); the rack of `RybyKoniec.tsx` is now `Zerdz`. The contest keeps its unconfirmed haul in an own key, `mg.ryby.pending.contest`,
+  with week and attempt. The harbour already sends it (`loadContest`), because it counts only until Monday; its catch is shown when the player opens the contest.
+- 28-07, checked in Chromium at 360×640 against a real server with a fresh database: whole attempts of two players with ranking and summary (138 and 181 points), a reload between casts (points kept) and in a haul (only that fish lost), 5 s offline at the result,
+  a server restart in a haul, a page closed before sending (counted from the harbour), the end of the week and an unlinked device (both with a faked answer). The normal save stayed untouched and a normal trip works as before. No page errors.
+  The scene of the harbour is 48 px lower to make room for the tile. The tile line holds about 37 characters at 360 px.

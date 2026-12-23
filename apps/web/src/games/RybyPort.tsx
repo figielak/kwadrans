@@ -1,5 +1,5 @@
-import { isRybyWaterOpen, RYBY_GEAR, RYBY_SPECIES, RYBY_WATERS, type RybyAlbumEntry, type RybyGear, rybySpecies, type RybyWater } from "@kwadrans/games";
-import { ArrowLeft, DeviceMobile, Lock } from "@phosphor-icons/react";
+import { isRybyWaterOpen, RYBY_GEAR, RYBY_SPECIES, RYBY_WATERS, type RybyAlbumEntry, type RybyContestView, type RybyGear, rybySpecies, type RybyWater } from "@kwadrans/games";
+import { CaretRight, DeviceMobile, Lock, Trophy } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { StickyBar } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -11,6 +11,7 @@ import { WATER_NAME } from "./rybyShow.ts";
 import { Ryba } from "./RybyRyba.tsx";
 import { GearIcon, Price } from "./RybyTowar.tsx";
 import { SAIL_MS, Widok } from "./RybyWidok.tsx";
+import { tileLine } from "./rybyZawodyShow.ts";
 
 const BOAT_FOR: Record<RybyWater, number> = { staw: 1, jezioro: 2, glebina: 3 };
 
@@ -20,6 +21,8 @@ type PortProps = {
   before: number;
   gear: RybyGear;
   album: readonly RybyAlbumEntry[];
+  /** Połów tygodnia; null, dopóki się nie wczyta. */
+  contest: RybyContestView | null;
   water: RybyWater;
   busy: boolean;
   note: string | null;
@@ -27,11 +30,12 @@ type PortProps = {
   onAlbum: () => void;
   onShop: () => void;
   onMove: () => void;
+  onContest: () => void;
   onStart: () => void;
 };
 
 /** Port: łowisko na żywo z moim sprzętem i rybami, wybór miejsca, album, sklep i „Wypłyń”. */
-export function Port({ coins, before, gear, album, water, busy, note, onWater, onAlbum, onShop, onMove, onStart }: PortProps) {
+export function Port({ coins, before, gear, album, contest, water, busy, note, onWater, onAlbum, onShop, onMove, onContest, onStart }: PortProps) {
   // Zamknięte łowisko też można obejrzeć, dlatego oglądane jest osobno od wybranego.
   const [look, setLook] = useState<RybyWater>(water);
   const [sailing, setSailing] = useState(false);
@@ -55,7 +59,7 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
   const panel = `${PANEL_IN} ${sailing ? "translate-y-10 opacity-0" : ""}`;
   return (
     <>
-      <section className="relative -mx-4 flex min-h-64 grow flex-col" aria-label={`Łowisko: ${WATER_NAME[look]}`}>
+      <section className="relative -mx-4 flex min-h-52 grow flex-col" aria-label={`Łowisko: ${WATER_NAME[look]}`}>
         <Widok water={look} gear={gear} caught={caught} sailing={sailing} label={`${WATER_NAME[look]}. Twój sprzęt: ${GEAR_ITEMS.map((item) => LEVELS[item][gear[item] - 1].name).join(", ")}`} />
         <div className={`pointer-events-none absolute inset-x-4 top-1 flex items-start justify-between gap-2 ${PANEL} ${sailing ? "opacity-0" : ""}`}>
           <div key={look} className="animate-[stone-pop_0.35s_ease-out] rounded-btn bg-bg px-3.5 py-2">
@@ -122,6 +126,14 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
           Postęp
         </button>
       </div>
+      <button type="button" data-spot="polow" className={`tile press flex min-h-14 items-center gap-3 px-3.5 py-2 text-left ${panel}`} disabled={!contest || contest.locked} onClick={onContest}>
+        <Trophy size={26} weight="bold" className="shrink-0 text-accent" aria-hidden />
+        <span className="min-w-0 grow">
+          <span className="block leading-tight font-bold">Połów tygodnia</span>
+          <span className="block truncate text-sm text-fg-muted">{contest ? tileLine(contest) : album.length ? "Wczytuję…" : "Otworzy się po pierwszej wyprawie"}</span>
+        </span>
+        {contest && !contest.locked && <CaretRight size={18} weight="bold" className="shrink-0 text-fg-muted" aria-hidden />}
+      </button>
       <StickyBar className={`mt-auto flex-col ${note ? "" : panel}`}>
         {note && (
           <p className="text-center text-sm font-semibold" role="status">
