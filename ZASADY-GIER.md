@@ -684,8 +684,11 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ### Za zasłoną (`zaslona`)
 - 8 rund (`ROUNDS`). W każdej po 1 s przerwy kulka rusza z lewej i toczy się w prawo ze stałą prędkością, po chwili znika za zasłoną.
-  Gracz dotyka pola w chwili, gdy kulka powinna dotrzeć do mety (kreska na zasłonie). Potem przez 1,5 s zasłona jest przezroczysta:
-  widać, gdzie kulka naprawdę była w chwili dotknięcia, i odchyłkę ze znakiem.
+  Gracz dotyka pola w chwili, gdy kulka powinna dotrzeć do mety (słupek z flagą na końcu zasłony). Potem odsłona: zasłona idzie w górę i odkrywa kulkę,
+  która stoi tam, gdzie naprawdę była w chwili dotknięcia (bez cofania i dojazdu), a na końcu wskakuje werdykt z odchyłką; dotknięcie pomija pokaz.
+- Rundy 7 i 8 to finał: po 2,5 s przerwy obie kulki ruszają naraz, każda na swoim torze, i dotyka się toru tej, która jest na mecie. Do met dojeżdżają
+  co najmniej 0,7 s po sobie (`FINAL_GAP_MS`; odstęp robi `visible`). To dalej dwa zwykłe pomiary, a odsłona obu czeka, aż zatrzymane są obie.
+  Kształt stanu i ruchu się nie zmienia, więc `stateVersion` zostaje. Rekordy sprzed finału (do 2026-12-23) zostają bez przeliczania, choć było łatwiej.
 - Rundy (`rounds`) losuje serwer, te same dla wszystkich. Każda to dwa niezależne czasy w pełnych ms: `visible` 800-2000
   (`MIN_VISIBLE`, `MAX_VISIBLE`: tyle kulkę widać) i `hidden` 1000-4000 (`MIN_HIDDEN`, `MAX_HIDDEN`: tyle jedzie za zasłoną do mety).
   Suma `hidden` to zawsze 20 000 ms (`TOTAL_HIDDEN`, losowanie do skutku przez `withSum`): odchyłka rośnie z czasem za zasłoną,
@@ -698,15 +701,15 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Czas `visible` nie wchodzi do wyniku.
 - Walidacja: lista pusta albo dokładnie 8 czasów, każdy całkowity od 0 do 8000 (`2 × MAX_HIDDEN`). Pusta lista = limit czasu = suma `hidden`,
   czyli najgorszy możliwy wynik.
-- Dotknięcie, gdy kulkę jeszcze widać, jest ignorowane bez kary i bez żadnego efektu (wyjątek od potrząśnięcia w Środku: to część zasad,
-  nie chybiony ruch); liczy się pierwsze dotknięcie po zniknięciu.
+- Dotknięcie, gdy kulkę jeszcze widać albo przez 0,3 s po jej zniknięciu (`tapCounts`, po stronie ekranu), jest ignorowane bez kary i bez żadnego efektu (wyjątek od potrząśnięcia w Środku: to część zasad,
+  nie chybiony ruch); liczy się pierwsze dotknięcie po tym czasie.
 - Ekran sam kończy rundę po dwukrotności `hidden` (dalej odchyłka i tak jest ucięta). Grający nie widzi limitu tury ani żadnego licznika
   sekund (podawałyby czas), jak w Stoperze, Rytmie i Przytrzymaj.
 - Bez ruchu `progress` (8 krótkich rund).
-- Ekran: tor poziomy, kulka w kolorze gracza, kierunek zawsze w prawo. Meta to kreska na zasłonie, nie krawędź pola: za nią zostaje kawałek toru,
-  żeby w odsłonie było widać przestrzelenie. Całe pole jest przyciskiem. Kolor odchyłki jak w Stoperze: do 100 ms zielony, ponad 500 ms ostrzegawczy.
-- Stan trzyma też `taps` każdego gracza: ekran końcowy to jedna tabela, rundy 1-8 w kolumnach, gracze w wierszach.
-  Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+- Ekran: tor poziomy, kulka w kolorze gracza, kierunek zawsze w prawo. Meta to słupek na końcu zasłony, nie krawędź pola: za nią zostaje kawałek toru
+  ze ściśniętą skalą, żeby w odsłonie każde spóźnienie było widać i różniło się od innych. Cały tor jest przyciskiem. Kolor odchyłki jak w Stoperze: do 100 ms zielony, ponad 500 ms ostrzegawczy.
+- Stan trzyma też `taps` każdego gracza. Ekran końcowy: jedna wskazówka („Zwykle dotykasz za wcześnie”) i wykres, gdzie kropka rundy leży przed metą
+  albo za nią (solo także duży wynik), a w pokoju tabela w ms: rundy 1-8 w kolumnach, gracze w wierszach, najlepszy w rundzie (bez remisu) z tłem w kolorze gracza.
 
 ### Nożyczki (`nozyczki`)
 - 5 kształtów (`SHAPES`), te same dla wszystkich; gracz jednym ruchem palca przecina każdy prostą tak, żeby obie części miały równe pole.

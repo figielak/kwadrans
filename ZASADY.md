@@ -252,7 +252,7 @@ animacja tylko go dogania na ekranie.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
-  Odsłona czasu w Stoperze (`stoperShow.ts`, licznik i wskazówka, 1,1 s) i w Przytrzymaj (`przytrzymajShow.ts`, licznik i pasek, 0,9 s) idzie z `requestAnimationFrame`, bo ma stanąć na zmierzonym czasie; czasy na górze ekranu gry, dotknięcie ją kończy, a przy `prefers-reduced-motion` czas stoi od razu.
+  Odsłona czasu w Stoperze (`stoperShow.ts`, licznik i wskazówka, 1,1 s) i w Przytrzymaj (`przytrzymajShow.ts`, licznik i pasek, 0,9 s) oraz podniesienie zasłony w Za zasłoną (0,35 s, kulka stoi już na miejscu) idzie z `requestAnimationFrame`, bo ma stanąć na zmierzonym czasie; czasy na górze ekranu gry, dotknięcie ją kończy, a przy `prefers-reduced-motion` czas stoi od razu.
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
   tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s), lot scenki z lobby na ekran gry (`carry` i `arrive`) i zwycięska karta głosowania nad nową grą (`showWinner`);
   bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
@@ -309,7 +309,7 @@ animacja tylko go dogania na ekranie.
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `stoper-gone` | Stoper: licznik rozpływa się po 3 s, gdy trzeba zacząć liczyć w głowie | `0.5s` |
-  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu: fala w kolorze gracza rozchodzi się spod palca, w Refleksie większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
+  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu, Za zasłoną po dotknięciu: fala w kolorze gracza rozchodzi się spod palca, w Refleksie większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
@@ -431,7 +431,7 @@ animacja tylko go dogania na ekranie.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.
   Podróbka: każda nowa faza (odpowiedź, głos, odsłona) to jedna zwykła wibracja `turn`; nietrafiony głos i wykrycie Podróbki nie mają `mistake` ani `harm`.
-  Za zasłoną: dotknięcie przed zniknięciem kulki jest po prostu ignorowane, bez shake i tekstu (zasady gry, nie pomyłka).
+  Za zasłoną: dotknięcie przed zniknięciem kulki albo w 0,3 s po nim jest po prostu ignorowane, bez shake i tekstu (zasady gry, nie pomyłka).
 
 ## 6. Podpięcie i odbiór
 
