@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { COLORS, DURATION_MS, type Move, type State, stroop as game, type View } from "./stroop.ts";
+import { answer, COLORS, DURATION_MS, type Move, type State, stroop as game, TWIST_MS, type View } from "./stroop.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - wszyscy dostają te same plansze: słowo (nazwa koloru) napisane innym kolorem (ink), odpowiedź = ink,
+// - plansze pokazane w ostatnich 10 s są odwrócone: odpowiedź = słowo,
+// - żadna plansza nie jest taka sama jak poprzednia (także na styku zapętlonej puli),
 // - plansz wystarczy na 30 s, większość jest niezgodna (słowo ≠ kolor),
 // - klient oddaje czasy trafień (całkowite 0-30000 ms, razem max 30 s) i liczbę pomyłek,
 // - ranking: więcej trafień wyżej, remis rozstrzyga niższa średnia.
@@ -38,6 +40,25 @@ test("w każdej czwórce plansz dokładnie jedna zgodna, na różnych pozycjach:
     }
   }
   expect([...positions].sort()).toEqual([0, 1, 2, 3]);
+});
+
+test("bez dwóch identycznych plansz pod rząd, także między ostatnią i pierwszą z puli", () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const { trials } = game.setup([A], createRng(seed));
+    trials.forEach((t, i) => expect(t, `seed ${seed}, plansza ${i}`).not.toEqual(trials[(i + 1) % trials.length]));
+  }
+});
+
+test("każdy kolor liter wypada podobnie często", () => {
+  const count = [0, 0, 0, 0];
+  for (let seed = 1; seed <= 100; seed++) for (const { ink } of game.setup([A], createRng(seed)).trials) count[ink]++;
+  for (const n of count) expect(n / 20_000).toBeCloseTo(0.25, 1);
+});
+
+test("odpowiedź to kolor liter, a po odwróceniu słowo; odwrócenie na ostatnie 10 s", () => {
+  expect(DURATION_MS - TWIST_MS).toBe(10_000);
+  expect(answer({ word: 1, ink: 3 }, false)).toBe(3);
+  expect(answer({ word: 1, ink: 3 }, true)).toBe(1);
 });
 
 describe("walidacja", () => {
