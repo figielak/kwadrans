@@ -242,7 +242,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - 10 rund, w każdej jedno wydarzenie historyczne, wynalazek albo premiera; gracz ustawia rok suwakiem w zakresie 1900-2025.
 - Pula `EVENTS` w `rok.ts`: ok. 160 wydarzeń z jednoznacznym rokiem w czterech działach (historia świata, historia Polski,
   wynalazki i technologia, popkultura i sport); tekst nie zawiera czterocyfrowej liczby, premiera to rok pierwszej premiery.
-  Serwer losuje z niej 10 różnych wydarzeń, te same dla wszystkich.
+  Serwer losuje z niej 10 różnych wydarzeń, te same dla wszystkich: 3 sprzed 1950, 2 z lat 1950-1979, 2 z lat 1980-1999 i 3 od 2000 (`EPOCHS`),
+  w losowej kolejności. To proporcje całej puli, więc partie są podobnie trudne; rekordy sprzed tej zmiany (losowanie z całej puli) zostają w tym samym rankingu.
 - Jeden ruch z 10 odpowiedziami (int 1900-2025). Wynik liczy serwer: suma |odpowiedź − rok|, mniej lepiej.
 - Pusta lista = limit czasu partii = w każdej rundzie najgorszy możliwy błąd, czyli `max(rok − 1900, 2025 − rok)`.
 - Limit rundy 20 s jest na kliencie: po czasie zatwierdza się rok ustawiony na suwaku. Suwak startuje na środku (1962).
@@ -255,10 +256,13 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   który obejmuje partie o różnych limitach czasu; nie gwarantuje to pełnej porównywalności historii.
 - Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
   (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
-- Ekran: kafel z tekstem wydarzenia, dużym rokiem, suwakiem i przyciskami −1 / +1, nad nim pasek czasu rundy w kolorze gracza (ostatnie 10 s ostrzegawczy, jak pasek limitu).
-  Po zatwierdzeniu przez 2,5 s ten sam kafel pokazuje prawdziwy rok, na torze własny rok (kolor gracza) i prawdziwy (pierścień)
-  oraz różnicę ze znakiem; potem sama wskakuje następna runda, po dziesiątej wynik idzie na serwer.
-- Ekran końcowy: tabela rund (`RoundTable`) z wierszem prawdziwych lat i pomyłką ze znakiem u każdego gracza (w trakcie tylko własne, po końcu wszystkich), pod nią lista 10 wydarzeń z numerami kolumn.
+- Ekran: kafel z tekstem wydarzenia, dużym rokiem między przyciskami −1 / +1 i suwakiem na całą szerokość z kreskami co 5 lat i podpisami co 25,
+  nad nim pasek czasu rundy w kolorze gracza (ostatnie 10 s ostrzegawczy, jak pasek limitu).
+  Po zatwierdzeniu, najwyżej przez 2,5 s, na torze stoi własny rok (kolor gracza), a pierścień i duży rok jadą od niego do prawdziwego (do 0,7 s, dłużej przy większej pomyłce).
+  Potem pojawia się ocena („25 lat za późno”, do 3 lat „Blisko!”, bez pomyłki „Idealnie!”) i nowa suma, a dotknięcie kafla skraca odsłonę; bez dotknięcia następna runda wskakuje sama.
+  Przez pierwsze 0,4 s rundy „Zatwierdź” nie działa, żeby podwójne stuknięcie nie oddało roku ze środka suwaka. Po dziesiątej rundzie wynik idzie na serwer.
+- Ekran końcowy: lista 10 wydarzeń z prawdziwym rokiem i pomyłką ze znakiem, z zaznaczonym własnym najlepszym strzałem i najdalszym; w pokoju pod każdym wydarzeniem
+  pomyłki wszystkich graczy, najbliższa w jego kolorze (w trakcie tylko własne, po końcu wszystkich).
 
 ### Środek (`srodek`)
 - 10 rund, w każdej odcinek pod losowym kątem na kwadratowym polu; gracz dotyka jego środka.

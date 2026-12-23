@@ -644,6 +644,39 @@ html {
   }
 }
 
+/* Który rok?: liczba, którą licznik pokazuje w czasie odsłony; jako liczba całkowita daje się animować. */
+@property --rok {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.rok-count::after {
+  counter-reset: rok var(--rok);
+  content: counter(rok);
+}
+
+/* Który rok?: pierścień jedzie od ustawionego roku (`--from`, w procentach toru) do prawdziwego. */
+@keyframes rok-travel {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* Który rok?: ślad pomyłki rośnie od ustawionego roku razem z pierścieniem. */
+@keyframes rok-trail {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Który rok?: duży rok przewija się od ustawionego (`--guess`) do prawdziwego razem z pierścieniem. */
+@keyframes rok-count {
+  from {
+    --rok: var(--guess);
+  }
+}
+
 /* Klocki: napis nagrody („Podwójna!”) wyskakuje, stoi i odpływa. */
 @keyframes klocki-shout {
   0% {
