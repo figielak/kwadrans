@@ -115,7 +115,7 @@ export function Karta({ state, back, arriving = false }: Props) {
             <div className="relative grid min-h-0 grow content-start gap-2 px-3 pt-4">
               <Bebny code={back.code} />
               <p className="text-center text-xs leading-snug font-semibold text-pretty" style={{ color: C.soft }}>
-                Kto zna kod, gra twoim postępem
+                Postęp jest na tym urządzeniu, a nie na koncie. Kod przeniesie go na inne.
               </p>
               {back.stamp > 0 && (
                 <span

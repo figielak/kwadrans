@@ -1,5 +1,5 @@
 import type { RybyPlayerState } from "@kwadrans/games";
-import { Copy } from "@phosphor-icons/react";
+import { Copy, DeviceMobile, Key, LockKey, UserMinus } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import type { useShare } from "../screens/share.tsx";
@@ -115,3 +115,27 @@ export function Odejscie({ state, title, go, onCopy, onClose, onLeft, onError }:
     </Sheet>
   );
 }
+
+const FACTS = [
+  { Icon: UserMinus, title: "Nie ma tu kont", text: "Postęp jest przypisany do tego urządzenia i tej przeglądarki, a nie do nicku." },
+  { Icon: DeviceMobile, title: "Kod łączy urządzenia", text: "Wpisz go na drugim telefonie albo komputerze, a będziesz tam grać tą samą kartą." },
+  { Icon: Key, title: "Kod ratuje postęp", text: "Zapisz go sobie. Po zmianie telefonu albo wyczyszczeniu przeglądarki tylko on odda ci kartę." },
+  { Icon: LockKey, title: "Kod działa jak hasło", text: "Kto go zna, gra twoim postępem. Gdy ktoś go podejrzy, zmień go przyciskiem „Nowy kod”." },
+];
+
+/** Po co są kody: dla kogoś, kto szuka tu konta i logowania. */
+export const PoCoKod = () => (
+  <ul className="grid gap-3 text-left">
+    {FACTS.map(({ Icon, title, text }) => (
+      <li key={title} className="flex gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-chip bg-raised text-accent">
+          <Icon size={22} weight="bold" aria-hidden />
+        </span>
+        <p className="text-sm leading-snug">
+          <b className="block text-base">{title}</b>
+          <span className="text-fg-muted">{text}</span>
+        </p>
+      </li>
+    ))}
+  </ul>
+);

@@ -1,5 +1,5 @@
 import { ROOM_CODE_ALPHABET, type RybyPlayerState } from "@kwadrans/games";
-import { ArrowLeft, ArrowsClockwise, Copy } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowsClockwise, Copy, Question as QuestionMark } from "@phosphor-icons/react";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useShare } from "../screens/share.tsx";
 import { Sheet, StickyBar } from "../screens/ui.tsx";
@@ -11,7 +11,7 @@ import { BACKDROP, PANEL_IN, sceneTime } from "./rybyKamera.ts";
 import { CODE_LENGTH, Karta, PoleKodu } from "./RybyKarta.tsx";
 import { drawPlace } from "./rybyKrajobraz.ts";
 import { rybyNet, writePending } from "./rybyNet.ts";
-import { KeepCode, Odejscie, Question, worth } from "./RybyPytanie.tsx";
+import { KeepCode, Odejscie, PoCoKod, Question, worth } from "./RybyPytanie.tsx";
 
 const clean = (text: string) => [...text.toUpperCase()].filter((c) => ROOM_CODE_ALPHABET.includes(c)).join("").slice(0, CODE_LENGTH);
 
@@ -44,6 +44,7 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const sheet = useRef<HTMLDialogElement | null>(null);
+  const why = useRef<HTMLDialogElement | null>(null);
   const { element, copy } = useShare();
   const known = !!state;
   const late = () => setSlow(true);
@@ -166,7 +167,12 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
           <ArrowLeft size={16} weight="bold" aria-hidden />
           Wróć
         </button>
-        <h1 className="text-2xl font-extrabold tracking-tight">{known ? "Przenieś postęp" : "Mam kod"}</h1>
+        <h1 className="text-xl font-extrabold tracking-tight whitespace-nowrap">{known ? "Przenieś postęp" : "Mam kod"}</h1>
+        {known && (
+          <button type="button" className="press ml-auto grid size-12 shrink-0 place-items-center rounded-icon bg-bg/85" aria-label="Po co jest kod?" onClick={() => why.current?.showModal()}>
+            <QuestionMark size={22} weight="bold" aria-hidden />
+          </button>
+        )}
       </div>
       {offline}
       {known && (
@@ -217,6 +223,23 @@ export function RybyKod({ state, onBack, onProfile, onError }: Props) {
           Wczytaj postęp
         </button>
       </form>
+      {!known && (
+        <section className="tile grid gap-3 p-4" aria-labelledby="po-co-kod">
+          <h2 id="po-co-kod" className="font-bold">
+            Po co jest kod?
+          </h2>
+          <PoCoKod />
+        </section>
+      )}
+      <Sheet dialogRef={why} label="Po co jest kod?">
+        <div className="grid gap-4">
+          <h2 className="text-xl font-extrabold">Po co jest kod?</h2>
+          <PoCoKod />
+          <button type="button" className="btn btn-primary" onClick={() => why.current?.close()}>
+            Jasne
+          </button>
+        </div>
+      </Sheet>
       {known && (
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="btn btn-ghost bg-bg px-2 text-sm" disabled={busy} onClick={() => void open("others")}>

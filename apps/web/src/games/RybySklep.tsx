@@ -287,7 +287,7 @@ export function Shop({ coins, gear, busy, note, onBack, onBuy, onMove, onSail }:
       <Sheet dialogRef={reminder} label="Zapisz swój kod">
         <div className="grid gap-3 text-center">
           <h2 className="text-xl font-extrabold">Zapisz swój kod</h2>
-          <p>Kod przenosi postęp na inne urządzenie i ratuje go, gdy przeglądarka wyczyści dane.</p>
+          <p>Nie ma tu kont: postęp jest tylko na tym urządzeniu. Kod przenosi go na inne i ratuje, gdy przeglądarka wyczyści dane.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="btn btn-ghost" onClick={() => reminder.current?.close()}>
               Później
