@@ -4,6 +4,12 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.3.1",
+    title: "Powrót do mini-gry",
+    date: "2026-12-23",
+    changes: ["Po odświeżeniu strony w trakcie mini-gry znów masz przycisk „Start” i grasz od nowa w czasie, który został. Wcześniej ekran czekał na innych, aż minął limit"],
+  },
+  {
     version: "2.3.0",
     title: "Wszystkie mini-gry od nowa",
     date: "2026-12-23",

@@ -3,14 +3,15 @@ export function autoStart({ skipIntro, intro }: { skipIntro: boolean; intro: boo
   return skipIntro && intro;
 }
 
-export type IntroStage = "reads" | "ready" | "countdown" | "watching" | "closed";
+export type IntroStage = "reads" | "ready" | "countdown" | "watching" | "resume" | "closed";
 
 /**
  * Co pokazuje ekran instrukcji. Solo czyta do własnego „Start” (nikt nie odlicza),
- * obserwator nie ma przycisku, tylko gotowość i odliczanie.
+ * obserwator nie ma przycisku, tylko gotowość i odliczanie. `resumed`: ekran powstał już po starcie partii (odświeżenie strony),
+ * więc nic nie ruszy samo i gracz potrzebuje własnego „Start”.
  */
-export function introStage({ seated, solo, began, countdown, intro }: { seated: boolean; solo: boolean; began: boolean; countdown: boolean; intro: boolean }): IntroStage {
-  if (!intro) return "closed";
+export function introStage({ seated, solo, began, countdown, intro, resumed = false }: { seated: boolean; solo: boolean; began: boolean; countdown: boolean; intro: boolean; resumed?: boolean }): IntroStage {
+  if (!intro) return resumed && seated ? "resume" : "closed";
   if (countdown) return "countdown";
   if (!seated) return "watching";
   if (solo) return "reads";
