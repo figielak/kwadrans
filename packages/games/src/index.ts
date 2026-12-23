@@ -205,7 +205,7 @@ export { PENALTY_MS as REFLEKS_PENALTY_MS, ROUNDS as REFLEKS_ROUNDS, type View a
 export type { View as SimonView } from "./simon.ts";
 export { PENALTY_MS as SCHULTE_PENALTY_MS, SIZE as SCHULTE_SIZE, total as schulteTotal, type View as SchulteView } from "./schulte.ts";
 export { VISIBLE_MS as STOPER_VISIBLE_MS, type View as StoperView } from "./stoper.ts";
-export { COLORS as STROOP_COLORS, type View as StroopView } from "./stroop.ts";
+export { answer as stroopAnswer, COLORS as STROOP_COLORS, TWIST_MS as STROOP_TWIST_MS, type View as StroopView } from "./stroop.ts";
 export type { View as LiczenieView } from "./liczenie.ts";
 export type { Symbol as InnySymbol, View as InnyView } from "./inny.ts";
 export { SIDE as DZIESIATKI_SIDE, take as dziesiatkiTake, TARGET as DZIESIATKI_TARGET, type View as DziesiatkiView } from "./dziesiatki.ts";

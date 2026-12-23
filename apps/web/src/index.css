@@ -874,6 +874,17 @@ html {
   }
 }
 
+/* Quizy: „+1” po trafieniu leci od górnej krawędzi pytania do licznika trafień nad nią. */
+@keyframes quiz-point {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-44px) scale(0.7);
+    opacity: 0;
+  }
+}
+
 /* Pomyłka: drżenie z tłem ostrzeżenia (para do tile-hit, DESIGN.md §3.3: pomyłka to warning-soft). */
 @keyframes tile-miss {
   0% {

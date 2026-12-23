@@ -171,6 +171,12 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
 - **Kolor liter**: nazwa koloru (CZERWONY, NIEBIESKI, ŻÓŁTY, ZIELONY) napisana kolorem liter; odpowiedź to kolor liter, nie słowo.
   W 25% plansz słowo zgadza się z kolorem (żeby nie dało się grać „zawsze inny”): dokładnie jedna w każdej kolejnej czwórce plansz,
   na losowej pozycji. Zgodne plansze są szybsze, więc każda partia ma ich tyle samo.
+  Plansza nigdy nie jest identyczna z poprzednią (także na styku zapętlonej puli), bo wyglądałoby to jak brak reakcji; ten sam kolor z innym słowem może się powtórzyć.
+  **Odwrócenie**: plansze pokazane od 20. sekundy (`TWIST_MS`, ostatnie 10 s) pytają o słowo, nie o kolor liter (`answer`). Decyduje chwila pokazania, więc pytanie, które już stoi, się nie zmienia.
+  Zmianę widać na plakietce „Teraz słowo!” i obrysie pytania w kolorze gracza, z wibracją nowej fazy 40; zegar się nie zatrzymuje.
+  Po pomyłce pytanie zostaje przez sekundę blokady z zaznaczoną dobrą odpowiedzią i zdaniem „Litery były zielone. Słowo cię oszukało!”.
+  Seria świeci od 5, 10 i 20 trafień, a po partii widać najdłuższą serię i najszybszą odpowiedź (tylko na tym telefonie, serwer ich nie zapisuje).
+  Dawne partie były bez odwrócenia i z powtórkami plansz; ich rekordy zostają w tym samym rankingu bez przeliczania, więc nie są w pełni porównywalne.
 - **Liczenie**: działania losowane z czterech typów potasowanymi czwórkami (w każdej kolejnej czwórce po jednym, więc w puli po 50): `a + b` (10-99), `a − b` (a 20-99, b 10-a, wynik ≥ 0),
   `a × b` (2-9 × 2-12), `a : b` (dzielnik 2-9, wynik 2-12, zawsze bez reszty). Złe odpowiedzi to typowe pomyłki
   blisko poprawnej: ±1, ±2, ±10, ±20 przy dodawaniu i odejmowaniu, ±1, ±2, ±a, ±b przy mnożeniu, ±1, ±2, ±3 przy dzieleniu;
