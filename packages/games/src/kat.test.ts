@@ -4,6 +4,7 @@ import { kat as game, MAX, MAX_ANSWER, MIN, type Move, ROUNDS, type State, type 
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy naraz, każdy ocenia te same 10 kątów (całe stopnie MIN-MAX, losowy obrót 0-359),
+// - w każdej partii po jednym kącie z dziesięciu równych przedziałów, w losowej kolejności,
 // - odpowiedź to 10 liczb całkowitych 0-180; wynik = suma błędów |odpowiedź − kąt|, mniejsza suma wyżej,
 // - pusta odpowiedź (limit czasu) liczy się w każdej rundzie jak najgorszy możliwy błąd,
 // - ruch progress zgłasza liczbę odpowiedzianych rund (1-9) do podglądu u rywali i nie odnawia limitu.
@@ -47,6 +48,21 @@ test("10 rund, kąty 5-175 i obrót 0-359 w całych stopniach, rewanż ma inne w
   expect(Math.max(...seen)).toBeGreaterThan(160);
   expect(game.setup([A, B], createRng(1))).toEqual(game.setup([A, B], createRng(1)));
   expect(game.setup([A, B], createRng(2)).rounds).not.toEqual(game.setup([A, B], createRng(1)).rounds);
+});
+
+test("każda partia ma po jednym kącie z dziesięciu równych przedziałów, w losowej kolejności", () => {
+  const width = (MAX - MIN + 1) / ROUNDS;
+  let sorted = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const list = angles(game.setup([A], createRng(seed)));
+    const bins = list.map((a) => Math.floor((a - MIN) / width));
+    expect([...bins].sort((a, b) => a - b), `seed ${seed}: ${list}`).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    if (bins.every((b, i) => b === i)) sorted++;
+  }
+  expect(sorted).toBeLessThan(5);
+  // Cały zakres dalej możliwy, razem z końcami.
+  const all = new Set(Array.from({ length: 2000 }, (_, i) => angles(game.setup([A], createRng(i + 1)))).flat());
+  expect(all.size).toBe(MAX - MIN + 1);
 });
 
 describe("walidacja", () => {
