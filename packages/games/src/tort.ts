@@ -4,11 +4,15 @@ import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
 /** Liczby kawałków kolejnych tortów; każda raz w partii, w losowej kolejności. */
 const PIECES = [3, 4, 5, 6, 7];
 export const CAKES = PIECES.length;
+/** Torty na tyle kawałków mają podwójną porcję: zawsze te same, żeby każda partia była tak samo trudna. */
+export const DOUBLE = [4, 6];
 /** Kara za tort po limicie czasu, w % tortu; więcej niż najgorszy uczciwy (wszystkie cięcia w jednym miejscu = (n − 1)/n). */
 export const MAX_ERROR = 100;
 
-/** `first`: kąt gotowego cięcia w stopniach. */
-export type Cake = { pieces: number; first: number };
+/** `first`: kąt gotowego cięcia w stopniach. `double`: pierwszy kawałek od niego (zgodnie z zegarem) ma być dwa razy większy od pozostałych. */
+export type Cake = { pieces: number; first: number; double: boolean };
+/** Kawałek: od którego kąta, jak duży i jaki miał być (stopnie). */
+export type Slice = { from: number; size: number; want: number };
 
 /** Dla każdego tortu `pieces − 1` kątów cięć w stopniach. Pusta lista = limit czasu (MAX_ERROR za każdy tort). */
 export type Move = { type: "result"; cuts: number[][] };
@@ -23,15 +27,15 @@ export interface State {
 
 export type View = State;
 
-/**
- * Błąd tortu w % całego tortu: tyle trzeba by przełożyć między kawałkami, żeby były równe (połowa sumy odchyłek od 360°/n).
- * Kawałki to odstępy między kolejnymi cięciami po okręgu, razem z gotowym.
- */
-export function error({ pieces, first }: Cake, cuts: number[]): number {
-  const angles = [first, ...cuts].sort((a, b) => a - b);
-  const moved = angles.reduce((sum, a, i) => sum + Math.abs((i ? a - angles[i - 1] : a + 360 - angles[angles.length - 1]) - 360 / pieces), 0);
-  return (moved / 2 / 360) * 100;
+/** Kawałki zgodnie z zegarem od gotowego cięcia. Tort sprzed podwójnych porcji nie ma `double`, więc dzieli się po równo. */
+export function slices({ pieces, first, double }: Cake, cuts: number[]): Slice[] {
+  const from = [0, ...cuts.map((a) => (a - first + 360) % 360).sort((a, b) => a - b)];
+  const unit = 360 / (pieces + (double ? 1 : 0));
+  return from.map((a, i) => ({ from: (first + a) % 360, size: (from[i + 1] ?? 360) - a, want: double && i === 0 ? 2 * unit : unit }));
 }
+
+/** Błąd tortu w % całego tortu: tyle trzeba by przełożyć między kawałkami, żeby każdy miał swoją wielkość (połowa sumy odchyłek). */
+export const error = (cake: Cake, cuts: number[]): number => (slices(cake, cuts).reduce((sum, p) => sum + Math.abs(p.size - p.want), 0) / 2 / 360) * 100;
 
 // ponytail: torty są w widoku od startu (jak odcinki w Środku), da się podejrzeć; między znajomymi wystarczy.
 export const tort: GameDefinition<State, Move> = {
@@ -48,7 +52,7 @@ export const tort: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    cakes: shuffle(PIECES, rng).map((pieces) => ({ pieces, first: Math.floor(rng() * 360) })),
+    cakes: shuffle(PIECES, rng).map((pieces) => ({ pieces, first: Math.floor(rng() * 360), double: DOUBLE.includes(pieces) })),
     results: {},
     cuts: {},
   }),

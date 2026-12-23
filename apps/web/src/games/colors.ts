@@ -118,3 +118,6 @@ export const WYSCIG = {
   pad: "#e8663d", padLight: "#ffd9a0", grain: "#ffd75e", foam: "#cfe6ee",
   white: "#ffffff", shade: "#0f0906",
 } as const;
+
+/** Tort: ciasto pięciu kolejnych tortów (czekolada, malina, pistacja, borówka, karmel), krem na brzegu i talerz. Ciemne, żeby cięcie w każdym kolorze gracza było widać. */
+export const TORT = { cakes: ["#4d2c1d", "#5e2338", "#37482a", "#322f5c", "#69431d"], cream: "#f0e2c8", plate: "#3b322b" } as const;

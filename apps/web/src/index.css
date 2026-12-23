@@ -909,6 +909,23 @@ html {
   }
 }
 
+/* Tort: po „Pokrój” kawałki rozsuwają się od środka na swoje miejsca (stoją tam z `transform`); ocena widoczna od razu. */
+@keyframes tort-apart {
+  from {
+    transform: none;
+  }
+}
+
+/* Tort: idealnie pokrojony tort raz rozbłyska. */
+@keyframes tort-shine {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Ruch zignorowany bez kary: delikatne potrząśnięcie bez błysku koloru i bez wibracji (Środek poza strefą, Nożyczki za krótkie cięcie, Koło niedokończone). */
 @keyframes shake {
   20% {

@@ -630,14 +630,17 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ### Tort (`tort`)
 - 5 tortów (`CAKES`), każdy okrągły; gracz dzieli go cięciami od środka do brzegu na podaną liczbę równych kawałków.
+- Podwójna porcja (`DOUBLE`): w tortach na 4 i 6 kawałków pierwszy kawałek zgodnie z zegarem od gotowego cięcia (`double`, znak „×2”) ma być dwa razy większy
+  od pozostałych, czyli 2/5 i 2/7 tortu. Zawsze te same dwa torty, żeby każda partia była tak samo trudna; to one bez tej zasady dzieliły się prawie „na krzyż”.
+  Rekordy sprzed tej zasady (same równe torty) zostają bez przeliczania, choć dziś trudniej je pobić. Tort bez pola `double` dzieli się po równo.
 - Liczby kawałków to potasowane 3, 4, 5, 6, 7 (każda dokładnie raz w partii). Każdy tort ma jedno gotowe cięcie pod losowym kątem
   (`first`, int 0-359°), to samo dla wszystkich; bez niego obrót całości byłby dowolny i nie byłoby czego odsłaniać jako ideału.
 - Gracz stawia pozostałe `pieces − 1` cięć; każde to kąt w stopniach (liczba, 0 ≤ kąt < 360, niekoniecznie całkowita).
 - Jeden ruch z 5 listami kątów, i-ta ma dokładnie `pieces − 1` pozycji. Wynik liczy serwer.
-- Błąd tortu (`error`): kawałki to odstępy między kolejnymi cięciami po okręgu (razem z gotowym); błąd = suma |kawałek − 360°/n| / 2,
+- Błąd tortu (`error`): kawałki to odstępy między kolejnymi cięciami po okręgu (razem z gotowym); błąd = suma |kawałek − jego należna wielkość| / 2 (należna: 360°/n, a przy podwójnej porcji 360°/(n + 1) i dwa razy tyle),
   w procentach całego tortu. Czyli tyle tortu trzeba by przełożyć między talerzami, żeby każdy miał równo.
   Kolejność cięć na liście nie ma znaczenia. Dwa cięcia w tym samym miejscu to kawałek o zerowej szerokości (dozwolone, po prostu drogie).
-- Najgorszy uczciwy tort to wszystkie cięcia na gotowym: (n − 1)/n tortu, przy 7 kawałkach 85,7%.
+- Najgorszy uczciwy tort to wszystkie cięcia na gotowym: (n − 1)/n tortu, a z podwójną porcją n/(n + 1); najwyżej 85,7% (7 kawałków albo 6 z podwójnym).
 - Wynik = suma błędów z 5 tortów, zapisana w dziesiątych częściach procenta (int), mniej lepiej.
 - Pusta lista = limit czasu = 5 × 100% (`MAX_ERROR`, więcej niż najgorsza uczciwa partia).
 - Bez ruchu `progress` (5 krótkich rund).
@@ -645,9 +648,11 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Dotknięcie tortu stawia cięcie pod kątem palca (dopóki brakuje) i można je od razu przeciągnąć; dotknięcie do 24 px ekranu (`GRAB_PX`) od odcinka
   własnego cięcia łapie najbliższe z nich i przesuwa (odległość od odcinka, nie kąt, więc tak samo przy środku i przy brzegu);
   dalsze dotknięcie nie rusza żadnego cięcia, tylko stawia nowe, jeśli brakuje. Gotowego cięcia nie da się ruszyć. Po komplecie cięć przycisk „Pokrój” (kolor gracza).
-  Potem przez 1,5 s widać idealne cięcia (przerywane, liczone od gotowego) i błąd w %; kolor według celności: do 2% zielony z „Idealnie!”,
-  do 8% zwykły, dalej ostrzegawczy. Potem sam wskakuje następny tort; po piątym wynik idzie na serwer.
-- Ekran końcowy: jedna tabela, torty 1-5 w kolumnach (z liczbą kawałków), gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+  Każdy z pięciu tortów ma inne ciasto; ozdobą jest tylko równy krem na brzegu, bo wzorów dałoby się użyć jako podziałki. Podwójna porcja jest lekko rozjaśniona, gdy ma już koniec.
+  Po „Pokrój” (wibracja 25) przez 1,5 s kawałki stoją rozsunięte: za duże w kolorze ostrzeżenia z „+4%”, za małe przyciemnione z „−4%” (od 1% tortu, zawsze co najmniej
+  największa odchyłka). Położenia idealnych cięć nie pokazujemy: jeden zły kawałek przesuwa wszystkie następne cięcia, więc wyglądały na złe. Pod tortem błąd w %;
+  kolor według celności: do 2% zielony z „Idealnie!”, bez oznaczeń i z błyskiem, do 8% zwykły, dalej ostrzegawczy. Potem sam wskakuje następny tort; po piątym wynik idzie na serwer.
+- Ekran końcowy: jedna tabela, torty 1-5 w kolumnach (z liczbą kawałków), gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza. Pod liczbami pokrojone torty każdego gracza.
 
 ### Zakupy (`zakupy`)
 - Jedna runda. Przez 10 s (`SHOW_MS`) widać listę zakupów: 10 przedmiotów (`LIST`, emoji). Potem lista znika i pojawia się półka
