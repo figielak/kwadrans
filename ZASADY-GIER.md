@@ -183,7 +183,9 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
   `a × b` (2-9 × 2-12), `a : b` (dzielnik 2-9, wynik 2-12, zawsze bez reszty). Złe odpowiedzi to typowe pomyłki
   blisko poprawnej: ±1, ±2, ±10, ±20 przy dodawaniu i odejmowaniu, ±1, ±2, ±a, ±b przy mnożeniu, ±1, ±2, ±3 przy dzieleniu;
   dodatnie i bez powtórek. Liczby z działania nie ma wśród opcji: działanie z wynikiem równym `a` albo `b` (49 : 7) jest losowane od nowa w tym samym rodzaju.
-  Dawne partie miały rodzaje losowane osobno; ich rekordy zostają bez przeliczania.
+  Od 2026-12-23 w każdej czwórce dokładnie jedno działanie ma przeniesienie dziesiątki: losowo dodawanie (suma jedności co najmniej 10) albo odejmowanie (jedności `a` mniejsze niż `b`).
+  Wcześniej wśród pierwszych 12 działań było ich od 0 do 6.
+  Dawne partie miały rodzaje i przeniesienia losowane osobno; ich rekordy zostają bez przeliczania, a te z łatwych partii może być trudniej pobić.
   Ekran: przez sekundę blokady po pomyłce w polu działania stoi rozwiązanie („37 + 28 = 65”) i różnica („Wybrane 85, o 20 za dużo”), a dobra odpowiedź ma neutralną ramkę.
   Od 5, 10 i 15 trafień z rzędu ramka działania ma coraz mocniejszy kolor gracza, a pomyłka ją gasi; seria nie wpływa na wynik.
   Przez ostatnie 5 s pod działaniem stoi odliczanie. Po czasie wynik idzie od razu na serwer, a ekran gry przechodzi płynnie w wynik.
