@@ -7,6 +7,7 @@ import { Intro, Stats } from "../screens/ui.tsx";
 import { Results } from "./Quiz.tsx";
 import { habit, outcomes, waveSize } from "./stojShow.ts";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, Tap, THEN } from "./art.tsx";
 
 type Move = { type: "result"; taps: (number | null)[] };
 
@@ -23,16 +24,16 @@ type Phase = "intro" | "play" | "sent";
 
 const FAST = (STOJ_FAST_MS / 1000).toString().replace(".", ",");
 
-/** Podgląd na ekranie instrukcji: pole na zmianę zielone i czerwone. */
-export function Preview() {
+/** Kafel i ekran instrukcji: zielone pole się dotyka, przy czerwonym ręka stoi. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <span className="absolute inset-0 flex items-center justify-center bg-success font-semibold text-bg">Dotknij</span>
-      <span className="absolute inset-0 flex animate-[preview-half_2.4s_linear_infinite] items-center justify-center gap-2 bg-warning font-semibold text-bg opacity-0 [animation-delay:-1.2s]">
-        <HandPalm size={20} weight="fill" />
-        Stój!
-      </span>
-    </>
+    <Art color={color}>
+      <rect x={-200} y={-50} width={280} height={200} className="fill-success" />
+      <Tap x={40} y={50} className="fill-bg stroke-bg" />
+      <rect x={-200} y={-50} width={280} height={200} className={`fill-bg ${THEN}`} fillOpacity={0.7} />
+      <rect x={80} y={-50} width={280} height={200} style={{ fill: "var(--color-warning)" }} />
+      <HandPalm x={92} y={22} width={56} height={56} weight="fill" className="text-bg" />
+    </Art>
   );
 }
 

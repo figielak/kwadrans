@@ -4,6 +4,12 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.3.2",
+    title: "Nowe obrazki mini-gier",
+    date: "2026-12-23",
+    changes: ["Kafle mini-gier mają nowe obrazki: pokazują, co się w grze robi, i wyglądają jak ona po ostatnich zmianach. Te same obrazki ruszają się na ekranie z zasadami"],
+  },
+  {
     version: "2.3.1",
     title: "Powrót do mini-gry",
     date: "2026-12-23",

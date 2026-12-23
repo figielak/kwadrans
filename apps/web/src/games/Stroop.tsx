@@ -1,6 +1,7 @@
 import { type LobbyPlayer, type QuizMove, STROOP_COLORS, STROOP_TWIST_MS, stroopAnswer, type StroopView } from "@kwadrans/games";
 import { SIGNAL_HUES as HUES } from "./colors.ts";
-import { Quiz, QuizPreview } from "./Quiz.tsx";
+import { Quiz } from "./Quiz.tsx";
+import { Art, ArtText, FIRST } from "./art.tsx";
 
 interface Props {
   view: StroopView;
@@ -15,18 +16,18 @@ interface Props {
 /** Kolory liter w zdaniu po pomyłce, w kolejności `STROOP_COLORS`. */
 const INKS = ["czerwone", "niebieskie", "żółte", "zielone"];
 
-/** Podgląd na ekranie instrukcji i na kaflu gry. */
-export function Preview() {
+/** Kafel i ekran instrukcji: nazwa jednego koloru napisana innym, a do wyboru kolory. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <QuizPreview
-      prompt={
-        <span className="text-3xl font-bold tracking-wide" style={{ color: HUES[1] }}>
-          {STROOP_COLORS[3]}
-        </span>
-      }
-      options={STROOP_COLORS.slice(0, 3).map((name) => name.toLowerCase())}
-      correct={1}
-    />
+    <Art color={color}>
+      <ArtText x={80} y={32} size={36} word className="">
+        <tspan fill={HUES[1]}>{STROOP_COLORS[3]}</tspan>
+      </ArtText>
+      {[0, 1, 2].map((i) => (
+        <circle key={i} cx={38 + i * 42} cy={76} r={14} fill={HUES[i]} />
+      ))}
+      <circle cx={80} cy={76} r={19} fill="none" className={`stroke-fg ${FIRST}`} strokeWidth={3.5} />
+    </Art>
   );
 }
 

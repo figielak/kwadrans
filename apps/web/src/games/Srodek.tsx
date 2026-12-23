@@ -4,6 +4,7 @@ import { grade as gradeBy, Intro, RoundTable, Scores, Stats, upTo } from "../scr
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { beside, habit, shot, slice, streak } from "./srodekShow.ts";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: SrodekView;
@@ -97,13 +98,15 @@ function Eye({ list, taps, color }: { list: SrodekLine[]; taps: SrodekPoint[]; c
   );
 }
 
-/** Podgląd na ekranie instrukcji: linia, na której środku miga punkt. */
-export function Preview() {
+/** Kafel i ekran instrukcji: łuk z kreskami na końcach i trafiony punkt w połowie długości. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <span className="relative h-0.5 w-40 -rotate-12 bg-fg before:absolute before:-top-1.5 before:left-0 before:h-3.5 before:w-0.5 before:bg-fg after:absolute after:-top-1.5 after:right-0 after:h-3.5 after:w-0.5 after:bg-fg" />
-      <span className="absolute top-1/2 left-1/2 size-3 -translate-1/2 animate-[preview-half_2s_linear_infinite] rounded-full bg-success opacity-0 [animation-delay:-1s]" />
-    </>
+    <Art color={color}>
+      <path d="M16 78 C36 0 108 0 144 66" fill="none" className="stroke-fg" strokeWidth={5} strokeLinecap="round" />
+      <path d="M7 75 L25 81 M135 71 L153 61" className="stroke-fg" strokeWidth={5} strokeLinecap="round" />
+      <circle cx={74} cy={18} r={13} fill="none" className={`stroke-success ${FIRST}`} strokeWidth={4} />
+      <circle cx={74} cy={18} r={6} className="fill-current" />
+    </Art>
   );
 }
 

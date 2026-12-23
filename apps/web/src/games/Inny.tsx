@@ -1,5 +1,6 @@
 import type { InnySymbol, InnyView, LobbyPlayer, QuizMove } from "@kwadrans/games";
-import { Quiz, QuizPreview } from "./Quiz.tsx";
+import { Quiz } from "./Quiz.tsx";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: InnyView;
@@ -32,18 +33,21 @@ export function difference(base: InnySymbol, other: InnySymbol): string {
   return "trochę obrócony";
 }
 
-const SAMPLE: InnySymbol = { sides: 3, angle: 0, hue: 210, light: 60, size: 100 };
-
-/** Podgląd na ekranie instrukcji i na kaflu gry. */
-export function Preview() {
+/** Kafel i ekran instrukcji: siatka jednakowych trójkątów, jeden obrócony. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <QuizPreview
-      prompt={null}
-      options={[0, 0, 40, 0].map((angle) => (
-        <Shape {...SAMPLE} angle={angle} className="block size-8" />
-      ))}
-      correct={2}
-    />
+    <Art color={color}>
+      {Array.from({ length: 8 }, (_, i) => {
+        const [x, y] = [(i % 4) * 38 + 5, Math.floor(i / 4) * 46 + 9];
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={36} height={38} rx={7} className="fill-raised" />
+            <path d="M0 -13 L11.5 8 H-11.5 Z" transform={`translate(${x + 18} ${y + 20}) rotate(${i === 6 ? 40 : 0})`} className="fill-fg" />
+            {i === 6 && <rect x={x + 1.5} y={y + 1.5} width={33} height={35} rx={6} fill="none" className={`stroke-current ${FIRST}`} strokeWidth={4} />}
+          </g>
+        );
+      })}
+    </Art>
   );
 }
 

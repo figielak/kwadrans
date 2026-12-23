@@ -7,6 +7,7 @@ import { decimal, Intro, Scores, Stats, tenth } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { Finale, freeze } from "./finale.tsx";
 import { blockDelay, blockOf, cellAt, clashes, closedBy, peers, spread } from "./sudokuShow.ts";
+import { Art, ArtText, Cell, FIRST } from "./art.tsx";
 
 interface Props {
   view: SudokuView;
@@ -23,33 +24,28 @@ const BLOCK = [0, 1, 2, 3];
 /** Tyle stoi zła cyfra i pola, z którymi się kłóci; wpisywać można od razu. */
 const WRONG_MS = 900;
 
-/** Podgląd na ekranie instrukcji: trzy puste pola wypełniają się po kolei. */
-export function Preview() {
-  const cells = [1, 0, 3, 4, 0, 4, 1, 2, 2, 1, 4, 0, 4, 3, 2, 1];
-  const filled = [4, 11, 1];
+/** Kafel i ekran instrukcji: plansza 4×4 z czterema blokami, ostatnia cyfra domyka wiersz. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <div className="grid grid-cols-4 gap-1">
-      {cells.map((n, i) => {
-        const blank = n === 0 || i === 2;
-        const order = filled.indexOf(i);
+    <Art color={color}>
+      {[1, 0, 3, 0, 3, 4, 1, 2, 0, 1, 0, 3, 4, 0, 2, 1].map((n, i) => {
+        const [c, r] = [i % 4, Math.floor(i / 4)];
+        const [x, y] = [35 + c * 22 + (c > 1 ? 4 : 0), 4 + r * 22 + (r > 1 ? 4 : 0)];
         return (
-          <span
-            key={i}
-            className={`relative flex size-6 items-center justify-center rounded-card bg-raised font-mono tabular-nums text-xs font-semibold ${i % 4 === 1 ? "mr-1" : ""} ${Math.floor(i / 4) === 1 ? "mb-1" : ""}`}
-          >
-            {!blank && n}
-            {order >= 0 && (
-              <span
-                className="absolute inset-0 flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
-                style={{ animationDelay: `${order * 0.6 - 2.4}s` }}
-              >
-                {[2, 3, 2][order]}
-              </span>
+          <g key={i}>
+            <Cell x={x} y={y} w={20} size={16}>
+              {n || null}
+            </Cell>
+            {r === 1 && (
+              <g className={FIRST}>
+                <rect x={x} y={y} width={20} height={20} rx={6} className="fill-current" />
+                <ArtText x={x + 10} y={y + 10.5} size={16} className="fill-bg">{n}</ArtText>
+              </g>
             )}
-          </span>
+          </g>
         );
       })}
-    </div>
+    </Art>
   );
 }
 

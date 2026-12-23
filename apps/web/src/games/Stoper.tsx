@@ -4,6 +4,7 @@ import * as clock from "../clock.ts";
 import { calm } from "../screens/motion.ts";
 import { Intro, RoundTable, Stats } from "../screens/ui.tsx";
 import { axisAt, CLOSE, counterAt, note, PERFECT, signed, tone, triesOf, verdict } from "./stoperShow.ts";
+import { Art, ArtText, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: StoperView;
@@ -24,20 +25,20 @@ const GUARD_MS = 300;
 const seconds = (ms: number) => (ms / 1000).toFixed(2).replace(".", ",");
 const whole = (ms: number) => `${ms / 1000} s`;
 
-/** Podgląd na ekranie instrukcji: licznik biegnie, potem znika. */
-export function Preview() {
+/** Kafel i ekran instrukcji: wskazówka obiega tarczę, a cyfra znika, zanim dojdzie do celu. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      {["1,00", "2,00", "3,00", "?,??"].map((text, i) => (
-        <span
-          key={text}
-          className={`absolute animate-[preview-quarter_4s_linear_infinite] text-4xl font-semibold tabular-nums ${i ? "opacity-0" : ""}`}
-          style={{ animationDelay: `${i - 4}s` }}
-        >
-          {text}
-        </span>
-      ))}
-    </>
+    <Art color={color}>
+      <rect x={73} y={2} width={14} height={9} rx={3} className="fill-fg-muted" />
+      <circle cx={80} cy={54} r={38} fill="none" className="stroke-line-2" strokeWidth={8} />
+      <path d="M80 16 A38 38 0 1 1 47 73" fill="none" className="stroke-current" strokeWidth={8} strokeLinecap="round" />
+      <g className={FIRST}>
+        <ArtText x={80} y={55} size={42}>?</ArtText>
+      </g>
+      <g className={THEN}>
+        <ArtText x={80} y={55} size={42}>3</ArtText>
+      </g>
+    </Art>
   );
 }
 

@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import * as clock from "../clock.ts";
 import { Intro, Scores, Stats, tenth } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: WiezaView;
@@ -44,14 +45,19 @@ const percent = (width: number) => `${Math.round(width * 100)}%`;
 /** Zmiana szerokości klocka w procentach pola, jak w kaflu „Szerokość”. */
 const change = (width: number) => `${width < 0 ? "−" : "+"}${Math.max(1, Math.round(Math.abs(width) * 100))}%`;
 
-/** Podgląd na ekranie instrukcji: dwa klocki i trzeci, który miga nad nimi. */
+/** Kafel i ekran instrukcji: wieża z coraz węższych klocków, następny nadjeżdża z boku. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <span className="absolute bottom-[18%] left-[30%] h-[18%] w-[40%]" style={{ backgroundColor: color }} />
-      <span className="absolute bottom-[36%] left-[34%] h-[18%] w-[36%] opacity-80" style={{ backgroundColor: color }} />
-      <span className="absolute bottom-[54%] left-[40%] h-[18%] w-[30%] animate-[preview-half_3s_linear_infinite]" style={{ backgroundColor: color }} />
-    </>
+    <Art color={color}>
+      <rect x={34} y={86} width={92} height={12} className="fill-fg-muted" />
+      {[[40, 80], [40, 72], [46, 66], [46, 58]].map(([x, w], i) => (
+        <rect key={i} x={x} y={71 - i * 15} width={w} height={14} className="fill-current" opacity={i % 2 ? 0.75 : 1} />
+      ))}
+      <rect x={72} y={8} width={58} height={14} className={`fill-current ${FIRST}`} />
+      <rect x={46} y={11} width={58} height={14} className={`fill-current ${THEN}`} />
+      <path d="M46 4 V24" className="stroke-fg" strokeWidth={2} strokeDasharray="4 3" />
+      <path d="M104 4 V24" className="stroke-fg" strokeWidth={2} strokeDasharray="4 3" />
+    </Art>
   );
 }
 

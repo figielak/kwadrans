@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, ArtText, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: WPamieciView;
@@ -34,20 +35,21 @@ const roundsLabel = (n: number) => `${n} ${n === 1 ? "runda" : n % 10 >= 2 && n 
 /** Pozycje ciągu tak, jak je widać: „4”, „+7”, „−3”, „×2”. */
 const items = (round: WPamieciRound) => [String(round.start), ...round.ops.map(({ op, n }) => `${op}${n}`)];
 
-/** Podgląd na ekranie instrukcji: liczba, dwa działania i pytanie o wynik, po kolei. */
-export function Preview() {
+/** Kafel i ekran instrukcji: działania przelatują jedno po drugim, a wynik trzeba podać z głowy. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      {["5", "+7", "×2", "= ?"].map((text, i) => (
-        <span
-          key={text}
-          className={`absolute inset-0 flex animate-[preview-quarter_4s_linear_infinite] items-center justify-center font-mono tabular-nums text-3xl font-semibold ${i ? "opacity-0" : ""}`}
-          style={{ animationDelay: `${i ? i - 4 : 0}s` }}
-        >
-          {text}
-        </span>
-      ))}
-    </>
+    <Art color={color}>
+      <ArtText x={26} y={28} size={30} className="fill-fg-muted">5</ArtText>
+      <ArtText x={76} y={28} size={30} className="fill-fg-muted">+7</ArtText>
+      <ArtText x={132} y={28} size={30} className="fill-fg-muted">×2</ArtText>
+      <rect x={48} y={51} width={64} height={42} rx={10} fill="none" className="stroke-current" strokeWidth={4} />
+      <g className={FIRST}>
+        <ArtText x={80} y={73} size={32}>?</ArtText>
+      </g>
+      <g className={THEN}>
+        <ArtText x={80} y={73} size={32}>24</ArtText>
+      </g>
+    </Art>
   );
 }
 

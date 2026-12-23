@@ -30,7 +30,7 @@ test("F4-091: „Gotowe” tylko dla oddania, gotowość to „Zgłaszam gotowo�
 test("F4-119: jedna forma w każdej parze", () => {
   for (const file of ["games/PanstwaMiasta.tsx", "games/Kalambury.tsx"]) expect(read(file)).not.toContain('"Czekamy na resztę"');
   for (const file of ["games/Szacowanie.tsx", "games/Rok.tsx"]) expect(read(file)).not.toContain('"Idealnie"');
-  expect(read("games/Obrot.tsx")).toContain('options={["Ta sama", "Lustro"]}');
+  expect(read("games/Obrot.tsx")).toMatch(/Ta sama\n[\s\S]*Lustro\n/);
   expect(read("games/Wieza.tsx")).not.toContain("odcięte");
   expect(read("games/Zaslona.tsx")).not.toContain("ostrzegawczy");
   expect(read("games/Przytrzymaj.tsx")).not.toMatch(/\{diff < 0 \? "−" : "\+"\}/);

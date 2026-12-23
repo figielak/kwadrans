@@ -5,6 +5,7 @@ import { Intro, upTo } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { diagnose } from "./koloShow.ts";
+import { Art, ArtText } from "./art.tsx";
 
 interface Props {
   view: KoloView;
@@ -159,22 +160,22 @@ function Attempts({ scores, drawings, color }: { scores: number[]; drawings: Rec
   );
 }
 
+/** Kafel i ekran instrukcji: koło rysowane palcem na tle idealnego, w środku ocena. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <svg viewBox="0 0 1 1" className="h-28">
-        <circle
-          cx={0.5}
-          cy={0.5}
-          r={0.4}
-          fill="none"
-          stroke={color}
-          strokeWidth={0.04}
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={1}
-          className="animate-[line-draw_2.5s_ease-in-out_infinite]"
-        />
-    </svg>
+    <Art color={color}>
+      <circle cx={80} cy={50} r={41} fill="none" className="stroke-fg-muted" strokeWidth={2} strokeDasharray="5 5" />
+      <path
+        d="M118 34 C108 8 74 2 53 19 C32 36 36 74 58 87 C82 100 116 86 121 58 C122 50 121 42 117 36"
+        fill="none"
+        className="animate-[line-draw_2.5s_ease-in-out_infinite] stroke-current"
+        strokeWidth={6}
+        strokeLinecap="round"
+        pathLength={1}
+        strokeDasharray={1}
+      />
+      <ArtText x={80} y={51} size={26}>96%</ArtText>
+    </Art>
   );
 }
 

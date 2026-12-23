@@ -3,6 +3,7 @@ import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } fr
 import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: KubkiView;
@@ -46,28 +47,38 @@ const goesBehind = (step: number[], slot: number) => (step.length === 2 ? slot =
 const roundsLabel = (n: number) => `${n} ${n === 1 ? "runda" : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? "rundy" : "rund"}`;
 
 /** Kubek do góry dnem. Obrys w kolorze tła oddziela mijające się kubki; wszystkie trzy są identyczne. */
+const CUP = (
+  <>
+    <path d="M17 8 Q50 0 83 8 L97 112 Q50 130 3 112 Z" className="fill-fg stroke-bg" strokeWidth={5} strokeLinejoin="round" />
+    <path d="M62 4 Q74 5 83 8 L97 112 Q86 117 70 119.5 Z" className="fill-bg" opacity={0.16} />
+    <path d="M5.5 97 Q50 114 94.5 97 L97 112 Q50 130 3 112 Z" className="fill-bg" opacity={0.28} />
+  </>
+);
+
 function Cup() {
   return (
     <svg viewBox="0 0 100 130" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden>
-      <path d="M17 8 Q50 0 83 8 L97 112 Q50 130 3 112 Z" className="fill-fg stroke-bg" strokeWidth={5} strokeLinejoin="round" />
-      <path d="M62 4 Q74 5 83 8 L97 112 Q86 117 70 119.5 Z" className="fill-bg" opacity={0.16} />
-      <path d="M5.5 97 Q50 114 94.5 97 L97 112 Q50 130 3 112 Z" className="fill-bg" opacity={0.28} />
+      {CUP}
     </svg>
   );
 }
 
+/** Kafel i ekran instrukcji: trzy kubki, pod uniesionym widać kulkę. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <div className="flex items-end gap-4">
-      {CUPS.map((i) => (
-        <div key={i} className="relative flex h-18 w-12 flex-col items-center justify-end">
-          {i === 1 && <span className="absolute top-0 size-4 animate-[preview-half_3s_linear_infinite] rounded-full" style={{ backgroundColor: color }} />}
-          <span className="relative h-13 w-full">
-            <Cup />
-          </span>
-        </div>
+    <Art color={color}>
+      <circle cx={80} cy={86} r={10} className={`fill-current ${FIRST}`} />
+      {[
+        [6, 42, ""],
+        [60, 6, FIRST],
+        [60, 42, THEN],
+        [114, 42, ""],
+      ].map(([x, y, when]) => (
+        <svg key={`${x},${y}`} x={x} y={y} width={40} height={54} viewBox="0 0 100 130" className={`overflow-visible ${when}`}>
+          {CUP}
+        </svg>
       ))}
-    </div>
+    </Art>
   );
 }
 

@@ -5,6 +5,7 @@ import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { hsbCss as css, KOLOR_PREVIEW } from "./colors.ts";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: KolorView;
@@ -106,22 +107,19 @@ function Truth({ from, to, wraps }: { from: number; to: number; wraps: boolean }
   );
 }
 
-/** Podgląd na ekranie instrukcji: wzór znika, potem pojawia się odtworzony kolor. */
-export function Preview() {
+/** Kafel i ekran instrukcji: wzór, mój kolor i suwak barwy, którym go szukam. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <div className="flex gap-6 text-xs text-fg-muted">
-      {(
-        [
-          ["Wzór", KOLOR_PREVIEW.target, ""],
-          ["Twój kolor", KOLOR_PREVIEW.guess, "opacity-0 [animation-delay:-1.5s]"],
-        ] as const
-      ).map(([label, color, late]) => (
-        <span key={label} className="flex flex-col items-center gap-1">
-          <span className={`size-16 animate-[preview-half_3s_linear_infinite] rounded-card ${late}`} style={{ backgroundColor: color }} />
-          {label}
-        </span>
+    <Art color={color}>
+      <rect x={10} y={6} width={68} height={50} rx={10} fill={KOLOR_PREVIEW.target} />
+      <rect x={82} y={6} width={68} height={50} rx={10} className="fill-raised" />
+      <rect x={82} y={6} width={68} height={50} rx={10} fill={KOLOR_PREVIEW.guess} className={FIRST} />
+      {Array.from({ length: 35 }, (_, i) => (
+        <rect key={i} x={10 + i * 4} y={68} width={4.5} height={22} fill={css({ h: (i / 35) * 360, s: 75, b: 90 })} />
       ))}
-    </div>
+      <rect x={90} y={63} width={13} height={32} rx={5} className="fill-none stroke-bg" strokeWidth={8} />
+      <rect x={90} y={63} width={13} height={32} rx={5} className="fill-none stroke-fg" strokeWidth={4} />
+    </Art>
   );
 }
 

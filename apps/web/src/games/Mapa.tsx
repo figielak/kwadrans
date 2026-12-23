@@ -2,6 +2,7 @@ import { GAMES, type LobbyPlayer, MAPA_ASPECT, MAPA_OUTLINE, MAPA_ROUNDS, mapaEr
 import { type PointerEvent, useEffect, useMemo, useState } from "react";
 import { grade as gradeBy, Intro, RoundTable, Scores, Stats, upTo } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: MapaView;
@@ -98,13 +99,22 @@ function ResultMap({ view, owner, color }: { view: MapaView; owner: string; colo
   );
 }
 
-/** Podgląd na ekranie instrukcji: kontur, na którym miga znacznik. */
-export function Preview() {
+/** Kafel i ekran instrukcji: mój strzał, prawdziwe miasto i odległość między nimi. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-28" aria-hidden>
-      <Contour />
-      <circle cx={W * 0.62} cy={H * 0.45} r={4} className="animate-[preview-half_2s_linear_infinite] fill-success opacity-0 [animation-delay:-1s]" />
-    </svg>
+    <Art color={color}>
+      <svg x={80 - W / 2} y={2} width={W * 0.96} height={96} viewBox={`0 0 ${W} ${H}`} className="overflow-visible">
+        <path d={CONTOUR} className="fill-raised stroke-fg-muted" strokeWidth={1.6} strokeLinejoin="round" />
+        {[[0.36, 0.1], [0.24, 0.42], [0.2, 0.62], [0.6, 0.84]].map(([x, y]) => (
+          <circle key={x} cx={W * x} cy={H * y} r={2.5} className="fill-fg-muted" />
+        ))}
+        <g className={FIRST}>
+          <path d={`M${W * 0.42} ${H * 0.62} L${W * 0.68} ${H * 0.4}`} className="stroke-fg" strokeWidth={2.5} strokeDasharray="5 4" />
+          <circle cx={W * 0.68} cy={H * 0.4} r={7} className="fill-bg stroke-success" strokeWidth={4} />
+        </g>
+        <circle cx={W * 0.42} cy={H * 0.62} r={8} className="fill-current stroke-bg" strokeWidth={2} />
+      </svg>
+    </Art>
   );
 }
 
