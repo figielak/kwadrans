@@ -1,4 +1,4 @@
-<!-- telos-area: commit a7e2679496d10ae0dec9e43f7e91941dbfa46dcc · 2026-12-22 · paths: Dockerfile, docker-compose.yml, .dockerignore, cloudflared/, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
+<!-- telos-area: commit a7e2679496d10ae0dec9e43f7e91941dbfa46dcc · 2026-12-22 · paths: Dockerfile, .dockerignore, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
 # infra
 
 ## Purpose
@@ -6,18 +6,18 @@ Workspace config, CI, the Docker image and deployment to the Raspberry Pi throug
 
 ## Entry points
 - `.github/workflows/ci.yml` — typecheck and tests; on `master` builds and pushes the image to GHCR
-- `Dockerfile`, `docker-compose.yml` — image; service with `mem_limit: 256m`, `TZ: Europe/Warsaw`, data volume
-- `cloudflared/` — tunnel config (routing changes go here)
+- `Dockerfile` — image, tagged with the full commit SHA
+- Production stack, tunnel config, database path and backups: `stacks/kwadrans/` and `docs/services/kwadrans.md` in the `homelab` repo
 - `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json` — workspace scripts and shared TS settings
 
 ## Invariants
-- A push to `master` publishes production; work on a branch, push only on request.
-- The SQLite volume must be mounted, or the database is lost on deploy.
+- A push to `master` builds the image; production changes only when `homelab` pins its SHA. Work on a branch, the user pushes.
+- The container is read-only except `/app/data` (SQLite, bind mount) and `/tmp`.
 - No new dependencies without the user's consent.
 
 ## Decisions
 - Locally-managed tunnel created with the CLI; the house is behind CGNAT. Details: `.claude/memory/hosting-setup.md`.
-- `TZ` decides when the daily challenge changes (Polish midnight).
+- `TZ` decides when the daily challenge changes (Polish midnight); it is set in the `homelab` stack and was lost once in the move (2026-12-23).
 - `@fontsource-variable/geist-mono` removed from the web app (20-04): fonts are files in `apps/web/public/fonts/`.
 
 ## Rejected
@@ -25,4 +25,4 @@ Workspace config, CI, the Docker image and deployment to the Raspberry Pi throug
 - Port forwarding — no public IP.
 
 ## Pitfalls
-- `docker-compose.yml` on the Pi does not update itself; copy it after a change. Until 2026-10-18 it had no volume and lost the database.
+- Never run `docker compose` in `~/kwadrans` on the Pi: it starts an old game with an old database and a second tunnel.
