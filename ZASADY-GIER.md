@@ -734,6 +734,9 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Losowanie na serwerze w `setup`: pełna poprawna siatka (wzorzec bazowy z potasowanymi cyframi, wierszami w pasach, kolumnami w pasach
   i samymi pasami), potem usuwanie pól w wylosowanej kolejności, dopóki rozwiązanie zostaje jedno. Gdy usuwanie utknie powyżej 6 danych,
   losujemy od nowa.
+- Równa trudność (od 2026-12-23): na starcie 3 albo 4 pola mają tylko jedną możliwą cyfrę, a wpisywanie wszystkich takich pól naraz
+  zapełnia planszę dokładnie w 3 krokach. Inną planszę losujemy od nowa (zostaje około 40% losowań). To miara układu, nie pomiar czasu ludzi.
+  Stare rekordy zostają bez przeliczania; te z łatwiejszych plansz może być trudniej pobić.
 - Stan (= widok, nic nie jest ukryte): `puzzle` (16 pól wiersz po wierszu, 0 = puste), `solution` (16 cyfr) i `nonce` (losowany po planszy).
   Plansz jest mało, więc rewanż może wylosować tę samą; ekran montuje się od nowa po `nonce`, a dawne partie bez niego po planszy.
 - Przebieg: gracz dotyka pustego pola, potem jednej z cyfr 1-4. Dobra cyfra zostaje w polu, zła nie zostaje i liczy się jako pomyłka.
@@ -757,8 +760,12 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Limit przez `turn()` ze stałym kluczem: ruch `progress` nie odnawia 120 s, nawet gdy gra już tylko jedna osoba.
 - Bez trybów (jedna wielkość planszy), bez notatek w polach.
 - Ekran: siatka 4×4 z grubszą linią między blokami, wybrane pole ma obwódkę w kolorze gracza, pod siatką 4 przyciski cyfr.
-  Dobra cyfra błyska na zielono, zła na czerwono z potrząśnięciem i wibracją 60; lokalny zegar ma etykietę „Twój czas”.
-- Ekran końcowy: tabela wyników z czasem i karą („23,4 s (+5 s kary)”) i wiersz z przewagą zwycięzcy (tylko gdy jest zwycięzca), bez wykresu.
+  Wybór pola rozjaśnia jego wiersz, kolumnę i blok. Dobra cyfra błyska na zielono, a gdy domyka wiersz, kolumnę lub blok, te pola błyskają kolorem gracza.
+  Zła cyfra przez 0,9 s stoi w polu w kolorze ostrzeżenia razem z tymi samymi cyframi, z którymi się kłóci (gdy są widoczne), z potrząśnięciem i wibracją 60.
+  Lokalny zegar „Twój czas” zawiera już kary.
+- Po ostatniej cyfrze wynik idzie od razu na serwer, a ekran gry stoi jeszcze na czas rozbłysku blok po bloku i przechodzi płynnie w wynik
+  (0,95 s, dotknięcie skraca, przy ograniczonym ruchu od razu wynik).
+- Ekran końcowy: solo jedna duża liczba i rozbicie kary („18,4 s + 1 pomyłka (5 s)”), w pokoju tabela wyników, rozbicie kar przy osobach z pomyłkami i wiersz z przewagą zwycięzcy (tylko gdy jest zwycięzca), bez wykresu.
 
 ## 2. Gomoku (`piec-w-rzedzie`)
 

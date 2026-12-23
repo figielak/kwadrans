@@ -898,6 +898,14 @@ html {
   }
 }
 
+/* Sudoku: domknięty wiersz, kolumna lub blok błyska kolorem gracza (`--line`), a cyfry zostają czytelne. */
+@keyframes sudoku-line {
+  from {
+    background-color: color-mix(in srgb, var(--line) 55%, var(--color-raised));
+    color: var(--color-fg);
+  }
+}
+
 /* Wieża: ucięty kawałek klocka spada i gaśnie (0,5 s, po wyniku, nie wpływa na pomiar). */
 @keyframes piece-fall {
   to {

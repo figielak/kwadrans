@@ -63,6 +63,26 @@ function fullGrid(rng: Rng): number[] {
   return rows.flatMap((r) => cols.map((c) => digits[(2 * (r % 2) + Math.floor(r / 2) + c) % SIZE]));
 }
 
+/**
+ * Równa trudność, bo rekordy porównują różne plansze: na starcie 3-4 pola z jedną możliwą cyfrą,
+ * a po wpisywaniu wszystkich takich pól naraz plansza jest pełna dokładnie po `STEPS` krokach.
+ */
+const OPEN = [3, 4];
+const STEPS = 3;
+
+function isFair(puzzle: number[]): boolean {
+  const grid = [...puzzle];
+  for (let step = 1; ; step++) {
+    const sure = grid.flatMap((v, i) => {
+      const free = v ? [] : [1, 2, 3, 4].filter((d) => fits(grid, i, d));
+      return free.length === 1 ? [[i, free[0]]] : [];
+    });
+    if (!sure.length || (step === 1 && !OPEN.includes(sure.length))) return false;
+    for (const [i, d] of sure) grid[i] = d;
+    if (!grid.includes(0)) return step === STEPS;
+  }
+}
+
 function makePuzzle(rng: Rng): { puzzle: number[]; solution: number[] } {
   for (;;) {
     const solution = fullGrid(rng);
@@ -74,7 +94,7 @@ function makePuzzle(rng: Rng): { puzzle: number[]; solution: number[] } {
       if (count([...puzzle]) === 1) blanks++;
       else puzzle[i] = solution[i];
     }
-    if (blanks === BLANKS) return { puzzle, solution };
+    if (blanks === BLANKS && isFair(puzzle)) return { puzzle, solution };
   }
 }
 
