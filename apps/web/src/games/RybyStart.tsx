@@ -5,7 +5,7 @@ import { StickyBar } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { reducedMotion } from "./rybyFx.ts";
 import { PANEL_IN } from "./rybyKamera.ts";
-import { Karta } from "./RybyKarta.tsx";
+import { Karta, PustaKarta } from "./RybyKarta.tsx";
 import { Odejscie } from "./RybyPytanie.tsx";
 import { WATER_NAME } from "./rybyShow.ts";
 import { Widok } from "./RybyWidok.tsx";
@@ -15,6 +15,9 @@ const LEAVE_MS = 220;
 
 type Props = {
   state: RybyPlayerState | null;
+  /** Stan jeszcze nie przyszedł: scena już żyje, a karta jest pusta. `slow`: serwer nie odpowiada. */
+  loading: boolean;
+  slow: boolean;
   /** Inne urządzenie odłączyło to: karta istnieje, ale nie tutaj. */
   gone: boolean;
   onGo: () => void;
@@ -25,7 +28,7 @@ type Props = {
 };
 
 /** Ekran startowy: moja karta wędkarska nad wodą i trzy drogi, czyli dalej, od nowa albo kodem. */
-export function RybyStart({ state, gone, onGo, onCode, onFresh, onError }: Props) {
+export function RybyStart({ state, loading, slow, gone, onGo, onCode, onFresh, onError }: Props) {
   const [leaving, setLeaving] = useState(false);
   const [ask, setAsk] = useState(false);
   const { element, copy } = useShare();
@@ -56,12 +59,16 @@ export function RybyStart({ state, gone, onGo, onCode, onFresh, onError }: Props
         </p>
       ) : (
         <div className={`relative -mt-14 ${panel}`}>
-          <Karta state={state} />
+          {loading ? <PustaKarta /> : <Karta state={state} />}
         </div>
       )}
       {trip && !gone && <p className={`text-center text-sm font-semibold ${panel}`}>Wyprawa trwa: {WATER_NAME[trip.water]}</p>}
       <StickyBar className={`mt-auto flex-col ${panel}`}>
-        {gone ? (
+        {loading ? (
+          <p className="grid min-h-29 w-full place-items-center text-center font-semibold" role="status">
+            {slow ? "Brak połączenia, próbuję dalej…" : "Wczytuję…"}
+          </p>
+        ) : gone ? (
           <>
             <button type="button" className="btn btn-primary w-full" onClick={onCode}>
               Wpisz kod

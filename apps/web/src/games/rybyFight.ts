@@ -8,10 +8,10 @@ import type { Fx } from "./rybyFx.ts";
 export const DANGER = 80;
 /** Tyle ticków trzymania w szarpnięciu jeszcze liczy się jako unik. */
 const DODGE_SLIP = 6;
-export const LOST: Record<"snapped" | "slack" | "timeout", [title: string, reason: string]> = {
-  snapped: ["Żyłka pękła", "Puść, gdy ryba szarpie."],
-  slack: ["Ryba się zerwała", "Żyłka była za luźna."],
-  timeout: ["Ryba uciekła", "Hol trwał za długo."],
+export const LOST: Record<"snapped" | "slack" | "timeout", string> = {
+  snapped: "Żyłka pękła",
+  slack: "Ryba się zerwała",
+  timeout: "Ryba uciekła",
 };
 
 /** `ticks`: zapis dotknięć dla serwera, czyli ticki, w których palec na przemian trzyma i puszcza. */

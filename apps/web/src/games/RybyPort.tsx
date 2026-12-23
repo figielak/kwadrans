@@ -66,7 +66,10 @@ export function Port({ coins, before, gear, album, water, busy, note, onWater, o
                   Gatunki <span className="font-mono font-bold text-fg tabular-nums">{caught.length}/8</span>
                 </>
               ) : (
-                `Potrzebna ${LEVELS.boat[BOAT_FOR[look] - 1].name.toLowerCase()}`
+                <span className="flex items-center gap-1 whitespace-nowrap">
+                  <Lock size={14} weight="bold" aria-label="Potrzebna:" />
+                  {LEVELS.boat[BOAT_FOR[look] - 1].name}
+                </span>
               )}
             </p>
           </div>

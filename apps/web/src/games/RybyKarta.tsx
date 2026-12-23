@@ -55,6 +55,22 @@ const Band = ({ children }: { children: ReactNode }) => (
 const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-tile border-2 backface-hidden";
 const PAPER = { background: C.paper, borderColor: C.edge, color: C.ink };
 
+/** Karta, zanim przyjdą dane: samo miejsce na nie. */
+export const PustaKarta = () => (
+  <div className="relative h-48 w-full" aria-hidden>
+    <div className={FACE} style={PAPER}>
+      <Band>{null}</Band>
+      <div className="flex min-h-0 grow items-center gap-3 px-3.5">
+        <span className="h-22 w-31 shrink-0 -rotate-2 rounded-card border-4" style={{ background: C.photo, borderColor: C.frame }} />
+        <span className="grid grow gap-3">
+          <span className="h-5 w-24 rounded-pip" style={{ background: C.edge }} />
+          <span className="h-5 w-16 rounded-pip" style={{ background: C.edge }} />
+        </span>
+      </div>
+    </div>
+  </div>
+);
+
 type Props = {
   /** Null: karta dla nowego gracza. */
   state: RybyPlayerState | null;

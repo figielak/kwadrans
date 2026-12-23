@@ -18,8 +18,8 @@ const SHOTS = {
   pool: { horizon: 0.13, zoom: 1.4, play: 1 },
   haul: { horizon: 0.15, zoom: 1.6, play: 1 },
 } as const;
-/** Ile w wyborze cienia zajmują panele nad oknem i pod nim, w px. */
-const POOL_HEAD = 70;
+/** O ile okno wyboru cienia zaczyna się niżej niż w porcie (nagłówek i pasek mają tę samą wysokość) i ile zajmuje panel pod nim, w px. */
+const POOL_HEAD = 0;
 const POOL_FOOT = 140;
 const GLIDE_MS = 900;
 /** Po dłuższej przerwie (inny ekran, wczytywanie) scena zaczyna od swojego widoku. */

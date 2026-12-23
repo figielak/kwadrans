@@ -465,6 +465,10 @@ export function drawResting(c: C, gear: RybyGear, view: SceneView, sway: number,
   c.stroke();
   drawFloat(c, gear.float, float.x + sway, float.y, scale, sceneTime());
   drawStand(c, gear, width, height, sceneTime());
+  drawMyRod(c, gear.rod, view, tip, ink);
+}
+/** Moja wędka w prawym rogu sceny, ze szczytówką w `tip`. */
+export function drawMyRod(c: C, level: number, { width, height }: { width: number; height: number }, tip: Spot, ink: RybyInk) {
   const base = { x: width * 0.94, y: height + 12 };
-  drawRodAt(c, gear.rod, base, { x: (base.x + tip.x) / 2 + 10, y: (base.y + tip.y) / 2 - 10 }, tip, { x: width * 0.88, y: height - 22 }, 2.4, ink);
+  drawRodAt(c, level, base, { x: (base.x + tip.x) / 2 + 10, y: (base.y + tip.y) / 2 - 10 }, tip, { x: width * 0.88, y: height - 22 }, 2.4, ink);
 }

@@ -1,19 +1,15 @@
 import {
   isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
 } from "@kwadrans/games";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
-import { Screen, Stats, StickyBar } from "../screens/ui.tsx";
-import { FISH_BODY, FISH_TAIL, FISH_WIDTH } from "./rybyDraw.ts";
-import { LOST } from "./rybyFight.ts";
-import { Backdrop, type Shoot } from "./RybyFilm.tsx";
-import { reducedMotion } from "./rybyFx.ts";
-import { createCamera, PANEL_IN } from "./rybyKamera.ts";
-import { drawShore } from "./rybySprzet.ts";
+import { Screen, StickyBar } from "../screens/ui.tsx";
+import { PANEL_IN } from "./rybyKamera.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
-import { Hol, Water } from "./RybyHol.tsx";
+import { Hol } from "./RybyHol.tsx";
 import { type Kept, Koniec } from "./RybyKoniec.tsx";
+import { DoPortu, Pasek } from "./RybyPasek.tsx";
 import { Port } from "./RybyPort.tsx";
 import { useRoleta } from "./RybyRoleta.tsx";
 import { Shop } from "./RybySklep.tsx";
@@ -23,6 +19,8 @@ import { LESSON_PICK } from "./rybyNauka.ts";
 import { writeSeen } from "./rybyAlbum.ts";
 import { RybyKod } from "./RybyKod.tsx";
 import { RybyStart } from "./RybyStart.tsx";
+import { Awaria, Strata } from "./RybyStrata.tsx";
+import { money } from "./rybySklep.ts";
 import { type Answer, isUnlinked, readPending, rybyNet, writePending } from "./rybyNet.ts";
 import { Odslona } from "./RybyOdslona.tsx";
 import { albumNews, cm, lookOf, praise } from "./rybyShow.ts";
@@ -36,71 +34,51 @@ type Trip = NonNullable<RybyPlayerState["save"]["trip"]>;
 /** Samo słowo, bo liczba obok dobiega osobno. */
 const coinWord = (n: number) => plural(n, "moneta", "monety", "monet").split(" ")[1];
 
-function Shadow({ size, className = "" }: { size: RybySize; className?: string }) {
-  return (
-    <svg viewBox="0 0 100 40" width={FISH_WIDTH[size]} className={`fill-bg/80 ${className}`} aria-hidden>
-      <path d={FISH_BODY + FISH_TAIL} />
-    </svg>
-  );
-}
+type Result = { before: Trip; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
 
-/** Woda po straconej rybie: to samo miejsce co w holu, tylko przygaszone. */
-function EmptyWater({ water, gear }: { water: RybyWater; gear: RybyGear }) {
-  const camera = useMemo(() => createCamera("haul"), []);
-  const draw = useCallback<Shoot>(
-    (c, view) => {
-      drawShore(c, water, gear, view, view.ink);
-      c.globalAlpha = 0.5 * (reducedMotion ? 1 : Math.min(1, view.time / 0.3));
-      c.fillStyle = view.ink.bg;
-      c.fillRect(-20, -view.above, view.width + 40, view.height + view.above + view.below);
-      c.globalAlpha = 1;
-    },
-    [water, gear],
-  );
-  return <Backdrop camera={camera} draw={draw} />;
-}
-
-type Result = { before: RybyRun; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
-
-function Outcome({ before, fish, event, distance, reloaded, album, water, gear }: Result & { album: readonly RybyAlbumEntry[]; water: RybyWater; gear: RybyGear }) {
+function Outcome({ before, fish, event, distance, reloaded, album, water, gear, landed, coins, onNext }: Result & { album: readonly RybyAlbumEntry[]; water: RybyWater; gear: RybyGear; landed: number; coins: number; onNext: () => void }) {
+  /** Monety wpadają dopiero po pokazie, żeby nie zdradzić rzadkiej ryby. */
+  const [paid, setPaid] = useState(false);
   const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance));
   const badge = extra && <p className={`mt-2 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>;
-  if (fish)
+  if (!fish) {
+    const size = before.fish?.size ?? "medium";
     return (
+      <>
+        <Pasek landed={landed} coins={coins} />
+        <Strata kind={reloaded ? "reload" : event?.type === "lost" ? event.reason : "timeout"} water={water} gear={gear} size={size} heavy={lookOf(water, size, gear.rod).heavy} onAgain={onNext}>
+          {badge}
+        </Strata>
+      </>
+    );
+  }
+  return (
+    <>
+      <Pasek landed={landed} coins={paid ? coins : coins - fish.coins} earned={paid ? fish.coins : 0} />
       <Odslona fish={fish} gear={gear}>
+        <Shown onShow={setPaid} />
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
           <span className="font-mono text-lg font-bold tabular-nums">{cm(fish.mm)}</span>
           <RybyMedal species={fish.species} mm={fish.mm} />
         </p>
-        <p className="mt-1 font-mono text-4xl font-bold tabular-nums" aria-label={`Monety: ${fish.coins}`}>
-          +<CountUp to={fish.coins} /> <span className="text-lg">{coinWord(fish.coins)}</span>
+        <p className="mt-1 text-lg font-bold" aria-label={`Monety: ${money(fish.coins)}`} role="img">
+          <span className="font-mono text-4xl whitespace-nowrap tabular-nums [word-spacing:-0.35em]">
+            +<CountUp to={fish.coins} show={money} />
+          </span>{" "}
+          {coinWord(fish.coins)}
         </p>
         {badge}
       </Odslona>
-    );
-  const [title, reason] = reloaded ? ["Ryba uciekła", "Strona zamknęła się w trakcie holu."] : event?.type === "lost" ? LOST[event.reason] : ["Ryba uciekła", ""];
-  return (
-    <Water>
-      <EmptyWater water={water} gear={gear} />
-      <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-4 text-center" role="status">
-        <Shadow size="medium" className="opacity-50" />
-        <p className="mt-2 text-2xl font-extrabold">{title}</p>
-        <p>{reason}</p>
-        {badge}
-      </div>
-    </Water>
+      <Action onClick={onNext}>Dalej</Action>
+    </>
   );
 }
+/** Odsłona pokazuje swoje dzieci dopiero po pokazie. */
+function Shown({ onShow }: { onShow: (shown: true) => void }) {
+  useEffect(() => onShow(true), [onShow]);
+  return null;
+}
 
-/** `paid`: właśnie doszły monety; bez tego liczba stoi, bo pasek wraca na każdym ekranie. */
-const Hud = ({ run, coins, paid = false }: { run: RybyRun; coins: number; paid?: boolean }) => (
-  <Stats
-    items={[
-      { label: "Złowione", value: run.landed },
-      { label: "Monety", value: <span className={paid ? "animate-[stone-pop_0.35s_ease-out]" : ""}>{coins}</span> },
-    ]}
-  />
-);
 /** Na dole wyboru: podpis wskazanego cienia i zarzucenie. Wysokość jest stała, żeby woda nie skakała po dotknięciu. */
 function Cast({ trip, chosen, rod, note, busy, onCast }: { trip: Trip; chosen: RybySize | null; rod: number; note: string | null; busy: boolean; onCast: () => void }) {
   const shadow = trip.shadows.find((s) => s.size === chosen);
@@ -133,23 +111,15 @@ const Action = ({ onClick, disabled, children }: { onClick: () => void; disabled
     </button>
   </StickyBar>
 );
-const Note = ({ children }: { children: ReactNode }) => (
-  <StickyBar className="mt-auto">
-    <p className="flex min-h-13.5 w-full items-center justify-center text-center font-semibold" role="status">
-      {children}
-    </p>
-  </StickyBar>
-);
-
 /** `idle`: woda albo port, zależnie od stanu z serwera. `unlinked`: inne urządzenie odłączyło to. `before`: wyprawa sprzed tego holu. */
 type Phase =
   | { type: "loading" | "idle" | "broken" | "unlinked" }
-  | { type: "fight"; water: RybyWater; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
+  | { type: "fight"; water: RybyWater; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: Trip; ended: false | "landed" | "lost" }
   | ({ type: "outcome" } & Result)
   | { type: "summary"; run: Trip };
 
 /** Wynik holu z odpowiedzi serwera; null, gdy ten hol rozliczyło już inne urządzenie. */
-function resultOf({ events, refusal }: Answer, before: RybyRun, distance: number, reloaded: boolean): Result | null {
+function resultOf({ events, refusal }: Answer, before: Trip, distance: number, reloaded: boolean): Result | null {
   if (refusal) return null;
   const event = events[0] ?? null;
   const fish = event?.type === "caught" ? { species: event.species, mm: event.mm, coins: event.coins } : null;
@@ -187,7 +157,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     setPhase({ type: "unlinked" });
   };
   /** Po holu: pokazuje wynik, a gdy rozliczył go kto inny, wraca do bieżącego stanu. */
-  const settle = (got: Answer, before: RybyRun, distance: number, reloaded = false) => {
+  const settle = (got: Answer, before: Trip, distance: number, reloaded = false) => {
     writePending(null);
     setState(got.state);
     const result = resultOf(got, before, distance, reloaded);
@@ -314,10 +284,14 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       />
     );
   const gone = phase.type === "unlinked";
-  if (gone || (start && phase.type !== "loading" && phase.type !== "broken"))
+  const loading = phase.type === "loading";
+  if (phase.type === "broken") return <Awaria />;
+  if (gone || loading || start)
     return (
       <RybyStart
         state={state}
+        loading={loading}
+        slow={slow}
         gone={gone}
         onGo={() => (gone ? change(null) : setStart(false))}
         onCode={() => onView("move")}
@@ -351,28 +325,13 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       />
     );
   }
-  return (
-    <>
-      <header className="flex min-h-12 items-center">
-        <h1 className="screen-title">Na ryby</h1>
-      </header>
-      {stage()}
-    </>
-  );
+  return stage();
 
   function stage() {
-    if (phase.type === "loading") return <Note>{slow ? OFFLINE : "Wczytuję…"}</Note>;
-    if (phase.type === "broken")
-      return (
-        <>
-          <p className="tile p-4">Nie udało się wczytać gry. Odśwież stronę.</p>
-          <Action onClick={() => location.reload()}>Odśwież</Action>
-        </>
-      );
     if (phase.type === "fight")
       return (
         <>
-          <Hud run={phase.before} coins={coins} />
+          <Pasek landed={phase.before.landed} coins={coins} />
           <Hol
             key={phase.id}
             water={phase.water}
@@ -396,11 +355,15 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       );
     if (phase.type === "outcome")
       return (
-        <>
-          {trip && <Hud run={trip} coins={coins} paid={!!phase.fish} />}
-          <Outcome {...phase} album={album} water={trip?.water ?? "staw"} gear={gear} />
-          <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
-        </>
+        <Outcome
+          {...phase}
+          album={album}
+          water={phase.before.water}
+          gear={gear}
+          landed={trip?.landed ?? phase.before.landed}
+          coins={coins}
+          onNext={() => setPhase({ type: "idle" })}
+        />
       );
     if (trip) {
       const leave = async () => {
@@ -410,13 +373,10 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
       return (
         <>
           {/* Panele wjeżdżają tylko po wypłynięciu, a nie po każdym rzucie. */}
-          <div className={`flex items-stretch gap-2.5 ${trip.casts ? "" : PANEL_IN}`}>
-            <div className="grow">
-              <Hud run={trip} coins={coins} />
-            </div>
-            <button type="button" className="btn btn-ghost min-h-12 bg-bg px-4" disabled={busy} onClick={() => void leave()}>
-              Do portu
-            </button>
+          <div className={trip.casts ? "" : PANEL_IN}>
+            <Pasek landed={trip.landed} coins={coins}>
+              <DoPortu disabled={busy} onClick={() => void leave()} />
+            </Pasek>
           </div>
           <Pool key={trip.casts} trip={trip} gear={gear} chosen={chosen} busy={busy} onChoose={setChosen} />
           <Cast trip={trip} chosen={chosen} rod={gear.rod} note={note} busy={busy} onCast={() => chosen && void act({ type: "pick", size: chosen })} />
@@ -430,23 +390,28 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     };
     const water = picked && isRybyWaterOpen(picked, gear) ? picked : RYBY_WATERS[gear.boat - 1];
     return (
-      <Port
-        coins={coins}
-        before={purse ?? coins}
-        gear={gear}
-        album={album}
-        water={water}
-        busy={busy}
-        note={note}
-        onWater={setPicked}
-        onAlbum={() => leavePort("album")}
-        onShop={() => leavePort("shop")}
-        onMove={() => leavePort("move")}
-        onStart={() => {
-          setPurse(coins);
-          void act({ type: "startTrip", water });
-        }}
-      />
+      <>
+        <header className="flex min-h-12 items-center">
+          <h1 className="screen-title">Na ryby</h1>
+        </header>
+        <Port
+          coins={coins}
+          before={purse ?? coins}
+          gear={gear}
+          album={album}
+          water={water}
+          busy={busy}
+          note={note}
+          onWater={setPicked}
+          onAlbum={() => leavePort("album")}
+          onShop={() => leavePort("shop")}
+          onMove={() => leavePort("move")}
+          onStart={() => {
+            setPurse(coins);
+            void act({ type: "startTrip", water });
+          }}
+        />
+      </>
     );
   }
 }
