@@ -1,5 +1,5 @@
 import type { RybyPlayerState } from "@kwadrans/games";
-import { Copy, DeviceMobile, Key, LockKey, UserMinus } from "@phosphor-icons/react";
+import { ChatCircle, Copy, DeviceMobile, Key, LockKey, UserMinus } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import type { useShare } from "../screens/share.tsx";
@@ -117,10 +117,11 @@ export function Odejscie({ state, title, go, onCopy, onClose, onLeft, onError }:
 }
 
 const FACTS = [
-  { Icon: UserMinus, title: "Nie ma tu kont", text: "Postęp jest przypisany do tego urządzenia i tej przeglądarki, a nie do nicku." },
-  { Icon: DeviceMobile, title: "Kod łączy urządzenia", text: "Wpisz go na drugim telefonie albo komputerze, a będziesz tam grać tą samą kartą." },
-  { Icon: Key, title: "Kod ratuje postęp", text: "Zapisz go sobie. Po zmianie telefonu albo wyczyszczeniu przeglądarki tylko on odda ci kartę." },
+  { Icon: UserMinus, title: "Nie ma tu kont", text: "Postęp należy do tego urządzenia i tej przeglądarki, a nie do nicku." },
+  { Icon: DeviceMobile, title: "Kod łączy urządzenia", text: "Wpisz go na drugim urządzeniu, a będziesz tam grać tą samą kartą." },
+  { Icon: Key, title: "Kod ratuje postęp", text: "Zapisz go. Odda ci kartę na nowym telefonie i po wyczyszczeniu danych." },
   { Icon: LockKey, title: "Kod działa jak hasło", text: "Kto go zna, gra twoim postępem. Gdy ktoś go podejrzy, zmień go przyciskiem „Nowy kod”." },
+  { Icon: ChatCircle, title: "Kod zginął?", text: "Napisz do autora gry i podaj swój nick. Pomoże odnaleźć kartę." },
 ];
 
 /** Po co są kody: dla kogoś, kto szuka tu konta i logowania. */

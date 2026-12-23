@@ -55,10 +55,12 @@ export type Save = {
   last: { haul: number; events: Event[] } | null;
 };
 
+export const pickAction = z.object({ type: z.literal("pick"), size: z.enum(SIZES) });
+export const finishAction = z.object({ type: z.literal("finish"), haul: z.number().int(), ticks: z.array(z.number().int()).max(MAX_TICKS) });
 export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("startTrip"), water: z.enum(WATERS) }),
-  z.object({ type: z.literal("pick"), size: z.enum(SIZES) }),
-  z.object({ type: z.literal("finish"), haul: z.number().int(), ticks: z.array(z.number().int()).max(MAX_TICKS) }),
+  pickAction,
+  finishAction,
   z.object({ type: z.literal("buy"), item: z.enum(["rod", "float", "boat", "sonar"]), level: z.number().int() }),
   z.object({ type: z.literal("leaveTrip") }),
 ]);
@@ -187,6 +189,15 @@ export type PublicSave = {
 
 /** Wszystko, co serwer mówi graczowi o jego postępie. */
 export type PlayerState = { nick: string; save: PublicSave; album: AlbumEntry[] };
+
+/** Pobity cudzy rekord: do kogo należał i ile miał. */
+export type BeatenRecord = { nick: string; mm: number };
+/** Wiadomość o pobitym rekordzie: `winner` i `loser` to nicki, `won` i `lost` mówią, czy chodzi o mnie. */
+export type RecordNews = { id: number; species: SpeciesId; mm: number; previous: number; winner: string; loser: string; won: boolean; lost: boolean; at: number; unread: boolean };
+/** Rekordy złowionych gatunków i ostatnie wiadomości, od najnowszej. */
+export type RecordsView = { records: { species: SpeciesId; mm: number; nick: string; me: boolean }[]; news: RecordNews[] };
+/** Kafel na ekranie głównym. `beaten`: ktoś pobił mój rekord, a ja jeszcze o tym nie czytałem, `fresh`: otwarte zawody bez mojego podejścia, `place`: moje miejsce w zawodach, `album`: ile mam gatunków. */
+export type TileView = { beaten: boolean; fresh: boolean; place: number | null; album: number };
 
 /** Widok gracza: cienie bez gatunku i długości, liczby holu dopiero po wyborze. `album`: gatunki, które gracz już złowił. */
 export function publicSave({ coins, gear, trip }: Save, album: ReadonlySet<SpeciesId>): PublicSave {

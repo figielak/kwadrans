@@ -1,6 +1,6 @@
 import { type RybyAlbumEntry, type RybyCatch, type RybyGear, type RybyRun, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
 import { CaretRight, Medal } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import { StickyBar } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -38,10 +38,10 @@ type Props = {
   onAgain: () => void;
 };
 
-/** Koniec wyprawy: połów na żerdzi, zarobek w wiadrze i to, na co teraz zbieram. Przyciski działają od razu, a dotknięcie sceny pomija pokaz. */
-export function Koniec({ run, water, kept, coins, gear, album, onPort, onShop, onAgain }: Props) {
-  const { hung, more } = useMemo(() => rack(kept, run.best, run.landed), [kept, run]);
-  const [step, setStep] = useState<"hang" | "pour" | "done">(reducedMotion ? "done" : "hang");
+type Step = "hang" | "pour" | "done";
+type ZerdzProps = { title: string; hung: readonly RybyCatch[]; water: RybyWater; coins: number; onStep: (step: Step) => void; children?: ReactNode };
+/** Połów na żerdzi: ryby wpadają po kolei, potem sypie się zarobek (`coins`; 0 to brak wiadra). Dotknięcie sceny pomija pokaz. */
+function Zerdz({ title, hung, water, coins, onStep: setStep, children }: ZerdzProps) {
   const skip = useRef(false);
   const main = Math.floor(hung.length / 2);
 
@@ -82,7 +82,7 @@ export function Koniec({ run, water, kept, coins, gear, album, onPort, onShop, o
         fx.burst(i === main ? "medium" : "small", x, rail + 30);
         navigator.vibrate?.(VIBRATE[i === main ? "haul" : "hang"]);
       });
-      if (run.coins) drawBucket(c, width - 62, floor + 16, rail, width, Math.min(1, Math.max(0, (t - pourAt) / POUR_S)));
+      if (coins) drawBucket(c, width - 62, floor + 16, rail, width, Math.min(1, Math.max(0, (t - pourAt) / POUR_S)));
       if (t >= pourAt) tell(t >= pourAt + POUR_S ? "done" : "pour");
       drawFx(c, fx, ink);
       c.restore();
@@ -94,6 +94,27 @@ export function Koniec({ run, water, kept, coins, gear, album, onPort, onShop, o
     const timer = setTimeout(() => setStep("done"), 5000);
     return () => clearTimeout(timer);
   }, []);
+  return (
+    <section className="relative -mx-4 -mt-6 flex min-h-72 grow flex-col px-4 pt-6" onPointerDown={() => void (skip.current = true)}>
+      <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" label={hung.length ? `Połów: ${hung.map((f) => rybySpecies(f.species).name).join(", ")}` : "Na żerdzi wisi stary but"} />
+      <h1 className="pointer-events-none relative text-center text-3xl font-extrabold tracking-tight">{title}</h1>
+      <div className="absolute bottom-1.5 left-4 grid max-w-[calc(100%-8rem)] justify-items-start gap-1.5">{children}</div>
+    </section>
+  );
+}
+const firstStep = (): Step => (reducedMotion ? "done" : "hang");
+/** Ile ryb nie zmieściło się na żerdzi. */
+export const More = ({ n }: { n: number }) =>
+  n > 0 && (
+    <p className="rounded-chip bg-bg/85 px-3 py-1.5 text-sm font-bold">
+      i jeszcze <span className="font-mono tabular-nums">{n}</span>
+    </p>
+  );
+
+/** Koniec wyprawy: połów na żerdzi, zarobek w wiadrze i to, na co teraz zbieram. Przyciski działają od razu, a dotknięcie sceny pomija pokaz. */
+export function Koniec({ run, water, kept, coins, gear, album, onPort, onShop, onAgain }: Props) {
+  const { hung, more } = useMemo(() => rack(kept, run.best, run.landed), [kept, run]);
+  const [step, setStep] = useState<Step>(firstStep);
 
   const fresh = [...new Set(kept.filter((f) => f.fresh).map((f) => f.species))];
   const poured = step !== "hang";
@@ -104,18 +125,10 @@ export function Koniec({ run, water, kept, coins, gear, album, onPort, onShop, o
 
   return (
     <>
-      <section className="relative -mx-4 -mt-6 flex min-h-72 grow flex-col px-4 pt-6" onPointerDown={() => void (skip.current = true)}>
-        <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" label={hung.length ? `Połów: ${hung.map((f) => rybySpecies(f.species).name).join(", ")}` : "Na żerdzi wisi stary but"} />
-        <h1 className="pointer-events-none relative text-center text-3xl font-extrabold tracking-tight">Koniec wyprawy</h1>
-        <div className="absolute bottom-1.5 left-4 grid max-w-[calc(100%-8rem)] justify-items-start gap-1.5">
-          {more > 0 && (
-            <p className="rounded-chip bg-bg/85 px-3 py-1.5 text-sm font-bold">
-              i jeszcze <span className="font-mono tabular-nums">{more}</span>
-            </p>
-          )}
-          {fresh.length > 0 && done && <News names={fresh} />}
-        </div>
-      </section>
+      <Zerdz title="Koniec wyprawy" hung={hung} water={water} coins={run.coins} onStep={setStep}>
+        <More n={more} />
+        {fresh.length > 0 && done && <News names={fresh} />}
+      </Zerdz>
 
       {best ? (
         <div className="flex items-center justify-between gap-3">

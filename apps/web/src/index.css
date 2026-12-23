@@ -967,7 +967,7 @@ html {
   80% { transform: scale(1) rotate(-8deg); opacity: 1; }
   to { transform: scale(0.9) rotate(-8deg); opacity: 0; }
 }
-/* Na ryby: pieczątka „Skopiowano” wbija się w kartę wędkarską i zostaje. */
+/* Na ryby: pieczątka „Skopiowano” wbija się w kartę wędkarską i zostaje; tak samo kartka z wynikiem na tablicy. */
 @keyframes ryby-stamp {
   from { transform: scale(2.6) rotate(-26deg); opacity: 0; }
   60% { transform: scale(0.92) rotate(-9deg); opacity: 1; }

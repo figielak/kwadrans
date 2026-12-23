@@ -129,10 +129,10 @@ function Scene({ kind, water, gear, size, label }: { kind: LostKind; water: Ryby
   return <Backdrop camera={camera} draw={draw} label={label} />;
 }
 
-type Props = { kind: LostKind; water: RybyWater; gear: RybyGear; size: RybySize; heavy: boolean; children?: ReactNode; onAgain: () => void };
+type Props = { kind: LostKind; water: RybyWater; gear: RybyGear; size: RybySize; heavy: boolean; children?: ReactNode; again?: string; onAgain: () => void };
 
 /** Stracona ryba: co się stało widać na wodzie, a pod spodem stoi jedna rada na następny raz. */
-export function Strata({ kind, water, gear, size, heavy, children, onAgain }: Props) {
+export function Strata({ kind, water, gear, size, heavy, children, again = "Jeszcze raz", onAgain }: Props) {
   const title = kind === "reload" ? "Ryba uciekła" : LOST[kind];
   const { Icon, text } = TIP[kind];
   return (
@@ -152,7 +152,7 @@ export function Strata({ kind, water, gear, size, heavy, children, onAgain }: Pr
       </div>
       <StickyBar className="mt-auto">
         <button type="button" className="btn btn-primary w-full" onClick={onAgain}>
-          Jeszcze raz
+          {again}
         </button>
       </StickyBar>
     </>

@@ -1,4 +1,4 @@
-<!-- telos-area: commit d9edbe6f553ac5ba5debd565d1c5f86ed723a99a · 2026-12-23 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit 6be41eab6435f1af995c215b5ad3c1cd0609d383 · 2026-12-23 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -13,6 +13,7 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 
 - Na ryby, opened by `Home.tsx` as an own chunk: `Ryby.tsx` (phases), `RybyHol.tsx` (haul), `RybyWoda.tsx` (choice), `RybyPort.tsx`, `RybySklep.tsx`, `RybyAlbum.tsx`, `RybyKod.tsx`; `rybyNet.ts` (HTTP with endless retry);
   drawing: `rybyLook.ts` (species), `rybySprzet.ts` (gear), `rybyKrajobraz.ts` (waters), `rybyKamera.ts` (one camera)
+- Połów tygodnia: `RybyZawody.tsx` (phases), `RybyTablica.tsx` (board), `RybyWaga.tsx` with `rybyWaga.ts` (scale), `rybyZawodyShow.ts` (texts, `climbed`, `dial`); `RybyRzut.tsx` is the cast shared with a trip; `RybyWiesci.tsx` beaten records
 
 ## Invariants
 - A mini game runs on the client and sends `result` (some also `progress`); a refresh restarts it.
@@ -33,7 +34,7 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.
 
 ## Pitfalls
-- Na ryby: an unconfirmed haul waits in `localStorage` (`mg.ryby.pending`); clear it when the profile changes, because haul numbers repeat between profiles.
+- Na ryby: an unconfirmed haul waits in `localStorage` (`mg.ryby.pending`); clear it when the profile changes, because haul numbers repeat between profiles. The contest has an own key, `mg.ryby.pending.contest`, with week and attempt.
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show.
 - A test file that imports a screen pulling `net.ts` fails with `location is not defined`; keep pure helpers in `screens/profile.ts` or `forYou.ts`.
 

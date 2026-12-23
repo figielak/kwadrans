@@ -1,5 +1,5 @@
 import { Client, type Room } from "@colyseus/sdk";
-import type { Duel, HistoryRow, Insights, Profile, RecordRow, Report, RoomView, SOLO_SOURCES } from "@kwadrans/games";
+import type { Duel, HistoryRow, Insights, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
 import { RESUME_WAIT_MS, resume } from "./resume.ts";
@@ -38,6 +38,12 @@ export type Daily = { gameId: string; rows: RecordRow[]; me: { streak: number; t
 
 export const fetchDaily = (nick?: string | null): Promise<Daily | null> =>
   fetch(`${serverUrl}/api/daily${nick ? `?nick=${encodeURIComponent(nick)}` : ""}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+
+/** Co nowego w „Na ryby”; null dla gościa i przy błędzie. Adres względny, bo gracza rozpoznaje ciasteczko tej strony. */
+export const fetchRybyTile = (): Promise<RybyTileView | null> =>
+  fetch("/api/ryby/tile")
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
 

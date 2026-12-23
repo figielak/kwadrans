@@ -1,4 +1,4 @@
-import { cleanNick, rybyActionSchema } from "@kwadrans/games";
+import { cleanNick, rybyActionSchema, rybyContestActionSchema } from "@kwadrans/games";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import type { openRyby } from "./ryby.ts";
 
@@ -93,6 +93,49 @@ export function rybyRouter(ryby: ReturnType<typeof openRyby>, { secure, now = Da
     const result = ryby.act(id, action, at);
     if (action.type === "startTrip" && !("refusal" in result)) ryby.rename(id, nick);
     res.status("refusal" in result ? 409 : 200).json({ ...result, ...ryby.state(id) });
+  });
+
+  // Zawody tygodnia. Limit akcji jest wspólny z wyprawą.
+  router.get("/contest", (req, res) => {
+    const me = owner(req, res);
+    if (!me) return void res.sendStatus(401);
+    res.json(ryby.contest.view(me.id, now()));
+  });
+
+  router.post("/contest/action", (req, res) => {
+    const parsed = rybyContestActionSchema.safeParse(req.body?.action);
+    const nick = cleanNick(req.body?.nick);
+    if (!parsed.success || !nick) return void res.sendStatus(400);
+    const me = owner(req, res);
+    if (!me) return void res.sendStatus(401);
+    const at = now();
+    if (actions.full(String(me.id), at)) return void res.sendStatus(429);
+    actions.hit(String(me.id), at);
+    const result = ryby.contest.act(me.id, parsed.data, at);
+    if (parsed.data.type === "start" && !("refusal" in result)) ryby.rename(me.id, nick);
+    res.status("refusal" in result ? 409 : 200).json({ ...result, ...ryby.contest.view(me.id, at) });
+  });
+
+  router.get("/records", (req, res) => {
+    const me = owner(req, res);
+    if (!me) return void res.sendStatus(401);
+    res.json(ryby.recordsView(me.id));
+  });
+
+  router.post("/news/seen", (req, res) => {
+    const last: unknown = req.body?.last;
+    if (!Number.isSafeInteger(last)) return void res.sendStatus(400);
+    const me = owner(req, res);
+    if (!me) return void res.sendStatus(401);
+    ryby.readNews(me.id, last as number);
+    res.sendStatus(204);
+  });
+
+  // Ekran główny pyta przy każdym wejściu, więc nic tu się nie odnawia, a odłączone urządzenie wygląda jak gość: o odłączeniu mówi dopiero gra.
+  router.get("/tile", (req, res) => {
+    const key = keyOf(req);
+    const id = key && ryby.peek(key);
+    res.json(id ? ryby.tile(id, now()) : null);
   });
 
   router.get("/code", (req, res) => {

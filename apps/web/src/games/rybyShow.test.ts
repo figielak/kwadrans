@@ -32,6 +32,12 @@ test("podpis cienia liczy się z pospolitych, więc nie zdradza rzadkiej ani leg
   expect(lookOf("jezioro", "big", 2)).toEqual({ coins: [95, 215], heavy: true });
 });
 
+test("połów tygodnia: cień podaje punkty, a duży za połowę", () => {
+  expect(lookOf("staw", "small", 2, true).coins).toEqual([6, 18]);
+  expect(lookOf("staw", "big", 2, true)).toEqual({ coins: [20, 45], heavy: false });
+  expect(praise(before(20, 1), fish(25), 0, true)).toBe("Najlepsza w tym podejściu!");
+});
+
 test("album: nowy gatunek, potem dłuższa ryba, z odmianą nazwy", () => {
   const entry = (species: RybyCatch["species"], count: number, mm: number) => ({ species, count, mm, firstAt: 0 });
   expect(albumNews(fish(10), [entry("karp", 2, 500), entry("ploc", 1, 150)])).toBe("Nowy gatunek! 2/24");

@@ -1,4 +1,4 @@
-import { GAMES, SOLO_GAME_IDS, nickKey, type RecordRow, standing } from "@kwadrans/games";
+import { GAMES, SOLO_GAME_IDS, nickKey, type RecordRow, RYBY_SPECIES, type RybyTileView, standing } from "@kwadrans/games";
 import type { Daily } from "../net.ts";
 
 export interface HomeGoal {
@@ -47,4 +47,19 @@ export const goalText = (kind: HomeGoal["kind"], who: string) => (kind === "chas
 export function dailyStatus(daily: Daily, me: string): string {
   const today = me ? standing(daily.rows, me, GAMES[daily.gameId].record!) : null;
   return today ? `Dziś ${today.place}. z ${today.of} · Zagraj trening` : "Liczy się pierwsza próba";
+}
+
+/** Mała linia kafla „Na ryby”, do około 14 znaków: pierwsza pasująca wiadomość. null: gość albo brak odpowiedzi. */
+export function rybyTile(tile: RybyTileView | null): { text: string; dot: boolean } {
+  if (tile?.beaten) return { text: "Pobity rekord", dot: true };
+  if (tile?.fresh) return { text: "Nowy połów", dot: true };
+  if (tile?.place) return { text: `${tile.place}. miejsce`, dot: false };
+  return { text: tile ? `album ${tile.album}/${RYBY_SPECIES.length}` : `album ${RYBY_SPECIES.length} ryb`, dot: false };
+}
+
+/** To samo całym zdaniem, na ekran startowy gry; album pokazuje tam już karta. */
+export function rybyNews(tile: RybyTileView | null): string | null {
+  if (tile?.beaten) return "Ktoś pobił twój rekord. Szczegóły pod dzwonkiem w porcie.";
+  if (tile?.fresh) return "Nowy połów tygodnia czeka w porcie.";
+  return tile?.place ? `Połów tygodnia: ${tile.place}. miejsce` : null;
 }

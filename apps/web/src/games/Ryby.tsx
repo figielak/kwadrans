@@ -1,137 +1,38 @@
 import {
-  isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
+  isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyContestView, type RybyGear, type RybyPlayerState, type RybyRecordsView, type RybySize, type RybyWater,
 } from "@kwadrans/games";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { savedNick } from "../net.ts";
-import { plural } from "../screens/format.ts";
-import { Screen, StickyBar } from "../screens/ui.tsx";
+import { fetchRybyTile, savedNick } from "../net.ts";
+import { rybyNews } from "../screens/home.ts";
+import { Screen } from "../screens/ui.tsx";
 import { PANEL_IN } from "./rybyKamera.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
-import { Hol } from "./RybyHol.tsx";
 import { type Kept, Koniec } from "./RybyKoniec.tsx";
 import { DoPortu, Pasek } from "./RybyPasek.tsx";
 import { Port } from "./RybyPort.tsx";
 import { useRoleta } from "./RybyRoleta.tsx";
 import { Shop } from "./RybySklep.tsx";
-import { RybyMedal } from "./RybyMedal.tsx";
-import { CountUp } from "./RybyLicznik.tsx";
-import { LESSON_PICK } from "./rybyNauka.ts";
 import { writeSeen } from "./rybyAlbum.ts";
 import { RybyKod } from "./RybyKod.tsx";
 import { RybyStart } from "./RybyStart.tsx";
-import { Awaria, Strata } from "./RybyStrata.tsx";
-import { money } from "./rybySklep.ts";
-import { type Answer, isUnlinked, readPending, rybyNet, writePending } from "./rybyNet.ts";
-import { Odslona } from "./RybyOdslona.tsx";
-import { albumNews, bonusText, cm, lookOf, praise } from "./rybyShow.ts";
-import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
+import { Awaria } from "./RybyStrata.tsx";
+import { type Answer, isUnlinked, readPending, rybyNet, writeContestPending, writePending } from "./rybyNet.ts";
+import { Cast, type Fight, fightOf, OFFLINE, Outcome, type Result, resultOf, type Trip, Walka } from "./RybyRzut.tsx";
+import { Pool } from "./RybyWoda.tsx";
+import { Wiesci } from "./RybyWiesci.tsx";
+import { type ContestResult, loadContest, Zawody } from "./RybyZawody.tsx";
 
 // „Na ryby” na zapisie z serwera (faza 27), otwierane kaflem z ekranu głównego, bez pokoju. Ekran tylko pokazuje stan i wysyła akcje.
 
-const OFFLINE = "Brak połączenia, próbuję dalej…";
-
-type Trip = NonNullable<RybyPlayerState["save"]["trip"]>;
-/** Samo słowo, bo liczba obok dobiega osobno. */
-const coinWord = (n: number) => plural(n, "moneta", "monety", "monet").split(" ")[1];
-
-type Result = { before: Trip; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
-
-function Outcome({ before, fish, event, distance, reloaded, album, water, gear, landed, coins, onNext }: Result & { album: readonly RybyAlbumEntry[]; water: RybyWater; gear: RybyGear; landed: number; coins: number; onNext: () => void }) {
-  /** Monety wpadają dopiero po pokazie, żeby nie zdradzić rzadkiej ryby. */
-  const [paid, setPaid] = useState(false);
-  const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance));
-  const bonuses = (event?.type === "caught" && event.bonuses) || [];
-  /** Ryba razem z premiami: tyle dolicza pasek u góry. */
-  const earned = bonuses.reduce((sum, bonus) => sum + bonus.coins, fish?.coins ?? 0);
-  const badge = extra && <p className={`mt-2 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>;
-  if (!fish) {
-    const size = before.fish?.size ?? "medium";
-    return (
-      <>
-        <Pasek landed={landed} coins={coins} />
-        <Strata kind={reloaded ? "reload" : event?.type === "lost" ? event.reason : "timeout"} water={water} gear={gear} size={size} heavy={lookOf(water, size, gear.rod).heavy} onAgain={onNext}>
-          {badge}
-        </Strata>
-      </>
-    );
-  }
-  return (
-    <>
-      <Pasek landed={landed} coins={paid ? coins : coins - earned} earned={paid ? earned : 0} />
-      <Odslona fish={fish} gear={gear}>
-        <Shown onShow={setPaid} />
-        <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
-          <span className="font-mono text-lg font-bold tabular-nums">{cm(fish.mm)}</span>
-          <RybyMedal species={fish.species} mm={fish.mm} />
-        </p>
-        <p className="mt-1 text-lg font-bold" aria-label={`Monety: ${money(earned)}`} role="img">
-          <span className="font-mono text-4xl whitespace-nowrap tabular-nums [word-spacing:-0.35em]">
-            +<CountUp to={earned} show={money} />
-          </span>{" "}
-          {coinWord(earned)}
-        </p>
-        {bonuses.length > 0 && <p className="text-sm font-semibold text-balance">{bonusText(bonuses)}</p>}
-        {badge}
-      </Odslona>
-      <Action onClick={onNext}>Dalej</Action>
-    </>
-  );
-}
-/** Odsłona pokazuje swoje dzieci dopiero po pokazie. */
-function Shown({ onShow }: { onShow: (shown: true) => void }) {
-  useEffect(() => onShow(true), [onShow]);
-  return null;
-}
-
-/** Na dole wyboru: podpis wskazanego cienia i zarzucenie. Wysokość jest stała, żeby woda nie skakała po dotknięciu. */
-function Cast({ trip, chosen, rod, note, busy, onCast }: { trip: Trip; chosen: RybySize | null; rod: number; note: string | null; busy: boolean; onCast: () => void }) {
-  const shadow = trip.shadows.find((s) => s.size === chosen);
-  const look = shadow && lookOf(trip.water, shadow.size, rod);
-  return (
-    <StickyBar className={`mt-auto flex-col ${trip.casts ? "" : PANEL_IN}`}>
-      <div className="grid min-h-12 w-full content-center text-center" role="status">
-        {note || !shadow || !look ? (
-          <p className="font-semibold">{note ?? ((trip.lessons && LESSON_PICK[trip.casts]) || "Dotknij ryby, którą chcesz złowić")}</p>
-        ) : (
-          <>
-            <p className="font-bold">
-              {SHADOW_NAME[shadow.size]} · {look.coins.join("-")} monet
-            </p>
-            <p className={`text-sm ${look.heavy ? "text-warning-text" : "text-fg-muted"}`}>{look.heavy ? "Za ciężka na tę wędkę, może się zerwać" : SWIM_NAME[shadow.temperament]}</p>
-          </>
-        )}
-      </div>
-      <button type="button" className="btn btn-primary w-full" disabled={busy || !shadow} onClick={onCast}>
-        Zarzuć
-      </button>
-    </StickyBar>
-  );
-}
-
-const Action = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: string }) => (
-  <StickyBar className="mt-auto">
-    <button type="button" className="btn btn-primary w-full" onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  </StickyBar>
-);
-/** `idle`: woda albo port, zależnie od stanu z serwera. `unlinked`: inne urządzenie odłączyło to. `before`: wyprawa sprzed tego holu. */
+/** `idle`: woda albo port, zależnie od stanu z serwera. `unlinked`: inne urządzenie odłączyło to. */
 type Phase =
   | { type: "loading" | "idle" | "broken" | "unlinked" }
-  | { type: "fight"; water: RybyWater; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: Trip; ended: false | "landed" | "lost" }
+  | { type: "fight"; fight: Fight }
   | ({ type: "outcome" } & Result)
   | { type: "summary"; run: Trip };
 
-/** Wynik holu z odpowiedzi serwera; null, gdy ten hol rozliczyło już inne urządzenie. */
-function resultOf({ events, refusal }: Answer, before: Trip, distance: number, reloaded: boolean): Result | null {
-  if (refusal) return null;
-  const event = events[0] ?? null;
-  const fish = event?.type === "caught" ? { species: event.species, mm: event.mm, coins: event.coins } : null;
-  return { before, fish, event, distance, reloaded: reloaded && !fish };
-}
-
-type View = "game" | "album" | "shop" | "move";
+type View = "game" | "album" | "shop" | "move" | "contest";
 const START: RybyGear = { rod: 1, float: 1, boat: 1, sonar: 1 };
 
 function Game({ view, onView, onExit }: { view: View; onView: (view: View) => void; onExit: () => void }) {
@@ -146,18 +47,59 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
   const [kept, setKept] = useState<readonly Kept[]>([]);
   /** Każde wejście do gry zaczyna się od karty; stan wczytuje się i rozlicza pod nią. */
   const [start, setStart] = useState(true);
-  const answer = useRef<Promise<Answer> | null>(null);
   /** Monety, z którymi gracz wypłynął: po powrocie port dolicza zarobek na jego oczach. */
   const [purse, setPurse] = useState<number | null>(null);
+
+  const [contest, setContest] = useState<RybyContestView | null>(null);
+  const [late, setLate] = useState<ContestResult | null>(null);
+  /** Zdanie na ekran startowy; bez odpowiedzi po prostu go nie ma. */
+  const [news, setNews] = useState<string | null>(null);
+  useEffect(() => void fetchRybyTile().then((tile) => setNews(rybyNews(tile))), []);
+  const [records, setRecords] = useState<RybyRecordsView | null>(null);
+  /** Numer karty na tym ekranie: odpowiedź dla poprzedniej przepada. */
+  const card = useRef(0);
+  /** Trwające pobieranie połowu tygodnia, żeby port i jego ekran nie rozliczyły zaległego holu osobno; zmiana karty je unieważnia. */
+  const asked = useRef<Promise<void> | null>(null);
 
   const send = async (action: RybyAction) => {
     const got = await rybyNet.send(action, savedNick() || "Wędkarz", () => setSlow(true));
     setSlow(false);
     return got;
   };
+  /** Karta znika z tego urządzenia razem z niepotwierdzonymi holami: ich numery mogą się powtórzyć na innej. */
+  const forget = () => {
+    writePending(null);
+    writeContestPending(null);
+    asked.current = null;
+    setContest(null);
+    setLate(null);
+    setRecords(null);
+    card.current++;
+  };
+  const askRecords = async () => {
+    const now = card.current;
+    const got = await rybyNet.records();
+    if (now === card.current) setRecords(got);
+  };
+  const askContest = () => {
+    if (asked.current) return asked.current;
+    const mine: Promise<void> = loadContest().then(
+      (got) => {
+        if (asked.current !== mine) return;
+        asked.current = null;
+        setContest(got.view);
+        if (got.late) setLate(got.late);
+      },
+      (error) => {
+        if (asked.current === mine) asked.current = null;
+        throw error;
+      },
+    );
+    return (asked.current = mine);
+  };
   const broken = (error?: unknown) => {
     if (!isUnlinked(error)) return setPhase({ type: "broken" });
-    writePending(null);
+    forget();
     setState(null);
     setPhase({ type: "unlinked" });
   };
@@ -207,9 +149,9 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
       setState(next);
       const { trip, gear } = next.save;
       // Także po odmowie: gdy przepadła tylko odpowiedź, stan mówi, że ryba już czeka na haczyku.
-      if (action.type === "pick" && trip?.hooked && trip.fish) {
-        const { id, waitMs } = trip.hooked;
-        setPhase({ type: "fight", water: trip.water, id, fish: trip.fish, gear, waitMs, lesson: trip.lessons ? trip.casts : null, before: trip, ended: false });
+      const fight = action.type === "pick" && trip && fightOf(trip, gear);
+      if (fight) {
+        setPhase({ type: "fight", fight });
       } else setPhase({ type: "idle" });
       return next;
     } catch (error) {
@@ -229,12 +171,26 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
 
   /** Inna karta na tym urządzeniu; null to nowa. */
   const change = (next: RybyPlayerState | null) => {
-    // Niepotwierdzony hol należał do poprzedniego profilu; numery holów mogą się powtarzać.
-    writePending(null);
+    forget();
     writeSeen(next?.album ?? []);
     setStart(false);
     setKept([]);
     open(next).catch(broken);
+  };
+  const quiet = (error: unknown) => void (isUnlinked(error) && broken(error));
+  const inPort = view === "game" && phase.type === "idle" && !start && !!state && !trip;
+  useEffect(() => {
+    // Kafel i wiadomości w porcie; błąd inny niż odłączenie nie psuje reszty gry.
+    if (inPort) for (const ask of [askContest, askRecords]) ask().catch(quiet);
+  }, [inPort]);
+  const inAlbum = view === "album" && !!state;
+  useEffect(() => {
+    if (inAlbum) askRecords().catch(quiet);
+  }, [inAlbum]);
+  /** Znika od razu: gdy żądanie przepadnie, wiadomości będą nowe przy następnym wejściu. */
+  const readNews = (last: number) => {
+    setRecords((now) => now && { ...now, news: now.news.map((entry) => ({ ...entry, unread: false })) });
+    rybyNet.readNews(last).catch(quiet);
   };
   /** Wyprawa prosto z albumu albo sklepu. */
   const sailTo = (water: RybyWater) => {
@@ -247,10 +203,26 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
     return (
       <RybyAlbum
         album={album}
+        records={records?.records ?? []}
         gear={gear}
         onBack={() => onView("game")}
         onShop={() => onView("shop")}
         onSail={sailTo}
+      />
+    );
+  if (view === "contest" && phase.type !== "broken" && phase.type !== "unlinked")
+    return (
+      <Zawody
+        view={contest}
+        late={late}
+        onView={setContest}
+        refresh={askContest}
+        onLate={() => setLate(null)}
+        onBack={() => onView("game")}
+        onError={(error) => {
+          onView("game");
+          broken(error);
+        }}
       />
     );
   if (view === "move")
@@ -298,6 +270,7 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
         loading={loading}
         slow={slow}
         gone={gone}
+        news={news}
         onGo={() => (gone ? change(null) : setStart(false))}
         onCode={() => onView("move")}
         onFresh={() => change(null)}
@@ -334,31 +307,24 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
   return stage();
 
   function stage() {
-    if (phase.type === "fight")
+    if (phase.type === "fight") {
+      const { fight } = phase;
       return (
-        <>
-          <Pasek landed={phase.before.landed} coins={coins} />
-          <Hol
-            key={phase.id}
-            water={phase.water}
-            fish={phase.fish}
-            gear={phase.gear}
-            waitMs={phase.waitMs}
-            lesson={phase.lesson}
-            waiting={phase.ended && (slow ? OFFLINE : phase.ended === "landed" ? "Ważenie…" : "Chwila…")}
-            onResult={(ticks) => {
-              writePending({ haul: phase.id, ticks });
-              const sent = (answer.current = send({ type: "finish", haul: phase.id, ticks }));
-              // Błąd obsłuży `onEnd`; tu ryba po prostu zostaje cieniem.
-              return sent.then(({ events: [event] }) => (event?.type === "caught" ? event.species : null), () => null);
-            }}
-            onEnd={(distance) => {
-              setPhase({ ...phase, ended: distance === 0 ? "landed" : "lost" });
-              answer.current?.then((got) => settle(got, phase.before, distance)).catch(broken);
-            }}
-          />
-        </>
+        <Walka
+          key={fight.id}
+          fight={fight}
+          landed={fight.before.landed}
+          coins={coins}
+          slow={slow}
+          send={(ticks) => {
+            writePending({ haul: fight.id, ticks });
+            return send({ type: "finish", haul: fight.id, ticks });
+          }}
+          onSettled={(got, distance) => settle(got, fight.before, distance)}
+          onError={broken}
+        />
       );
+    }
     if (phase.type === "outcome")
       return (
         <Outcome
@@ -403,12 +369,14 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
             Wróć
           </button>
           <h1 className="screen-title">Na ryby</h1>
+          <Wiesci news={records?.news ?? []} known={new Set(album.map(({ species }) => species))} onRead={readNews} />
         </header>
         <Port
           coins={coins}
           before={purse ?? coins}
           gear={gear}
           album={album}
+          contest={contest}
           water={water}
           busy={busy}
           note={note}
@@ -416,6 +384,7 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
           onAlbum={() => leavePort("album")}
           onShop={() => leavePort("shop")}
           onMove={() => leavePort("move")}
+          onContest={() => leavePort("contest")}
           onStart={() => {
             setPurse(coins);
             void act({ type: "startTrip", water });

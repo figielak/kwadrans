@@ -281,6 +281,7 @@ export {
   type Action as RybyAction,
   actionSchema as rybyActionSchema,
   type AlbumEntry as RybyAlbumEntry,
+  type BeatenRecord as RybyBeatenRecord,
   type Catch as RybyCatch,
   type Event as RybyEvent,
   newSave as newRybySave,
@@ -288,9 +289,29 @@ export {
   type PublicSave as RybyPublicSave,
   publicSave as rybyPublicSave,
   readSave as readRybySave,
+  type RecordNews as RybyRecordNews,
+  type RecordsView as RybyRecordsView,
   type Refusal as RybyRefusal,
   type Run as RybyRun,
+  type TileView as RybyTileView,
 } from "./rybyWyprawa.ts";
+export {
+  actAttempt as actRybyAttempt,
+  type Attempt as RybyAttempt,
+  CONTEST as RYBY_CONTEST,
+  type ContestAction as RybyContestAction,
+  contestActionSchema as rybyContestActionSchema,
+  contestPoints as rybyContestPoints,
+  type ContestPlace as RybyContestPlace,
+  type ContestRefusal as RybyContestRefusal,
+  type ContestRow as RybyContestRow,
+  contestTable as rybyContestTable,
+  type ContestView as RybyContestView,
+  contestWater as rybyContestWater,
+  publicAttempt as publicRybyAttempt,
+  type PublicAttempt as PublicRybyAttempt,
+  startAttempt as startRybyAttempt,
+} from "./rybyZawody.ts";
 export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";

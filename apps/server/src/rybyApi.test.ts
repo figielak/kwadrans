@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import type { AddressInfo, Server } from "node:net";
-import type { RybyAction } from "@kwadrans/games";
+import { createRybyHaul, RYBY_CONTEST, type RybyAction, type RybyHaulFish, rybyHaulPhase, stepRybyHaul } from "@kwadrans/games";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rybyRouter } from "./rybyApi.ts";
@@ -298,6 +298,195 @@ describe("kod przenosin", () => {
       // Potem jest zwykłym gościem i może zacząć od nowa.
       expect(await school.get(), first).toMatchObject({ status: 200, json: null });
       expect((await school.act(START, "Szkoła")).json.nick, first).toBe("Szkoła");
+    }
+  });
+});
+
+/** Uważny hol z liczb, które dostaje przeglądarka. */
+function reel(fish: RybyHaulFish, rod: number) {
+  let haul = createRybyHaul(fish, rod);
+  let holding = false;
+  const ticks: number[] = [];
+  while (haul.status === "fighting") {
+    const next = rybyHaulPhase(fish, haul.tick) === "calm" && haul.tension < 60;
+    if (next !== holding) ticks.push(haul.tick);
+    holding = next;
+    haul = stepRybyHaul(haul, holding);
+  }
+  if (haul.status !== "landed") throw new Error(`Ryba uciekła: ${haul.status}`);
+  return ticks;
+}
+type Device = ReturnType<typeof device>;
+/** Pierwsza wyprawa z jedną złowioną płocią, aż do portu. Oddaje odpowiedź na wynik. */
+async function veteran(who: Device, nick = "Ala") {
+  await who.act(START, nick);
+  const { trip, gear } = (await who.act({ type: "pick", size: "small" }, nick)).json.save;
+  now += 90_000;
+  const finish = { type: "finish", haul: trip.hooked.id, ticks: reel(trip.fish, gear.rod) };
+  const res = await who.act(finish, nick);
+  expect(res.json.events[0].type).toBe("caught");
+  await who.act({ type: "leaveTrip" }, nick);
+  return { res, finish };
+}
+
+// 28-06: zawody, rekordy, wiadomości i kafel. Odpowiedzi nie niosą numerów profili, a moje wiersze mają `me`.
+describe("zawody", () => {
+  const contest = (who: Device, action: object, nick = "Ala") => who.post("/contest/action", { nick, action });
+  async function cast(who: Device, week: number, land: boolean) {
+    const { open } = (await contest(who, { type: "pick", size: "small", week, attempt: 1 })).json;
+    now += 90_000;
+    const finish = { type: "finish", haul: open.trip.hooked.id, ticks: land ? reel(open.trip.fish, open.gear.rod) : [], week, attempt: 1 };
+    return { finish, res: await contest(who, finish) };
+  }
+
+  it("gość i odłączone urządzenie dostają 401, a gracz przed końcem pierwszej wyprawy zamknięte zawody", async () => {
+    const ala = device();
+    expect((await ala.get("/contest")).status).toBe(401);
+    expect((await contest(ala, { type: "start", week: 1, attempt: 1 })).status).toBe(401);
+    expect(ala.cookie()).toBe("");
+    await ala.act(START);
+    const view = await ala.get("/contest");
+    expect(view).toMatchObject({ status: 200, json: { locked: true, attempts: [], open: null, table: [], podium: [] } });
+    expect(await contest(ala, { type: "start", week: view.json.week, attempt: 1 })).toMatchObject({ status: 409, json: { refusal: "locked", locked: true } });
+  });
+
+  it("dwaj gracze widzą ten sam ranking, każdy ze swoim wierszem, bez numerów profili", async () => {
+    const [ala, ola] = [device(), device()];
+    await veteran(ala);
+    await veteran(ola, "Ola");
+    const { week, water, end } = (await ala.get("/contest")).json;
+    expect(end).toBeGreaterThan(now);
+    expect(Object.keys(RYBY_CONTEST.loan)).toContain(water);
+    for (const [who, nick] of [[ala, "Ala"], [ola, "Ola"]] as const) {
+      expect((await contest(who, { type: "start", week, attempt: 1 }, nick)).json).toMatchObject({ events: [], open: { no: 1, castsLeft: 10 } });
+    }
+    const { res } = await cast(ala, week, true);
+    const points = res.json.events[0].coins;
+    expect(points).toBeGreaterThan(0);
+    await cast(ola, week, false);
+    const rows = (me: string) => [["Ala", points, 1], ["Ola", 0, 2]].map(([nick, value, place]) => ({ nick, points: value, place, me: nick === me }));
+    const [forAla, forOla] = [await ala.get("/contest"), await ola.get("/contest")];
+    expect(forAla.json.table).toEqual(rows("Ala"));
+    expect(forOla.json.table).toEqual(rows("Ola"));
+    expect(forAla.json.attempts).toEqual([{ no: 1, points, landed: 1, casts: 1, ended: false }]);
+    for (const { json } of [forAla, forOla]) for (const shadow of json.open.trip.shadows) expect(Object.keys(shadow).sort()).toEqual(["size", "temperament"]);
+    for (const { text } of [forAla, forOla]) for (const secret of ["profile", "secret"]) expect(text).not.toContain(secret);
+    now = end;
+    expect((await ola.get("/contest")).json).toMatchObject({ week: week + 1, table: [], podium: rows("Ola"), open: null });
+  });
+
+  it("powtórzony wynik daje tę samą odpowiedź, a spóźniony po końcu tygodnia odmowę z nowym stanem", async () => {
+    const ala = device();
+    await veteran(ala);
+    const { week, end } = (await ala.get("/contest")).json;
+    await contest(ala, { type: "start", week, attempt: 1 });
+    const { finish, res } = await cast(ala, week, true);
+    expect((await contest(ala, finish)).json).toEqual(res.json);
+    now = end;
+    expect(await contest(ala, { type: "pick", size: "small", week, attempt: 1 })).toMatchObject({ status: 409, json: { refusal: "week", week: week + 1, open: null } });
+  });
+
+  it("zawody nie zmieniają zwykłego stanu, a start odświeża nick", async () => {
+    const ala = device();
+    await veteran(ala);
+    const before = (await ala.get()).json;
+    const { week } = (await ala.get("/contest")).json;
+    await contest(ala, { type: "start", week, attempt: 1 }, "Alicja");
+    await cast(ala, week, true);
+    expect((await ala.get()).json).toEqual({ ...before, nick: "Alicja" });
+    expect((await ala.get("/contest")).json.table[0].nick).toBe("Alicja");
+  });
+
+  it("zepsuta treść to 400, a limit akcji jest wspólny z wyprawą", async () => {
+    const ala = device();
+    await veteran(ala);
+    const { week } = (await ala.get("/contest")).json;
+    const start = { type: "start", week, attempt: 1 };
+    for (const body of [{}, { nick: "Ala", action: { type: "start" } }, { nick: "Ala", action: { ...start, attempt: 4 } }, { nick: " ", action: start }, { action: start }]) {
+      expect((await ala.post("/contest/action", body)).status, JSON.stringify(body)).toBe(400);
+    }
+    now += 2000;
+    for (let i = 0; i < 5; i++) expect((await ala.act({ type: "leaveTrip" })).status).toBe(409);
+    for (let i = 0; i < 5; i++) expect((await contest(ala, start)).status).toBe(200);
+    expect((await contest(ala, start)).status).toBe(429);
+    expect((await ala.act({ type: "leaveTrip" })).status).toBe(429);
+  });
+});
+
+describe("rekordy, wiadomości i kafel", () => {
+  /** Kolejni gracze łowią po jednej płoci, aż ktoś pobije rekord poprzedniego. */
+  async function beaten() {
+    let holder = device();
+    let holderNick = "Gracz 0";
+    let mm = (await veteran(holder, holderNick)).res.json.events[0].mm as number;
+    for (let i = 1; i < 200; i++) {
+      const next = device(`10.3.0.${i}`);
+      const nick = `Gracz ${i}`;
+      const { res, finish } = await veteran(next, nick);
+      const caught = res.json.events[0].mm as number;
+      if (caught > mm) return { winner: next, winnerNick: nick, loser: holder, loserNick: holderNick, mm: caught, previous: mm, res, finish };
+      expect(res.json.record).toBeUndefined();
+    }
+    throw new Error("Nikt nie pobił rekordu");
+  }
+
+  it("obaj widzą rekordzistę i wiadomość, każdy ze swojej strony, a łowca od razu wie, kogo pobił", async () => {
+    const { winner, winnerNick, loser, loserNick, mm, previous, res, finish } = await beaten();
+    expect(res.json.record).toEqual({ nick: loserNick, mm: previous });
+    expect((await winner.act(finish, winnerNick)).json.record).toEqual(res.json.record);
+    const entry = { species: "ploc", mm, previous, winner: winnerNick, loser: loserNick };
+    const [forWinner, forLoser] = [await winner.get("/records"), await loser.get("/records")];
+    expect(forWinner.json.records).toEqual([{ species: "ploc", mm, nick: winnerNick, me: true }]);
+    expect(forLoser.json.records).toEqual([{ species: "ploc", mm, nick: winnerNick, me: false }]);
+    expect(forWinner.json.news).toEqual([{ id: 1, at: expect.any(Number), ...entry, won: true, lost: false, unread: false }]);
+    expect(forLoser.json.news).toEqual([{ id: 1, at: expect.any(Number), ...entry, won: false, lost: true, unread: true }]);
+    expect(forLoser.text).not.toContain("profile");
+    expect((await device().get("/records")).status).toBe(401);
+  });
+
+  it("przeczytane znikają z listy nowych i z kafla", async () => {
+    const { loser, winner } = await beaten();
+    expect((await loser.get("/tile")).json).toEqual({ beaten: true, fresh: true, place: null, album: 1 });
+    expect((await winner.get("/tile")).json.beaten).toBe(false);
+    for (const body of [{}, { last: "1" }, { last: 1.5 }]) expect((await loser.post("/news/seen", body)).status).toBe(400);
+    expect((await loser.post("/news/seen", { last: 1 })).status).toBe(204);
+    expect((await loser.get("/records")).json.news[0].unread).toBe(false);
+    expect((await loser.get("/tile")).json.beaten).toBe(false);
+    expect((await device().post("/news/seen", { last: 1 })).status).toBe(401);
+  });
+
+  it("kafel mówi o nowych zawodach, potem o miejscu, a przed końcem pierwszej wyprawy tylko o albumie", async () => {
+    const ala = device();
+    await ala.act(START);
+    expect((await ala.get("/tile")).json).toEqual({ beaten: false, fresh: false, place: null, album: 0 });
+    const ola = device();
+    await veteran(ola, "Ola");
+    const { week, end } = (await ola.get("/contest")).json;
+    expect((await ola.get("/tile")).json).toEqual({ beaten: false, fresh: true, place: null, album: 1 });
+    await ola.post("/contest/action", { nick: "Ola", action: { type: "start", week, attempt: 1 } });
+    expect((await ola.get("/tile")).json).toMatchObject({ fresh: false, place: 1 });
+    now = end;
+    expect((await ola.get("/tile")).json).toMatchObject({ fresh: true, place: null });
+  });
+
+  it("kafel nie zakłada, nie odnawia i nie kasuje niczego, także na odłączonym urządzeniu", async () => {
+    expect(await device().get("/tile")).toMatchObject({ status: 200, json: null, set: null });
+    const [phone, school] = [device(), device()];
+    await phone.act(START);
+    expect((await phone.get("/tile")).set).toBeNull();
+    await school.post("/link", (await phone.get("/code")).json);
+    await phone.post("/unlink-others");
+    expect(await school.get("/tile")).toMatchObject({ status: 200, json: null, set: null });
+    // Gra nadal dowiaduje się o odłączeniu, bo kafel nie zużył ciasteczka.
+    expect((await school.get()).status).toBe(401);
+  });
+
+  it("inna strona nie odczyta niczego z nowych tras", async () => {
+    const ala = device();
+    await veteran(ala);
+    for (const path of ["/contest", "/records", "/tile"]) {
+      const res = await fetch(base + path, { headers: { cookie: ala.cookie(), "sec-fetch-site": "same-site" } });
+      expect([res.status, res.headers.get("access-control-allow-origin")], path).toEqual([403, null]);
     }
   });
 });
