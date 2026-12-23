@@ -17,9 +17,10 @@ interface Props {
   preview: ReactNode;
   /**
    * Pytanie i cztery odpowiedzi dla pytania nr i; correct to indeks dobrej.
+   * `wrong`: trwa sekunda blokady po pomyłce (z `explain` pytanie wtedy stoi i może pokazać dowód).
    * Z `cols` (Inny element) nie ma kafla z pytaniem, a odpowiedzi to siatka o tylu kolumnach z linią `status` pod spodem.
    */
-  question: (i: number, twisted: boolean) => { prompt?: ReactNode; options: ReactNode[]; correct: number; cols?: number; status?: ReactNode };
+  question: (i: number, twisted: boolean, wrong: boolean) => { prompt?: ReactNode; options: ReactNode[]; correct: number; cols?: number; status?: ReactNode };
   /** Żywsze reakcje: „+1” leci do licznika, seria zapala się od 5 trafień, a na końcu stoi najdłuższa seria i najszybsza odpowiedź. */
   lively?: boolean;
   /** Po pomyłce pytanie zostaje na ekranie z zaznaczoną dobrą odpowiedzią i tym zdaniem (nie łączyć z `retry`: zdradziłoby odpowiedź). */
@@ -127,8 +128,13 @@ export function Results({
   );
 }
 
-/** Podgląd na ekranie instrukcji: pytanie i odpowiedzi, dobra co chwilę się zaznacza. */
-export function QuizPreview({ prompt, options, correct }: { prompt: ReactNode; options: ReactNode[]; correct: number }) {
+const MARK = "animate-[preview-half_2.4s_linear_infinite] [animation-delay:-1.2s]";
+
+/**
+ * Podgląd na ekranie instrukcji: pytanie i odpowiedzi, dobra co chwilę się zaznacza.
+ * Gdy scen jest kilka (Obrót), zamiast `correct` są `marks`: animacja zaznaczenia każdej odpowiedzi.
+ */
+export function QuizPreview({ prompt, options, correct, marks }: { prompt: ReactNode; options: ReactNode[]; correct?: number; marks?: string[] }) {
   return (
     <div className="flex flex-col items-center gap-3">
       {prompt}
@@ -136,9 +142,7 @@ export function QuizPreview({ prompt, options, correct }: { prompt: ReactNode; o
         {options.map((option, i) => (
           <span key={i} className="relative rounded-card border border-line bg-surface px-2 py-1 text-sm font-semibold">
             {option}
-            {i === correct && (
-              <span className="absolute -inset-px animate-[preview-half_2.4s_linear_infinite] rounded-card border-2 border-success opacity-0 [animation-delay:-1.2s]" />
-            )}
+            {(marks || i === correct) && <span className={`absolute -inset-px rounded-card border-2 border-success opacity-0 ${marks?.[i] ?? MARK}`} />}
           </span>
         ))}
       </div>
@@ -204,7 +208,7 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
     if (now < r.blockedUntil) return;
     r.accepting = false;
     const took = now - r.shownAt;
-    const asked = question(index, twisted);
+    const asked = question(index, twisted, false);
     const ok = option === asked.correct;
     if (ok) {
       r.streak++;
@@ -272,13 +276,14 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
     );
   }
 
-  const q = question(index, twisted);
+  const q = question(index, twisted, phase === "wrong");
   const hits = run.current.times.length;
   const counted = (value: ReactNode) => (
     <span key={hits} className={hits ? "inline-block animate-[tile-hit_0.35s_ease-out] rounded-card px-1" : "px-1"}>{value}</span>
   );
   /** Start przy górnej krawędzi pytania i lot w górę, do licznika: nigdy nie przechodzi przez pytanie. */
-  const point = lively && hits > 0 && (
+  // Przy wyniku 0 (więcej pomyłek niż trafień) licznik punktów stoi, więc „+1” by kłamało.
+  const point = lively && hits > 0 && (!points || points(run.current) > 0) && (
     <b
       key={hits}
       className="pointer-events-none absolute -top-1 left-4 z-10 flex animate-[quiz-point_0.3s_var(--ease-settle)_forwards] items-center gap-1 font-mono text-lg tabular-nums"

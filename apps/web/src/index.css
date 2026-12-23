@@ -885,6 +885,23 @@ html {
   }
 }
 
+/* Podgląd Obrotu: druga figura obraca się i nakłada na pierwszą (`--fit`), a po dojściu zmienia kolor (`--fit-color`). */
+@keyframes fit-over {
+  0%,
+  8% {
+    transform: none;
+    animation-timing-function: var(--ease-travel);
+  }
+  22% {
+    color: var(--color-fg);
+  }
+  24%,
+  100% {
+    transform: var(--fit);
+    color: var(--fit-color);
+  }
+}
+
 /* Pomyłka: drżenie z tłem ostrzeżenia (para do tile-hit, DESIGN.md §3.3: pomyłka to warning-soft). */
 @keyframes tile-miss {
   0% {

@@ -209,7 +209,7 @@ export { answer as stroopAnswer, COLORS as STROOP_COLORS, TWIST_MS as STROOP_TWI
 export type { View as LiczenieView } from "./liczenie.ts";
 export type { Symbol as InnySymbol, View as InnyView } from "./inny.ts";
 export { SIDE as DZIESIATKI_SIDE, take as dziesiatkiTake, TARGET as DZIESIATKI_TARGET, type View as DziesiatkiView } from "./dziesiatki.ts";
-export { type Cells as ObrotCells, score as obrotScore, type View as ObrotView } from "./obrot.ts";
+export { type Cells as ObrotCells, fit as obrotFit, score as obrotScore, TILT as OBROT_TILT, TILT_MS as OBROT_TILT_MS, type Trial as ObrotTrial, type View as ObrotView } from "./obrot.ts";
 export { score as literowkaScore, type View as LiterowkaView } from "./literowka.ts";
 export { ATTEMPTS as KOLO_ATTEMPTS, judge as koloJudge, MAX_POINTS as KOLO_MAX_POINTS, type Point as KoloPoint, type View as KoloView } from "./kolo.ts";
 export { COUNT as KOLOR_COUNT, distance as kolorDistance, type Hsb, hints as kolorHints, hsbToRgb as kolorHsbToRgb, SHOW_MS as KOLOR_SHOW_MS, type View as KolorView } from "./kolor.ts";

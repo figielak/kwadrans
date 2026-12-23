@@ -524,6 +524,14 @@ Przebieg, walidacja i ekran końcowy jak w Kolorze liter (`quiz.ts`, `Quiz.tsx`)
 - `b` to `a` (albo odbicie `a`, gdy `mirror`) obrócone o 90, 180 albo 270°. Sześć rodzajów planszy (3 kąty × ta sama/lustro)
   idzie potasowanymi szóstkami: w każdej kolejnej szóstce par każdy rodzaj raz, więc każda partia ma ich tyle samo.
   Dawne partie miały kąt i `mirror` losowane osobno; ich rekordy zostają bez przeliczania.
+- **Finał na skos**: w parach pokazanych od 20. sekundy (`TILT_MS`, ostatnie 10 s) druga figura jest przekręcona dodatkowo o 45° (`TILT`).
+  Pary i odpowiedzi się nie zmieniają. Decyduje chwila pokazania, więc para, która już stoi, się nie przekręca.
+  Zmianę widać na plakietce „Teraz na skos!” i obrysie pytania w kolorze gracza, z wibracją nowej fazy 40; zegar się nie zatrzymuje.
+  Dawne partie były bez finału na skos; ich rekordy zostają w tym samym rankingu bez przeliczania, więc nie są w pełni porównywalne.
+- Obie figury pary mają na ekranie tę samą skalę, dobraną do większego wymiaru pary, więc rozmiar niczego nie zdradza.
+- Po pomyłce para zostaje przez sekundę blokady: druga figura obraca się i nakłada na pierwszą (`fit`). Ta sama pasuje w całości i zielenieje,
+  a w lustrze klocki, które nie trafiają, świecą kolorem ostrzeżenia. Zaznaczona jest też dobra odpowiedź.
+- Seria świeci od 5, 10 i 20 trafień, a po partii widać najdłuższą serię i najszybszą odpowiedź (tylko na tym telefonie, serwer ich nie zapisuje).
 - Pomyłka blokuje na 1 s i zabiera punkt, potem przychodzi następna para (druga próba przy dwóch odpowiedziach byłaby darmowa).
   Sama kara punktowa nie wystarcza: klepanie na oślep daje średnio 0, ale z dużym rozrzutem, blokada go zmniejsza.
 - Wynik = trafienia − pomyłki, nie mniej niż 0, więcej lepiej. Przy remisie niższa średnia czasu trafień; dwa wyniki bez trafień to remis.
