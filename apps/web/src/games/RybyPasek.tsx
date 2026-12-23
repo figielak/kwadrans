@@ -10,7 +10,7 @@ import { money } from "./rybySklep.ts";
 
 const { slat, slatDark, slatEdge, seam, string } = RYBY_SHOP;
 /** Deska z budy: ten sam materiał co roleta sklepu. */
-const WOOD: CSSProperties = { background: `linear-gradient(${slatEdge} 0 2px, ${slat} 2px 82%, ${slatDark} 82%)`, color: string, borderColor: seam };
+export const WOOD: CSSProperties = { background: `linear-gradient(${slatEdge} 0 2px, ${slat} 2px 82%, ${slatDark} 82%)`, color: string, borderColor: seam };
 const PLATE = "flex min-h-12 items-center gap-2 rounded-chip border-2 px-2.5 whitespace-nowrap";
 
 const COINS = 9;

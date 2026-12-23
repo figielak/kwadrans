@@ -1,4 +1,4 @@
-import { RYBY_CONTEST, type RybyContestPlace, type RybyContestView } from "@kwadrans/games";
+import { initials, RYBY_CONTEST, type RybyContestPlace, type RybyContestView } from "@kwadrans/games";
 import { plural } from "../screens/format.ts";
 import { money } from "./rybySklep.ts";
 import { WATER_NAME } from "./rybyShow.ts";
@@ -29,6 +29,36 @@ export function chaseLine(table: readonly RybyContestPlace[]): string | null {
   if (equal.length) return `Prowadzisz razem z: ${equal.map(({ nick }) => nick).join(", ")}`;
   const below = table.find((row) => row.points < me.points);
   return below ? `Prowadzisz. Za tobą: ${below.nick}, ${points(me.points - below.points)} mniej` : "Na razie nikt więcej nie łowił";
+}
+
+export const bestOf = (attempts: RybyContestView["attempts"]) => Math.max(0, ...attempts.map(({ points }) => points));
+
+/** Ilu rywali minęło to podejście: o tyle miejsc przesuwa się moja deska w rankingu. */
+export function climbed({ attempts, table }: RybyContestView, no: number): number {
+  const now = attempts.find((attempt) => attempt.no === no)?.points ?? 0;
+  const others = attempts.filter((attempt) => attempt.no !== no);
+  // Przy pierwszym podejściu mojej deski jeszcze nie było, więc wchodzi z samego dołu.
+  const before = others.length ? bestOf(others) : 0;
+  return table.filter((row) => !row.me && row.points >= before && row.points < now).length;
+}
+
+/** Znak rywala na tarczy: `lane` 0 stoi na zewnątrz, 1 w środku, a null to sama kreska, bo na podpis nie ma miejsca. */
+export type DialMark = { label: string; points: number; lane: 0 | 1 | null };
+/** Najmniejszy odstęp podpisów na każdym z dwóch torów, jako część skali. */
+const LANE_GAP = [0.06, 0.1] as const;
+
+/** Skala wagi: rywale od najlepszego i zapas nad najwyższym wynikiem, żeby wskazówka nie stała na końcu. */
+export function dial(table: readonly RybyContestPlace[], result: number): { max: number; marks: DialMark[] } {
+  const rivals = table.filter(({ me }) => !me);
+  const max = Math.max(100, result, ...table.map((row) => row.points)) * 1.1;
+  const labels = initials(rivals.map(({ nick }) => nick));
+  const last = [Infinity, Infinity];
+  const marks = rivals.map(({ points }, i): DialMark => {
+    const lane = ([0, 1] as const).find((l) => (last[l] - points) / max >= LANE_GAP[l]) ?? null;
+    if (lane !== null) last[lane] = points;
+    return { label: labels[i], points, lane };
+  });
+  return { max, marks };
 }
 
 const running = ({ attempts }: RybyContestView) => attempts.find(({ ended }) => !ended);

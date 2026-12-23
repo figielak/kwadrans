@@ -38,10 +38,10 @@ type Props = {
   onAgain: () => void;
 };
 
-export type Step = "hang" | "pour" | "done";
+type Step = "hang" | "pour" | "done";
 type ZerdzProps = { title: string; hung: readonly RybyCatch[]; water: RybyWater; coins: number; onStep: (step: Step) => void; children?: ReactNode };
 /** Połów na żerdzi: ryby wpadają po kolei, potem sypie się zarobek (`coins`; 0 to brak wiadra). Dotknięcie sceny pomija pokaz. */
-export function Zerdz({ title, hung, water, coins, onStep: setStep, children }: ZerdzProps) {
+function Zerdz({ title, hung, water, coins, onStep: setStep, children }: ZerdzProps) {
   const skip = useRef(false);
   const main = Math.floor(hung.length / 2);
 
@@ -102,7 +102,7 @@ export function Zerdz({ title, hung, water, coins, onStep: setStep, children }: 
     </section>
   );
 }
-export const firstStep = (): Step => (reducedMotion ? "done" : "hang");
+const firstStep = (): Step => (reducedMotion ? "done" : "hang");
 /** Ile ryb nie zmieściło się na żerdzi. */
 export const More = ({ n }: { n: number }) =>
   n > 0 && (

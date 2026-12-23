@@ -246,6 +246,7 @@ animacja tylko go dogania na ekranie.
   Port (`RybyWidok.tsx`, krajobrazy w `rybyKrajobraz.ts`) ma tło w pętli, mały plusk po dotknięciu wody i wyskok złowionej już ryby co około 5 s; obraz nigdy tu nie drga. „Wypłyń” to sam spokojny najazd kamery, bez plusku.
   Port, wybór cienia, hol i odsłona mają wspólną kamerę (`rybyKamera.ts`) i obraz na cały ekran pod panelami: następna scena zaczyna od okna, linii wody i zbliżenia, na których skończyła poprzednia (dojazd 0,9 s), panele wjeżdżają i zjeżdżają (`PANEL`, 0,3 s), a wybrany cień płynie do spławika z miejsca wyboru.
   Zarobek z wyprawy dobiega po powrocie raz. Przy `prefers-reduced-motion` port to nieruchomy obraz, a „Wypłyń” działa od razu.
+  Koniec podejścia w „Połowie tygodnia” (`RybyWaga.tsx`, czasy na górze pliku, najwyżej 5 s): dotknięcie pomija pokaz, a „Dalej” działa od początku. Potem moja deska na tablicy przesuwa się na nowe miejsce (`element.animate`, 0,55 s, bo droga zależy od rankingu). Przy `prefers-reduced-motion` wszystko od razu stoi.
   Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
@@ -281,7 +282,7 @@ animacja tylko go dogania na ekranie.
   | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
   | `poprawka-draw` | Poprawka: nowa karta wpada do mojej ręki znad stołu | `0.45s` |
   | `poprawka-stamp` | Poprawka: pieczątka skutku („+2”, pauza, zamiana, „×2”) wbija się i gaśnie | `1.4s` |
-  | `ryby-stamp` | Na ryby: pieczątka „Skopiowano” wbija się w kartę wędkarską i zostaje | `0.3s` |
+  | `ryby-stamp` | Na ryby: pieczątka „Skopiowano” wbija się w kartę wędkarską i zostaje; tak samo kartka z nowym wynikiem na tablicy „Połowu tygodnia” | `0.3s` |
   | `poprawka-hit` | Poprawka: miejsce osoby trafionej cudzą kartą drga, nie ekran | `0.4s` |
   | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
   | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
@@ -409,8 +410,8 @@ animacja tylko go dogania na ekranie.
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
   | Na ryby: zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: znak kodu wskakuje w swoje pole | 8 |
-  | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta | 30 |
-  | Na ryby: koniec wyprawy, ryba wpada na żerdź; najcenniejsza | 12; 30 |
+  | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta, kartka z nowym wynikiem na tablicy | 30 |
+  | Na ryby: koniec wyprawy albo podejścia, ryba wpada na żerdź lub wagę; najcenniejsza | 12; 30 |
   | Na ryby: roleta sklepu opada na ladę | 20 |
   | Na ryby: moneta spada na ladę przy przytrzymaniu „Kup” | 8 |
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |

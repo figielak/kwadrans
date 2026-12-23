@@ -66,7 +66,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   `Home.tsx`: the small line of the tile „Na ryby” from `GET /tile`, first match wins: „Pobity rekord”, „Nowy połów” (no attempt this week), „2. miejsce”, „album 7/24”, and „album 24 ryb” without a profile or an answer. A dot for the first two.
   There is room for about 14 characters and Home has 5 px to spare, so the full sentence stands on the start screen (`RybyStart.tsx`). The request goes in parallel with the others and never delays Home.
   Accept: `design/przebudowa/skrypt/start.mjs` with the five states: nothing cut, tiles above the tray at 360×640.
-- [ ] **28-11 The contest gets its own place** (2026-12-23, the user's choice from three mock-ups)
+- [x] **28-11 The contest gets its own place** (2026-12-23, the user's choice from three mock-ups)
   A notice board on the water of the week instead of plain tiles: the notice, borrowed gear, a slip per attempt, the ranking on planks. After an attempt a harbour scale: every fish moves the needle past the rivals.
   Accept: at 360×640 the empty week, the middle of the week and the summary fit without sideways scrolling; close results never cover each other; reduced motion shows the final picture at once.
 - [ ] **28-10 Acceptance**
@@ -116,3 +116,5 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   Checked in Chromium at 360×640 with two contexts: Ala beats Ola's record, Ola sees „nowe: 1” once and the new holder in the album, also after a reload; a missing species shows holder and length without a name; ten news with long texts fit. No page errors.
 - 28-09: `rybyTile` and `rybyNews` in `screens/home.ts` hold the order of the messages; Home asks again after coming back from the game, so a read message is gone at once. The start screen shows the sentence in the place of „Wyprawa trwa”, which goes first.
   `start.mjs` has the new world `ryby-kafel`: five states and a tile request that never answers; nothing cut, 5 px above the tray as before. A real server showed all changes in a row: guest, new contest, place, beaten record, read.
+- 28-11: `RybyTablica.tsx` is the board, `RybyWaga.tsx` with `rybyWaga.ts` the scale; `climbed` and `dial` in `rybyZawodyShow.ts` hold their rules. Checked in Chromium at 360×640 and 360×860 with faked weeks (empty, five and eight players, close results,
+  a long nick, reduced motion, an attempt whose fish the page no longer knows) and once through the real game and server, there only with a 0-point attempt. Not checked: a real phone, and an attempt with fish played by hand.
