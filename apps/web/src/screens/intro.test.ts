@@ -39,6 +39,15 @@ describe("introStage: co pokazuje ekran instrukcji", () => {
     expect(introStage({ ...base, seated: false, countdown: true })).toBe("countdown");
   });
 
+  test("odświeżenie po starcie partii: grający ma własny Start, solo i w pokoju; obserwator nie", () => {
+    const refreshed = { ...base, intro: false, began: true, resumed: true };
+    expect(introStage({ ...refreshed, solo: true })).toBe("resume");
+    expect(introStage(refreshed)).toBe("resume");
+    expect(introStage({ ...refreshed, seated: false })).toBe("closed");
+    // Instrukcja, którą gracz widział do końca, zamyka się bez przycisku: gra rusza sama.
+    expect(introStage({ ...refreshed, resumed: false })).toBe("closed");
+  });
+
   test("po zamknięciu instrukcji nic nie jest na ekranie", () => {
     expect(introStage({ ...base, intro: false })).toBe("closed");
   });
