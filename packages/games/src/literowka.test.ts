@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { literowka as game, type Move, score, type State, type View, WORDS } from "./literowka.ts";
+import { board, FLIP_MS, fix, literowka as game, type Move, score, type State, type View, WORDS } from "./literowka.ts";
 import { PAIRS } from "./literowka-dane.ts";
 import { DURATION_MS } from "./quiz.ts";
 
@@ -8,6 +8,8 @@ import { DURATION_MS } from "./quiz.ts";
 // - wszyscy dostają te same plansze: 4 słowa (`words`), z których jedno (`wrong`) ma błąd ortograficzny,
 // - pary `[poprawne, błędne]` różnią się tylko pisownią ó/u, rz/ż albo ch/h; błędna forma nie jest poprawną formą innej pary,
 // - plansze rozdawane są z potasowanej listy par, więc dopóki lista starcza, żadne słowo się nie powtarza,
+// - plansze pokazane w ostatnich 10 s są na odwrót (`board`): trzy słowa mają błąd, a szukane jest jedyne poprawne,
+// - `fix` podaje poprawną i błędną pisownię słowa niezależnie od tego, w której formie stoi na planszy,
 // - klient oddaje czasy trafień (całkowite 0-30000 ms, razem max 30 s) i liczbę pomyłek,
 // - wynik = trafienia − pomyłki, nie mniej niż 0; ranking: więcej punktów wyżej, remis rozstrzyga niższa średnia.
 
@@ -38,7 +40,17 @@ test("definicja: 1-6 graczy, limit 90 s, świeża gra trwa", () => {
 });
 
 describe("lista słów", () => {
-  test("co najmniej 100 par", () => expect(PAIRS.length).toBeGreaterThanOrEqual(100));
+  test("co najmniej 300 par: partia nie zużywa połowy listy", () => expect(PAIRS.length).toBeGreaterThanOrEqual(300));
+
+  test("każdy z trzech rodzajów błędu ma podobny udział", () => {
+    const kind = ([right, wrong]: readonly [string, string]) =>
+      right.replaceAll("ó", "u") === wrong.replaceAll("ó", "u") ? "ó/u" : right.replaceAll("rz", "ż") === wrong.replaceAll("rz", "ż") ? "rz/ż" : "ch/h";
+    for (const k of ["ó/u", "rz/ż", "ch/h"]) {
+      const share = PAIRS.filter((p) => kind(p) === k).length / PAIRS.length;
+      expect(share, k).toBeGreaterThan(0.28);
+      expect(share, k).toBeLessThan(0.39);
+    }
+  });
 
   test("słowa mają 4-12 małych liter", () => {
     for (const word of PAIRS.flat()) expect(word, word).toMatch(/^[a-ząćęłńóśźż]{4,12}$/);
@@ -95,6 +107,29 @@ describe("plansze", () => {
       const words = trialsOf(seed).slice(0, boards).flatMap((t) => t.words.map(sound));
       expect(new Set(words).size).toBe(words.length);
     }
+  });
+});
+
+describe("finał na odwrót i poprawna pisownia", () => {
+  test("na odwrót jest ostatnie 10 s", () => expect(DURATION_MS - FLIP_MS).toBe(10_000));
+
+  test("zwykła plansza stoi bez zmian, a szukane jest słowo z błędem", () => {
+    for (const t of ALL) expect(board(t, false)).toEqual({ words: t.words, correct: t.wrong });
+  });
+
+  test("na odwrót te same słowa w przeciwnej pisowni: jedno poprawne i to ono jest szukane", () => {
+    for (const t of ALL) {
+      const { words, correct } = board(t, true);
+      expect(words.map(sound)).toEqual(t.words.map(sound));
+      words.forEach((word, i) => {
+        expect(RIGHT.has(word), word).toBe(i === correct);
+        expect(WRONG.has(word), word).toBe(i !== correct);
+      });
+    }
+  });
+
+  test("`fix` podaje parę [poprawne, błędne] z obu form", () => {
+    for (const pair of PAIRS) for (const word of pair) expect(fix(word)).toEqual(pair);
   });
 });
 
