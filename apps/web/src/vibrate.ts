@@ -31,6 +31,24 @@ export const VIBRATE = {
   star: [30, 50, 30, 50, 60],
   /** Na ryby: zapowiedź szarpnięcia; tylko wspiera to, co widać. */
   jerk: 25,
+  /** Na ryby: znak kodu wskakuje w swoje pole. */
+  letter: 8,
+  /** Na ryby: pieczątka na karcie wędkarskiej i wczytana karta. */
+  stamp: 30,
+  /** Na ryby: koniec wyprawy, ryba wpada na żerdź; najcenniejsza mocniej. */
+  hang: 12,
+  haul: 30,
+  /** Na ryby: roleta sklepu opada na ladę. */
+  shutter: 20,
+  /** Na ryby: moneta spada na ladę, gdy gracz przytrzymuje „Kup”. */
+  coin: 8,
+  /** Na ryby: kupiony sprzęt; droższy trzęsie dłużej, najlepszy jak legendarna ryba. */
+  bought: 30,
+  boughtBig: [30, 50, 60],
+  /** Na ryby: rzadka albo legendarna ryba pokazuje się w odsłonie. */
+  reveal: [30, 50, 30, 50, 60],
+  /** Na ryby: nowy gatunek zapala się w albumie. */
+  album: 25,
   /** Moja karta z efektem trafia w rywala (Poprawka). */
   strike: 25,
   /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */

@@ -57,6 +57,18 @@ Kontrast podany względem tła, na którym kolor występuje najczęściej.
 | `sand` | `#574a2c` | piasek w Minigolfie, tylko pole planszy |
 
 Owocowy słoik rysuje się na Canvas 2D; kolory owoców i szkła są w `games/colors.ts` (`SLOIK_*`), a tekst i linie biorą tokeny z CSS.
+„Na ryby”: 24 gatunki opisuje `rybyLook.ts` (obrys, płetwy, wzór), kolory `RYBY_LOOKS` w `games/colors.ts`; ten sam model rysuje canvas i SVG (`RybyRyba.tsx`). Ryby z jednego łowiska mają różnić się także bez barw, a cień w wodzie jest wspólny. Wzornik: `/dev/ryby/gatunki` w `pnpm dev`.
+Album: trzy malowane łowiska z portu w przekroju, jedno pod drugim, od krawędzi do krawędzi; ryby pływają na różnych głębokościach, a nie w kratce. Złowiona jest w kolorze i ma tabliczkę z nazwą, najdłuższą długością i medalem, brakująca to cień i „?”, bez nazwy i rzadkości. Woda jaśnieje z każdym gatunkiem, komplet ma złote światło, a nowy gatunek zapala się przy pierwszym wejściu do albumu. Dotknięcie otwiera podgląd na cały ekran: przesunięcie zmienia rybę, pod nią stoją skala medali i jedyny wypełniony przycisk „Łów w …”.
+Port: scena łowiska wypełnia cały ekran pod panelami (`Backdrop`) i niesie klimat (staw o zachodzie, jezioro o świcie, morze w nocy, kolory `RYBY_SCENES`), z moim sprzętem i rybami, które gracz już tu złowił. Napisy na scenie stoją na tabliczkach `bg`.
+Klimat łowiska zostaje w wyborze, holu i odsłonie: u góry pasek nieba, niżej jaśniejsza woda (`play` w `RYBY_SCENES`), żeby ciemny cień i żyłka były czytelne. Teksty na wodzie stoją na tabliczce `bg` albo na przyciemnieniu.
+Łowiska to przełącznik pod sceną; zamknięte można obejrzeć przyciemnione, a wypełniony przycisk mówi wtedy, ile brakuje do łodzi. Poza tym jedyny wypełniony przycisk to „Wypłyń”. 
+Karta wędkarska (`RybyKarta.tsx`, kolory `RYBY_CARD`) to mój postęp: z przodu nick, najrzadsza ryba na zdjęciu, monety, gatunki i sprzęt, z tyłu kod. Leży na ekranie startowym nad żywym łowiskiem (jedyny wypełniony przycisk to „Kontynuuj”) i na ekranie „Przenieś postęp”, gdzie sama odwraca się na kod, a kopiowanie wbija pieczątkę. Kod kręci się na bębnach, dopóki nie przyjdzie z serwera. Wczytana karta wjeżdża z góry, a jej liczby dobiegają od zera.
+W trakcie wyprawy stoi jeden niski rząd desek (`RybyPasek.tsx`) z materiału rolety sklepu, bez tytułu, a monety wpadają do niego dopiero po odsłonie ryby. Strata (`RybyStrata.tsx`) ma dla każdej przyczyny inną scenę i jedną radę; ta sama zerwana żyłka mówi o nieudanym wczytaniu. Wczytywanie to ekran startowy z pustą kartą.
+Koniec wyprawy (`RybyKoniec.tsx`, `rybyPomost.ts`): na tle łowiska ryby wpadają na żerdź, najcenniejsza na końcu i na środku, monety sypią się do wiadra, a pasek pokazuje, ile zarobek przybliżył następny sprzęt. Pusta wyprawa ma na żerdzi stary but. Przyciski działają od początku, dotknięcie sceny pomija pokaz.
+Sklep to buda wędkarska (`rybyBuda.ts`, kolory `RYBY_SHOP`): wchodzi się i wychodzi pod drewnianą roletą, a jeden przedmiot leży na ladzie w świetle lampy. Pod ladą stoi cała drabinka: moje poziomy z „✓”, następny w kolorze, dalsze jako sam kształt z ceną, bez nazwy. Każdy następny poziom pokazuje zmianę „przed → po” z liczb gry.
+Kupuje się przytrzymaniem przycisku (monety spadają na ladę, puszczenie je oddaje); klawiatura i czytnik kupują jednym naciśnięciem. Potem cały ekran zajmuje odsłona: paczka, sprzęt w promieniach, a na końcu wskakuje na swoje miejsce w moim zestawie. Im droższy, tym dłużej i mocniej.
+Sprzęt rysuje `rybySprzet.ts` (kolory `RYBY_KIT`), ten sam w holu, porcie i sklepie; każdy poziom ma inny kształt, nie tylko kolor.
+Medale mają własne kolory (`RYBY_MEDALS`) i zawsze nazwę słowem albo dla czytnika; `gold` zostaje dla korony lidera.
 Tak samo Wyścig kurczaków: drewno, żelazo, trampolina i ziarno w `WYSCIG`, kurczak w kolorze gracza.
 
 Papier (tylko gry karciane, patrz 3.4):
@@ -116,7 +128,7 @@ puste w `surface` z obrysem 1,5 px `fg-subtle` (granicę pola widać przed dotkn
 Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
 „Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), obok podpis z pigułką serii (`accent` na `accent-soft`), nazwa 20 px z trójkątem „Zagraj” w akcencie i jedna linia stanu.
 Cele pod kaflem: wiersz z ikoną gry, nazwą 600 i „ty 18 traf.” w pierwszej linii, zdaniem „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%” w drugiej (ucina się najwyżej nick), chevron. Bez strzałki między wynikami: przy obronie wyglądała jak pogorszenie.
-Pod nimi cztery małe kafle `surface` w dwóch kolumnach: „Losowa gra”, „Wszystkie mini-gry 30”, Owocowy słoik i Klocki. U stałego gracza całość mieści się nad tacą na 360×640.
+Pod nimi małe kafle `surface` w dwóch kolumnach i dwóch rzędach: „Na ryby” (karp na `bg`), obok „Wszystkie mini-gry 30” z wąskim „Losowa” (ikona nad napisem), niżej Owocowy słoik i Klocki. U stałego gracza całość mieści się nad tacą na 360×640.
 Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 
 Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.

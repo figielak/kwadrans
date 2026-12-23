@@ -1,26 +1,61 @@
-import { RYBY_POINTS, type RybyFish } from "@kwadrans/games";
+import { RYBY_SPECIES, type RybyAlbumEntry, type RybyBonus, type RybyCatch, rybyMedal, type RybyRun, type RybySize, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
+import { money } from "./rybySklep.ts";
 
-/** Koniec holu w każdej mechanice; `distance` od 0 do 100. */
-export type Catch = { fish: RybyFish; landed: boolean; distance: number; lost: [title: string, reason: string] | null };
+export const WATER_NAME: Record<RybyWater, string> = { staw: "Staw", jezioro: "Jezioro", glebina: "Głębina" };
+/** Długość w centymetrach, po polsku. */
+export const cm = (mm: number) => `${(mm / 10).toLocaleString("pl")} cm`;
 
-/** Górna część zakresu punktów wielkości, od której ryba jest okazem. */
-const TROPHY = 0.8;
 /** Tak blisko brzegu przegrana to „prawie”. */
 const NEAR = 15;
 
-export const isTrophy = ({ size, points }: RybyFish) => {
-  const [min, max] = RYBY_POINTS[size];
-  return points >= min + (max - min) * TROPHY;
-};
+/** Okaz: srebrny albo złoty medal w swoim gatunku. */
+export function isTrophy({ species, mm }: RybyCatch) {
+  const medal = rybyMedal(species, mm);
+  return medal === "silver" || medal === "gold";
+}
 
-/** Jedna linia pochwały pod wynikiem ostatniego rzutu, od najrzadszej; null, gdy nie ma czego świętować. */
-export function praise(hauls: Catch[]): string | null {
-  const last = hauls[hauls.length - 1];
-  if (!last.landed) return last.distance <= NEAR ? "Była tuż przy brzegu!" : null;
-  if (isTrophy(last.fish)) return "Okaz!";
-  const before = hauls.slice(0, -1).filter((h) => h.landed);
-  if (before.length && before.every((h) => h.fish.points < last.fish.points)) return "Najlepsza w tej wyprawie!";
-  let row = 0;
-  while (hauls[hauls.length - 1 - row]?.landed) row++;
-  return row >= 3 ? `${row} z rzędu!` : null;
+/** Jedna linia pochwały pod rybą, od najrzadszej; null, gdy nie ma czego świętować. `before`: wyprawa sprzed tego rzutu, `distance`: gdzie skończył się hol, od 0 do 100. */
+export function praise(before: Pick<RybyRun, "best" | "row">, fish: RybyCatch | null, distance: number): string | null {
+  if (!fish) return distance <= NEAR ? "Była tuż przy brzegu!" : null;
+  if (isTrophy(fish)) return "Okaz!";
+  if (before.best && before.best.coins < fish.coins) return "Najcenniejsza w tej wyprawie!";
+  return before.row >= 2 ? `${before.row + 1} z rzędu!` : null;
+}
+
+/** Gatunki rodzaju żeńskiego: „twoja największa płoć”. */
+const FEMININE = new Set<RybySpeciesId>(["ploc", "wzdrega", "zlota-rybka", "sielawa", "makrela", "fladra", "belona", "latimeria"]);
+
+/** Co ta ryba zmieniła w albumie; `album` jest już po połowie. Null, gdy nic. */
+export function albumNews({ species, mm }: RybyCatch, album: readonly RybyAlbumEntry[]): string | null {
+  const entry = album.find((e) => e.species === species);
+  if (!entry || entry.mm !== mm) return null;
+  if (entry.count === 1) return `Nowy gatunek! ${album.length}/${RYBY_SPECIES.length}`;
+  const { name, rarity } = rybySpecies(species);
+  return `${FEMININE.has(species) ? "Twoja największa" : "Twój największy"} ${rarity === "legendary" ? name : name.toLowerCase()}`;
+}
+
+const BONUS_NAME: Record<RybyBonus["kind"], string> = { species: "nowy gatunek", bronze: "brązowy medal", silver: "srebrny medal", gold: "złoty medal" };
+/** Za co są premie doliczone do ryby; null, gdy ich nie ma. */
+export const bonusText = (bonuses: readonly RybyBonus[]) => (bonuses.length ? `w tym ${bonuses.map(({ kind, coins }) => `${BONUS_NAME[kind]} +${money(coins)}`).join(", ")}` : null);
+
+/** Czego się spodziewać po cieniu tej wielkości. Liczone tylko z pospolitych, żeby nie zdradzać rzadszych gatunków. */
+export function lookOf(water: RybyWater, size: RybySize, rod: number) {
+  const common = RYBY_SPECIES.filter((s) => s.water === water && s.size === size && s.rarity === "common");
+  return {
+    coins: [Math.min(...common.map((s) => s.coins[0])), Math.max(...common.map((s) => s.coins[1]))] as [number, number],
+    heavy: common.every((s) => s.weight > rod),
+  };
+}
+
+/** Tyle ryb mieści się na żerdzi po wyprawie. */
+const RACK = 5;
+/**
+ * Połów na żerdź: najcenniejsza na środku, następne na przemian z prawej i z lewej.
+ * `kept` zna tylko ryby od ostatniego wczytania strony; `best` i `landed` pochodzą z zapisu, więc wygrywają. `more`: ile ryb się nie zmieściło.
+ */
+export function rack(kept: readonly RybyCatch[], best: RybyCatch | null, landed: number): { hung: RybyCatch[]; more: number } {
+  const known = !best || kept.some((f) => f.species === best.species && f.mm === best.mm);
+  const top = [...kept, ...(known ? [] : [best])].sort((a, b) => b.coins - a.coins).slice(0, RACK);
+  const hung = top.reduce<RybyCatch[]>((row, fish, i) => (i % 2 ? [...row, fish] : [fish, ...row]), []);
+  return { hung, more: Math.max(0, landed - hung.length) };
 }

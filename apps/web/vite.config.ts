@@ -4,4 +4,6 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // „Na ryby” rozpoznaje gracza po ciasteczku, więc w dev API musi być pod tym samym adresem co strona.
+  server: { proxy: { "/api/ryby": `http://localhost:${process.env.VITE_SERVER_PORT ?? 2567}` } },
 });

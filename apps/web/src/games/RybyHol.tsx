@@ -1,17 +1,17 @@
-import { createRng, type RybyFish } from "@kwadrans/games";
+import { type RybyGear, type RybyHaulFish, type RybySize, type RybySpeciesId, rybySpecies, type RybyWater } from "@kwadrans/games";
 import { Warning } from "@phosphor-icons/react";
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
-import { drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
+import { CAUGHT_LENGTH, drawRyby, FISH_WIDTH, rybyInk, type RybyScene } from "./rybyDraw.ts";
+import { createFight, DANGER, distanceOf, type Fight, isHot, outcomeOf, phaseOf, react, stepFight, textOf } from "./rybyFight.ts";
 import { createFx, easeOut, reducedMotion } from "./rybyFx.ts";
-import { type Hand, type MechanicId, MECHANICS } from "./rybyMechaniki.ts";
-import type { Catch } from "./rybyShow.ts";
+import { BACKDROP, createCamera, PANEL_IN, sceneTime, type SeenFish } from "./rybyKamera.ts";
+import { lessonText } from "./rybyNauka.ts";
 import { fitCanvas } from "./sloikDraw.ts";
 
 const TICK = 1000 / 60;
 /** Dłuższa przerwa między klatkami (zwis, ukryta karta) nie jest nadrabiana, tylko przepada. */
 const MAX_FRAME_MS = 100;
-const DANGER = 80;
 const STRIPES = "repeating-linear-gradient(135deg, var(--color-warning) 0 4px, transparent 4px 9px)";
 const CAST_MS = 450;
 /** Podskubywanie przed braniem, w częściach czekania. */
@@ -19,27 +19,26 @@ const NIBBLES = [0.45, 0.72];
 const NIBBLE_MS = 260;
 /** Zatrzymanie klatki po rozstrzygnięciu holu, a po nim lot ryby albo ucieczka. */
 const FREEZE_MS = 100;
+/** Niewybrane cienie odpływają. */
+const GHOST_MS = 700;
 const LEAP_MS = 750;
 const ESCAPE_MS = 650;
 
-export const Water = ({ children }: { children: ReactNode }) => <div className="relative min-h-72 grow overflow-hidden rounded-tile bg-water">{children}</div>;
+/** Okno sceny między panelami; sam obraz sięga dalej, pod nie (`Backdrop`). */
+export const Water = ({ children }: { children: ReactNode }) => <div className="relative -mx-4 min-h-72 grow">{children}</div>;
 
 /** Kąt najkrótszą drogą w stronę celu. */
 const turnTo = (from: number, to: number, part: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * part;
 
-/** Palec na całej powierzchni; spacja zastępuje dotknięcie, strzałki przesuwają. */
-export function useHand() {
-  const hand = useRef<Hand>({ down: false, tapped: false, x: 0.5 });
+/** Palec na całej powierzchni; spacja zastępuje dotknięcie. */
+function useHold() {
+  const down = useRef(false);
   useEffect(() => {
-    const h = hand.current;
-    const release = () => (h.down = false);
+    const release = () => (down.current = false);
     const key = (e: KeyboardEvent) => {
-      const side = e.code === "ArrowLeft" ? 0.2 : e.code === "ArrowRight" ? 0.8 : null;
-      if (e.code !== "Space" && side === null) return;
+      if (e.code !== "Space") return;
       e.preventDefault();
-      if (e.type === "keydown" && !e.repeat) h.tapped = true;
-      if (side !== null) h.x = side;
-      h.down = e.type === "keydown";
+      down.current = e.type === "keydown";
     };
     addEventListener("blur", release);
     document.addEventListener("visibilitychange", release);
@@ -52,39 +51,48 @@ export function useHand() {
       removeEventListener("keyup", key);
     };
   }, []);
-  const place = (e: PointerEvent<HTMLElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    hand.current.x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
-  };
-  const lift = () => (hand.current.down = false);
+  const lift = () => (down.current = false);
   const on = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       if (!e.isPrimary) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      place(e);
-      hand.current.down = hand.current.tapped = true;
+      down.current = true;
     },
-    onPointerMove: (e: PointerEvent<HTMLElement>) => e.isPrimary && hand.current.down && place(e),
     onPointerUp: lift,
     onPointerCancel: lift,
     onLostPointerCapture: lift,
     onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
   };
-  return [hand, on] as const;
+  return [down, on] as const;
 }
 
+type Props = {
+  water: RybyWater;
+  fish: RybyHaulFish;
+  /** Mój sprzęt; siłę ryby zmienia tylko wędka, reszta jest na obrazku. */
+  gear: RybyGear;
+  waitMs: number;
+  /** Numer rzutu w nauce. */
+  lesson: number | null;
+  /** Zdanie po holu, gdy wynik jeszcze nie wrócił z serwera. */
+  waiting: string | false;
+  /** Hol rozstrzygnięty: zapis dotknięć rusza na serwer, zanim ryba wyskoczy z wody. Oddaje gatunek z odpowiedzi serwera. */
+  onResult: (ticks: number[]) => Promise<RybySpeciesId | null>;
+  /** Koniec lotu albo ucieczki; `distance` od 0 do 100. */
+  onEnd: (distance: number) => void;
+};
+
 /** Od zarzucenia do końca holu: jedna powierzchnia dotyku, więc palec położony przed braniem już trzyma. */
-export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: MechanicId; fish: RybyFish; waitMs: number; seed: number; onEnd: (result: Catch) => void }) {
-  const m = MECHANICS[mechanic];
+export function Hol({ water, fish, gear, waitMs, lesson, waiting, onResult, onEnd }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<{ text: string; alarm?: boolean }>({ text: "Czekaj na branie…" });
   const [hot, setHot] = useState(false);
-  const [hand, on] = useHand();
-  const end = useRef(onEnd);
-  end.current = onEnd;
+  const [down, on] = useHold();
+  const calls = useRef({ onResult, onEnd });
+  calls.current = { onResult, onEnd };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const c = canvas?.getContext("2d");
     if (!canvas || !c) return;
@@ -93,10 +101,15 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
     resize.observe(canvas);
     fitCanvas(canvas);
     const fx = createFx();
-    const fresh = m.create(fish, createRng(seed));
-    const startAt = m.view(fresh, hand.current).distance;
+    const camera = createCamera("haul");
+    const seen = camera.seen();
+    /** Skąd cień płynie do spławika: z miejsca, w którym gracz go wybrał; ustala to pierwsza klatka. */
+    let origin: { x: number; y: number } | null = null;
+    let others: { x: number; y: number; size: RybySize }[] = [];
+    const fresh = createFight(fish, gear.rod);
+    const startAt = distanceOf(fresh);
 
-    let state: typeof fresh | null = null;
+    let state: Fight | null = null;
     let waited = 0;
     let rest = 0;
     let last = performance.now();
@@ -111,14 +124,24 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
     let bubble = 0;
     let nibbled = 0;
     let splashed = false;
-    let lean = 0;
+    let alive = true;
+    /** Do odpowiedzi serwera wyciągnięta ryba jest cieniem. */
+    let species: RybySpeciesId | null = null;
     let from = { x: 0, y: 0 };
 
-    let raf = requestAnimationFrame(function frame(now) {
+    let raf = 0;
+    const frame = (now: number) => {
       const dt = Math.min(MAX_FRAME_MS, Math.max(0, now - last));
       last = now;
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
+      const view = camera.frame(canvas);
+      const { width, height } = view;
+      if (!origin) {
+        const page = canvas.getBoundingClientRect();
+        const local = (f: SeenFish) => ({ x: f.x - page.left, y: f.y - page.top - view.top });
+        const mine = seen.find((f) => f.chosen);
+        origin = mine ? local(mine) : { x: -width * 0.25, y: height * 0.4 };
+        others = seen.filter((f) => !f.chosen).map((f) => ({ ...local(f), size: f.size }));
+      }
       const depth = (distance: number) => height * (0.62 - 0.42 * distance);
       const moving = fx.advance(dt);
       const visual = moving / 1000;
@@ -133,20 +156,19 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
         }
         if (waited >= CAST_MS + waitMs) {
           state = fresh;
-          hand.current.tapped = false;
           navigator.vibrate?.(VIBRATE.turn);
           fx.burst("medium", spot.x, spot.y);
           fx.say("Bierze!", spot.x, spot.y - 36);
         }
-      } else if (!m.outcome(state)) {
-        for (rest += moving; rest >= TICK && !m.outcome(state); rest -= TICK) {
+      } else if (!outcomeOf(state)) {
+        for (rest += moving; rest >= TICK && !outcomeOf(state); rest -= TICK) {
           const before = state;
-          state = m.step(state, hand.current);
-          hand.current.tapped = false;
-          m.react(before, state, fx, { ...from, width, height });
+          state = stepFight(state, down.current);
+          react(before, state, fx, { ...from, width, height });
         }
-        const result = m.outcome(state);
+        const result = outcomeOf(state);
         if (result) {
+          void calls.current.onResult(state.ticks).then((id) => alive && (species = id));
           fx.freeze(FREEZE_MS);
           if (result.landed) navigator.vibrate?.(VIBRATE.cup);
           else navigator.vibrate?.(VIBRATE.mistake);
@@ -154,20 +176,23 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
         }
       }
 
-      const result = state && m.outcome(state);
+      const result = state && outcomeOf(state);
       if (result) over += moving;
       const frozen = moving === 0;
-      const v = m.view(state ?? fresh, hand.current);
-      const held = !!state && !result && v.held;
+      const fight = state ?? fresh;
+      const phase = phaseOf(fight);
+      const wild = phase === "jerk" ? 1 : phase === "warning" ? 0.35 : 0;
+      const tension = fight.haul.tension / 100;
+      const distance = distanceOf(fight);
+      const hotNow = !!state && !result && isHot(state);
+      const held = !!state && !result && down.current;
       // Sprężyna: naciśnięcie od razu szarpie szczytówką i lekko ją przestrzeliwuje.
-      const bendTo = !state || result ? 0 : v.tension * 0.85 + (held ? 0.2 : 0) + (v.wild === 1 ? 0.2 : 0);
+      const bendTo = !state || result ? 0 : tension * 0.85 + (held ? 0.2 : 0) + (wild === 1 ? 0.2 : 0);
       const s = Math.min(0.033, visual);
       bendSpeed += ((bendTo - bend) * 260 - bendSpeed * 18) * s;
       bend += bendSpeed * s;
       if (held) reel += visual * 14;
-      lean += ((v.lean ?? 0) - lean) * Math.min(1, visual * 16);
       const tip = { x: width * 0.74 - bend * 26, y: height * 0.72 + bend * 14 };
-      if (v.lean !== undefined) tip.x = width * 0.5 + lean * width * 0.34;
 
       let scene: RybyScene["fish"] = null;
       let bobber: RybyScene["bobber"] = null;
@@ -181,21 +206,24 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
         bobber = { x: tip.x + (width / 2 - tip.x) * easeOut(cast), y: tip.y + (start - tip.y) * easeOut(cast) - Math.sin(Math.PI * cast) * 60 + (cast === 1 ? Math.sin(time * 3) * 2 : 0), sunk };
         line = { x: bobber.x, y: bobber.y, tension: 0.3, color: "text", tremble: 0 };
         // Cień podpływa do spławika tym bliżej, im bliżej branie.
-        from = { x: width / 2 - (1 - easeOut(near)) * width * 0.75 - 30, y: start + 14 };
-        scene = { ...from, angle: 0, scale: 0.8, wag: Math.sin(time * 7) * 0.3, alpha: 0.35 + 0.45 * near, size: fish.size, lit: null };
+        const swim = near * near * (3 - 2 * near);
+        const side = origin.x > width / 2 ? 1 : -1;
+        from = { x: origin.x + (width / 2 + side * 30 - origin.x) * swim, y: origin.y + (start + 14 - origin.y) * swim };
+        angle = side > 0 ? Math.PI : 0;
+        scene = { ...from, angle, scale: 1 - 0.2 * swim, wag: Math.sin(time * 7) * 0.3, alpha: 0.7 + 0.1 * near, size: fish.size, lit: null };
       } else {
-        const scale = 0.75 + (1 - v.distance) * 0.35;
+        const scale = 0.75 + (1 - distance) * 0.35;
         if (!result) {
-          const x = width / 2 + (v.heading ?? Math.sin(time * 1.1) * 0.43) * width * 0.3 + Math.sin(time * 16) * v.wild * 9;
-          const y = depth(v.distance) + Math.cos(time * 13) * v.wild * 5;
+          const x = width / 2 + Math.sin(time * 1.1) * width * 0.13 + Math.sin(time * 16) * wild * 9;
+          const y = depth(distance) + Math.cos(time * 13) * wild * 5;
           // Ryba odwraca się od wędki, gdy szarpie; w spokoju ciągnie ją żyłka albo płynie w bok.
           const away = Math.atan2(y - tip.y, x - tip.x);
-          const target = v.heading !== undefined ? (v.heading > 0 ? -0.45 : Math.PI + 0.45) : v.wild >= 0.35 ? away + Math.sin(time * 18) * v.wild * 0.4 : held ? away + Math.PI : away + Math.PI * 0.65;
+          const target = wild ? away + Math.sin(time * 18) * wild * 0.4 : held ? away + Math.PI : away + Math.PI * 0.65;
           angle = turnTo(angle, target, Math.min(1, visual * 14));
           from = { x: from.x + (x - from.x) * Math.min(1, visual * 9), y: from.y + (y - from.y) * Math.min(1, visual * 9) };
           const mouth = (FISH_WIDTH[fish.size] / 2) * scale * 0.92;
-          const wag = Math.sin(time * (v.wild === 1 ? 42 : held ? 16 : 9)) * (v.wild === 1 ? 0.7 : 0.35);
-          line = { x: from.x + Math.cos(angle) * mouth, y: from.y + Math.sin(angle) * mouth, tension: Math.min(1, v.tension), color: v.alarm || m.bar.hot(state) ? "warning" : "text", tremble: v.alarm ? 1 : m.bar.hot(state) ? 0.5 : 0 };
+          const wag = Math.sin(time * (wild === 1 ? 42 : held ? 16 : 9)) * (wild === 1 ? 0.7 : 0.35);
+          line = { x: from.x + Math.cos(angle) * mouth, y: from.y + Math.sin(angle) * mouth, tension, color: wild || hotNow ? "warning" : "text", tremble: wild ? 1 : hotNow ? 0.5 : 0 };
           scene = { ...from, angle, scale, wag, alpha: 0.85, size: fish.size, lit: null };
           bubble += held && !reducedMotion ? visual * 9 : 0;
           if (bubble >= 1) {
@@ -212,15 +240,17 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
             x: from.x + (width / 2 - from.x) * easeOut(p),
             y: from.y + (height * 0.42 - from.y) * easeOut(p) - Math.sin(Math.PI * p) * height * 0.16,
             angle: turnTo(angle, 0, easeOut(p)) + Math.sin(p * Math.PI * 3) * 0.35 * (1 - p),
-            scale: scale + (1.3 - scale) * easeOut(p),
+            scale: scale + (CAUGHT_LENGTH[fish.size] / FISH_WIDTH[fish.size] - scale) * easeOut(p),
             wag: Math.sin(time * 34) * 0.6 * (1 - p),
             alpha: 1,
             size: fish.size,
-            lit: splashed ? fish.temperament : null,
+            air: splashed,
+            // Legendarna leci jako cień o dziwnym kształcie: kolory pokazuje dopiero odsłona.
+            lit: splashed && species ? { species, dark: !reducedMotion && rybySpecies(species).rarity === "legendary", pose: { phase: time * 24, amp: 0.4 + 1.2 * (1 - p), flap: Math.sin(time * 20) * (1 - p), gape: 0.3 + 0.7 * (1 - p) } } : null,
           };
         } else {
           const p = Math.min(1, over / ESCAPE_MS);
-          whip = result.lost?.[0] === "Żyłka pękła" ? p : 1;
+          whip = result.snapped ? p : 1;
           if (!splashed && !frozen) {
             splashed = true;
             fx.burst("medium", from.x, from.y);
@@ -230,46 +260,51 @@ export function Hol({ mechanic, fish, waitMs, seed, onEnd }: { mechanic: Mechani
       }
 
       if (canvas.width && canvas.height) {
-        // Pierścień i tor palca leżą pod napisami, ale nad wodą, i nie trzęsą się ze sceną.
-        const overlay = state && !result && m.overlay ? () => m.overlay!(c, state, { ...from, width, height }, ink, hand.current) : undefined;
-        drawRyby(c, { width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink, overlay);
+        const gone = Math.min(1, waited / GHOST_MS);
+        const ghosts = reducedMotion || gone === 1 ? [] : others.map((f) => {
+          const dir = f.x > width / 2 ? 1 : -1;
+          return { ...f, x: f.x + dir * gone * gone * width * 0.5, dir, alpha: 0.7 * (1 - gone) } as const;
+        });
+        drawRyby(c, { place: { water, view, time: sceneTime() }, ghosts, width, height, time, shake: fx.shake(now), tip, bend, reel, line, whip, bobber, fish: scene, gear, drops: fx.drops, ripples: fx.ripples, labels: fx.labels }, ink);
       }
 
-      if (barRef.current) barRef.current.style.width = `${m.bar.value(state ?? fresh)}%`;
-      const next = !state ? { text: "Czekaj na branie…" } : result ? { text: "" } : m.text(state);
+      if (barRef.current) barRef.current.style.width = `${fight.haul.tension}%`;
+      const next = !state ? { text: "Czekaj na branie…" } : result ? { text: "" } : ((lesson !== null && lessonText(lesson, state)) || textOf(state));
       if (next.text !== shown) {
         shown = next.text;
         setStatus(next);
       }
-      const isHot = !!state && !result && m.bar.hot(state);
-      if (isHot !== wasHot) setHot((wasHot = isHot));
+      if (hotNow !== wasHot) setHot((wasHot = hotNow));
 
-      if (result && over >= (reducedMotion ? 400 : result.landed ? LEAP_MS : ESCAPE_MS)) return end.current({ fish, landed: result.landed, distance: v.distance * 100, lost: result.lost });
+      if (result && over >= (reducedMotion ? 400 : result.landed ? LEAP_MS : ESCAPE_MS)) return calls.current.onEnd(distance * 100);
       raf = requestAnimationFrame(frame);
-    });
+    };
+    // Od razu, przed pokazaniem ekranu: między wyborem a holem nie ma pustej klatki.
+    frame(last);
     return () => {
+      alive = false;
       cancelAnimationFrame(raf);
       resize.disconnect();
     };
-  }, [m, fish, waitMs, seed]);
+  }, [water, fish, gear, waitMs, lesson]);
 
   return (
     <div className="flex grow touch-none flex-col gap-3.5 select-none [-webkit-touch-callout:none]" {...on}>
       <Water>
-        <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Woda, wędka i ryba na żyłce" />
-        <p className={`absolute inset-x-3 top-3 flex h-10 items-center justify-center gap-2 text-lg font-bold ${status.alarm ? "rounded-chip bg-bg text-warning-text" : ""}`} role="status">
+        <canvas ref={canvasRef} className={`${BACKDROP} -z-1`} role="img" aria-label="Woda, wędka i ryba na żyłce" />
+        <p className={`absolute top-2 left-1/2 flex h-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-chip bg-bg px-4 font-bold empty:hidden ${status.alarm ? "text-warning-text" : ""}`} role="status">
           {status.alarm && <Warning size={22} weight="fill" aria-hidden />}
-          {status.text}
+          {waiting || status.text}
         </p>
       </Water>
-      <div>
+      <div className={PANEL_IN}>
         <p className="label flex justify-between">
-          {m.bar.label}
-          {hot && <span className="text-warning-text">{m.bar.hotText}</span>}
+          Napięcie żyłki
+          {hot && <span className="text-warning-text">Zaraz pęknie!</span>}
         </p>
         <div className={`relative mt-1 h-6 overflow-hidden rounded-full bg-raised ${hot ? "ring-2 ring-warning" : ""}`}>
           {/* Skośne paski: strefę zerwania widać też bez koloru. */}
-          {m.bar.stripes && <span className="absolute inset-y-0 right-0 opacity-60" style={{ left: `${DANGER}%`, backgroundImage: STRIPES }} aria-hidden />}
+          <span className="absolute inset-y-0 right-0 opacity-60" style={{ left: `${DANGER}%`, backgroundImage: STRIPES }} aria-hidden />
           <div ref={barRef} data-tension className={`relative h-full rounded-full ${hot ? "bg-warning" : "bg-fg"}`} />
         </div>
       </div>

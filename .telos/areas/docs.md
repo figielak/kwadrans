@@ -30,5 +30,6 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - Game drafts in `plany/` — rules live only in `ZASADY-GIER.md`.
 
 ## Pitfalls
+- Na ryby is described in `ZASADY-GIER.md` §19 and `KONCEPT.md` §2.6 (a game without a room); its look in `DESIGN.md` §2.
 - `design/przebudowa/skrypt/*.mjs` test the built client, so run `pnpm --filter web build` first; two scripts at once need different `PORT0`. Screenshots show only the state after animations.
 - Old code maps and drafts can be outdated; the documents win.

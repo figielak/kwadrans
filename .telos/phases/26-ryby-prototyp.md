@@ -19,6 +19,7 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
 - 26:D-03 The size is decided before the haul: a shadow is small, medium or big and pays points for size within its species
   (small 10-40, medium 35-70, big 65-100). A lost fish pays 0 and uses up the cast. This is the main choice of the game.
 - 26:D-04 No money, shop, bait, line, species album or weather here. Fish have only a temperament and a size.
+- 26:D-06 (2026-12-22, the user's choice after playing all three) The haul is the original hold and release. Zacięcie and Przeciąganie are removed; their last version is in `d4559ea`.
 - 26:D-05 Every jerk is announced on screen 24 ticks (0.4 s) ahead. Vibration only supports it, since iPhones do not vibrate
   from a web page. The reason for a lost fish is always named.
 - Starting values, all named constants, to be tuned in 26-04: tension 0-100; hold raises it and brings the fish closer,
@@ -69,12 +70,12 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   Loss texts: „Żyłka pękła: trzymałeś przy szarpnięciu” must be reworded without gender, e.g. „Żyłka pękła. Puść, gdy ryba szarpie”
   and „Ryba się zerwała. Żyłka była za luźna”.
   Accept: Playwright at 360×640 lands one fish and loses one in each way; screenshots reviewed; p95 frame work under 8 ms at 4x CPU throttling.
-- [ ] **26-07 Teach it in the first three casts**
+- [x] **26-07 Teach it in the first three casts**
   For the first trip on a device only (`hintOnce` in `apps/web/src/net.ts:97`): cast 1 offers a small `calm` fish with „Trzymaj, żeby zwijać”,
   cast 2 a small `jerky` one with „Puść, gdy ryba szarpie” at the first warning, cast 3 shows the free choice with
   „Większy cień to więcej punktów i trudniejszy hol”. No separate instruction screen. `?nauka` forces it again for testing.
   Accept: with cleared storage the hints appear once in that order; the second trip has none.
-- [ ] **26-08 Hand over for the decision**
+- [x] **26-08 Hand over for the decision**
   Run `pnpm run typecheck`, `pnpm run test`, `pnpm run build`. Give the user the address for a phone in the same Wi-Fi
   (`pnpm --filter web dev --host`, then `/dev/ryby`) and leave the dev servers running.
   Ask after about 20 fish: do you want another one, is picking a shadow a real choice, does a lost fish feel fair?
@@ -146,3 +147,6 @@ at every skill level, and the user's decision (go on, rework, drop) is recorded 
   the finger has to stay on it, charge grows inside and drops outside. Full charge is a surge; an empty charge loses the fish (added by Claude, there was no way to lose otherwise).
   Bots, landed small / medium / big: weak 94 / 33 / 0%, average 100 / 99 / 78%, good 100 / 100 / 100%, finger held still 50 / 8 / 0%.
   This replaces the earlier Przeciąganie numbers. Still to choose: Zacięcie, Przeciąganie or the old hold.
+- 26-09 closed: the user picked Trzymanie. `/dev/ryby` opens the trip directly, the menu and `?gra=` are gone; `rybyFight.ts` holds the view side of the haul.
+- 26-07: rules of the lessons are in `rybyNauka.ts`. The first fish has no jerks, so it teaches only holding and tension (it still needs one release, „Puść na chwilę”). A bot played the whole first trip at 360×640: hints in order, none in the second trip or after a reload.
+- 26-08: the user's decision is go (2026-12-22): fishing is fun, make the full game with album, coins and gear. Changes 26:D-04, which kept money out of the prototype.

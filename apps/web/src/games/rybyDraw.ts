@@ -1,12 +1,18 @@
-import type { RybySize } from "@kwadrans/games";
-import { RYBY_FISH, RYBY_WATER } from "./colors.ts";
+import type { RybyGear, RybySize, RybySpeciesId, RybyWater } from "@kwadrans/games";
+import { RYBY_LOOKS, RYBY_WATER } from "./colors.ts";
+import { type FishPose, paintFish } from "./rybyLook.ts";
+import type { SceneView } from "./rybyKamera.ts";
+import { drawFloor, drawPlace } from "./rybyKrajobraz.ts";
+import { drawFloat, drawRodAt, drawStand } from "./rybySprzet.ts";
 
 // Scena holu „Na ryby” na Canvas 2D. Rysuje to, co dostanie, i niczego nie liczy z zasad.
 
-/** Ryba w polu 100 × 40, głową w prawo. Ogon jest osobno, żeby mógł machać wokół punktu (31, 20). */
+/** Cień każdej ryby, taki sam dla wszystkich gatunków, w polu 100 × 40, głową w prawo. Ogon jest osobno, żeby mógł machać wokół punktu (31, 20). */
 export const FISH_BODY = "M98 20C86 4 58 0 28 16L28 24C58 40 86 36 98 20Z";
 export const FISH_TAIL = "M33 20L4 3Q12 20 4 37Z";
 export const FISH_WIDTH: Record<RybySize, number> = { small: 52, medium: 92, big: 148 };
+/** Długość wyciągniętej ryby: tu gracz ma rozpoznać gatunek, więc nawet mała jest duża. */
+export const CAUGHT_LENGTH: Record<RybySize, number> = { small: 120, medium: 160, big: 220 };
 
 export interface RybyInk {
   bg: string;
@@ -42,7 +48,12 @@ export interface RybyScene {
   /** Zerwana żyłka: 0-1, zwija się do wędki. */
   whip: number | null;
   bobber: { x: number; y: number; sunk: number } | null;
-  fish: { x: number; y: number; angle: number; scale: number; wag: number; alpha: number; size: RybySize; lit: keyof typeof RYBY_FISH | null } | null;
+  fish: { x: number; y: number; angle: number; scale: number; wag: number; alpha: number; size: RybySize; air?: boolean; lit: { species: RybySpeciesId; pose: FishPose; dark: boolean } | null } | null;
+  gear: RybyGear;
+  /** Łowisko w tle z linią wody; bez niego sama woda (sklep). */
+  place?: { water: RybyWater; view: SceneView; time: number };
+  /** Niewybrane cienie odpływają na początku holu. */
+  ghosts?: { x: number; y: number; size: RybySize; dir: 1 | -1; alpha: number }[];
   drops: Drop[];
   ripples: Ripple[];
   labels: Label[];
@@ -51,44 +62,76 @@ export interface RybyScene {
 let body: Path2D | undefined;
 let tail: Path2D | undefined;
 
-function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>, ink: RybyInk) {
+export function drawFish(c: CanvasRenderingContext2D, f: NonNullable<RybyScene["fish"]>, ink: RybyInk) {
   body ??= new Path2D(FISH_BODY);
   tail ??= new Path2D(FISH_TAIL);
   const k = (FISH_WIDTH[f.size] / 100) * f.scale;
-  const colors = f.lit && RYBY_FISH[f.lit];
   c.save();
   c.globalAlpha = f.alpha;
   c.translate(f.x, f.y);
   c.rotate(f.angle);
   // Ryba płynąca w lewo nie leży do góry brzuchem.
   c.scale(k, Math.cos(f.angle) < 0 ? -k : k);
-  c.translate(-50, -20);
-  c.fillStyle = colors ? colors.fin : ink.bg;
-  c.save();
-  c.translate(31, 20);
-  c.rotate(f.wag);
-  c.translate(-31, -20);
-  c.fill(tail);
-  c.restore();
-  c.fillStyle = colors ? colors.body : ink.bg;
-  c.fill(body);
-  if (colors) {
-    c.save();
-    c.clip(body);
-    c.fillStyle = colors.belly;
-    c.beginPath();
-    c.ellipse(62, 36, 42, 12, 0, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
+  if (f.lit) {
+    c.translate(-50, 0);
+    paintFish(c, f.lit.species, f.lit.pose, f.lit.dark ? ink.bg : undefined);
+  } else {
+    c.translate(-50, -20);
     c.fillStyle = ink.bg;
+    c.save();
+    c.translate(31, 20);
+    c.rotate(f.wag);
+    c.translate(-31, -20);
+    c.fill(tail);
+    c.restore();
+    c.fill(body);
+  }
+  c.restore();
+}
+
+/** Ryba ze środkiem w (x, y); `turn` ujemne obraca ją w lewo. */
+export function placeFish(c: CanvasRenderingContext2D, id: RybySpeciesId, x: number, y: number, length: number, angle: number, turn: number, pose: FishPose, silhouette?: string) {
+  c.save();
+  c.translate(x, y);
+  c.scale(turn, 1);
+  c.rotate(angle);
+  c.scale(length / 100, length / 100);
+  c.translate(-50, 0);
+  paintFish(c, id, pose, silhouette);
+  c.restore();
+}
+
+/** Poświata ryby i jej iskry; `sparks` 0 zostawia samą poświatę. */
+export function drawGlow(c: CanvasRenderingContext2D, id: RybySpeciesId, x: number, y: number, r: number, time: number, power: number, sparks = power) {
+  const { side } = RYBY_LOOKS[id];
+  const light = c.createRadialGradient(x, y, 0, x, y, r);
+  light.addColorStop(0, side);
+  light.addColorStop(1, `${side}00`);
+  c.save();
+  c.globalAlpha *= (0.34 + 0.07 * Math.sin(time * 2.2)) * power;
+  c.fillStyle = light;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.restore();
+  c.save();
+  c.fillStyle = RYBY_LOOKS.light;
+  for (let i = 0; i < 9; i++) {
+    const life = (time * 0.45 + i * 0.37) % 1;
+    const a = i * 2.4;
+    const size = Math.sin(life * Math.PI) * 4.5;
+    const [sx, sy] = [x + Math.cos(a) * r * 0.68, y + Math.sin(a) * r * 0.36 - life * 16];
+    c.globalAlpha = sparks * Math.sin(life * Math.PI);
     c.beginPath();
-    c.arc(85, 16, 2.6, 0, Math.PI * 2);
+    c.moveTo(sx, sy - size);
+    c.quadraticCurveTo(sx, sy, sx + size, sy);
+    c.quadraticCurveTo(sx, sy, sx, sy + size);
+    c.quadraticCurveTo(sx, sy, sx - size, sy);
+    c.quadraticCurveTo(sx, sy, sx, sy - size);
     c.fill();
   }
   c.restore();
 }
 
-function drawWater(c: CanvasRenderingContext2D, { width, height, time }: RybyScene, ink: RybyInk) {
+export function drawWater(c: CanvasRenderingContext2D, { width, height, time }: Pick<RybyScene, "width" | "height" | "time">, ink: RybyInk) {
   c.fillStyle = ink.water;
   c.fillRect(-20, -20, width + 40, height + 40);
   const depth = c.createLinearGradient(0, 0, 0, height);
@@ -112,38 +155,8 @@ function drawWater(c: CanvasRenderingContext2D, { width, height, time }: RybySce
 
 function drawRod(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
   const base = { x: s.width * 0.94, y: s.height + 12 };
-  c.lineCap = "round";
-  c.strokeStyle = ink.muted;
-  // Dwa odcinki krzywej, coraz cieńsze; ugięcie przesuwa punkt kontrolny.
   const mid = { x: (base.x + s.tip.x) / 2 + 10 + s.bend * 26, y: (base.y + s.tip.y) / 2 - 10 - s.bend * 34 };
-  for (const [from, to, width] of [[0, 0.5, 7], [0.5, 0.8, 5], [0.8, 1, 3]]) {
-    c.lineWidth = width;
-    c.beginPath();
-    for (let i = 0; i <= 6; i++) {
-      const t = from + ((to - from) * i) / 6;
-      const u = 1 - t;
-      const x = u * u * base.x + 2 * u * t * mid.x + t * t * s.tip.x;
-      const y = u * u * base.y + 2 * u * t * mid.y + t * t * s.tip.y;
-      if (i) c.lineTo(x, y);
-      else c.moveTo(x, y);
-    }
-    c.stroke();
-  }
-  const reel = { x: s.width * 0.88, y: s.height - 20 };
-  c.fillStyle = ink.bg;
-  c.beginPath();
-  c.arc(reel.x, reel.y, 13, 0, Math.PI * 2);
-  c.fill();
-  c.lineWidth = 3;
-  c.stroke();
-  c.beginPath();
-  c.moveTo(reel.x, reel.y);
-  c.lineTo(reel.x + Math.cos(s.reel) * 18, reel.y + Math.sin(s.reel) * 18);
-  c.stroke();
-  c.fillStyle = ink.text;
-  c.beginPath();
-  c.arc(reel.x + Math.cos(s.reel) * 18, reel.y + Math.sin(s.reel) * 18, 4, 0, Math.PI * 2);
-  c.fill();
+  drawRodAt(c, s.gear.rod, base, mid, s.tip, { x: s.width * 0.88, y: s.height - 22 }, s.reel, ink);
 }
 
 function drawLine(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
@@ -172,19 +185,26 @@ function drawLine(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
   c.lineWidth = color === "warning" ? 2.5 : 1.5;
   c.beginPath();
   c.moveTo(s.tip.x, s.tip.y);
-  c.quadraticCurveTo((s.tip.x + x) / 2 + jig, (s.tip.y + y) / 2 + sag - jig, x, y);
+  const mid = { x: (s.tip.x + x) / 2 + jig, y: (s.tip.y + y) / 2 + sag - jig };
+  c.quadraticCurveTo(mid.x, mid.y, x, y);
   c.stroke();
+  // W holu spławik jedzie na żyłce, przed rybą.
+  if (s.bobber) return;
+  const [t, u] = [0.62, 0.38];
+  drawFloat(c, s.gear.float, u * u * s.tip.x + 2 * u * t * mid.x + t * t * x, u * u * s.tip.y + 2 * u * t * mid.y + t * t * y, 0.75, s.time);
 }
 
-export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk, overlay?: () => void) {
+export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk) {
   const ratio = c.canvas.width / s.width;
-  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.setTransform(ratio, 0, 0, ratio, 0, (s.place?.view.top ?? 0) * ratio);
   c.globalAlpha = 1;
   c.save();
   c.translate(s.width / 2 + s.shake.x, s.height / 2 + s.shake.y);
   c.rotate(s.shake.roll);
   c.translate(-s.width / 2, -s.height / 2);
-  drawWater(c, s, ink);
+  if (s.place) drawPlace(c, s.place.water, s.place.view, s.place.time);
+  else drawWater(c, s, ink);
+  for (const g of s.ghosts ?? []) drawFish(c, { ...g, angle: g.dir > 0 ? 0 : Math.PI, scale: 1, wag: Math.sin(s.time * 12) * 0.3, lit: null }, ink);
 
   c.strokeStyle = ink.text;
   for (const r of s.ripples) {
@@ -198,36 +218,32 @@ export function drawRyby(c: CanvasRenderingContext2D, s: RybyScene, ink: RybyInk
 
   // Żyłka pod rybą, żeby nie przecinała jej, gdy ryba się odwraca. Wyciągnięta ryba leci nad wodą, więc jest nad wędką.
   drawLine(c, s, ink);
-  if (s.fish && !s.fish.lit) drawFish(c, s.fish, ink);
+  if (s.fish && !s.fish.air) {
+    // Uciekająca ryba znika pod linią wody, a nie na niebie.
+    c.save();
+    c.beginPath();
+    c.rect(-20, s.place ? s.place.view.horizon : -20, s.width + 40, s.height + 40);
+    c.clip();
+    drawFish(c, s.fish, ink);
+    c.restore();
+  }
   if (s.bobber) {
     const { x, y, sunk } = s.bobber;
     c.globalAlpha = 1 - sunk * 0.7;
-    c.fillStyle = ink.text;
-    c.beginPath();
-    c.arc(x, y + sunk * 12, 8 - sunk * 3, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = ink.warning;
-    c.beginPath();
-    c.arc(x, y + sunk * 12, 8 - sunk * 3, Math.PI, 0);
-    c.fill();
+    drawFloat(c, s.gear.float, x, y + sunk * 12, 1 - sunk * 0.3, s.time);
     c.globalAlpha = 1;
   }
+  drawStand(c, s.gear, s.width, s.height, s.place?.time ?? s.time);
   drawRod(c, s, ink);
-  if (s.fish?.lit) drawFish(c, s.fish, ink);
-  if (overlay) {
-    c.save();
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    overlay();
-    c.restore();
-  }
-
+  if (s.place) drawFloor(c, s.place.view, ink.bg);
+  if (s.fish?.air) drawFish(c, s.fish, ink);
   drawFx(c, s, ink);
   c.restore();
   c.globalAlpha = 1;
 }
 
 /** Krople i napisy. */
-function drawFx(c: CanvasRenderingContext2D, s: Pick<RybyScene, "drops" | "labels">, ink: RybyInk) {
+export function drawFx(c: CanvasRenderingContext2D, s: Pick<RybyScene, "drops" | "labels">, ink: RybyInk) {
   c.fillStyle = ink.text;
   for (const d of s.drops) {
     c.globalAlpha = Math.min(1, d.life * 1.6) * 0.85;

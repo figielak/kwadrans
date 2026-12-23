@@ -1,12 +1,11 @@
-<!-- telos-area: commit 31097a20d591db45cfa06fb1c0dea50317c9f9c6 · 2026-12-22 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
+<!-- telos-area: commit d9edbe6f553ac5ba5debd565d1c5f86ed723a99a · 2026-12-23 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
 # web-shell
 
 ## Purpose
-Client bootstrap and connection: routing, reconnect and resume, the dev multi-player mode, the decorative `live`
-channel, moments and reactions, vibration and timing probes.
+Client bootstrap and connection: routing, reconnect, dev mode, `live`, moments and reactions, vibration.
 
 ## Entry points
-- `apps/web/src/main.tsx:14` — routes: `/dev` (dev only), `/statystyki`, otherwise `App`
+- `apps/web/src/main.tsx:14` — routes: `/dev` and `/dev/ryby/gatunki` (dev only), `/statystyki`, otherwise `App`
 - `apps/web/src/App.tsx:17` — `App`: screen state, last room view for the evening summary
 - `apps/web/src/net.ts:39` `fetchDaily(nick?)`, `:45` `fetchDuels`
 - `apps/web/src/net.ts:144` — `watchRoom`, `watchLive`, `watchReact`, `createRoom`, `joinRoom`, `resumeRoom`, error texts
@@ -29,10 +28,9 @@ channel, moments and reactions, vibration and timing probes.
 - Service worker — the game needs the server anyway.
 
 ## Pitfalls
+- `/api/ryby` goes through the Vite proxy in dev, because its cookie must be same-origin; other API calls use `serverUrl` (27-07).
 - Disconnected test seats keep a room 10 minutes and count against `ROOMS_PER_IP`, also after a restart, because rooms are restored; use a fresh `DB_PATH` per run or leave via "Zakończ grę" → "Wyjdź z pokoju". Spoofing `cf-connecting-ip` in Playwright breaks CORS (21-10).
 - `/?kod=` fills the fields and waits for "Dołącz".
 - A full room answers "Ten pokój jest już pełny" before the takeover by nick, so a player who lost the token cannot return by code (not fixed).
 - Playwright tabs share `localStorage`: the second player enters via `http://127.0.0.1:5173` (other origin), Vite with `--host`.
 - Leave the dev servers (:2567, :5173) running after work; the user tests by hand.
-- `touch apps/server/src/index.ts` restarts the watch server, rooms survive.
-- Never `pkill -f` with your own pattern.

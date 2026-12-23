@@ -12,13 +12,13 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Do 6 graczy naraz** w pokoju, kilka pokoi równolegle. Limit miejsc zależy od gry
   (Kampus Tour, Chińczyk, Labirynt i Kropki i kreski 2-4, Gomoku i Statki 2, Podróbka 3-6, nie wystartują z mniejszą liczbą); reszta ogląda.
 - **Mobile-first**: telefon w pionie, bez instalacji (PWA z ikoną na ekranie głównym).
-- **Bez kont**: gracz wpisuje nick i kod pokoju. Token sesji w `localStorage` pozwala wrócić do gry po odświeżeniu strony.
+- **Bez kont** (wyjątkiem od pamięci po nicku jest „Na ryby”: jej postęp należy do urządzenia, a na inne przenosi go 6-znakowy kod, sekcja 2.6): gracz wpisuje nick i kod pokoju. Token sesji w `localStorage` pozwala wrócić do gry po odświeżeniu strony.
   Nick jest zapamiętany po pierwszym wpisaniu (ekran główny pokazuje kółko z inicjałem w nagłówku, jego dotknięcie otwiera profil gracza, a w nim zmianę nicku), tak samo trzy ostatnie pokoje z ostatniej doby do szybkiego powrotu
   (wiersze „Wróć do …” na samej górze ekranu głównego: tylko pokoje, w których było co najmniej 2 graczy i które jeszcze istnieją, sprawdza to `/api/rooms`).
 - **Ekran główny**: kolejność to wiersze „Wróć do …” (gdy są żywe pokoje), sekcja „Ze znajomymi” z podpisem „Masz kod od znajomych?” i czterema polami kodu, a pod nią „Sam”
   (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” stoi w tacy). Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu.
   Zdanie z objaśnieniem („Grasz jako …, kółko u góry otwiera profil”) pokazuje się raz na urządzenie, przy pierwszym zapisie nicku (flaga w `localStorage`, `hintOnce`); gracz, który wraca, go nie widzi. „Sam” to wyzwanie dnia (największy kafel: nieruchoma klatka podglądu gry, nazwa i jedna linia stanu, bez wyniku „Liczy się pierwsza próba”, po grze „Dziś 3. z 12 · Zagraj trening”), do dwóch celów
-  pod rekordy (cudzy rekord, do którego graczowi najbliżej, i własny do obrony; wiersz to gra, mój wynik i zdanie „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%”, `homeGoals` w `home.ts`), a pod nimi cztery małe kafle: „Losowa gra”, „Wszystkie mini-gry”, Owocowy słoik i Klocki.
+  pod rekordy (cudzy rekord, do którego graczowi najbliżej, i własny do obrony; wiersz to gra, mój wynik i zdanie „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%”, `homeGoals` w `home.ts`), a pod nimi małe kafle: „Na ryby”, „Wszystkie mini-gry”, „Losowa”, Owocowy słoik i Klocki.
   Akcja wybrana bez nicku (gra, pokój, dołączenie) pokazuje pole „Wpisz nick, żeby …” i rusza sama po jego wpisaniu.
   Wypełniony przycisk ekranu jest jeden: „Utwórz pokój”, a przy pełnym kodzie „Dołącz” („Utwórz pokój” przechodzi wtedy na obrys; „Dołącz” bez pełnego kodu nie istnieje, bo ostatni wpisany znak dołącza od razu). Wyzwanie dnia to w całości klikalny kafel bez wypełnienia.
   Podpowiedzi rekordów pomijają zerowe wyniki w grach, w których wyższy wynik jest lepszy, bo nie ma czego bić ani bronić.
@@ -130,6 +130,14 @@ Mają własną grupę na początku lobby. Nie mają rekordów i nie wchodzą do 
 punkty, dogrywka i „Dalej” jak w Turnieju. Goście potwierdzają gotowość na osobnym ekranie (`CupSetup`). Zwycięzca trafia do rankingu pod `id` `igrzyska`, a partie w historii mają rodzaj `cup`.
 Zasady: `ZASADY-GIER.md` §18.
 
+### 2.6 Na ryby
+
+Gra solo z zapisem postępu na miesiące (`ryby`): łowisz, zapełniasz album 24 gatunków z trzech łowisk i kupujesz lepszy sprzęt. Zasady: `ZASADY-GIER.md` §19.
+
+To **gra bez pokoju**: nie jest `GameDefinition`, nie ma jej w `GAMES`, lobby, turnieju, wyzwaniu dnia, rekordach, historii partii ani raporcie.
+Otwiera ją kafel „Na ryby” na ekranie głównym (bez nicku najpierw o niego prosi), a „Wróć” z karty wędkarskiej i z portu prowadzi z powrotem.
+Otwarta gra ma w adresie `/#ryby`, więc odświeżenie wraca do niej. Jej ekrany to osobny plik, pobierany dopiero przy wejściu.
+
 ## 3. Architektura
 
 ```
@@ -143,6 +151,10 @@ Telefon (PWA, React)  ⇄  WebSocket  ⇄  Serwer Colyseus (Node)
 serwer je waliduje, losuje, liczy nowy stan i rozsyła każdemu graczowi jego widok.
 Jawny wyjątek: kanał `live` przenosi dekoracyjną liczbę zgłaszaną przez klienta. Nie trafia do `validateMove`,
 nie zmienia stanu zasad, wyników ani rekordów; serwer sprawdza tylko dostęp, format i limit wysyłki.
+
+**Gra bez pokoju** („Na ryby”): zasady to też czyste funkcje w `packages/games`, ale klient wysyła akcje przez HTTP (`/api/ryby`), a serwer trzyma zapis w SQLite
+(`ryby_profiles`, `ryby_keys`, `ryby_fish`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.
+Gracza rozpoznaje losowy klucz w ciasteczku HttpOnly (w bazie tylko jego skrót), a nie nick. Każda akcja to jedna transakcja, a powtórka po zerwanym połączeniu jest bezpieczna.
 
 ### Interfejs gry
 
@@ -338,7 +350,7 @@ Prościej i bezpiecznie dla gier z ukrytymi informacjami.
 |---|---|
 | Język | TypeScript (wszędzie) |
 | Monorepo | pnpm workspaces |
-| Serwer / pokoje | Colyseus (Node.js) + Express (statyczny frontend, `/api/stats`, `/api/records`, `/api/records/:gameId/top`, `/api/daily`, `/api/duels`, `/api/rooms`, `/api/profile/:nick`, `/api/profile/:nick/history`, `/api/report`) |
+| Serwer / pokoje | Colyseus (Node.js) + Express (statyczny frontend, `/api/stats`, `/api/records`, `/api/records/:gameId/top`, `/api/daily`, `/api/duels`, `/api/rooms`, `/api/profile/:nick`, `/api/profile/:nick/history`, `/api/report`, `/api/ryby` z `/action`, `/code`, `/link`, `/unlink` i `/unlink-others`) |
 | Walidacja wiadomości | zod (tylko w `packages/games`) |
 | Frontend | Vite + React, Tailwind, animacje w CSS (`index.css`) |
 | Ikony | Phosphor Icons |
@@ -367,4 +379,4 @@ Cloudflare Tunnel bez otwierania portów. SQLite w wolumenie objętym backupem h
 - Rzuty kośćmi i tasowanie kart tylko na serwerze.
 - Walidacja każdego ruchu (czy to tura gracza, czy ruch jest dozwolony, czy stać go na zakup).
 - Rate limiting wiadomości i limit liczby pokoi na IP.
-- Brak danych osobowych: tylko nick i losowy token sesji. Nick jest publiczny: trafia do rankingów i historii partii, bez IP, tokenów i id sesji.
+- Brak danych osobowych: tylko nick, losowy token sesji i losowy klucz „Na ryby”. Kod postępu działa jak hasło: nie trafia do adresów ani logów. Nick jest publiczny: trafia do rankingów i historii partii, bez IP, tokenów i id sesji.

@@ -263,22 +263,34 @@ export {
   type View as KlockiView,
 } from "./klocki.ts";
 export {
-  CASTS as RYBY_CASTS,
   createHaul as createRybyHaul,
-  createTrip as createRybyTrip,
-  type Fish as RybyFish,
   type Haul as RybyHaul,
+  type HaulFish as RybyHaulFish,
   haulPhase as rybyHaulPhase,
-  type HaulStatus as RybyHaulStatus,
   isHaulInput as isRybyHaulInput,
   MAX_DISTANCE as RYBY_MAX_DISTANCE,
-  POINTS as RYBY_POINTS,
   replayHaul as replayRybyHaul,
   type Size as RybySize,
   stepHaul as stepRybyHaul,
   type Temperament as RybyTemperament,
   TICKS_PER_SECOND as RYBY_TICKS_PER_SECOND,
 } from "./ryby.ts";
+export { type Bonus as RybyBonus, GEAR as RYBY_GEAR, type Gear as RybyGear, type GearItem as RybyGearItem, isOpen as isRybyWaterOpen, medal as rybyMedal, ODDS as RYBY_ODDS, SPECIES as RYBY_SPECIES, type SpeciesId as RybySpeciesId, speciesOf as rybySpecies, type Water as RybyWater, WATERS as RYBY_WATERS } from "./rybyGatunki.ts";
+export {
+  act as rybyAct,
+  type Action as RybyAction,
+  actionSchema as rybyActionSchema,
+  type AlbumEntry as RybyAlbumEntry,
+  type Catch as RybyCatch,
+  type Event as RybyEvent,
+  newSave as newRybySave,
+  type PlayerState as RybyPlayerState,
+  type PublicSave as RybyPublicSave,
+  publicSave as rybyPublicSave,
+  readSave as readRybySave,
+  type Refusal as RybyRefusal,
+  type Run as RybyRun,
+} from "./rybyWyprawa.ts";
 export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";

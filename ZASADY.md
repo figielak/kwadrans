@@ -240,8 +240,12 @@ animacja tylko go dogania na ekranie.
 - **Mechanizm**: keyframes w `index.css` z komentarzem, do czego służą, użyte przez `animate-[nazwa_czas_easing]`.
   Wyjątek: Owocowy słoik rysuje na Canvas 2D (`sloikDraw.ts`), więc jego efekty (ściśnięcie, krople soku, „+N”, drgnięcie słoika) liczy pętla klatek
   z czasami na górze `Sloik.tsx`; przy `prefers-reduced-motion` zostają tylko spadanie owoców i liczby.
-  Tak samo prototyp „Na ryby” (`rybyDraw.ts`, czasy na górze `Ryby.tsx`): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
-  przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy.
+  Tak samo „Na ryby” (cienie przy wyborze: `rybySwim.ts` i pętla klatek w `RybyWoda.tsx`, przy ograniczonym ruchu stoją; hol: `rybyDraw.ts`, wygląd i falowanie gatunków: `rybyLook.ts`, czasy na górze `RybyHol.tsx`; sklep: `rybyBuda.ts`, odsłona zakupu z czasami na górze `RybyZakup.tsx`, roleta `RybyRoleta.tsx`, której przy ograniczonym ruchu nie ma): plusk, drgnięcie sceny, zatrzymanie klatki na końcu holu i lot ryby liczy pętla klatek i nigdy nie zmieniają one symulacji;
+  przy `prefers-reduced-motion` zostają ruch ryby, zapowiedź i napisy. Odsłona złowionej ryby (`RybyOdslona.tsx`, czasy na górze pliku): zwykłe od razu, rzadka 1,4 s, legendarna 2,9 s (cień, błysk, kolory);
+  pierwsze dotknięcie kończy pokaz (`useShow`), a przy `prefers-reduced-motion` pokazu nie ma i ryba stoi.
+  Port (`RybyWidok.tsx`, krajobrazy w `rybyKrajobraz.ts`) ma tło w pętli, mały plusk po dotknięciu wody i wyskok złowionej już ryby co około 5 s; obraz nigdy tu nie drga. „Wypłyń” to sam spokojny najazd kamery, bez plusku.
+  Port, wybór cienia, hol i odsłona mają wspólną kamerę (`rybyKamera.ts`) i obraz na cały ekran pod panelami: następna scena zaczyna od okna, linii wody i zbliżenia, na których skończyła poprzednia (dojazd 0,9 s), panele wjeżdżają i zjeżdżają (`PANEL`, 0,3 s), a wybrany cień płynie do spławika z miejsca wyboru.
+  Zarobek z wyprawy dobiega po powrocie raz. Przy `prefers-reduced-motion` port to nieruchomy obraz, a „Wypłyń” działa od razu.
   Tak samo Wyścig kurczaków (`wyscigDraw.ts`, czasy na górze `WyscigKurczakow.tsx`): pióra, plusk, napisy, drgnięcie sceny i krótkie zatrzymanie obrazu po wpadce liczy pętla klatek i nigdy nie zmieniają one biegu;
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
@@ -277,6 +281,7 @@ animacja tylko go dogania na ekranie.
   | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
   | `poprawka-draw` | Poprawka: nowa karta wpada do mojej ręki znad stołu | `0.45s` |
   | `poprawka-stamp` | Poprawka: pieczątka skutku („+2”, pauza, zamiana, „×2”) wbija się i gaśnie | `1.4s` |
+  | `ryby-stamp` | Na ryby: pieczątka „Skopiowano” wbija się w kartę wędkarską i zostaje | `0.3s` |
   | `poprawka-hit` | Poprawka: miejsce osoby trafionej cudzą kartą drga, nie ekran | `0.4s` |
   | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
   | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
@@ -291,10 +296,6 @@ animacja tylko go dogania na ekranie.
   | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu | `0.2s` |
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
-  | `ryby-calm` | Na ryby (prototyp): cień spokojnej ryby płynie równo tam i z powrotem | `10s` |
-  | `ryby-jerky` | Na ryby (prototyp): cień płochliwej ryby płynie zrywami | `5s` |
-  | `ryby-diver` | Na ryby (prototyp): cień nurkującej ryby co chwilę schodzi w głąb i blednie | `8s` |
-  | `ryby-stubborn` | Na ryby (prototyp): cień upartej ryby prawie stoi i się kołysze | `7s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
@@ -312,7 +313,7 @@ animacja tylko go dogania na ekranie.
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; awatar gościa, gdy zgłasza gotowość | `0.35s` |
-  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju po błędzie | `0.3s` |
+  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
   | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
@@ -406,7 +407,15 @@ animacja tylko go dogania na ekranie.
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
-  | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba 30, strata 60 | 25 |
+  | Na ryby: zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
+  | Na ryby: znak kodu wskakuje w swoje pole | 8 |
+  | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta | 30 |
+  | Na ryby: koniec wyprawy, ryba wpada na żerdź; najcenniejsza | 12; 30 |
+  | Na ryby: roleta sklepu opada na ladę | 20 |
+  | Na ryby: moneta spada na ladę przy przytrzymaniu „Kup” | 8 |
+  | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |
+  | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie, odsłona najlepszego poziomu sprzętu | [30, 50, 30, 50, 60] |
+  | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |

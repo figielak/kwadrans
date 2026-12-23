@@ -3,7 +3,7 @@ import { KOLOR_COUNT } from "@kwadrans/games";
 /** Zapis wyników rekordów: jedno źródło jednostek dla rankingu, panelu po partii i ekranów końcowych gier. */
 
 const num = (n: number) => n.toFixed(1).replace(".", ",");
-export const plural = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? few : many}`;
+export const plural = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many}`;
 const hits = (n: number) => `${n} traf.`;
 const points = (n: number) => `${n} pkt`;
 const ms = (n: number) => `${n} ms`;
