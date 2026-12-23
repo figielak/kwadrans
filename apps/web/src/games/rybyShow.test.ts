@@ -1,6 +1,6 @@
 import type { RybyCatch } from "@kwadrans/games";
 import { expect, test } from "vitest";
-import { albumNews, isTrophy, lookOf, praise, rack } from "./rybyShow.ts";
+import { albumNews, bonusText, isTrophy, lookOf, praise, rack } from "./rybyShow.ts";
 
 /** Płoć ma od 120 do 350 mm. */
 const fish = (coins: number, mm = 150): RybyCatch => ({ species: "ploc", mm, coins });
@@ -27,9 +27,9 @@ test("przegrana chwali tylko rybę, która była tuż przy brzegu", () => {
 test("podpis cienia liczy się z pospolitych, więc nie zdradza rzadkiej ani legendarnej ryby", () => {
   expect(lookOf("staw", "small", 1)).toEqual({ coins: [6, 18], heavy: false });
   expect(lookOf("staw", "medium", 1)).toEqual({ coins: [14, 36], heavy: false });
-  expect(lookOf("staw", "big", 1)).toEqual({ coins: [26, 60], heavy: true });
+  expect(lookOf("staw", "big", 1)).toEqual({ coins: [40, 90], heavy: true });
   expect(lookOf("staw", "big", 2).heavy).toBe(false);
-  expect(lookOf("jezioro", "big", 2)).toEqual({ coins: [52, 120], heavy: true });
+  expect(lookOf("jezioro", "big", 2)).toEqual({ coins: [95, 215], heavy: true });
 });
 
 test("album: nowy gatunek, potem dłuższa ryba, z odmianą nazwy", () => {
@@ -56,4 +56,10 @@ test("po odświeżeniu strony najcenniejsza ryba wraca z zapisu, a resztę wida�
   const { hung, more } = rack([fish(4)], fish(20, 300), 6);
   expect(hung.map((f) => f.coins)).toEqual([20, 4]);
   expect(more).toBe(4);
+});
+
+test("premia mówi, za co jest", () => {
+  expect(bonusText([])).toBe(null);
+  expect(bonusText([{ kind: "species", coins: 20 }])).toBe("w tym nowy gatunek +20");
+  expect(bonusText([{ kind: "species", coins: 300 }, { kind: "gold", coins: 1200 }])).toBe("w tym nowy gatunek +300, złoty medal +1\u00a0200");
 });

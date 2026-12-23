@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import { JERK_WARNING, type Size, SIZES, TEMPERAMENTS } from "./ryby.ts";
-import { coins, drawCast, GEAR, type Gear, hasSonar, haulFish, medal, type Rarity, SPECIES, type SpeciesId, speciesOf, WATERS, type Water } from "./rybyGatunki.ts";
+import { BONUS, bonuses, coins, drawCast, GEAR, type Gear, hasSonar, haulFish, medal, type Rarity, SPECIES, type SpeciesId, speciesOf, WATERS, type Water } from "./rybyGatunki.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
 // - 24 gatunki, po 8 na łowisko: 4 pospolite, 2 niepospolite, 1 rzadki, 1 legendarny,
@@ -67,6 +67,10 @@ describe("katalog", () => {
         expect(Number.isInteger(min) && Number.isInteger(max) && min > 0 && max > min, s.id).toBe(true);
       }
     }
+  });
+
+  test("ceny sprzętu: przeciętny gracz łowi na następny zakup najwyżej około 90 ryb (symulacja z 27-14)", () => {
+    expect(GEAR).toEqual({ rod: [0, 450, 2600, 7500], float: [0, 400, 1300, 2100, 4500, 9500], boat: [0, 1000, 4800], sonar: [0, 1600, 3600, 8500] });
   });
 
   test("sprzęt ma 4 wędki, 6 spławików, 3 łódki i 4 poziomy echosondy, pierwszy poziom za darmo, każdy następny droższy", () => {
@@ -158,6 +162,32 @@ describe("rzut", () => {
         end = at + ticks;
       }
     }
+  });
+});
+
+describe("premie", () => {
+  /** Płoć ma od 120 do 350 mm: brąz od 258, srebro od 304, złoto od 339. */
+  const [none, bronze, silver, gold] = [200, 260, 310, 345];
+  const { staw } = BONUS;
+
+  test("rosną z łowiskiem i z kolorem medalu", () => {
+    expect(BONUS).toEqual({
+      staw: { species: 20, bronze: 10, silver: 20, gold: 50 },
+      jezioro: { species: 100, bronze: 50, silver: 100, gold: 250 },
+      glebina: { species: 300, bronze: 150, silver: 300, gold: 750 },
+    });
+  });
+
+  test("nowy gatunek płaci raz, a od razu z medalem płaci też za medal", () => {
+    expect(bonuses("ploc", none, undefined)).toEqual([{ kind: "species", coins: staw.species }]);
+    expect(bonuses("ploc", bronze, undefined)).toEqual([{ kind: "species", coins: staw.species }, { kind: "bronze", coins: staw.bronze }]);
+    expect(bonuses("ploc", none, none)).toEqual([]);
+  });
+
+  test("lepszy medal płaci za wszystkie pominięte kolory, a ten sam albo gorszy nic", () => {
+    expect(bonuses("ploc", gold, none)).toEqual([{ kind: "gold", coins: staw.bronze + staw.silver + staw.gold }]);
+    expect(bonuses("ploc", gold, bronze)).toEqual([{ kind: "gold", coins: staw.silver + staw.gold }]);
+    for (const [now, best] of [[bronze, bronze], [bronze + 5, bronze], [bronze, gold], [silver, gold], [gold, gold]]) expect(bonuses("ploc", now, best)).toEqual([]);
   });
 });
 

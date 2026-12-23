@@ -1,13 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import { createHaul, haulPhase, MAX_TICKS, replayHaul, type Size, SIZES, stepHaul, TICKS_PER_SECOND } from "./ryby.ts";
-import { coins, GEAR, haulFish, SPECIES, type SpeciesId, speciesOf, WATERS } from "./rybyGatunki.ts";
+import { BONUS, bonuses, coins, GEAR, haulFish, SPECIES, type SpeciesId, speciesOf, WATERS } from "./rybyGatunki.ts";
 import { act, type Action, actionSchema, newSave, type Outcome, publicSave, readSave, type Refusal, type Save } from "./rybyWyprawa.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19:
 // - zapis to zwykły JSON: wersja, monety, sprzęt, wyprawa albo null,
 // - wyprawa trwa, dopóki gracz nie wróci na brzeg: wybór cienia, hol, monety od razu; strata nic nie daje i zaczyna następny rzut,
 // - ten sam wynik wysłany drugi raz dostaje pierwszą odpowiedź i nie płaci ponownie,
+// - nowy gatunek i pierwszy medal danego koloru w gatunku dają jednorazową premię, liczoną z albumu sprzed połowu,
 // - wynik szybszy niż hol (tolerancja 1 s) jest odrzucany,
 // - pierwsza wyprawa profilu uczy: dwa rzuty z jedną małą rybą, najpierw bez szarpnięć, od trzeciego zwykły wybór,
 // - sprzęt kupuje się po kolei i poza wyprawą,
@@ -17,15 +18,17 @@ const NOW = 1_000_000;
 /** Pusty album. */
 const NONE: ReadonlySet<SpeciesId> = new Set();
 const RICH = 1_000_000;
+/** Album z najdłuższą rybą każdego gatunku: żadna następna nie daje premii. */
+const FULL: ReadonlyMap<SpeciesId, number> = new Map(SPECIES.map((s) => [s.id, s.mm[1]]));
 
 /** Akcja, która musi się udać. */
-function ok(save: Save, action: Action, now = NOW, seed = 1): Outcome {
-  const result = act(save, action, createRng(seed), now);
+function ok(save: Save, action: Action, now = NOW, seed = 1, album = FULL): Outcome {
+  const result = act(save, action, createRng(seed), now, album);
   if ("refusal" in result) throw new Error(`Odmowa: ${result.refusal}`);
   return result;
 }
 const refused = (save: Save, action: Action, now = NOW): Refusal | null => {
-  const result = act(save, action, createRng(1), now);
+  const result = act(save, action, createRng(1), now, FULL);
   return "refusal" in result ? result.refusal : null;
 };
 /** Gracz po nauce; pierwsza wyprawa profilu ma osobne testy. */
@@ -298,6 +301,40 @@ describe("wynik holu", () => {
       expect(waitMs).toBeGreaterThanOrEqual(1000);
       expect(waitMs).toBeLessThanOrEqual(3000);
     }
+  });
+});
+
+describe("premie", () => {
+  const catches = () =>
+    Array.from({ length: 60 }, (_, i) => picked(i + 1, "medium")).flatMap((s) => {
+      const h = haul(s);
+      return h.landed ? [{ s, ...h, fish: hidden(s) }] : [];
+    });
+  const sum = (list: readonly { coins: number }[]) => list.reduce((total, b) => total + b.coins, 0);
+
+  test("wchodzą do monet i zarobku wyprawy, a cena ryby zostaje osobno", () => {
+    const all = catches();
+    expect(all.length).toBeGreaterThan(30);
+    for (const { s, action, end, fish: { species, mm } } of all) {
+      const { save: after, events } = ok(s, action, end, 1, new Map());
+      const extra = bonuses(species, mm, undefined);
+      const paid = coins(species, mm);
+      expect(extra[0]).toEqual({ kind: "species", coins: BONUS.staw.species });
+      expect(events).toEqual([{ type: "caught", species, mm, coins: paid, bonuses: extra }]);
+      expect(after.coins - s.coins).toBe(paid + sum(extra));
+      expect(after.trip).toMatchObject({ coins: paid + sum(extra), best: { species, mm, coins: paid } });
+    }
+  });
+
+  test("powtórzony wynik oddaje tę samą premię i nie płaci jej drugi raz, także gdy ryba jest już w albumie", () => {
+    const { s, action, end, fish } = catches()[0];
+    const first = ok(s, action, end, 1, new Map());
+    expect(ok(first.save, action, end, 1, new Map([[fish.species, fish.mm]]))).toEqual({ save: first.save, events: first.events });
+  });
+
+  test("strata nie daje premii", () => {
+    const s = picked();
+    expect(ok(s, lose(s), NOW, 1, new Map()).save.coins).toBe(s.coins);
   });
 });
 

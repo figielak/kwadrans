@@ -60,6 +60,8 @@ function land(ryby: Ryby, id: number, now = T) {
   if (!caught) throw new Error(`Ryba uciekła: ${JSON.stringify(events)}`);
   return { action, events, caught };
 }
+/** Cena ryby razem z premiami. */
+const paidFor = ({ coins, bonuses = [] }: Extract<RybyEvent, { type: "caught" }>) => bonuses.reduce((sum, b) => sum + b.coins, coins);
 
 describe("profil", () => {
   it("nowy profil ma pusty zapis i album, a rozpoznaje go tylko jego klucz", () => {
@@ -134,7 +136,7 @@ describe("łowienie", () => {
     const { id } = ryby.create("Ala", T);
     const { caught } = land(ryby, id);
     expect(rows("ryby_fish")).toMatchObject([{ species: caught.species, mm: caught.mm, water: "staw", caught_at: T + 60_000, catcher: id, owner: id }]);
-    expect(ryby.state(id).save.coins).toBe(caught.coins);
+    expect(ryby.state(id).save.coins).toBe(paidFor(caught));
   });
 
   it("powtórzony wynik oddaje pierwszą odpowiedź bez drugiej ryby i drugich monet", () => {
@@ -143,7 +145,16 @@ describe("łowienie", () => {
     const { action, events, caught } = land(ryby, id);
     expect(ok(ryby, id, action, T + 90_000)).toEqual(events);
     expect(rows("ryby_fish")).toHaveLength(1);
-    expect(ryby.state(id).save.coins).toBe(caught.coins);
+    expect(ryby.state(id).save.coins).toBe(paidFor(caught));
+  });
+
+  it("premię za nowy gatunek liczy album tego gracza w bazie", () => {
+    const { ryby } = openStats(path);
+    const insert = raw().prepare("INSERT INTO ryby_fish (species, mm, water, caught_at, catcher, owner) VALUES ('ploc', 350, 'staw', ?, ?, ?)");
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    insert.run(T, ola, ola);
+    expect(land(ryby, ala).caught.bonuses?.[0].kind).toBe("species");
+    expect(land(ryby, ola).caught.bonuses).toBeUndefined();
   });
 
   it("strata i odmowa nie tworzą ryby, a odmowa nie zmienia zapisu", () => {
