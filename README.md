@@ -129,7 +129,7 @@ ssh castle 'cd /opt/homelab && git pull --ff-only && cd stacks/kwadrans && docke
 ```
 
 Konkretna wersja albo powrót do starszej: `scripts/kwadrans-version.sh <sha>`, dalej tak samo. Ustawienia produkcji zmienia się tylko przez repo `homelab`,
-nie ręcznie na Pi; `docker-compose.yml` i `cloudflared/` z tego repo nie są już przez nią używane.
+nie ręcznie na Pi.
 Baza, kopie i odtwarzanie od zera: `docs/services/kwadrans.md` w `homelab`.
 
 Kontener ma system plików tylko do odczytu: serwer może pisać tylko w `/app/data` (baza) i `/tmp` (znika przy restarcie).

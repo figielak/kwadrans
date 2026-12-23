@@ -9,7 +9,7 @@ coverage/
 .env
 .env.*
 !.env.example
-# Klucze tunelu Cloudflare (credentials.json, cert.pem); config.yml zostaje w repo
+# Klucze tunelu Cloudflare (credentials.json, cert.pem); stack produkcji jest w repo homelab
 cloudflared/*.json
 cloudflared/*.pem
 

@@ -39,7 +39,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
   bez lobby, kodu, wyboru koloru i wpisu w ostatnich pokojach. Po partii „Jeszcze raz” albo „Wyjdź”; wyniki trafiają do tych samych rekordów.
   Pierwsza partia pokazuje instrukcję bez odliczania, a „Jeszcze raz” od razu uruchamia grę bez instrukcji, zawsze po decyzji gracza.
 - **Wyzwanie dnia**: jedna mini-gra dziennie, ta sama dla wszystkich (`dailyGame` w core.ts: lista tasowana raz na cykl, więc każda gra wypada raz na tyle dni, ile jest gier;
-  dzień zmienia się o polskiej północy, `TZ` w docker-compose). Pierwsza rozpoczęta (po instrukcji) próba z kafla wyzwania danego `nickKey`
+  dzień zmienia się o polskiej północy, `TZ` w stacku repo `homelab`). Pierwsza rozpoczęta (po instrukcji) próba z kafla wyzwania danego `nickKey`
   ma wspólny układ dnia: `setup` dostaje `createRng(dailySeed(dzień, gra))`, więc wszyscy grają to samo; ziarno dotyczy tylko `setup`.
   Tylko ta próba trafia do rankingu dnia (`/api/daily`, wiersze `matches.daily = 1` od północy, porządek jak w rekordach). Próba porzucona po starcie
   zużywa dzień bez wyniku, żeby nie dało się podejrzeć układu i zacząć od nowa. Kolejne próby tego dnia, także „Jeszcze raz”, to trening z losowym układem:
@@ -373,8 +373,8 @@ Szczegółowa mapa kodu: `.telos/MAP.md`.
 
 ## 6. Hosting
 
-Raspberry Pi w homelabie, kontener Docker (`mem_limit: 256m`) serwuje frontend i WebSockety; `games.figielak.dev` wystawia
-Cloudflare Tunnel bez otwierania portów. SQLite w wolumenie objętym backupem homelaba. Plan B: ten sam obraz na Cloud Run
+Raspberry Pi w homelabie (stack w repo `homelab`), kontener Docker (`mem_limit: 256m`) serwuje frontend i WebSockety; `games.figielak.dev` wystawia
+Cloudflare Tunnel bez otwierania portów. SQLite w katalogu na hoście z kopią co 6 h. Plan B: ten sam obraz na Cloud Run
 (`max-instances=1`, timeout 60 min, SQLite → Firestore). Szczegóły: `README.md`.
 
 ## 7. Bezpieczeństwo i fair play
