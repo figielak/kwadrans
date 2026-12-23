@@ -153,7 +153,7 @@ export function Waga({ view, no, kept, onDone }: { view: RybyContestView; no: nu
         // Miejsce czeka na wskazówkę, ale jego kafel stoi od początku, żeby scena nie zmieniała wysokości.
         <div className="tile min-h-23 p-4" role="status">
           {done && (
-            <div className="grid animate-[stone-pop_0.35s_ease-out] gap-0.5">
+            <div className="grid origin-left animate-[stone-pop_0.35s_ease-out] gap-0.5">
               <p className="text-xl font-extrabold">{me.place}. miejsce</p>
               <p className="text-sm text-pretty text-fg-muted">{chaseLine(view.table)}</p>
             </div>

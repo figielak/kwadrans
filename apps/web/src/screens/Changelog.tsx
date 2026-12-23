@@ -4,6 +4,12 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.2.1",
+    title: "Poprawka wyników",
+    date: "2026-12-23",
+    changes: ["Twoje miejsce po gonitwie w Wyścigu kurczaków i po podejściu w Połowie tygodnia nie wyskakuje już na chwilę poza krawędź ekranu"],
+  },
+  {
     version: "2.2.0",
     title: "Połów tygodnia",
     date: "2026-12-23",
