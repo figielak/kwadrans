@@ -114,7 +114,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   „Odłącz to urządzenie” shows the code first, then forgets this device; „Wyloguj pozostałe urządzenia” forgets the rest and shows the new code.
   Remind once, after the first gear bought, that the code also saves progress.
   Accept: two browser contexts share one profile by code; a switch never leaves a profile without a shown code.
-- [ ] **27-13 Put it in the app**
+- [x] **27-13 Put it in the app**
   Tile „Na ryby” in „Sam” on `Home.tsx`, opening the game without a room; asks for a nick like other actions. Remove `/dev/ryby` from `main.tsx` and
   `index.ts`, the point ranges and code used only by the prototype.
   Docs: `KONCEPT.md` (catalogue, „Bez kont”, API, architecture: a game without a room), `ZASADY.md` (haptics, animations), `DESIGN.md` if needed.
@@ -181,6 +181,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-12: `RybyKod.tsx`, new calls in `rybyNet.ts`. Three browser contexts against a real server: a guest joins by code, a switch and a disconnect show the current code first (fetched right before the question),
   a lost answer to `/link` is safe, the way back by code works. Found on the way: a disconnected device silently got an empty profile with the next trip. Now an unknown key gives 401 once and clears the cookie,
   and the game explains it. The reminder comes once, 1.2 s after a purchase, from any gear if the player has not seen it. Not checked on a phone.
+- 27-13: the tile opens `Ryby.tsx` (own chunk, 47 kB gzip) inside `Home.tsx`; `/#ryby` in the address brings a reload back to the game. „Wróć” stands on the card and in the harbour.
+  Home had 7 px to spare at 360×640, so „Losowa gra” became a narrow button beside „Wszystkie mini-gry”; a returning player still has 5 px left above the tray. `start.mjs` has a „ryby” scenario.
+  The dev page `/dev/ryby/gatunki` stays, only in `pnpm dev`. Not checked on a phone.
 - Done in 27-11: `buy` is not safe to retry, because after a lost answer the repeat buys the next level. Send the level with the action and refuse a wrong one.
   The start screen is a plain placeholder; the sonar label „Nie ma w albumie” is already on the shadows.
 - For 27-08: `publicSave(save, album)` needs the set of caught species from `ryby_fish`; a shadow gets `unseen` only on water covered by the sonar.
