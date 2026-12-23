@@ -35,6 +35,9 @@ export const VIBRATE = {
   letter: 8,
   /** Na ryby: pieczątka na karcie wędkarskiej i wczytana karta. */
   stamp: 30,
+  /** Na ryby: koniec wyprawy, ryba wpada na żerdź; najcenniejsza mocniej. */
+  hang: 12,
+  haul: 30,
   /** Na ryby: roleta sklepu opada na ladę. */
   shutter: 20,
   /** Na ryby: moneta spada na ladę, gdy gracz przytrzymuje „Kup”. */

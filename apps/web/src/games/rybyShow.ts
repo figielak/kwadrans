@@ -41,3 +41,16 @@ export function lookOf(water: RybyWater, size: RybySize, rod: number) {
     heavy: common.every((s) => s.weight > rod),
   };
 }
+
+/** Tyle ryb mieści się na żerdzi po wyprawie. */
+const RACK = 5;
+/**
+ * Połów na żerdź: najcenniejsza na środku, następne na przemian z prawej i z lewej.
+ * `kept` zna tylko ryby od ostatniego wczytania strony; `best` i `landed` pochodzą z zapisu, więc wygrywają. `more`: ile ryb się nie zmieściło.
+ */
+export function rack(kept: readonly RybyCatch[], best: RybyCatch | null, landed: number): { hung: RybyCatch[]; more: number } {
+  const known = !best || kept.some((f) => f.species === best.species && f.mm === best.mm);
+  const top = [...kept, ...(known ? [] : [best])].sort((a, b) => b.coins - a.coins).slice(0, RACK);
+  const hung = top.reduce<RybyCatch[]>((row, fish, i) => (i % 2 ? [...row, fish] : [fish, ...row]), []);
+  return { hung, more: Math.max(0, landed - hung.length) };
+}

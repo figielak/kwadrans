@@ -1,6 +1,6 @@
 import type { RybyCatch } from "@kwadrans/games";
 import { expect, test } from "vitest";
-import { albumNews, isTrophy, lookOf, praise } from "./rybyShow.ts";
+import { albumNews, isTrophy, lookOf, praise, rack } from "./rybyShow.ts";
 
 /** Płoć ma od 120 do 350 mm. */
 const fish = (coins: number, mm = 150): RybyCatch => ({ species: "ploc", mm, coins });
@@ -39,4 +39,21 @@ test("album: nowy gatunek, potem dłuższa ryba, z odmianą nazwy", () => {
   expect(albumNews({ species: "szczupak", mm: 900, coins: 80 }, [entry("szczupak", 3, 900)])).toBe("Twój największy szczupak");
   expect(albumNews({ species: "szczupak-widmo", mm: 1200, coins: 80 }, [entry("szczupak-widmo", 2, 1200)])).toBe("Twój największy Szczupak Widmo");
   expect(albumNews(fish(10, 150), [entry("ploc", 2, 200)])).toBe(null);
+});
+
+test("na żerdzi najcenniejsza ryba wisi na środku, a obok coraz tańsze", () => {
+  const coins = (list: RybyCatch[], best: RybyCatch | null, landed = list.length) => {
+    const { hung, more } = rack(list, best, landed);
+    return [hung.map((f) => f.coins), more];
+  };
+  expect(coins([], null)).toEqual([[], 0]);
+  expect(coins([fish(9)], fish(9))).toEqual([[9], 0]);
+  expect(coins([fish(1), fish(5), fish(3)], fish(5))).toEqual([[1, 5, 3], 0]);
+  expect(coins([1, 2, 3, 4, 5, 6, 7].map((n) => fish(n)), fish(7))).toEqual([[3, 5, 7, 6, 4], 2]);
+});
+
+test("po odświeżeniu strony najcenniejsza ryba wraca z zapisu, a resztę widać w liczbie", () => {
+  const { hung, more } = rack([fish(4)], fish(20, 300), 6);
+  expect(hung.map((f) => f.coins)).toEqual([20, 4]);
+  expect(more).toBe(4);
 });

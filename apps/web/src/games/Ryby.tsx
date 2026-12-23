@@ -13,7 +13,8 @@ import { createCamera, PANEL_IN } from "./rybyKamera.ts";
 import { drawShore } from "./rybySprzet.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
 import { Hol, Water } from "./RybyHol.tsx";
-import { Coins, Port } from "./RybyPort.tsx";
+import { type Kept, Koniec } from "./RybyKoniec.tsx";
+import { Port } from "./RybyPort.tsx";
 import { useRoleta } from "./RybyRoleta.tsx";
 import { Shop } from "./RybySklep.tsx";
 import { RybyMedal } from "./RybyMedal.tsx";
@@ -91,31 +92,6 @@ function Outcome({ before, fish, event, distance, reloaded, album, water, gear }
   );
 }
 
-function Summary({ run: { casts, landed, coins, best } }: { run: RybyRun }) {
-  return (
-    <section className="flex grow flex-col gap-3.5">
-      <div className="tile p-4 text-center">
-        <p className="label">Cała wyprawa</p>
-        <p className="mt-1 font-mono text-4xl font-bold tabular-nums">
-          +{coins} <span className="text-lg">{coinWord(coins)}</span>
-        </p>
-        <p className="mt-1">
-          Wyciągnięte: {landed} z {casts}
-        </p>
-      </div>
-      {best && (
-        <div className="tile p-4">
-          <p className="label">Najcenniejsza ryba</p>
-          <p className="mt-2 flex items-center justify-between gap-3 font-bold">
-            {rybySpecies(best.species).name}
-            <span className="font-mono tabular-nums">{cm(best.mm)}</span>
-          </p>
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** `paid`: właśnie doszły monety; bez tego liczba stoi, bo pasek wraca na każdym ekranie. */
 const Hud = ({ run, coins, paid = false }: { run: RybyRun; coins: number; paid?: boolean }) => (
   <Stats
@@ -170,7 +146,7 @@ type Phase =
   | { type: "loading" | "idle" | "broken" | "unlinked" }
   | { type: "fight"; water: RybyWater; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: RybyRun; ended: false | "landed" | "lost" }
   | ({ type: "outcome" } & Result)
-  | { type: "summary"; run: RybyRun };
+  | { type: "summary"; run: Trip };
 
 /** Wynik holu z odpowiedzi serwera; null, gdy ten hol rozliczyło już inne urządzenie. */
 function resultOf({ events, refusal }: Answer, before: RybyRun, distance: number, reloaded: boolean): Result | null {
@@ -191,6 +167,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   const [chosen, setChosen] = useState<RybySize | null>(null);
   /** Wybrane łowisko; bez wyboru najdalsze, na które dopływa łódka. */
   const [picked, setPicked] = useState<RybyWater | null>(null);
+  /** Ryby tej wyprawy od wczytania strony; zapis pamięta tylko najcenniejszą. */
+  const [kept, setKept] = useState<readonly Kept[]>([]);
   /** Każde wejście do gry zaczyna się od karty; stan wczytuje się i rozlicza pod nią. */
   const [start, setStart] = useState(true);
   const answer = useRef<Promise<Answer> | null>(null);
@@ -213,6 +191,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     writePending(null);
     setState(got.state);
     const result = resultOf(got, before, distance, reloaded);
+    const fish = result?.fish;
+    if (fish) setKept((all) => [...(before.casts ? all : []), { ...fish, fresh: got.state.album.some((e) => e.species === fish.species && e.count === 1) }]);
     setPhase(result ? { type: "outcome", ...result } : { type: "idle" });
   };
 
@@ -244,6 +224,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   /** Akcja spoza holu; przycisk czeka na odpowiedź. */
   const act = async (action: RybyAction): Promise<RybyPlayerState | null> => {
     setBusy(true);
+    if (action.type === "startTrip") setKept([]);
     // Wybrany cień musi dotrwać do zmiany ekranu: hol zaczyna od jego miejsca.
     if (action.type !== "pick") setChosen(null);
     try {
@@ -277,6 +258,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     writePending(null);
     writeSeen(next?.album ?? []);
     setStart(false);
+    setKept([]);
     open(next).catch(broken);
   };
   /** Wyprawa prosto z albumu albo sklepu. */
@@ -318,8 +300,14 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         gear={gear}
         busy={busy}
         note={note}
-        onBack={() => onView("game")}
-        onMove={() => onView("move")}
+        onBack={() => {
+          setPhase({ type: "idle" });
+          onView("game");
+        }}
+        onMove={() => {
+          setPhase({ type: "idle" });
+          onView("move");
+        }}
         onSail={sailTo}
         // Po zgubionej odpowiedzi powtórka dostaje odmowę, więc o zakupie mówi stan, a nie zdarzenie.
         onBuy={async (item, level) => ((await act({ type: "buy", item, level }))?.save.gear[item] ?? 0) >= level}
@@ -337,11 +325,36 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         onError={broken}
       />
     );
+  if (phase.type === "summary") {
+    // Zarobek doliczył się tutaj, więc port nie liczy go drugi raz.
+    const leave = (to: () => void) => () => {
+      setPurse(null);
+      setPhase({ type: "idle" });
+      to();
+    };
+    const { run } = phase;
+    return (
+      <Koniec
+        run={run}
+        water={run.water}
+        kept={kept}
+        coins={coins}
+        gear={gear}
+        album={album}
+        onPort={leave(() => {})}
+        // Podsumowanie zostaje pod roletą; zamyka je dopiero wyjście ze sklepu.
+        onShop={() => {
+          setPurse(null);
+          onView("shop");
+        }}
+        onAgain={leave(() => sailTo(run.water))}
+      />
+    );
+  }
   return (
     <>
-      <header className="flex min-h-12 items-center justify-between gap-3">
+      <header className="flex min-h-12 items-center">
         <h1 className="screen-title">Na ryby</h1>
-        {phase.type === "summary" && <Coins coins={coins} />}
       </header>
       {stage()}
     </>
@@ -387,13 +400,6 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
           {trip && <Hud run={trip} coins={coins} paid={!!phase.fish} />}
           <Outcome {...phase} album={album} water={trip?.water ?? "staw"} gear={gear} />
           <Action onClick={() => setPhase({ type: "idle" })}>Dalej</Action>
-        </>
-      );
-    if (phase.type === "summary")
-      return (
-        <>
-          <Summary run={phase.run} />
-          <Action onClick={() => setPhase({ type: "idle" })}>Do portu</Action>
         </>
       );
     if (trip) {

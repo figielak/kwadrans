@@ -410,6 +410,7 @@ animacja tylko go dogania na ekranie.
   | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: znak kodu wskakuje w swoje pole | 8 |
   | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta | 30 |
+  | Na ryby: koniec wyprawy, ryba wpada na żerdź; najcenniejsza | 12; 30 |
   | Na ryby: roleta sklepu opada na ladę | 20 |
   | Na ryby: moneta spada na ladę przy przytrzymaniu „Kup” | 8 |
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |
