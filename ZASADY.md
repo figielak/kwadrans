@@ -308,8 +308,9 @@ animacja tylko go dogania na ekranie.
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
+  | `rytm-swing` | Rytm: wahadło metronomu, skrajne położenie to chwila uderzenia; gaśnie w 0,3 s, gdy gracz przejmuje tempo (czas w grze to odstęp metronomu, ze stylu); przy `prefers-reduced-motion` stoi, a uderzenie widać po błysku i cyfrze | `0.6s` podgląd i takt bazowy |
   | `stoper-gone` | Stoper: licznik rozpływa się po 3 s, gdy trzeba zacząć liczyć w głowie | `0.5s` |
-  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu, Za zasłoną po dotknięciu: fala w kolorze gracza rozchodzi się spod palca, w Refleksie większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
+  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu, Za zasłoną po dotknięciu, Rytm przy każdym stuknięciu (mała, gdy dotknięcie się nie liczy): fala w kolorze gracza rozchodzi się spod palca, w Refleksie większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |

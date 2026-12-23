@@ -453,30 +453,30 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Osobne napisy mają też pusta plansza („Czysta plansza!”), trzeci i kolejny klocek z rzędu zamykający linię („Seria 3!”) i nowa gwiazdka. Napisy nie dają punktów, a efekty nie blokują następnego klocka.
 
 ### Rytm (`rytm`)
-- Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie
-  przez 10 s (`TAP_MS`), licząc od ostatniego uderzenia metronomu.
-- Tempo jest stałe: 100 BPM, w stanie `interval = 600` ms, oraz `nonce` (rewanż ma to samo tempo, nonce montuje grę od nowa).
-  Dawne partie miały losowe 70-130 BPM co 5 (`interval` 462-857); ich stan i rekordy zostają bez przeliczania, a wynik, walidacja
-  i ekran zawsze czytają `interval` ze stanu. Historia rekordów łączy partie o różnych tempach (ZG4-v1 §3.2).
-- Jeden ruch z `taps`: czasy stuknięć w ms (int) od ostatniego uderzenia metronomu. Stuknięcia przed nim i po 10 s ekran ignoruje.
-- Wynik liczy serwer (`deviation`): odstępy to różnice kolejnych czasów, pierwszy liczy się od ostatniego uderzenia metronomu.
-  Błąd odstępu = różnica względem `interval`, ucięta do `interval`. Oczekiwana liczba odstępów to `floor(10 000 / interval) − 1`
-  (`expected`; jedno uderzenie zapasu, żeby grający odrobinę za wolno nie tracił ostatniego stuknięcia o włos); każdy brakujący
-  liczy się jak najgorszy, czyli `interval`. Wynik = suma błędów podzielona przez większą z liczb: oczekiwaną i faktyczną liczbę odstępów,
-  zaokrąglona do ms.
+- Trzy rundy w stałej kolejności: wolno 80 BPM, szybko 120 BPM, średnio 100 BPM (`INTERVALS`, odstępy 750, 500 i 600 ms). Tempa są te same
+  w każdej partii, żeby wyniki dało się porównać; `nonce` tylko odróżnia partie (rewanż montuje grę od nowa).
+- Runda: 1 s ciszy, metronom gra 4 uderzenia (`BEATS`) i cichnie, a gracz stuka 6 razy (`TAPS`) dalej w tym samym tempie. Szóste stuknięcie kończy rundę;
+  bez niego kończy ją okno 8 odstępów od ostatniego uderzenia (`windowOf`). Potem 1,6 s werdyktu i następne tempo. Cała partia trwa około 25 s.
+- Dotknięcia w trakcie metronomu i do 0,3 s po jego ostatnim uderzeniu (`GUARD_MS`) nie są stuknięciami: można stukać razem z metronomem bez kary.
+  Ekran pokazuje przy nich tylko małą falę, a serwer odrzuca wynik z takim czasem.
+- Jeden ruch z `taps`: dla każdej rundy lista czasów w ms (int) od ostatniego uderzenia metronomu.
+- Wynik liczy serwer (`deviation`, `total`): odstępy to różnice kolejnych czasów, pierwszy liczy się od ostatniego uderzenia metronomu.
+  Błąd stuknięcia = różnica względem odstępu metronomu, ucięta do jego połowy; każde brakujące z 6 liczy się jak najgorsze, czyli pół odstępu.
+  Wynik = średnia z 18 błędów, zaokrąglona do ms, od 0 do 308; mniej lepiej, równe to remis.
+- Ucięcie do połowy: zgubione uderzenie kosztuje 14-21 ms wyniku, więc jedna wpadka nie przekreśla partii, a klepanie na oślep nie jest lepsze niż brak stuknięć.
 - Odchyłka liczy się z odstępów, nie od idealnej siatki metronomu: przy siatce mały błąd tempa kumuluje się i po rozjechaniu
   o pół uderzenia wynik jest przypadkowy.
-- Skutki: pominięte uderzenie to jeden odstęp z pełnym błędem, klepanie na oślep daje wynik bliski `interval`,
-  a dwa idealne stuknięcia i koniec nie wygrywają.
-- Wynik = średnia odchyłka w ms (int, od 0 do `interval`), mniej lepiej; równe to remis.
-- Walidacja: najwyżej 60 czasów (`MAX_TAPS`), każdy całkowity 1-10 000, ściśle rosnące. Pusta lista = limit czasu = wynik równy `interval`.
-- Grający nie widzi limitu tury po starcie (jak w Stoperze: pasek tykający co sekundę podawałby tempo 60 BPM); ekran stukania
-  nie ma licznika sekund, tylko płynny pasek.
-- Jedyna gra z dźwiękiem: metronom klika (WebAudio), błyska polem (pierwsze uderzenie taktu mocniej) i wibruje 30. Bez gestu
-  (start sam po 15 s instrukcji) albo przy wyciszonym telefonie zostaje błysk i wibracja, więc gra jest grywalna z samym błyskiem.
-- Ekran: całe pole reaguje na dotyk i błyska kolorem gracza. Ekran końcowy: kafel z własnym tempem w BPM obok celu i tabela z odchyłkami.
-  Serwer zachowuje czasy stuknięć w mapie `taps` gracza; kafel czyta tę mapę również po odświeżeniu i w rekordowej partii.
-  Dawny detail bez mapy i wynik bez stuknięć pokazują tabelę z odchyłką, bez domniemanego tempa. Punktacja i rekordy pozostają bez zmian.
+- Walidacja: dokładnie 3 listy, w każdej najwyżej 6 czasów całkowitych od 300 do 8 odstępów, ściśle rosnących; runda może być pusta. Pusta lista rund = limit czasu = 308 ms.
+- Stan trzyma `intervals`, `results` i `taps` (listy rund każdego gracza), `stateVersion` 1. Dawne partie miały jedną próbę 10 s po 8 uderzeniach
+  (`interval`, płaskie `taps` albo brak); ich rekordy zostają bez przeliczania, choć liczyły się inaczej, a ekran rekordowej partii pokazuje przy nich odchyłkę i tempo.
+- Grający nie widzi limitu tury ani licznika sekund (tykanie co sekundę podawałoby tempo 60 BPM).
+- Jedyna gra z dźwiękiem: metronom klika (WebAudio), błyska polem (pierwsze uderzenie mocniej) i wibruje 30. Bez gestu
+  (start sam po 15 s instrukcji) albo przy wyciszonym telefonie zostaje wahadło, błysk i wibracja, więc gra jest grywalna bez dźwięku.
+- Ekran: wahadło bije w skrajnych położeniach i gaśnie, gdy gracz przejmuje tempo („Teraz ty”); przy ograniczonym ruchu stoi. Każde policzone stuknięcie
+  daje falę spod palca i zapala jedną z 6 kropek, ale nie mówi, czy było równe. Ślad rundy pokazuje to dopiero po niej: kropka nad linią to za wcześnie,
+  pod linią za późno, pusty krążek to zgubione uderzenie (spóźnienie o co najmniej pół odstępu albo brak stuknięcia).
+- Ekran końcowy: średnia odchyłka, ślad trzech rund i jedno zdanie o tym, co kosztowało najwięcej; w pokoju także tabela odchyłek w każdym tempie.
+  Kolor odchyłki: do 25 ms zielony, ponad 75 ms ostrzegawczy.
 
 ### Inny element (`inny`)
 Wynik, walidacja, ranking i ekran końcowy jak w Kolorze liter (`quiz.ts`, `Quiz.tsx`); inne jest tylko to, co widać na planszy.

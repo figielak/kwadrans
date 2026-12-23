@@ -317,7 +317,7 @@ export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOf
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
 export { OUTLINE as MAPA_OUTLINE } from "./mapa-dane.ts";
 export { DURATION_MS as STOJ_DURATION_MS, SCHEDULE as STOJ_SCHEDULE, score as stojScore, VISIBLE as STOJ_VISIBLE, type View as StojView } from "./stoj.ts";
-export { BEATS as RYTM_BEATS, MAX_TAPS as RYTM_MAX_TAPS, TAP_MS as RYTM_TAP_MS, type View as RytmView } from "./rytm.ts";
+export { BEATS as RYTM_BEATS, deviation as rytmDeviation, GUARD_MS as RYTM_GUARD_MS, TAPS as RYTM_TAPS, type View as RytmView, windowOf as rytmWindow } from "./rytm.ts";
 export { deviation as przytrzymajDeviation, ROUNDS as PRZYTRZYMAJ_ROUNDS, type View as PrzytrzymajView } from "./przytrzymaj.ts";
 export { LIST as ZAKUPY_LIST, MAX_MS as ZAKUPY_MAX_MS, score as zakupyScore, SHELF as ZAKUPY_SHELF, SHOW_MS as ZAKUPY_SHOW_MS, type View as ZakupyView } from "./zakupy.ts";
 export { deviation as zaslonaDeviation, ROUNDS as ZASLONA_ROUNDS, type View as ZaslonaView } from "./zaslona.ts";

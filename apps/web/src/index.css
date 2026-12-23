@@ -839,6 +839,16 @@ html {
   }
 }
 
+/* Rytm: wahadło metronomu idzie od skraju do skraju w jednym odstępie; skraj to chwila uderzenia. */
+@keyframes rytm-swing {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+
 /* Stoper: ostatnia cyfra licznika rozpływa się, gdy trzeba zacząć liczyć w głowie; potem nic się nie rusza, żeby nie podpowiadać rytmu. */
 @keyframes stoper-gone {
   from {
