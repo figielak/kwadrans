@@ -42,7 +42,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   Week: Monday 00:00 of the process TZ, computed like `dailyDay` in `history.ts:22` with local dates, so that it survives the clock change. The week row is created on first use. Each action is one transaction.
   Tests: Sunday 23:59 and Monday 00:00; both clock-change weeks; two profiles get the same fish; a fourth attempt; an attempt left open over Monday; reopening the file during a haul; the main save stays byte for byte the same.
   Accept: `pnpm --filter server exec vitest run src/rybyZawody.test.ts` passes.
-- [ ] **28-05 Records and news in SQLite**
+- [x] **28-05 Records and news in SQLite**
   Record of a species: the longest `ryby_fish.mm`, then the lowest id, with the nick of `catcher`; the index `ryby_fish_species` is there. In the transaction of a catch compare with the previous record; when it had another holder, add a row to
   `ryby_news` (species, mm, previous mm, winner, loser, at). `ryby_profiles.news_seen` (last read id) by `PRAGMA table_info`, like `history.ts:51`.
   Tests: a first fish of a species is no news; beating my own is no news; equal length is no news; a repeated result adds no second row; contest fish never count; renaming a player shows the new nick.
@@ -97,3 +97,5 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - 28-04, for 28-06 and 28-07: `openStats(path).ryby.contest` has `act` and `state`. `state` carries profile ids in `table` and `podium`; the API must replace them with `me`. New refusals: `locked`, `week`, `attempt`.
   A repeated `start` of the running attempt is accepted and changes nothing; a result settled before Monday still gets its answer after it, any other late one gets `week`.
 - 28-04, pitfall: `ryby_attempts.state` is a `Save`, but nothing converts it, so a bump of `SAVE_VERSION` has to say what happens to attempts of the running week.
+- 28-05, for 28-06 and 28-08: `ryby.records()`, `ryby.news(id)` and `ryby.readNews(id, last)`. Rows carry profile ids (`profile`, `winner`, `loser`), so the API must replace them with `me`. `act` also answers `record` (nick and length of the beaten one)
+  for the line on the reveal; a repeated result gets it again, because `ryby_news.haul` keeps the haul. My own wins and news older than my licence are never unread.

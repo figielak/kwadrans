@@ -156,7 +156,7 @@ Jawny wyjątek: kanał `live` przenosi dekoracyjną liczbę zgłaszaną przez kl
 nie zmienia stanu zasad, wyników ani rekordów; serwer sprawdza tylko dostęp, format i limit wysyłki.
 
 **Gra bez pokoju** („Na ryby”): zasady to też czyste funkcje w `packages/games`, ale klient wysyła akcje przez HTTP (`/api/ryby`), a serwer trzyma zapis w SQLite
-(`ryby_profiles`, `ryby_keys`, `ryby_fish`, a zawody tygodnia w `ryby_weeks` i `ryby_attempts`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.
+(`ryby_profiles`, `ryby_keys`, `ryby_fish`, zawody tygodnia w `ryby_weeks` i `ryby_attempts`, a pobite rekordy w `ryby_news`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.
 Gracza rozpoznaje losowy klucz w ciasteczku HttpOnly (w bazie tylko jego skrót), a nie nick. Każda akcja to jedna transakcja, a powtórka po zerwanym połączeniu jest bezpieczna.
 
 ### Interfejs gry

@@ -1,12 +1,21 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRefusal,
+  newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRefusal, type RybySpeciesId,
 } from "@kwadrans/games";
 import { openContest } from "./rybyZawody.ts";
 
 /** Krótki, bo przepisuje się go z ekranu; przed zgadywaniem chroni limit błędnych prób w `rybyApi.ts`. */
 const CODE_LENGTH = 6;
+
+/** Tyle ostatnich wiadomości widać w porcie. */
+const NEWS = 10;
+
+/** Pobity cudzy rekord: do kogo należał i ile miał. */
+export type BeatenRecord = { nick: string; mm: number };
+type ActAnswer = { events: RybyEvent[]; record?: BeatenRecord } | { refusal: RybyRefusal };
+type RecordRow = { species: RybySpeciesId; mm: number; profile: number; nick: string };
+type NewsRow = { id: number; species: RybySpeciesId; mm: number; previous: number; winner: number; winnerNick: string; loser: number; loserNick: string; at: number; unread: number };
 
 /** Losowość ryb z systemu, a nie z ziarna 32-bitowego, które dałoby się odgadnąć z kilku rzutów. */
 const rng = () => randomInt(2 ** 32) / 2 ** 32;
@@ -28,7 +37,17 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
   db.exec("CREATE INDEX IF NOT EXISTS ryby_fish_owner ON ryby_fish (owner, species)");
   db.exec("CREATE INDEX IF NOT EXISTS ryby_fish_species ON ryby_fish (species, mm)");
 
-  const insertProfile = db.prepare("INSERT INTO ryby_profiles (nick, code, save, created, seen) VALUES (?1, ?2, ?3, ?4, ?4)");
+  // `haul`: numer holu zwycięzcy, po którym powtórzony wynik odnajduje swój rekord.
+  db.exec(`CREATE TABLE IF NOT EXISTS ryby_news (
+    id INTEGER PRIMARY KEY, species TEXT NOT NULL, mm INTEGER NOT NULL, previous INTEGER NOT NULL,
+    winner INTEGER NOT NULL, haul INTEGER NOT NULL, loser INTEGER NOT NULL, at INTEGER NOT NULL)`);
+  // `news_seen`: numer ostatniej przeczytanej wiadomości.
+  if (!(db.prepare("PRAGMA table_info(ryby_profiles)").all() as { name: string }[]).some(({ name }) => name === "news_seen")) {
+    db.exec("ALTER TABLE ryby_profiles ADD COLUMN news_seen INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // Wiadomości sprzed założenia karty są od razu przeczytane.
+  const insertProfile = db.prepare("INSERT INTO ryby_profiles (nick, code, save, created, seen, news_seen) VALUES (?1, ?2, ?3, ?4, ?4, (SELECT COALESCE(MAX(id), 0) FROM ryby_news))");
   const insertKey = db.prepare("INSERT INTO ryby_keys VALUES (?, ?, ?)");
   const selectKey = db.prepare("SELECT profile FROM ryby_keys WHERE hash = ?");
   const touch = db.prepare("UPDATE ryby_profiles SET seen = ? WHERE id = ?");
@@ -41,6 +60,19 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
   const updateSave = db.prepare("UPDATE ryby_profiles SET save = ? WHERE id = ?");
   const insertFish = db.prepare("INSERT INTO ryby_fish (species, mm, water, caught_at, catcher, owner) VALUES (?1, ?2, ?3, ?4, ?5, ?5)");
   const selectAlbum = db.prepare("SELECT species, COUNT(*) AS count, MAX(mm) AS mm, MIN(caught_at) AS firstAt FROM ryby_fish WHERE owner = ? GROUP BY species ORDER BY firstAt, MIN(id)");
+  const selectRecord = db.prepare("SELECT catcher, mm FROM ryby_fish WHERE species = ? ORDER BY mm DESC, id LIMIT 1");
+  const selectRecords = db.prepare(`
+    SELECT f.species, f.mm, f.catcher AS profile, p.nick
+    FROM (SELECT species, mm, catcher, ROW_NUMBER() OVER (PARTITION BY species ORDER BY mm DESC, id) AS n FROM ryby_fish) f
+    JOIN ryby_profiles p ON p.id = f.catcher WHERE f.n = 1`);
+  const insertNews = db.prepare("INSERT INTO ryby_news (species, mm, previous, winner, haul, loser, at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const selectBeaten = db.prepare("SELECT p.nick, n.previous AS mm FROM ryby_news n JOIN ryby_profiles p ON p.id = n.loser WHERE n.winner = ? AND n.haul = ?");
+  const selectNews = db.prepare(`
+    SELECT n.id, n.species, n.mm, n.previous, n.winner, w.nick AS winnerNick, n.loser, l.nick AS loserNick, n.at, n.id > me.news_seen AND n.winner != me.id AS unread
+    FROM ryby_news n JOIN ryby_profiles w ON w.id = n.winner JOIN ryby_profiles l ON l.id = n.loser JOIN ryby_profiles me ON me.id = ?
+    ORDER BY n.id DESC LIMIT ${NEWS}`);
+  // Nie dalej niż istniejące wiadomości: za duży numer ukryłby przyszłe.
+  const updateSeen = db.prepare("UPDATE ryby_profiles SET news_seen = MAX(news_seen, MIN(?, (SELECT COALESCE(MAX(id), 0) FROM ryby_news))) WHERE id = ?");
 
   const profile = (id: number) => {
     const row = selectProfile.get(id) as { nick: string; code: string; save: string } | undefined;
@@ -122,9 +154,20 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
 
     contest: openContest(db, transaction, rng),
 
-    /** Jedna akcja gracza: zapis i złowiona ryba powstają razem albo wcale. */
-    act(id: number, action: RybyAction, now = Date.now()): { events: RybyEvent[] } | { refusal: RybyRefusal } {
-      let answer: { events: RybyEvent[] } | { refusal: RybyRefusal } = { events: [] };
+    /** Rekord każdego złowionego gatunku. `profile` nie wychodzi na zewnątrz. */
+    records: () => selectRecords.all().map((row) => ({ ...row })) as RecordRow[],
+
+    /** Ostatnie pobite rekordy, od najnowszego, te same dla wszystkich. `winner` i `loser` to profile, więc nie wychodzą na zewnątrz. */
+    news: (id: number) => (selectNews.all(id) as NewsRow[]).map((row) => ({ ...row, unread: row.unread === 1 })),
+
+    /** `last`: numer najnowszej wiadomości, którą gracz zobaczył. */
+    readNews(id: number, last: number) {
+      updateSeen.run(last, id);
+    },
+
+    /** Jedna akcja gracza: zapis, złowiona ryba i wiadomość o rekordzie powstają razem albo wcale. */
+    act(id: number, action: RybyAction, now = Date.now()): ActAnswer {
+      let answer: ActAnswer = { events: [] };
       transaction(() => {
         const before = loadSave(id);
         const result = rybyAct(before, action, rng, now, new Map(action.type === "finish" ? albumOf(id).map((entry) => [entry.species, entry.mm]) : []));
@@ -132,11 +175,18 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
           answer = { refusal: result.refusal };
           return;
         }
-        answer = { events: result.events };
         // Powtórzony wynik oddaje ten sam zapis i stare zdarzenia: ryba już jest w bazie.
-        if (result.save === before) return;
-        updateSave.run(JSON.stringify(result.save), id);
-        for (const event of result.events) if (event.type === "caught" && before.trip) insertFish.run(event.species, event.mm, before.trip.water, now, id);
+        if (result.save !== before) {
+          updateSave.run(JSON.stringify(result.save), id);
+          for (const event of result.events) {
+            if (event.type !== "caught" || !before.trip || action.type !== "finish") continue;
+            const record = selectRecord.get(event.species) as { catcher: number; mm: number } | undefined;
+            insertFish.run(event.species, event.mm, before.trip.water, now, id);
+            if (record && record.catcher !== id && event.mm > record.mm) insertNews.run(event.species, event.mm, record.mm, id, action.haul, record.catcher, now);
+          }
+        }
+        const beaten = action.type === "finish" ? (selectBeaten.get(id, action.haul) as BeatenRecord | undefined) : undefined;
+        answer = { events: result.events, ...(beaten && { record: { ...beaten } }) };
       });
       return answer;
     },

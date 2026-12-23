@@ -1931,7 +1931,7 @@ Nie mylić z grupą gier „Zawody” z §18: to osobny ranking wewnątrz „Na 
 - Przy równej długości rekord zostaje przy rybie złowionej wcześniej.
 - Rekord gatunku, którego gracz nie ma w albumie, pokazuje rekordzistę i długość, ale nie nazwę. Tak samo jest w wiadomościach.
 - **Wiadomość** powstaje, gdy ktoś pobije rekord innego gracza: kto, komu, jaki gatunek oraz nowa i poprzednia długość. Pierwsza ryba gatunku, pobicie własnego rekordu i wyrównanie wiadomości nie dają, a powtórzony wynik nie dodaje drugiej.
-- W porcie jest 10 ostatnich wiadomości, tych samych dla wszystkich. Nowe są oznaczone, dopóki gracz nie otworzy listy.
+- W porcie jest 10 ostatnich wiadomości, tych samych dla wszystkich. Nowe są oznaczone, dopóki gracz nie otworzy listy; jego własne sukcesy i wiadomości sprzed założenia karty nie są oznaczane.
 
 ### Balans
 
