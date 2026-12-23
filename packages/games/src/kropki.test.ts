@@ -4,6 +4,7 @@ import { GAP, kropki as game, MAX, MIN, type Move, ROUNDS, type State, TOTAL, ty
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy naraz, każdy liczy te same 10 układów kropek (MIN-MAX kropek, razem zawsze 240, pozycje 0-1 z odstępem),
+// - rundy idą od najmniejszej liczby kropek do największej,
 // - odpowiedź to 10 liczb całkowitych 0-99; wynik = suma błędów |odpowiedź − liczba|,
 // - mniejsza suma wyżej; pusta odpowiedź (limit czasu) dostaje w każdej rundzie max(n, 99-n),
 // - ruch progress zgłasza liczbę odpowiedzianych rund (1-9) do podglądu u rywali i nie odnawia limitu.
@@ -46,6 +47,14 @@ test("10 rund, liczby w zakresie, kropki w polu i bez nakładania, rewanż ma in
 test("razem zawsze 240 kropek: każda partia jest równie trudna", () => {
   expect(TOTAL).toBe(240);
   for (let seed = 1; seed <= 100; seed++) expect(counts(game.setup([A], createRng(seed))).reduce((a, b) => a + b, 0)).toBe(TOTAL);
+});
+
+test("rundy idą od najmniejszej liczby kropek do największej, a sama kolejność nie zmienia sumy", () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const list = counts(game.setup([A], createRng(seed)));
+    expect(list, `seed ${seed}`).toEqual([...list].sort((a, b) => a - b));
+    expect(list[0]).toBeLessThan(list[ROUNDS - 1]);
+  }
 });
 
 describe("walidacja", () => {
