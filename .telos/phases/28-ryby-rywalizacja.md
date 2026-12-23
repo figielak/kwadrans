@@ -1,0 +1,81 @@
+# 28-ryby-rywalizacja
+
+## Goal
+Give Na ryby a reason to come back every week, also for a player who has all the gear and a full album: a weekly contest on equal terms,
+species records with a holder, and a home tile that says what is new. Builds on 27 (`ZASADY-GIER.md` §19).
+
+## Done when
+Two players on two devices see the same weekly ranking, the holder of every species record, and the news that one beat the other's record;
+the week changes on Monday at 00:00 Polish time; the home tile shows the news; an attempt survives a reload and a server restart.
+
+## Decisions
+- 28:D-01 (2026-12-23, the user's choice) Scope: contest, species records, live tile. Later, only if the data ask for it: orders („złów 3 okonie”) first, then custom looks (34).
+  Not now: weekly boosted species, limited guest fish, trading (33). Never: login streaks, penalties for being away, resetting progress.
+- 28:D-02 One contest per week on one water, waters rotate. An attempt is 10 casts with borrowed gear, the same for everybody, so gear bought in the game gives no edge.
+  A player has 3 attempts a week and the best one counts. Attempt 1, 2 and 3 have different fish, but each is the same for all players. Reason: more than one visit a week, and fair comparison.
+- 28:D-03 Contest fish go back to the water: no coins, album, medals or species records. Otherwise borrowed gear would open Głębina to a beginner. The screen says it before the first cast.
+  The score is in points, not coins. The reward is the place, and the podium of the last week stays on show.
+- 28:D-04 Rules reuse `act`: an attempt holds its own `Save` with borrowed gear, `hauls` above 0 (no lessons) and a full album (no rewards); points are `trip.coins`. No second copy of the haul, replay or clock check.
+- 28:D-05 The fish of a cast come from `sha256(secret of the week, attempt, cast)`, the secret is random and lives only in SQLite. Reason: `createRng` has a 32-bit seed, and the public `dailySeed` would let anyone compute the fish.
+  One seed per cast, so a guessed one reveals nothing about the next.
+- 28:D-06 An attempt belongs to the week it started in. When the week ends an unfinished one keeps the points it has and cannot be played on. Leaving keeps it open; starting already uses it up. A reload during a haul loses the fish (27:D-07).
+- 28:D-07 Records count the catcher, not the owner (33 may move fish). Equal length: the earlier fish keeps the record. A record in a species missing from my album shows holder and length, but no name (27-10 hides names).
+- 28:D-08 Players are profiles, shown by nick. The contest opens after the first normal trip, because lessons teach the haul.
+
+## Tasks
+- [ ] **28-01 Write down the rules**
+  `ZASADY-GIER.md` §19: new parts „Zawody tygodnia” and „Rekordy gatunków” from D-02 to D-08, with the borrowed gear per water marked as tuned in 28-03. `KONCEPT.md` §2.6: what others see (nick, points, records).
+  Accept: every number and edge case of D-02 to D-08 has one sentence there.
+- [ ] **28-02 Contest rules as pure functions**
+  Tests first in their own commit: `packages/games/src/rybyZawody.test.ts`, then `rybyZawody.ts`.
+  `CONTEST` (casts 10, attempts 3, loan per water), `contestWater(week)`, `startAttempt(water, rng)`, `actAttempt(attempt, action, rng, now)` around `act` (only `pick` and `finish`, refuses `buy`, `startTrip` and an 11th cast),
+  `publicAttempt` (through `publicSave`, plus casts left), `contestTable(rows)` with shared places. zod schema of the actions here, not in `apps/server`.
+  Cover: the same rngs give two players the same fish whatever they picked before; a repeated result; no species in the public view; the end after 10 casts; no rewards; a tie; the input is not mutated.
+  Leave `act` and `SAVE_VERSION` alone. Accept: the test file and `pnpm run typecheck` pass.
+- [ ] **28-03 Tune the borrowed gear and the points**
+  Throwaway simulation in the session scratchpad with weak, average and good bots (reaction 26/18/13 ticks, let go at tension 82/72/70, back at 45/45/50), 300 attempts per water.
+  Targets: good beats average in 65-85% of weeks (best of 3); average beats weak in at least 70%; one fish gives at most half of the points in at least 80% of attempts; always taking the biggest shadow is not best for average.
+  Try coins as points first. If rare fish decide too much, change the points of the contest, never the coins of the game.
+  Accept: a table in Notes with fresh seeds; final numbers in `CONTEST`, its tests and `ZASADY-GIER.md`.
+- [ ] **28-04 Contest in SQLite**
+  `apps/server/src/rybyZawody.ts`, opened in `ryby.ts` or `stats.ts:114`. Tables `ryby_weeks` (week, water, secret) and `ryby_attempts` (week, profile, no, state JSON, points, landed, casts, started, ended; unique on week, profile, no), `IF NOT EXISTS`, no `user_version`.
+  Week: Monday 00:00 of the process TZ, computed like `dailyDay` in `history.ts:22` with local dates, so that it survives the clock change. The week row is created on first use. Each action is one transaction.
+  Tests: Sunday 23:59 and Monday 00:00; both clock-change weeks; two profiles get the same fish; a fourth attempt; an attempt left open over Monday; reopening the file during a haul; the main save stays byte for byte the same.
+  Accept: `pnpm --filter server exec vitest run src/rybyZawody.test.ts` passes.
+- [ ] **28-05 Records and news in SQLite**
+  Record of a species: the longest `ryby_fish.mm`, then the lowest id, with the nick of `catcher`; the index `ryby_fish_species` is there. In the transaction of a catch compare with the previous record; when it had another holder, add a row to
+  `ryby_news` (species, mm, previous mm, winner, loser, at). `ryby_profiles.news_seen` (last read id) by `PRAGMA table_info`, like `history.ts:51`.
+  Tests: a first fish of a species is no news; beating my own is no news; equal length is no news; a repeated result adds no second row; contest fish never count; renaming a player shows the new nick.
+  Accept: `pnpm --filter server exec vitest run src/ryby.test.ts` passes.
+- [ ] **28-06 HTTP API**
+  In `rybyApi.ts`: `GET /contest` (week, water, end, my attempts and the open one, table, podium of the last week), `POST /contest/action`, `GET /records` (24 records and the last 10 news), `POST /news/seen`, `GET /tile` (small, read only, does not renew anything
+  and never answers 401: no profile gives the plain tile). Same cookie, limits and origin check. Answers carry no profile ids and mark my rows with `me`.
+  Accept: tests over real HTTP with two cookies cover both views, a visitor, a player before the first trip, limits and a repeated result.
+- [ ] **28-07 Play the contest**
+  Entry in the harbour (`RybyPort.tsx`), new `RybyZawody.tsx`: water, days left, attempts, borrowed gear, ranking, last podium, one filled button „Podejście 2 z 3”; one line that the fish go back. Fishing reuses `Pool`, `Hol` and `Odslona` with borrowed gear;
+  the bar shows points and „Rzut 4 z 10” instead of coins. After 10 casts: points, best attempt, place, who is just above and by how much.
+  `rybyNet.ts`: the same endless retry. `mg.ryby.pending` must say whether the haul belongs to the contest, because haul numbers repeat. Split `Game` in `Ryby.tsx` only as far as both modes need it.
+  Accept: at 360×640 a bot plays one attempt; a reload between casts and in a haul, 5 s offline at the result and a server restart lose no points beyond D-06.
+- [ ] **28-08 Records and news on screen**
+  Record holder and length on the fish card of the album (`RybyPodglad.tsx`), also for missing species without the name; a crown when it is mine. A list of news in the harbour, unread ones marked; opening it marks them read.
+  The reveal gets a line when my catch takes a record („Rekord! Kuba miał 118 cm”), above the album line of `albumNews`. No inflected nicks.
+  Accept: two browser contexts: Ala beats Ola's record, Ola sees the news once and the new holder; album and reveal still fit 360×640.
+- [ ] **28-09 The live tile**
+  `Home.tsx`: the small line of the tile „Na ryby” from `GET /tile`, first match wins: „Pobity rekord”, „Nowe zawody” (no attempt this week), „2. w zawodach”, „album 7/24”, and „album 24 ryb” without a profile or an answer. A dot for the first two.
+  There is room for about 14 characters and Home has 5 px to spare, so the full sentence stands on the start screen (`RybyStart.tsx`). The request goes in parallel with the others and never delays Home.
+  Accept: `design/przebudowa/skrypt/start.mjs` with the five states: nothing cut, tiles above the tray at 360×640.
+- [ ] **28-10 Acceptance**
+  `CHANGELOG` 2.2.0 in the player's language, `ZASADY.md` (new vibration or animation only if one was added), `DESIGN.md` for the new screens.
+  Two contexts at 360×640 against a real server with a movable clock: three attempts, ranking, Monday, last podium, a beaten record, the tile, a restart in the middle; compare each with the database. Reduced motion stands still; p95 of code per frame under 8 ms at 4x CPU throttling.
+  All checks of the project pass. Leave the dev servers running.
+  Accept: every point of Done when has evidence in Notes.
+
+## Notes
+- Assumed: contest unlocked after the first trip; no coins for taking part; ties share a place; the ranking shows everyone, because the group is small.
+- Risk: the first player of an attempt can tell others what hides under the shadows. Accepted among friends; three attempts soften it. If it spoils the fun, show rivals' details only after Sunday.
+- Risk: a new licence („Od nowa”) gives three new attempts under the same nick. Watch it, do not build a guard.
+- Risk: with one or two players the ranking is empty. The own best of the last week should still be a target on the contest screen.
+- To decide after four weeks of data: how many profiles have attempts in week 3 and 4 against week 1 (`ryby_attempts`), and where players stop in the main game (`ryby_fish.caught_at`, gear in the save). Then choose orders, looks or nothing.
+- For the order of phases: 34 (looks) makes more sense before 33 (trading), because coins lose their use after the last purchase.
+- `start.mjs` and the scripts of the 27-14 acceptance show how to drive the game with a bot; the latter lived in a scratchpad, so 28-07 needs a small autopilot again (hold Space below tension 60, let go on „Puść!” and „Szarpie!”).
+- `POMYSLY-NA-GRY.md` has the user's uncommitted changes; do not stage it.
