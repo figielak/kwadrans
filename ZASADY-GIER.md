@@ -1808,6 +1808,7 @@ i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwar
 - „Od nowa” niczego nie kasuje: odłącza to urządzenie, a stara karta zostaje pod swoim kodem, który gracz widzi przed decyzją.
 - Postęp należy do urządzenia, a nie do nicku. Kod z 6 znaków („Postęp” w porcie) podłącza do niego kolejne urządzenie i ratuje go po wyczyszczeniu przeglądarki. Kto zna kod, gra tym postępem.
 - Wczytanie cudzego kodu nie łączy postępów: urządzenie przechodzi na drugi profil, a pierwszy zostaje pod swoim kodem, który ekran pokazuje przed przełączeniem i przed odłączeniem.
+- Kto zgubił i kod, i urządzenie z kartą, pisze do autora gry i podaje nick. Mówi o tym „Po co jest kod?”.
 - „Nowy kod” unieważnia stary, a podłączone urządzenia zostają. „Wyloguj pozostałe urządzenia” zostawia tylko to i też zmienia kod. Odłączone urządzenie dowiaduje się o tym, zanim zacznie od nowa.
 
 ### Hol
