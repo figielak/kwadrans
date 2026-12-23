@@ -568,6 +568,42 @@ html {
   }
 }
 
+/* Sekwencja: znak na dotkniętym polu odbija się pod palcem; pole w pokazie zamiast tego rośnie i ma poświatę. */
+@keyframes simon-tap {
+  from {
+    transform: scale(0.72);
+  }
+}
+
+/* Sekwencja: po powtórzonej serii pola jaśnieją falą od ostatniego dotknięcia. `--wave` to siła, większa co 5 kroków. */
+@keyframes simon-wave {
+  40% {
+    transform: scale(calc(1 + 0.05 * var(--wave)));
+    filter: brightness(calc(1 + 0.9 * var(--wave)));
+  }
+}
+
+/* Sekwencja: co 5 kroków długość serii wskakuje na środek planszy i gaśnie, zanim ruszy następny pokaz. */
+@keyframes simon-badge {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  40%,
+  75% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
 /* Klocki: napis nagrody („Podwójna!”) wyskakuje, stoi i odpływa. */
 @keyframes klocki-shout {
   0% {

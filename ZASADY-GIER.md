@@ -99,7 +99,9 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Stan trzyma też `times` każdego gracza (tabela i wykres na końcu; liczba kar to czasy równe 1000).
 
 ### Sekwencja (`simon`)
-- Sekwencja 100 kolorów (0-3). Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. (pole świeci 450 ms, przerwa 150 ms).
+- Sekwencja 100 kolorów (0-3), najwyżej dwa takie same z rzędu. Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. Pierwsza seria ma 3 kroki (`START`), więc pomyłka w niej daje 0.
+- Pokaz przyspiesza: pole świeci `max(220, 450 − 20·(n − 3))` ms (`litMs`), przerwa jest zawsze 150 ms (`GAP_MS`), żeby dwa takie same pola było widać osobno.
+  Do 2026-12-23 seria zaczynała się od 1 kroku, a pokaz miał stałe 450 ms; rekordy z tamtej wersji zostają w tym samym rankingu.
 - Wynik: `score` = najdłuższa powtórzona seria, więcej lepiej. Walidacja: liczba całkowita 0-100.
 - Po ukończeniu serii klient wysyła `{ type: "progress", score }`. Serwer zapisuje ostatnią zaliczoną serię w `progress`.
   Postęp nie maleje, powtórzenie tej samej wartości nie dodaje serii; wynik końcowy nie może być mniejszy niż zapisany postęp.
@@ -109,8 +111,8 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   To celowy wyjątek od najgorszego wyniku timeoutu, żeby nie gubić zdobytej serii; zaczęta, nieukończona seria nie daje punktu.
 - Odświeżenie zachowuje postęp serwera. Po Start klient pokazuje kolejną serię po ostatniej zaliczonej;
   pomyłka i timeout oddają ten sam osiągnięty wynik. Po rewanżu nowa sekwencja i pusty postęp.
-- Pomyłka: wynik idzie na serwer od razu, wibracja 60, a przez 1 s widać złe pole (błysk) i podświetlone właściwe; potem tabela.
-- Limit jest skończony, niezależnie od bufora 100 kolorów. Model czasu `T(N) ≈ N + (0,6+d)·N(N+1)/2`,
+- Pomyłka: wibracja 60, przez 1 s widać na zwykłym ekranie gry złe pole (drży), zaraz po nim podświetlone właściwe i zdanie „Krok 4 z 7: było koło”; potem plansza gaśnie (180 ms) i idzie wynik. Limit w tej chwili niczego nie zmienia, bo oddaje ten sam zapisany postęp. Potem tabela, a pod nią u tego gracza cała seria z zaznaczonym krokiem pomyłki (tylko lokalnie, znika po odświeżeniu).
+- Limit jest skończony, niezależnie od bufora 100 kolorów. Model czasu dla najwolniejszego pokazu: `T(N) ≈ N + (0,6+d)·N(N+1)/2`,
   gdzie `d` to założony średni czas decyzji na pole, a nie pomiar; nie obiecujemy ukończenia dowolnej serii w 300 s.
   Nie dodajemy szybkości jako drugiego kryterium: równe serie to remis.
 - Stare rekordy i detail pozostają bez resetu/przeliczania. Historyczny detail bez `progress` pokazuje zapisany wynik;

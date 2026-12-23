@@ -1,8 +1,25 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
+import { type GameDefinition, type PlayerId, ranked, type Rng } from "./core.ts";
 
 /** Dłuższej serii nikt nie powtórzy. */
 const LENGTH = 100;
+/** Pierwsza seria: przy jednym i dwóch krokach nie ma czego zapamiętywać. */
+export const START = 3;
+/** Stała przerwa między polami, żeby dwa takie same z rzędu było widać jako dwa. */
+export const GAP_MS = 150;
+/** Jak długo świeci pole w pokazie n kroków: im dłuższa seria, tym szybciej, ale najwyżej 3 błyski na sekundę. */
+export const litMs = (n: number) => Math.max(220, 450 - 20 * (n - START));
+
+/** Losowe pola, najwyżej dwa takie same z rzędu. */
+function draw(rng: Rng): number[] {
+  const out: number[] = [];
+  while (out.length < LENGTH) {
+    const [a, b] = out.slice(-2);
+    const pool = [0, 1, 2, 3].filter((c) => c !== a || c !== b);
+    out.push(pool[Math.floor(rng() * pool.length)]);
+  }
+  return out;
+}
 
 export type Move = { type: "result" | "progress"; score: number };
 
@@ -31,7 +48,7 @@ export const simon: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    sequence: Array.from({ length: LENGTH }, () => Math.floor(rng() * 4)),
+    sequence: draw(rng),
     results: {},
     progress: {},
   }),
