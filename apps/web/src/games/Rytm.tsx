@@ -3,6 +3,7 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Intro, RoundTable, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { CLOSE, habit, markAt, marks, PERFECT, type Round, swingDelay, TEMPOS, tone, verdict } from "./rytmShow.ts";
+import { Art } from "./art.tsx";
 
 interface Props {
   view: RytmView;
@@ -39,9 +40,21 @@ const Pendulum = ({ interval, lead = 0, hidden = false, className }: { interval:
   </span>
 );
 
-/** Podgląd na ekranie instrukcji: chodzące wahadło. */
-export function Preview() {
-  return <Pendulum interval={600} className="relative h-24 w-24" />;
+/** Kafel i ekran instrukcji: metronom, a pod nim stuknięcia gracza w tym samym tempie. */
+export function Preview({ color }: { color?: string }) {
+  return (
+    <Art color={color}>
+      <path d="M62 78 L70 8 H90 L98 78 Z" className="fill-raised stroke-line-2" strokeWidth={3} strokeLinejoin="round" />
+      <g className="[transform:rotate(-26deg)] animate-[rytm-swing_0.6s_cubic-bezier(0.37,0,0.63,1)_infinite_alternate]" style={{ transformOrigin: "80px 72px" }}>
+        <path d="M80 72 V8" className="stroke-fg" strokeWidth={4} strokeLinecap="round" />
+        <circle cx={80} cy={26} r={9} className="fill-current" />
+      </g>
+      <rect x={56} y={70} width={48} height={8} rx={4} className="fill-line-2" />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <circle key={i} cx={40 + i * 16} cy={91} r={5} className={i < 4 ? "fill-current" : "fill-line-2"} />
+      ))}
+    </Art>
+  );
 }
 
 /** Fala spod palca: duża za policzone stuknięcie, mała za dotknięcie, które się nie liczy. */

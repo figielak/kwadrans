@@ -1,6 +1,7 @@
 import { KAT_MAX_ANSWER, KAT_SHOW_MS, type KatRound, type KatView, type LobbyPlayer } from "@kwadrans/games";
 import { katHabit } from "./katShow.ts";
 import { type Reveal, Szacowanie } from "./Szacowanie.tsx";
+import { Art, ArtText, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: KatView;
@@ -66,13 +67,20 @@ function Compare({ angle, rotation, value, answer, done, color }: KatRound & Rev
   );
 }
 
-/** Podgląd na ekranie instrukcji: kąt miga, potem pytanie o miarę. */
-export function Preview() {
+/** Kafel i ekran instrukcji: dwa ramiona i łuk między nimi, a miara jest pytaniem. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <Angle angle={65} rotation={-80} className="animate-[preview-half_3s_linear_infinite]" />
-      <span className="animate-[preview-half_3s_linear_infinite] font-mono tabular-nums text-3xl font-semibold opacity-0 [animation-delay:-1.5s]">Ile°?</span>
-    </>
+    <Art color={color}>
+      <path d="M30 84 L64 84 A34 34 0 0 0 48 55 Z" className="fill-current" opacity={0.35} />
+      <path d="M64 84 A34 34 0 0 0 48 55" fill="none" className="stroke-current" strokeWidth={5} />
+      <path d="M74 14 L30 84 H146" fill="none" className="stroke-fg" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+      <g className={FIRST}>
+        <ArtText x={110} y={48} size={40}>?°</ArtText>
+      </g>
+      <g className={THEN}>
+        <ArtText x={120} y={48} size={34}>58°</ArtText>
+      </g>
+    </Art>
   );
 }
 

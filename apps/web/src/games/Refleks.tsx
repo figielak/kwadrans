@@ -6,6 +6,7 @@ import { markFrame, reaction } from "../stimulus.ts";
 import { Intro, ScoreTable, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { barHeight, fastest, penaltyNote, summary, tapVerdict, worstRound } from "./refleksShow.ts";
+import { Art, ArtText, FIRST, Tap } from "./art.tsx";
 
 type Move = { type: "result"; times: number[] };
 
@@ -133,15 +134,18 @@ function Results({ view, me, players, ranking, winner }: Omit<Props, "onMove">) 
   );
 }
 
-/** Podgląd na ekranie instrukcji: pole co chwilę zmienia kolor. */
-export function Preview() {
+/** Kafel i ekran instrukcji: pole zapala się na zielono i palec już na nim jest, potem znowu czekanie. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <span className="font-semibold text-fg-muted">Czekaj…</span>
-      <span className="absolute inset-0 flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center bg-success font-semibold text-bg opacity-0 [animation-delay:-1.2s]">
-        Teraz!
-      </span>
-    </>
+    <Art color={color}>
+      <rect x={-200} y={-50} width={560} height={200} className="fill-raised" />
+      <ArtText x={80} y={50} size={26} word className="fill-fg-muted">Czekaj…</ArtText>
+      <g className={FIRST}>
+        <rect x={-200} y={-50} width={560} height={200} className="fill-success" />
+        <path d="M66 6 L30 56 H54 L44 94 L86 40 H61 Z" className="fill-bg" />
+        <Tap x={118} y={50} className="fill-bg stroke-bg" />
+      </g>
+    </Art>
   );
 }
 

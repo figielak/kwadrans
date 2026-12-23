@@ -147,7 +147,7 @@ Taca gospodarza: sam ma wypełnione „Zaproś znajomych” i serię z obrysem, 
 Nad nim, gdy są życzenia, jeden przewijany rząd „Goście chcą zagrać” (chipy `raised` 48 px z inicjałami i liczbą): w tacy, bo widać go z każdego miejsca listy i nie przesuwa kafli pod palcem.
 Głosowanie „Inna gra” (`Vote.tsx`): tytuł „Głosuj na grę”, pigułka i pasek czasu, trzy karty `raised` na całą szerokość ze scenką 112 px, inicjałami głosujących i liczbą; mój głos ma obrys, ptaszka i zdanie „Twój głos · …”.
 Lista mini-gier: „Dla was teraz” to jeden rząd trzech kafli z powodem (11 px, do dwóch linii), najwyżej jedna trzecia ekranu; trójka zmienia się dopiero po partii albo ze składem. Pod nim przyklejone skróty kategorii (48 px, bieżąca na `raised`).
-Kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu, w dolnej linii miejsce gracza (pierwsze z koroną `gold`) albo „Bez wyniku”; wybrany ma wewnętrzny obrys 2 px i ptaszka w moim kolorze i jako jedyny się animuje.
+Kafle `raised` po trzy w rzędzie z nieruchomą klatką podglądu (rysunek z `art.tsx`: to, co widać w grze, w kolorze gracza, na liście solo niebieskim), w dolnej linii miejsce gracza (pierwsze z koroną `gold`) albo „Bez wyniku”; wybrany ma wewnętrzny obrys 2 px i ptaszka w moim kolorze i jako jedyny się animuje.
 Wybrana gra u gospodarza siedzi w tacy nad „Zagraj”: podgląd 96 px, na który leci miniatura z kafla, nazwa 18 px, zadanie w kilku słowach (`TASKS`, bez ucięcia), rekord stołu albo gry i „Losuj” obok „Zagraj”.
 „Losuj” to krótka ruletka: obrys `fg` 3 px skacze po widocznych kaflach, reszta ma krycie 50%, taca mówi „Losuję…”.
 Gość widzi kartę wybranej gry: nazwa, podgląd 192 px z podpisem „Podgląd”, opis i pod nią rekordy, z pierwszym wynikiem nad tacą.

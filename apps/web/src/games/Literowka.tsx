@@ -1,5 +1,6 @@
 import { LITEROWKA_FLIP_MS, literowkaBoard, literowkaFix, literowkaScore, type LiterowkaView, type LobbyPlayer, type QuizMove } from "@kwadrans/games";
-import { Quiz, QuizPreview } from "./Quiz.tsx";
+import { Quiz } from "./Quiz.tsx";
+import { Art, ArtText, FIRST } from "./art.tsx";
 
 interface Props {
   view: LiterowkaView;
@@ -46,10 +47,16 @@ function Corrected({ word }: { word: string }) {
   );
 }
 
-/** Podgląd na ekranie instrukcji i na kaflu gry. */
-export function Preview() {
+/** Kafel i ekran instrukcji: słowo z błędem: podkreślone litery i poprawna nad nimi. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <QuizPreview prompt={<span className="text-sm text-fg-muted">{ASK}</span>} options={["rzeka", "chałas", "góra"]} correct={1} />
+    <Art color={color}>
+      <ArtText x={80} y={58} size={42} word>chałas</ArtText>
+      <path d="M14 86 q5 -8 10 0 t10 0 t10 0 t10 0" fill="none" className="stroke-warning-text" strokeWidth={4.5} strokeLinecap="round" />
+      <g className={FIRST}>
+        <ArtText x={34} y={18} size={30} word className="fill-success">h</ArtText>
+      </g>
+    </Art>
   );
 }
 

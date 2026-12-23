@@ -5,6 +5,7 @@ import { calm } from "../screens/motion.ts";
 import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 import { CLOSE, PERFECT } from "./stoperShow.ts";
 import { chartAt, GOAL, habit, HEATS, laneAt, note, tapCounts, verdict } from "./zaslonaShow.ts";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: ZaslonaView;
@@ -26,20 +27,26 @@ const FINAL_HOLD_MS = 2200;
 /** Drugie dotknięcie tego samego palca nie pomija odsłony. */
 const GUARD_MS = 300;
 
-/** Podgląd na ekranie instrukcji: kulka jedzie ku zasłonie, potem zostaje sama zasłona z metą. */
+/** Kafel i ekran instrukcji: kulka chowa się za zasłoną, meta jest na jej końcu. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <div className="relative h-12 w-44 overflow-hidden rounded-card bg-raised">
-      <span className="absolute top-1/2 right-[20%] left-[15%] h-px bg-line" />
-      <span className="absolute inset-y-0 right-[20%] left-[45%] border border-r-2 border-line border-r-fg bg-fg/5" />
-      <span
-        className="absolute top-1/2 left-[15%] size-5 -translate-y-1/2 animate-[preview-half_3s_linear_infinite] rounded-full"
-        style={{ backgroundColor: color }}
-      />
-      <span className="absolute inset-y-0 left-[45%] flex w-[35%] animate-[preview-half_3s_linear_infinite] items-center justify-center font-mono tabular-nums text-fg-muted opacity-0 [animation-delay:-1.5s]">
-        ?
-      </span>
-    </div>
+    <Art color={color}>
+      <rect x={4} y={88} width={152} height={4} rx={2} className="fill-line-2" />
+      <g className={FIRST}>
+        <circle cx={46} cy={70} r={18} className="fill-current" />
+        <path d="M29 76 L63 64" className="stroke-bg/40" strokeWidth={7} />
+      </g>
+      <rect x={48} y={8} width={70} height={80} className="fill-line" />
+      {[48, 62, 76, 90, 104].map((x) => (
+        <g key={x}>
+          <rect x={x} y={8} width={5} height={80} className="fill-raised" />
+          <rect x={x + 8} y={8} width={4} height={80} className="fill-line-2" />
+        </g>
+      ))}
+      <rect x={44} y={5} width={78} height={6} rx={3} className="fill-fg-muted" />
+      <rect x={120} y={8} width={4} height={82} rx={2} className="fill-fg" />
+      <FlagCheckered x={126} y={8} width={28} height={28} weight="fill" className="text-fg" />
+    </Art>
   );
 }
 

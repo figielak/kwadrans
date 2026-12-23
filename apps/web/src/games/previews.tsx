@@ -32,14 +32,14 @@ import { Preview as wieza } from "./Wieza.tsx";
 import { Preview as zakupy } from "./Zakupy.tsx";
 import { Preview as zaslona } from "./Zaslona.tsx";
 
-/** Podgląd każdej mini-gry, ten sam co na ekranie instrukcji (`Intro`); część przyjmuje kolor gracza. */
+/** Podgląd każdej mini-gry, ten sam co na ekranie instrukcji (`Intro`), w kolorze gracza. Rysunki mini-gier mają wspólną ramkę z `art.tsx`. */
 export const PREVIEWS: Record<string, ComponentType<{ color?: string }>> = {
   balon, dziesiatki, inny, kat, klocki, kolo, kolor, kropki, kubki, liczenie, literowka, mapa, nozyczki, obrot, przytrzymaj, refleks,
   rok, rytm, schulte, simon, sledzenie, sloik, srodek, stoj, stoper, stroop, sudoku, tort, "w-pamieci": wPamieci, wieza, zakupy, zaslona,
 };
 
 /** Chwila zatrzymania dla gier, których pierwsza klatka jest pusta (ujemne opóźnienie jedynej animacji). */
-const STILL_AT: Record<string, string> = { kolo: "-2.2s", refleks: "-0.2s" };
+const STILL_AT: Record<string, string> = { kolo: "-2.2s" };
 
 interface Props {
   id: string;
@@ -68,7 +68,7 @@ export function GamePreview({ id, color, still, scale = 0.5, on = "raised", clas
         className="absolute top-0 left-0 flex items-center justify-center"
         style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: "top left" }}
       >
-        <Preview color={color ?? "var(--color-fg)"} />
+        <Preview color={color} />
       </div>
     </div>
   );

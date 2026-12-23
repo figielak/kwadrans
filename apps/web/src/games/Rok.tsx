@@ -3,6 +3,7 @@ import { type CSSProperties, useContext, useEffect, useRef, useState } from "rea
 import { createPortal } from "react-dom";
 import { formatBest, plural } from "../screens/format.ts";
 import { bestRoundLine, HeroSlot, Intro, Scores, Stats } from "../screens/ui.tsx";
+import { Art, ArtText, FIRST } from "./art.tsx";
 
 interface Props {
   view: RokView;
@@ -35,31 +36,21 @@ const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const at = (year: number) => `${((year - MIN_YEAR) / (MAX_YEAR - MIN_YEAR)) * 100}%`;
 
 /** Podgląd na ekranie instrukcji: suwak przeskakuje, rok nad nim się zmienia. */
-const PREVIEW_YEARS = [1950, 1989];
-
-export function Preview() {
+/** Kafel i ekran instrukcji: ustawiony rok na osi i pierścień prawdziwego, z drogą między nimi. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <div className="flex w-3/5 flex-col gap-3">
-      <div className="relative h-9">
-        {PREVIEW_YEARS.map((y, i) => (
-          <span
-            key={y}
-            className={`absolute inset-0 animate-[preview-half_3s_linear_infinite] text-center font-mono text-3xl font-semibold tabular-nums ${i ? "opacity-0 [animation-delay:-1.5s]" : ""}`}
-          >
-            {y}
-          </span>
-        ))}
-      </div>
-      <div className="relative h-2 rounded-full bg-line">
-        {PREVIEW_YEARS.map((y, i) => (
-          <span
-            key={y}
-            className={`absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-[preview-half_3s_linear_infinite] rounded-full bg-fg ${i ? "opacity-0 [animation-delay:-1.5s]" : ""}`}
-            style={{ left: at(y) }}
-          />
-        ))}
-      </div>
-    </div>
+    <Art color={color}>
+      <ArtText x={80} y={30} size={46}>1969</ArtText>
+      <rect x={10} y={68} width={140} height={6} rx={3} className="fill-line-2" />
+      {[14, 36, 58, 80, 102, 124, 146].map((x) => (
+        <rect key={x} x={x - 1} y={82} width={2} height={9} className="fill-fg-muted" />
+      ))}
+      <g className={FIRST}>
+        <rect x={58} y={68} width={54} height={6} className="fill-current" />
+        <circle cx={112} cy={71} r={10} className="fill-bg stroke-fg" strokeWidth={4} />
+      </g>
+      <circle cx={56} cy={71} r={10} className="fill-current" />
+    </Art>
   );
 }
 

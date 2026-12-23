@@ -9,6 +9,7 @@ import { miscount, pace } from "./dziesiatkiShow.ts";
 import { Finale, freeze } from "./finale.tsx";
 import { BLOCK_MS, Results } from "./Quiz.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, Cell, FIRST } from "./art.tsx";
 
 interface Props {
   view: DziesiatkiView;
@@ -28,19 +29,28 @@ const HEAT = [[0, 0], [2, 45], [3, 75], [4, 100]];
 
 type Phase = "intro" | "play" | "wrong" | "sent";
 
-/** Podgląd na ekranie instrukcji: cztery liczby, para dająca 10 co chwilę się zaznacza. */
-export function Preview() {
+/** Kafel i ekran instrukcji: plansza liczb, zaznaczona para daje 10. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <div className="flex gap-2">
-      {[3, 6, 7, 2].map((n, i) => (
-        <span key={i} className="relative flex size-12 items-center justify-center rounded-card bg-raised font-mono tabular-nums text-xl font-semibold">
-          {n}
-          {n !== 6 && n !== 2 && (
-            <span className="absolute inset-0 animate-[preview-half_2.4s_linear_infinite] rounded-card border-2 border-success opacity-0 [animation-delay:-1.2s]" />
-          )}
-        </span>
-      ))}
-    </div>
+    <Art color={color}>
+      {[3, 8, 5, 9, 7, 4].map((n, i) => {
+        const [x, y] = [(i % 3) * 50 + 8, Math.floor(i / 3) * 47 + 5];
+        return (
+          <g key={n}>
+            <Cell x={x} y={y} w={44} h={43} size={28}>
+              {n}
+            </Cell>
+            {(n === 3 || n === 7) && (
+              <g className={FIRST}>
+                <Cell x={x} y={y} w={44} h={43} size={28} on>
+                  {n}
+                </Cell>
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </Art>
   );
 }
 

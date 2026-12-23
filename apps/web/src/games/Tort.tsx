@@ -4,6 +4,7 @@ import { grade, Intro, RoundTable, Scores, Stats, tenth, upTo } from "../screens
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { TORT } from "./colors.ts";
+import { Art, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: TortView;
@@ -116,17 +117,23 @@ function Cut({ deg, ...rest }: { deg: number } & SVGProps<SVGLineElement>) {
   return <line x1={50} y1={50} x2={end.x} y2={end.y} strokeLinecap="round" {...rest} />;
 }
 
-/** Podgląd na ekranie instrukcji: tort z dwoma cięciami, trzecie miga na swoim miejscu. */
-export function Preview() {
+/** Kafel i ekran instrukcji: tort pokrojony na równe kawałki, jeden odsuwa się po krojeniu. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className="h-28">
-      <circle cx={50} cy={50} r={49} fill={TORT.plate} />
-      <circle cx={50} cy={50} r={RADIUS} fill={TORT.cakes[0]} />
-      <circle cx={50} cy={50} r={RADIUS - 1.5} fill="none" stroke={TORT.cream} strokeWidth={3} />
-      <Cut deg={0} className="stroke-fg" strokeWidth={2} />
-      <Cut deg={120} className="stroke-fg" strokeWidth={2} />
-      <Cut deg={240} className="animate-[preview-half_2s_linear_infinite] stroke-success opacity-0 [animation-delay:-1s]" strokeWidth={2} />
-    </svg>
+    <Art color={color}>
+      <circle cx={80} cy={50} r={48} fill={TORT.plate} />
+      <path d="M80 50 L80 10 A40 40 0 1 0 114.6 70 Z" fill={TORT.cakes[1]} />
+      <path d="M80 12 A38 38 0 1 0 112.9 69" fill="none" stroke={TORT.cream} strokeWidth={5} />
+      <g className={THEN}>
+        <path d="M80 50 L80 10 A40 40 0 0 1 114.6 70 Z" fill={TORT.cakes[1]} />
+        <path d="M80 12 A38 38 0 0 1 112.9 69" fill="none" stroke={TORT.cream} strokeWidth={5} />
+      </g>
+      <path d="M80 50 L45.4 70 M80 50 V11 M80 50 L113.8 69.5" className="stroke-current" strokeWidth={4} strokeLinecap="round" />
+      <g className={FIRST}>
+        <path d="M90 44 L90 4 A40 40 0 0 1 124.6 64 Z" fill={TORT.cakes[1]} />
+        <path d="M90 6 A38 38 0 0 1 122.9 63" fill="none" stroke={TORT.cream} strokeWidth={5} />
+      </g>
+    </Art>
   );
 }
 

@@ -5,6 +5,7 @@ import { formatBest } from "../screens/format.ts";
 import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { SIGNAL_HUES } from "./colors.ts";
+import { Art } from "./art.tsx";
 
 interface Props {
   view: SimonView;
@@ -42,18 +43,24 @@ const distance = (a: number, b: number) => (a % 2 === b % 2 ? 0 : 1) + (a >> 1 =
 /** Podgląd na ekranie instrukcji: pola zapalają się po kolei. */
 const PREVIEW_ORDER = [0, 3, 1, 2];
 
-export function Preview() {
+/** Kafel i ekran instrukcji: cztery pola z gry, zapalają się po kolei. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {PADS.map(({ color }, i) => (
-        <span key={color} className="relative size-12 rounded-card" style={{ backgroundColor: `color-mix(in srgb, ${color} 22%, var(--color-bg))` }}>
-          <span
-            className="absolute inset-0 animate-[preview-quarter_2.4s_linear_infinite] rounded-card opacity-0"
-            style={{ backgroundColor: color, animationDelay: `${PREVIEW_ORDER.indexOf(i) * 0.6 - 2.4}s` }}
-          />
-        </span>
-      ))}
-    </div>
+    <Art color={color}>
+      {PADS.map(({ color: hue, icon: PadIcon }, i) => {
+        const [x, y] = [(i % 2) * 58 + 24, Math.floor(i / 2) * 47 + 5];
+        return (
+          <g key={hue}>
+            <rect x={x} y={y} width={54} height={43} rx={10} style={{ fill: `color-mix(in srgb, ${hue} 22%, var(--color-bg))` }} />
+            <PadIcon x={x + 14} y={y + 8.5} width={26} height={26} weight="fill" style={{ color: hue }} />
+            <g className="animate-[preview-quarter_2.4s_linear_infinite] opacity-0" style={{ animationDelay: `${PREVIEW_ORDER.indexOf(i) * 0.6 - 2.4}s` }}>
+              <rect x={x} y={y} width={54} height={43} rx={10} fill={hue} />
+              <PadIcon x={x + 14} y={y + 8.5} width={26} height={26} weight="fill" className="text-bg" />
+            </g>
+          </g>
+        );
+      })}
+    </Art>
   );
 }
 

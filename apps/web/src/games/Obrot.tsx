@@ -1,7 +1,8 @@
 import { type LobbyPlayer, OBROT_TILT, OBROT_TILT_MS, type ObrotCells, obrotFit, obrotScore, type ObrotTrial, type ObrotView, type QuizMove } from "@kwadrans/games";
 import { ArrowsClockwise, FlipHorizontal } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
-import { Quiz, QuizPreview } from "./Quiz.tsx";
+import { useArtColor } from "./art.tsx";
+import { Quiz } from "./Quiz.tsx";
 
 interface Props {
   view: ObrotView;
@@ -64,37 +65,29 @@ const SAMPLE: ObrotTrial[] = [
   { a: L, b: [[0, 0], [0, 1], [1, 1], [2, 1]], mirror: true },
 ];
 
-/** Podgląd na ekranie instrukcji i na kaflu gry: pierwsza para pasuje po obrocie, druga (lustro) nie, i zaznacza się właściwa odpowiedź. */
-export function Preview() {
+/** Podgląd na ekranie instrukcji i na kaflu gry: pierwsza para pasuje po obrocie, druga (lustro) nie. */
+export function Preview({ color }: { color?: string }) {
+  const mine = useArtColor(color);
   return (
-    <QuizPreview
-      prompt={
-        <div className="grid">
-          {SAMPLE.map((trial, i) => (
-            <div
-              key={i}
-              className={`col-start-1 row-start-1 flex animate-[preview-half_4.8s_linear_infinite] ${i ? "opacity-0 [animation-delay:-2.4s]" : ""}`}
-            >
-              <Figure cells={trial.a} side={3.5} className="size-16" />
-              <Figure
-                cells={trial.b}
-                side={3.5}
-                className={`size-16 animate-[fit-over_4.8s_linear_infinite] ${i ? "[animation-delay:-2.4s]" : ""}`}
-                style={
-                  {
-                    "--fit": `translateX(-100%) rotate(${obrotFit(trial, false).angle}deg)`,
-                    "--fit-color": trial.mirror ? "var(--color-warning-text)" : "var(--color-success)",
-                  } as CSSProperties
-                }
-              />
-            </div>
-          ))}
+    <div className="grid" aria-hidden>
+      {SAMPLE.map((trial, i) => (
+        <div key={i} className={`col-start-1 row-start-1 flex ${i ? "opacity-0 [animation-delay:-2.4s]" : ""} animate-[preview-half_4.8s_linear_infinite]`}>
+          <Figure cells={trial.a} side={3.2} className="size-20" />
+          <Figure
+            cells={trial.b}
+            side={3.2}
+            className={`size-20 animate-[fit-over_4.8s_linear_infinite] ${i ? "[animation-delay:-2.4s]" : ""}`}
+            style={
+              {
+                color: mine,
+                "--fit": `translateX(-100%) rotate(${obrotFit(trial, false).angle}deg)`,
+                "--fit-color": trial.mirror ? "var(--color-warning-text)" : "var(--color-success)",
+              } as CSSProperties
+            }
+          />
         </div>
-      }
-      options={["Ta sama", "Lustro"]}
-      // Zaznacza się dopiero, gdy figura dojdzie: w drugiej i czwartej ćwierci cyklu.
-      marks={["animate-[preview-quarter_4.8s_linear_infinite] [animation-delay:-3.6s]", "animate-[preview-quarter_4.8s_linear_infinite] [animation-delay:-1.2s]"]}
-    />
+      ))}
+    </div>
   );
 }
 

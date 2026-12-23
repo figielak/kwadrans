@@ -139,27 +139,6 @@ export function Results({
   );
 }
 
-const MARK = "animate-[preview-half_2.4s_linear_infinite] [animation-delay:-1.2s]";
-
-/**
- * Podgląd na ekranie instrukcji: pytanie i odpowiedzi, dobra co chwilę się zaznacza.
- * Gdy scen jest kilka (Obrót), zamiast `correct` są `marks`: animacja zaznaczenia każdej odpowiedzi.
- */
-export function QuizPreview({ prompt, options, correct, marks }: { prompt: ReactNode; options: ReactNode[]; correct?: number; marks?: string[] }) {
-  return (
-    <div className="flex flex-col items-center gap-3">
-      {prompt}
-      <div className="flex flex-wrap justify-center gap-2">
-        {options.map((option, i) => (
-          <span key={i} className="relative rounded-card border border-line bg-surface px-2 py-1 text-sm font-semibold">
-            {option}
-            {(marks || i === correct) && <span className={`absolute -inset-px rounded-card border-2 border-success opacity-0 ${marks?.[i] ?? MARK}`} />}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function Quiz({ view, me, players, ranking, winner, task, preview, question, lively, explain, remember, searchOn, reveal, twistAt, retry, points, note, score = "Liczą się trafienia, pomyłka blokuje na sekundę", onMove, onRound }: Props) {
   const playing = view.players.includes(me) && !(me in view.results);

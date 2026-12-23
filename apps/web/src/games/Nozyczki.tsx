@@ -4,6 +4,8 @@ import { grade, Intro, RoundTable, Scores, Stats, tenth, upTo } from "../screens
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { NOZYCZKI_PAPER } from "./colors.ts";
+import { Scissors } from "@phosphor-icons/react";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: NozyczkiView;
@@ -89,13 +91,14 @@ function Snipped({ shape, cut, index, big = false }: { shape: NozyczkiPoint[]; c
   });
 }
 
-/** Podgląd na ekranie instrukcji: kształt, przez który miga linia cięcia. */
-export function Preview() {
+/** Kafel i ekran instrukcji: papierowa wycinanka z dziurą i linia cięcia. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className="h-28">
-      <path d="M22 48 C20 24 44 14 60 22 S88 40 78 62 S44 90 30 76 S23 60 22 48Z" fill={NOZYCZKI_PAPER[0]} />
-      <line x1={10} y1={72} x2={92} y2={26} className="animate-[preview-half_2s_linear_infinite] stroke-success opacity-0 [animation-delay:-1s]" strokeWidth={2} strokeDasharray="5 4" />
-    </svg>
+    <Art color={color}>
+      <path d="M44 34 C46 8 80 2 104 10 S146 30 136 58 S94 100 66 90 S42 62 44 34 Z M84 40 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z" fillRule="evenodd" fill={NOZYCZKI_PAPER[1]} />
+      <path d="M34 72 L154 26" className={`stroke-current ${FIRST}`} strokeWidth={5} strokeDasharray="9 6" />
+      <Scissors x={2} y={60} width={38} height={38} weight="fill" className="text-fg" transform="rotate(-21 21 79)" />
+    </Art>
   );
 }
 

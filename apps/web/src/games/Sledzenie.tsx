@@ -6,6 +6,7 @@ import { Intro, Scores, Stats } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { lost, nearest, trail } from "./sledzenieShow.ts";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: SledzenieView;
@@ -46,19 +47,19 @@ export const labelOrder = (at: { x: number; y: number }[]) => at.map((_, i) => i
 const roundsLabel = (n: number) => `${n} ${n === 1 ? "runda" : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? "rundy" : "rund"}`;
 
 /** Podgląd na ekranie instrukcji: osiem kulek, trzy na zmianę podświetlone. */
-const PREVIEW_DOTS = [
-  [18, 30], [48, 66], [78, 34], [32, 72], [62, 24], [88, 70], [10, 66], [40, 36],
-];
-
+/** Kafel i ekran instrukcji: trzy moje kulki wśród jednakowych, ze śladem ruchu. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      {PREVIEW_DOTS.map(([x, y], i) => (
-        <span key={x} className="absolute size-3.5 overflow-hidden rounded-full bg-fg" style={{ left: `${x}%`, top: `${y}%` }}>
-          {isTarget(i) && <span className="absolute inset-0 animate-[preview-half_3s_linear_infinite]" style={{ backgroundColor: color }} />}
-        </span>
+    <Art color={color}>
+      <path d="M12 82 Q20 60 38 52 M88 8 Q84 22 92 38 M150 34 Q136 46 124 72" fill="none" className="stroke-current" strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" opacity={0.7} />
+      {[[40, 50, 1], [93, 42, 1], [123, 74, 1], [34, 18, 0], [66, 78, 0], [128, 20, 0], [66, 26, 0]].map(([x, y, mine]) => (
+        <g key={`${x},${y}`}>
+          <circle cx={x} cy={y} r={12} className="fill-fg" />
+          {!!mine && <circle cx={x} cy={y} r={12} className={`fill-current ${FIRST}`} />}
+          <ellipse cx={x - 4} cy={y - 5} rx={3.5} ry={2.5} className="fill-bg" opacity={0.3} />
+        </g>
       ))}
-    </>
+    </Art>
   );
 }
 

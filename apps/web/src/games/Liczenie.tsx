@@ -8,7 +8,8 @@ import { decimal, Intro, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { Finale, freeze } from "./finale.tsx";
 import { byKind, kindSentence, slip } from "./liczenieShow.ts";
-import { BLOCK_MS, QuizPreview, Results } from "./Quiz.tsx";
+import { BLOCK_MS, Results } from "./Quiz.tsx";
+import { Art, ArtText, FIRST } from "./art.tsx";
 
 interface Props {
   view: LiczenieView;
@@ -28,10 +29,22 @@ const HEAT = [[0, 0], [2, 45], [3, 75], [4, 100]];
 
 type Phase = "intro" | "play" | "wrong" | "sent";
 
-/** Podgląd na ekranie instrukcji i na kaflu gry. */
-export function Preview() {
+/** Kafel i ekran instrukcji: działanie i trzy odpowiedzi, dobra się zapala. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <QuizPreview prompt={<span className="font-mono tabular-nums text-3xl font-semibold">7 × 6</span>} options={[36, 42, 48, 54].map((n) => <span className="font-mono">{n}</span>)} correct={1} />
+    <Art color={color}>
+      <ArtText x={80} y={28} size={46}>7×6</ArtText>
+      {[36, 42, 48].map((n, i) => (
+        <g key={n}>
+          <rect x={8 + i * 50} y={58} width={44} height={36} rx={9} className="fill-raised" />
+          <ArtText x={30 + i * 50} y={77} size={22}>{n}</ArtText>
+        </g>
+      ))}
+      <g className={FIRST}>
+        <rect x={58} y={58} width={44} height={36} rx={9} className="fill-success" />
+        <ArtText x={80} y={77} size={22} className="fill-bg">42</ArtText>
+      </g>
+    </Art>
   );
 }
 

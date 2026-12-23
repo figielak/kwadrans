@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { reducedMotion } from "../screens/results.ts";
 import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, FIRST, THEN } from "./art.tsx";
 
 interface Props {
   view: BalonView;
@@ -43,12 +44,14 @@ function shards(pumps: number) {
   });
 }
 
+const BALLOON = "M50 119 C24 104 2 80 2 50 C2 22 23 2 50 2 C77 2 98 22 98 50 C98 80 76 104 50 119 Z";
+
 /** Balon z połyskiem i supełkiem, w kolorze gracza. */
 function BalloonShape({ color, className = "" }: { color?: string; className?: string }) {
   return (
     <svg viewBox="0 0 100 130" className={className} fill={color} aria-hidden>
       <path d="M50 116 l-8 12 h16 z" />
-      <path d="M50 119 C24 104 2 80 2 50 C2 22 23 2 50 2 C77 2 98 22 98 50 C98 80 76 104 50 119 Z" />
+      <path d={BALLOON} />
       <path d="M20 46 C21 30 30 20 42 17" className="fill-none stroke-fg/45" strokeWidth={7} strokeLinecap="round" />
     </svg>
   );
@@ -64,17 +67,22 @@ function verdict(limit: number, pumps: number) {
 /** „1 pęknięty”, „3 pęknięte”, „7 pękniętych”. */
 const poppedLabel = (n: number) => `${n} ${n === 1 ? "pęknięty" : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? "pęknięte" : "pękniętych"}`;
 
-/** Podgląd na ekranie instrukcji: mały balon i większy, który co chwilę go zasłania. */
+/** Kafel i ekran instrukcji: balon rośnie, a przerywany obrys to granica, której nikt nie zna. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <span className="absolute top-1/2 left-1/2 h-[40%] -translate-1/2">
-        <BalloonShape color={color} className="h-full" />
-      </span>
-      <span className="absolute top-1/2 left-1/2 h-[80%] -translate-1/2 animate-[preview-half_3s_linear_infinite]">
-        <BalloonShape color={color} className="h-full" />
-      </span>
-    </>
+    <Art color={color}>
+      <path d={BALLOON} transform="translate(42 0) scale(0.76)" fill="none" className="stroke-fg-muted" strokeWidth={3} strokeDasharray="8 7" />
+      {[
+        [FIRST, "translate(50 9) scale(0.6)"],
+        [THEN, "translate(46 5) scale(0.68)"],
+      ].map(([when, transform]) => (
+        <g key={transform} className={when} transform={transform}>
+          <path d="M50 116 l-8 12 h16 z" className="fill-current" />
+          <path d={BALLOON} className="fill-current" />
+          <path d="M20 46 C21 30 30 20 42 17" fill="none" className="stroke-fg/60" strokeWidth={8} strokeLinecap="round" />
+        </g>
+      ))}
+    </Art>
   );
 }
 

@@ -6,6 +6,7 @@ import { reducedMotion } from "../screens/results.ts";
 import { Intro, Scores, Stats, tenth, TimeBar } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
+import { Art, Cell, THEN } from "./art.tsx";
 
 interface Props {
   view: ZakupyView;
@@ -48,22 +49,29 @@ function Mark({ kind }: { kind: Fate }) {
   );
 }
 
-/** Podgląd na ekranie instrukcji: kilka przedmiotów, z których część migają jako „z listy”. */
+/** Kafel i ekran instrukcji: półka z podobnymi przedmiotami, zaznaczone te z listy. */
 export function Preview({ color }: { color?: string }) {
   return (
-    <div className="grid grid-cols-3 gap-1">
-      {["🍎", "🥛", "🍞", "🧀", "🍌", "🍫"].map((emoji, i) => (
-        <span key={emoji} className="relative flex size-9 items-center justify-center rounded-card bg-raised text-xl">
-          {emoji}
-          {i % 2 === 0 && (
-            <span
-              className="absolute inset-0 animate-[preview-half_3s_linear_infinite] rounded-card border-2 opacity-0"
-              style={{ borderColor: color, animationDelay: `${i * -0.5}s` }}
-            />
-          )}
-        </span>
-      ))}
-    </div>
+    <Art color={color}>
+      {["🍋", "🍌", "🥛", "🍞", "🧀", "🍎"].map((emoji, i) => {
+        const [x, y] = [(i % 3) * 50 + 8, Math.floor(i / 3) * 47 + 5];
+        const mine = i % 5 === 0 || i === 2;
+        return (
+          <g key={emoji}>
+            <Cell x={x} y={y} w={44} h={43} size={28} ring={mine}>
+              {emoji}
+            </Cell>
+            {i === 4 && (
+              <g className={THEN}>
+                <Cell x={x} y={y} w={44} h={43} size={28} ring>
+                  {emoji}
+                </Cell>
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </Art>
   );
 }
 

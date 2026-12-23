@@ -6,6 +6,7 @@ import { calm } from "../screens/motion.ts";
 import { decimal, Intro, Scores, Stats, tenth } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { type Best, bestBefore, keepBest, parseBest, type Run, waveDelay } from "./schulteShow.ts";
+import { Art, Cell } from "./art.tsx";
 
 interface Props {
   view: SchulteView;
@@ -36,24 +37,28 @@ function saveBest(best: Best | null) {
   }
 }
 
-/** Podgląd na ekranie instrukcji: kolejne liczby podświetlają się po kolei. */
-export function Preview() {
+/** Kafel i ekran instrukcji: liczby w siatce, 1, 2 i 3 zapalają się po kolei. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <div className="grid grid-cols-3 gap-1">
-      {[5, 2, 8, 1, 9, 3, 7, 4, 6].map((n) => (
-        <span key={n} className="relative flex size-8 items-center justify-center rounded-card bg-raised font-mono tabular-nums text-sm font-semibold">
-          {n}
-          {n <= 3 && (
-            <span
-              className="absolute inset-0 flex animate-[preview-quarter_2.4s_linear_infinite] items-center justify-center rounded-card bg-success text-bg opacity-0"
-              style={{ animationDelay: `${(n - 1) * 0.6 - 2.4}s` }}
-            >
+    <Art color={color}>
+      {[14, 3, 22, 9, 17, 6, 25, 1, 12, 20, 11, 19, 8, 2, 5].map((n, i) => {
+        const [x, y] = [(i % 5) * 31 + 4, Math.floor(i / 5) * 32 + 4];
+        return (
+          <g key={n}>
+            <Cell x={x} y={y} w={28} size={17}>
               {n}
-            </span>
-          )}
-        </span>
-      ))}
-    </div>
+            </Cell>
+            {n <= 3 && (
+              <g className={n === 1 ? "" : `animate-[preview-half_2.4s_linear_infinite] ${n === 3 ? "opacity-0 [animation-delay:-1.2s]" : ""}`}>
+                <Cell x={x} y={y} w={28} size={17} on>
+                  {n}
+                </Cell>
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </Art>
   );
 }
 

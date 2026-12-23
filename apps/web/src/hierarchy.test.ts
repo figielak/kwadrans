@@ -54,11 +54,8 @@ test("F4-123: siatki skalują się do szerokości", () => {
   expect(read("games/Sudoku.tsx")).toContain("mx-auto grid w-full max-w-72");
 });
 
-test("F4-142/F4-143: podgląd Koloru liter mieści odpowiedzi, opis mówi o zgodnych planszach", () => {
-  expect(read("games/Quiz.tsx")).toContain('<div className="flex flex-wrap justify-center gap-2">');
-  const stroop = read("games/Stroop.tsx");
-  expect(stroop).toContain("options={STROOP_COLORS.slice(0, 3)");
-  expect(stroop).toContain("zwykle się różnią");
+test("F4-143: opis Koloru liter mówi o zgodnych planszach", () => {
+  expect(read("games/Stroop.tsx")).toContain("zwykle się różnią");
 });
 
 test("F4-144: Koło ma osobny Preview", () => {

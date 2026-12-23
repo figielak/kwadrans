@@ -1,5 +1,6 @@
 import { KROPKI_ROUNDS, KROPKI_SHOW_MS, type KropkiView, type LobbyPlayer } from "@kwadrans/games";
 import { Szacowanie } from "./Szacowanie.tsx";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: KropkiView;
@@ -10,18 +11,20 @@ interface Props {
 }
 
 /** Podgląd na ekranie instrukcji: kropki migają, potem pytanie o liczbę. */
-const PREVIEW_DOTS = [
-  [12, 30], [22, 68], [30, 22], [38, 52], [44, 80], [52, 30], [58, 62], [66, 18], [72, 46], [78, 76], [86, 28], [90, 58],
-];
+/** Kropki podglądu, od lewej. */
+const DOTS = [[16, 30], [27, 72], [42, 48], [54, 16], [62, 82], [76, 58], [88, 26], [99, 84], [110, 50], [122, 18], [132, 74], [146, 42]] as const;
 
-export function Preview() {
+/** Kafel i ekran instrukcji: rozsypane kropki, policzone zapalają się od lewej. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      {PREVIEW_DOTS.map(([x, y]) => (
-        <span key={x} className="absolute size-2.5 animate-[preview-half_3s_linear_infinite] rounded-full bg-fg" style={{ left: `${x}%`, top: `${y}%` }} />
+    <Art color={color}>
+      {DOTS.map(([x, y], i) => (
+        <g key={x}>
+          <circle cx={x} cy={y} r={7} className="fill-fg" />
+          {i < 6 && <circle cx={x} cy={y} r={7} className={`fill-current ${FIRST}`} />}
+        </g>
       ))}
-      <span className="animate-[preview-half_3s_linear_infinite] font-mono tabular-nums text-3xl font-semibold opacity-0 [animation-delay:-1.5s]">Ile?</span>
-    </>
+    </Art>
   );
 }
 

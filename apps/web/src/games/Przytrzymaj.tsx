@@ -5,6 +5,7 @@ import { calm } from "../screens/motion.ts";
 import { Intro, RoundTable, Stats } from "../screens/ui.tsx";
 import { barAt, grownAt, habit, MIN_HOLD_MS, note, verdict } from "./przytrzymajShow.ts";
 import { CLOSE, PERFECT, signed, tone } from "./stoperShow.ts";
+import { Art, FIRST } from "./art.tsx";
 
 interface Props {
   view: PrzytrzymajView;
@@ -30,18 +31,16 @@ const GUARD_MS = 300;
 const LAST = PRZYTRZYMAJ_ROUNDS - 1;
 const seconds = (ms: number) => (ms / 1000).toFixed(2).replace(".", ",");
 
-/** Podgląd na ekranie instrukcji: pole świeci, potem palec trzyma tak samo długo. */
-export function Preview() {
+/** Kafel i ekran instrukcji: palec na świecącym polu, a pod nim cel i mój, trochę za krótki czas. */
+export function Preview({ color }: { color?: string }) {
   return (
-    <>
-      <span className="absolute size-20 animate-[preview-half_3s_linear_infinite] rounded-tile bg-fg" />
-      <span
-        className="absolute flex size-20 animate-[preview-half_3s_linear_infinite] items-center justify-center rounded-tile bg-raised opacity-0"
-        style={{ animationDelay: "-1.5s" }}
-      >
-        <HandTap size={36} />
-      </span>
-    </>
+    <Art color={color}>
+      <rect x={42} y={4} width={76} height={54} rx={12} className="fill-current" />
+      <HandTap x={61} y={12} width={38} height={38} weight="fill" className="text-bg" />
+      <rect x={18} y={67} width={124} height={10} rx={5} className="fill-fg" />
+      <rect x={18} y={83} width={124} height={10} rx={5} className="fill-raised" />
+      <rect x={18} y={83} width={100} height={10} rx={5} className={`fill-current ${FIRST}`} />
+    </Art>
   );
 }
 
