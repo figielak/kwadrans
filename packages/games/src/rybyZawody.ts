@@ -30,6 +30,9 @@ export const contestActionSchema = z.discriminatedUnion("type", [
 ]);
 export type ContestAction = z.infer<typeof contestActionSchema>;
 
+/** Odmowy zasad oraz `locked`: przed końcem pierwszej wyprawy, `week`: inny tydzień niż bieżący, `attempt`: nie to podejście. */
+export type ContestRefusal = Refusal | "locked" | "week" | "attempt";
+
 /** Album z rekordową rybą każdego gatunku: żadna ryba nie daje w nim premii. */
 const FULL_ALBUM: ReadonlyMap<SpeciesId, number> = new Map(SPECIES.map(({ id, mm }) => [id, mm[1]]));
 const ALL_SPECIES: ReadonlySet<SpeciesId> = new Set(FULL_ALBUM.keys());

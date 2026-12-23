@@ -37,7 +37,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   Targets: good beats average in 65-85% of weeks (best of 3); average beats weak in at least 70%; one fish gives at most half of the points in at least 80% of attempts; always taking the biggest shadow is not best for average.
   Try coins as points first. If rare fish decide too much, change the points of the contest, never the coins of the game.
   Accept: a table in Notes with fresh seeds; final numbers in `CONTEST`, its tests and `ZASADY-GIER.md`.
-- [ ] **28-04 Contest in SQLite**
+- [x] **28-04 Contest in SQLite**
   `apps/server/src/rybyZawody.ts`, opened in `ryby.ts` or `stats.ts:114`. Tables `ryby_weeks` (week, water, secret) and `ryby_attempts` (week, profile, no, state JSON, points, landed, casts, started, ended; unique on week, profile, no), `IF NOT EXISTS`, no `user_version`.
   Week: Monday 00:00 of the process TZ, computed like `dailyDay` in `history.ts:22` with local dates, so that it survives the clock change. The week row is created on first use. Each action is one transaction.
   Tests: Sunday 23:59 and Monday 00:00; both clock-change weeks; two profiles get the same fish; a fourth attempt; an attempt left open over Monday; reopening the file during a haul; the main save stays byte for byte the same.
@@ -94,3 +94,6 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   One seed of nine is 1 point over the first target, the mean of each water is 82-83. Rejected: full coins with the matching rod (good wins 89-99%, big is best for average on Jezioro and Głębina), square-root points (good wins even more often),
   half points with rod 4 in Głębina (90%). Known weakness: in Głębina the bots never want the big shadow, so the choice there is small or medium.
 - 28-03, for 28-07: the hint under a shadow must show contest points, not coins, and say that a big fish counts for half.
+- 28-04, for 28-06 and 28-07: `openStats(path).ryby.contest` has `act` and `state`. `state` carries profile ids in `table` and `podium`; the API must replace them with `me`. New refusals: `locked`, `week`, `attempt`.
+  A repeated `start` of the running attempt is accepted and changes nothing; a result settled before Monday still gets its answer after it, any other late one gets `week`.
+- 28-04, pitfall: `ryby_attempts.state` is a `Save`, but nothing converts it, so a bump of `SAVE_VERSION` has to say what happens to attempts of the running week.

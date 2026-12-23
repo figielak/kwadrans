@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import {
   newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRefusal,
 } from "@kwadrans/games";
+import { openContest } from "./rybyZawody.ts";
 
 /** Krótki, bo przepisuje się go z ekranu; przed zgadywaniem chroni limit błędnych prób w `rybyApi.ts`. */
 const CODE_LENGTH = 6;
@@ -118,6 +119,8 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
       const album = albumOf(id);
       return { nick: profile(id).nick, save: rybyPublicSave(loadSave(id), new Set(album.map((entry) => entry.species))), album };
     },
+
+    contest: openContest(db, transaction, rng),
 
     /** Jedna akcja gracza: zapis i złowiona ryba powstają razem albo wcale. */
     act(id: number, action: RybyAction, now = Date.now()): { events: RybyEvent[] } | { refusal: RybyRefusal } {
