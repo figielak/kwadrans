@@ -259,7 +259,7 @@ describe("linia najlepszej rundy w grach", () => {
     expect(game("Mapa")).toMatch(/labels=\{view\.cities\.map\(\(c\) => c\.name\)\}/);
   });
 
-  test.each([["Tort", "%"], ["Nozyczki", "%"], ["Srodek", "%"], ["Zaslona", "s"], ["Rok", "l."], ["Szacowanie", ""]])("%s ma `shortUnit` „%s”", (name, unit) => {
+  test.each([["Tort", "%"], ["Nozyczki", "%"], ["Srodek", "%"], ["Zaslona", "ms"], ["Rok", "l."], ["Szacowanie", ""]])("%s ma `shortUnit` „%s”", (name, unit) => {
     expect(game(name)).toContain(`shortUnit="${unit}"`);
   });
 
