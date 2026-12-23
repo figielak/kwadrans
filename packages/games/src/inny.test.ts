@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { ANGLE_MAX, ANGLE_MIN, HARD, inny as game, LIGHT_MAX, LIGHT_MIN, MAX_SIDE, type Move, SHAPE_BOARDS, SIZE_MAX, SIZE_MIN, type State, type View } from "./inny.ts";
+import { ANGLE_MAX, ANGLE_MIN, contrast, CONTRAST_MAX, CONTRAST_MIN, HARD, inny as game, isBreath, luminance, MAX_SIDE, type Move, SHAPE_BOARDS, SIZE_MAX, SIZE_MIN, type State, TILE_LUMINANCE, type View } from "./inny.ts";
 import { DURATION_MS } from "./quiz.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
@@ -8,6 +8,8 @@ import { DURATION_MS } from "./quiz.ts";
 // - siatka rośnie z każdą planszą na przemian o kolumnę i wiersz, od 2×2 do 6×6,
 // - `other` różni się od `base` dokładnie jednym: obrotem (trójkąt), jasnością, rozmiarem albo liczbą boków (±1),
 // - kształt jest losowany tylko dopóki siatka rośnie (plansze 0-7), potem zostają subtelne różnice,
+// - oddech: od 10. planszy co piąta jest mała (3×3) i łatwa, z innym kształtem,
+// - odcień ma w danej planszy ten sam kontrast do reszty przy każdym kolorze, a figury odcinają się od pola co najmniej 3:1,
 // - różnica maleje liniowo od planszy 0 do HARD, dalej jest stała,
 // - klient oddaje czasy trafień (całkowite 0-30000 ms, razem max 30 s) i liczbę pomyłek,
 // - ranking: więcej trafień wyżej, remis rozstrzyga niższa średnia.
@@ -46,10 +48,25 @@ describe("plansze", () => {
     expect(trialsOf(1)).not.toEqual(trialsOf(2));
   });
 
-  test("siatka rośnie z każdym trafieniem na przemian o kolumnę i wiersz, od 2×2 do 6×6", () => {
+  test("siatka rośnie z każdym trafieniem na przemian o kolumnę i wiersz, od 2×2 do 6×6, a potem przerywa ją tylko oddech", () => {
     const sizes = trialsOf(1).map((t) => `${t.cols}×${t.rows}`);
-    expect(sizes.slice(0, 10)).toEqual(["2×2", "3×2", "3×3", "4×3", "4×4", "5×4", "5×5", "6×5", "6×6", "6×6"]);
-    expect(sizes.slice(8).every((s) => s === `${MAX_SIDE}×${MAX_SIDE}`)).toBe(true);
+    expect(sizes.slice(0, 10)).toEqual(["2×2", "3×2", "3×3", "4×3", "4×4", "5×4", "5×5", "6×5", "6×6", "3×3"]);
+    sizes.slice(8).forEach((s, k) => expect(s).toBe(isBreath(k + 8) ? "3×3" : `${MAX_SIDE}×${MAX_SIDE}`));
+  });
+
+  test("oddech: od 10. planszy co piąta, zawsze inny kształt o jeden bok, od 3 do 6 boków", () => {
+    expect(Array.from({ length: 25 }, (_, i) => i).filter(isBreath)).toEqual([9, 14, 19, 24]);
+    for (let seed = 1; seed <= 20; seed++) {
+      trialsOf(seed).forEach((t, i) => {
+        if (!isBreath(i)) return;
+        expect(diff(t)).toEqual(["sides"]);
+        expect(Math.abs(t.other.sides - t.base.sides)).toBe(1);
+        for (const s of [t.base, t.other]) {
+          expect(s.sides).toBeGreaterThanOrEqual(3);
+          expect(s.sides).toBeLessThanOrEqual(6);
+        }
+      });
+    }
   });
 
   test("inny element leży na planszy, a nie zawsze w tym samym miejscu", () => {
@@ -65,12 +82,12 @@ describe("plansze", () => {
     expect(ofKind("hue")).toHaveLength(0);
   });
 
-  test("symbol da się narysować: co najmniej 3 boki, całkowite kąty, jasność widoczna na ciemnym tle, rozmiar mieści się w polu", () => {
+  test("symbol da się narysować: co najmniej 3 boki, całkowite kąty, figura widoczna na ciemnym tle, rozmiar mieści się w polu", () => {
     for (const t of trialsOf(1))
       for (const s of [t.base, t.other]) {
-        expect(FIELDS.every((f) => Number.isInteger(s[f]))).toBe(true);
+        expect((["sides", "angle", "hue", "size"] as const).every((f) => Number.isInteger(s[f]))).toBe(true);
         expect(s.sides).toBeGreaterThanOrEqual(3);
-        expect(s.light).toBeGreaterThanOrEqual(25);
+        expect(contrast(luminance(s), TILE_LUMINANCE)).toBeGreaterThanOrEqual(3);
         expect(s.light).toBeLessThanOrEqual(85);
         expect(s.size).toBeGreaterThanOrEqual(50);
         expect(s.size).toBeLessThanOrEqual(100);
@@ -89,15 +106,23 @@ describe("plansze", () => {
     expect([ANGLE_MAX, ANGLE_MIN, HARD]).toEqual([40, 8, 16]);
   });
 
-  test("odcień: różnica jasności od 20 na pierwszej planszy do 5 od planszy 16", () => {
+  test("luminancja jak w WCAG: czerń 0, biel 1, zieleń gry około 0,505", () => {
+    expect(luminance({ hue: 0, light: 0 })).toBeCloseTo(0, 5);
+    expect(luminance({ hue: 0, light: 100 })).toBeCloseTo(1, 5);
+    expect(contrast(1, 0)).toBeCloseTo(21, 5);
+    // hsl(120 70% 50%) = rgb(38, 217, 38)
+    expect(luminance({ hue: 120, light: 50 })).toBeCloseTo(0.505, 2);
+  });
+
+  test("odcień: kontrast do reszty zależy tylko od numeru planszy, nie od koloru: od 1,80 do 1,13 od planszy 16", () => {
+    expect([CONTRAST_MAX, CONTRAST_MIN]).toEqual([1.8, 1.13]);
+    const hues = new Set<number>();
     for (const { t, i } of ofKind("light")) {
-      const d = Math.abs(t.other.light - t.base.light);
-      if (i === 0) expect(d).toBe(LIGHT_MAX);
-      if (i >= HARD) expect(d).toBe(LIGHT_MIN);
-      expect(d).toBeGreaterThanOrEqual(LIGHT_MIN);
-      expect(d).toBeLessThanOrEqual(LIGHT_MAX);
+      const want = CONTRAST_MAX - ((CONTRAST_MAX - CONTRAST_MIN) * Math.min(i, HARD)) / HARD;
+      expect(Math.abs(contrast(luminance(t.base), luminance(t.other)) - want), `plansza ${i}, barwa ${t.base.hue}`).toBeLessThan(0.02);
+      hues.add(Math.floor(t.base.hue / 30));
     }
-    expect([LIGHT_MAX, LIGHT_MIN]).toEqual([20, 5]);
+    expect(hues.size).toBe(12);
   });
 
   test("rozmiar: różnica od 20 na pierwszej planszy do 10 od planszy 16, przy bazowym 80", () => {
@@ -112,12 +137,13 @@ describe("plansze", () => {
     expect([SIZE_MAX, SIZE_MIN]).toEqual([20, 10]);
   });
 
-  test("rodzaje idą kompletami: plansze 0-3 i 4-7 mają każdy z czterech raz, dalej każda trójka ma obrót, odcień i rozmiar", () => {
+  test("rodzaje idą kompletami: plansze 0-3 i 4-7 mają każdy z czterech raz, dalej poza oddechem każda trójka ma obrót, odcień i rozmiar", () => {
     const orders = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
       const kinds = trialsOf(seed).map((t) => diff(t)[0]);
       for (const from of [0, 4]) expect(kinds.slice(from, from + 4).sort(), `seed ${seed}, plansze od ${from}`).toEqual(["angle", "light", "sides", "size"]);
-      for (let i = SHAPE_BOARDS; i + 3 <= kinds.length; i += 3) expect(kinds.slice(i, i + 3).sort(), `seed ${seed}, plansze od ${i}`).toEqual(["angle", "light", "size"]);
+      const rest = kinds.filter((_, i) => i >= SHAPE_BOARDS && !isBreath(i));
+      for (let i = 0; i + 3 <= rest.length; i += 3) expect(rest.slice(i, i + 3).sort(), `seed ${seed}, trudne plansze od ${i}`).toEqual(["angle", "light", "size"]);
       orders.add(kinds.slice(0, 4).join());
     }
     expect(orders.size).toBeGreaterThan(1);
@@ -129,9 +155,9 @@ describe("plansze", () => {
     for (let k = 1; k < picks.length; k++) expect(at(picks[k])).toBeLessThan(at(picks[k - 1]));
   });
 
-  test("kształt: zawsze o jeden bok, boków przybywa co 3 plansze, tylko dopóki siatka rośnie (plansze 0-7)", () => {
+  test("kształt: zawsze o jeden bok, boków przybywa co 3 plansze, dopóki siatka rośnie (plansze 0-7), potem tylko w oddechu", () => {
     expect(SHAPE_BOARDS).toBe(8);
-    for (const { t, i } of ofKind("sides")) {
+    for (const { t, i } of ofKind("sides").filter((x) => !isBreath(x.i))) {
       expect(i).toBeLessThan(SHAPE_BOARDS);
       expect(t.base.sides).toBe(3 + Math.floor(i / 3));
       expect(Math.abs(t.other.sides - t.base.sides)).toBe(1);
