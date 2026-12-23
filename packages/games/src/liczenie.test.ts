@@ -209,3 +209,22 @@ test("P4-057: kolejność rodzajów w czwórkach jest tasowana, nie stała", () 
   const orders = new Set(game.setup([A], createRng(1)).problems.map((p) => p.text.split(" ")[1]).join("").match(/.{4}/gu));
   expect(orders.size).toBeGreaterThan(1);
 });
+
+test("równa trudność: w każdej czwórce dokładnie jedno z dodawania i odejmowania ma przeniesienie dziesiątki", () => {
+  const carries = { "+": 0, "−": 0 };
+  for (let seed = 1; seed <= 100; seed++) {
+    const { problems } = game.setup([A], createRng(seed));
+    for (let i = 0; i < problems.length; i += 4) {
+      const hard = problems.slice(i, i + 4).filter(({ text }) => {
+        const [a, op, b] = text.split(" ");
+        const [x, y] = [Number(a) % 10, Number(b) % 10];
+        return op === "+" ? x + y >= 10 : op === "−" && x < y;
+      });
+      expect(hard.length, `seed ${seed}, czwórka od ${i}`).toBe(1);
+      carries[hard[0].text.split(" ")[1] as "+" | "−"]++;
+    }
+  }
+  // 5000 czwórek: trudne bywa raz dodawanie, raz odejmowanie, mniej więcej po równo.
+  expect(carries["+"]).toBeGreaterThan(2250);
+  expect(carries["−"]).toBeGreaterThan(2250);
+});

@@ -24,18 +24,24 @@ const SLIPS: Record<string, (a: number, b: number) => number[]> = {
   ":": () => [1, 2, 3],
 };
 
-/** Proste działanie danego rodzaju (0 +, 1 −, 2 ×, 3 :) z czterema odpowiedziami; złe są blisko poprawnej, żeby nie dało się zgadywać na oko. */
-export function problem(rng: Rng, kind: number): Problem {
-  let a: number, b: number, op: string, result: number;
+/**
+ * Proste działanie danego rodzaju (0 +, 1 −, 2 ×, 3 :) z czterema odpowiedziami; złe są blisko poprawnej, żeby nie dało się zgadywać na oko.
+ * `carry`: czy dodawanie albo odejmowanie ma przeniesienie dziesiątki (mnożenia i dzielenia nie dotyczy).
+ */
+export function problem(rng: Rng, kind: number, carry: boolean): Problem {
+  let a: number, b: number, op: string, result: number, carries: boolean;
   // Wynik równy liczbie z działania (49 : 7 = 7) dałoby się wskazać bez liczenia, więc losujemy od nowa.
   do {
+    carries = carry;
     if (kind === 0) {
       [a, b, op] = [between(rng, 10, 99), between(rng, 10, 99), "+"];
       result = a + b;
+      carries = (a % 10) + (b % 10) >= 10;
     } else if (kind === 1) {
       a = between(rng, 20, 99);
       [b, op] = [between(rng, 10, a), "−"];
       result = a - b;
+      carries = a % 10 < b % 10;
     } else if (kind === 2) {
       [a, b, op] = [between(rng, 2, 9), between(rng, 2, 12), "×"];
       result = a * b;
@@ -43,7 +49,7 @@ export function problem(rng: Rng, kind: number): Problem {
       [b, result, op] = [between(rng, 2, 9), between(rng, 2, 12), ":"];
       a = b * result;
     }
-  } while (result === a || result === b);
+  } while (result === a || result === b || carries !== carry);
   const near = SLIPS[op](a, b).flatMap((d) => [result + d, result - d]);
   const wrong = shuffle([...new Set(near)].filter((n) => n > 0 && n !== result && n !== a && n !== b), rng).slice(0, 3);
   const options = shuffle([result, ...wrong], rng);
@@ -61,9 +67,13 @@ export const liczenie: GameDefinition<State, Move> = {
   moveSchema: quizMoveSchema,
 
   // Rodzaje idą potasowanymi czwórkami: w każdej partii tyle samo dodawań, odejmowań, mnożeń i dzieleń.
+  // W czwórce przeniesienie ma dokładnie jedno: dodawanie albo odejmowanie, żeby rekord nie zależał od łatwego losowania.
   setup: (players, rng) => ({
     players,
-    problems: Array.from({ length: QUESTIONS / 4 }, () => shuffle([0, 1, 2, 3], rng)).flat().map((kind) => problem(rng, kind)),
+    problems: Array.from({ length: QUESTIONS / 4 }, () => {
+      const hard = between(rng, 0, 1);
+      return shuffle([0, 1, 2, 3], rng).map((kind) => problem(rng, kind, kind === hard));
+    }).flat(),
     results: {},
   }),
 
