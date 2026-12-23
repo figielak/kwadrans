@@ -94,3 +94,16 @@ test("połów tygodnia ponawia wynik tak samo i oddaje widok razem z odmową", a
   expect(await net([409, { refusal: "week", ...VIEW }]).sendContest(action, "Ala")).toEqual({ events: [], refusal: "week", view: VIEW });
   expect(await net("offline", [200, VIEW]).contest()).toEqual(VIEW);
 });
+
+test("pobity rekord przychodzi obok stanu, a nie w nim", async () => {
+  const record = { nick: "Kuba", mm: 1180 };
+  expect(await net([200, { events: [], record, ...STATE }]).send(FINISH, "Ala")).toEqual({ events: [], refusal: null, record, state: STATE });
+});
+
+test("rekordy i przeczytane wiadomości", async () => {
+  const view = { records: [], news: [] };
+  expect(await net("offline", [200, view]).records()).toEqual(view);
+  const { readNews, calls } = net([204]);
+  await readNews(7);
+  expect([calls[0].url, calls[0].init?.body]).toEqual(["/api/ryby/news/seen", JSON.stringify({ last: 7 })]);
+});
