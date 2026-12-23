@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { EVENTS, MIN_YEAR, MAX_YEAR, rok as game, type Move, REVEAL_MS, ROUND_MS, ROUNDS, type State, type View } from "./rok.ts";
+import { EPOCHS, EVENTS, MIN_YEAR, MAX_YEAR, rok as game, type Move, REVEAL_MS, ROUND_MS, ROUNDS, type State, type View } from "./rok.ts";
 
 // Ustalają zasady:
 // - 1-6 graczy naraz, każdy dostaje te same 10 wydarzeń z puli (rok 1900-2025, tekst bez roku),
+// - w każdej partii 3 wydarzenia sprzed 1950, 2 z lat 1950-1979, 2 z lat 1980-1999 i 3 od 2000, w losowej kolejności,
 // - odpowiedź to 10 lat całkowitych z zakresu; wynik = suma |odpowiedź − rok|, mniejsza suma wyżej,
 // - pusta odpowiedź (limit czasu) liczy się w każdej rundzie jak najgorszy możliwy błąd,
 // - ruch progress zgłasza liczbę odpowiedzianych rund (1-9) do podglądu u rywali i nie odnawia limitu.
@@ -206,4 +207,29 @@ test.each([C])("P4-032/F4-009: wygrywa także %s", (winner) => {
   }
   expect(game.isOver(s)?.winner).toBe(winner);
   expect(game.waitingFor(s)).toEqual([]);
+});
+
+// Zmiana zasad 2026-12-23: każda partia ma tyle samo wydarzeń z każdej epoki, więc wynik mniej zależy od losowania.
+describe("równy zestaw epok", () => {
+  const epoch = (year: number) => EPOCHS.findIndex((e) => year <= e.to);
+
+  test("3 sprzed 1950, 2 z lat 1950-1979, 2 z lat 1980-1999 i 3 od 2000", () => {
+    expect(EPOCHS).toEqual([{ to: 1949, rounds: 3 }, { to: 1979, rounds: 2 }, { to: 1999, rounds: 2 }, { to: MAX_YEAR, rounds: 3 }]);
+    expect(EPOCHS.reduce((n, e) => n + e.rounds, 0)).toBe(ROUNDS);
+    for (let seed = 1; seed <= 200; seed++) {
+      const drawn = years(game.setup([A], createRng(seed))).map(epoch);
+      expect(EPOCHS.map((_, i) => drawn.filter((e) => e === i).length), `seed ${seed}`).toEqual([3, 2, 2, 3]);
+    }
+  });
+
+  test("epoki wypadają w losowej kolejności: każda bywa w każdej rundzie", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) years(game.setup([A], createRng(seed))).forEach((y, round) => seen.add(`${round}:${epoch(y)}`));
+    expect(seen.size).toBe(ROUNDS * EPOCHS.length);
+  });
+
+  test("każde wydarzenie z puli może wypaść", () => {
+    const drawn = new Set(Array.from({ length: 800 }, (_, seed) => game.setup([A], createRng(seed + 1)).events.map((e) => e.text)).flat());
+    expect(drawn.size).toBe(EVENTS.length);
+  });
 });
