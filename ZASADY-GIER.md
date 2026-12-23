@@ -1787,7 +1787,7 @@ Każda jest zwykłą grą główną dla 2-6 osób z własnymi zasadami; Zawody t
 ## 19. Na ryby (`ryby`)
 
 Gra solo z zapisem postępu: łowisz, płacisz monetami za lepszy sprzęt i zapełniasz album 24 gatunków z trzech łowisk.
-Otwiera ją kafel na ekranie głównym. To nie jest `GameDefinition` ani pokój: nie ma partii, rywali ani limitu tury. Zasady są w `ryby.ts` (hol), `rybyGatunki.ts` (gatunki, sprzęt, losowanie)
+Otwiera ją kafel na ekranie głównym. To nie jest `GameDefinition` ani pokój: nie ma partii, wspólnej rozgrywki ani limitu tury. Z innymi graczami porównują zawody tygodnia i rekordy gatunków. Zasady są w `ryby.ts` (hol), `rybyGatunki.ts` (gatunki, sprzęt, losowanie)
 i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwarza z zapisu dotknięć.
 
 ### Wyprawa
@@ -1895,6 +1895,43 @@ Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (re
 | 4 | 18% | 4% | 0 |
 | 5 | 21% | 7% | 0 |
 | 6 | 24% | 7% | 0,8% |
+
+### Zawody tygodnia
+
+Nie mylić z grupą gier „Zawody” z §18: to osobny ranking wewnątrz „Na ryby”, na równych warunkach dla początkującego i dla gracza z całym sprzętem.
+
+- **Tydzień** trwa od poniedziałku 00:00 do niedzieli 24:00 czasu polskiego, także przy zmianie czasu. Każdy tydzień to jedne zawody na jednym łowisku, a łowiska zmieniają się po kolei: Staw, Jezioro, Głębina i od nowa.
+- **Dostęp:** zawody otwierają się po powrocie z pierwszej zwykłej wyprawy, w której był choć jeden hol, bo ta wyprawa uczy holu. Łódka gracza nie ma znaczenia: w zawodach łowi też na łowisku, którego jeszcze nie otworzył.
+- **Podejście** to 10 rzutów. Gracz ma 3 podejścia w tygodniu, a liczy się najlepsze. Rozpoczęcie od razu zużywa podejście, a następne można zacząć dopiero po skończeniu poprzedniego.
+- **Pożyczony sprzęt** jest taki sam dla wszystkich i zależy tylko od łowiska; własnego się nie używa, a sklepu w podejściu nie ma. Liczby są wstępne, dostroi je zadanie 28-03:
+
+  | Łowisko | Wędka | Spławik | Echosonda |
+  |---|---|---|---|
+  | Staw | 2 | 4 | brak |
+  | Jezioro | 4 | 4 | brak |
+  | Głębina | 4 | 4 | brak |
+
+- **Te same ryby:** w danym podejściu i rzucie wszyscy mają te same trzy cienie, z tymi samymi gatunkami, długościami i szarpnięciami, bez względu na to, co wybrali i złowili wcześniej. Podejścia 1, 2 i 3 mają różne ryby.
+  Losuje je serwer z tajnej liczby tygodnia, osobno dla każdego rzutu, więc z ryb już widzianych nie da się wyliczyć następnych.
+- **Hol** ma te same zasady co na wyprawie, razem ze sprawdzaniem czasu i powtórzonym wynikiem, ale bez rzutów uczących.
+- **Punkty:** wyciągnięta ryba daje tyle punktów, ile normalnie monet, bez premii za gatunek i medal (przelicznik też sprawdzi 28-03). Stracona ryba daje 0 i zużywa rzut.
+- **Ryby wracają do wody:** nie dają monet, wpisu w albumie, medali ani rekordów gatunków. Ekran mówi o tym przed pierwszym rzutem. Zawody nie zmieniają niczego w zwykłym postępie.
+- **Przerwa:** wyjście zostawia podejście otwarte do końca tygodnia, a odświeżenie strony i restart serwera go nie kasują. Odświeżenie w trakcie holu to strata tej ryby i rzutu, jak na wyprawie;
+  hol skończony bez zasięgu czeka na urządzeniu i liczy się, jeśli dotrze przed końcem tygodnia.
+- **Koniec tygodnia:** podejście należy do tygodnia, w którym się zaczęło. Nieskończone zachowuje zdobyte punkty, ale nie można go dokończyć: hol, który trwa o północy albo dotrze po niej, już się nie liczy.
+- **Ranking** pokazuje każdego, kto zaczął podejście w tym tygodniu, z nickiem i punktami najlepszego podejścia, także jeszcze otwartego. Równe punkty to to samo miejsce, a następne jest pominięte (1, 1, 3).
+- **Nagrodą** jest samo miejsce, bez monet. Podium zeszłego tygodnia (miejsca 1-3, przy remisie więcej osób) stoi na ekranie zawodów przez cały następny tydzień.
+- Graczem jest karta wędkarska, a nick to jej podpis: ranking pokazuje obecny nick, dwie karty o tym samym nicku to dwa wiersze, a nowa karta („Od nowa”) ma własne trzy podejścia.
+- Za opuszczony tydzień nie ma żadnej kary, nie ma też serii tygodni.
+
+### Rekordy gatunków
+
+- Rekord gatunku to najdłuższa ryba złowiona przez kogokolwiek na zwykłej wyprawie, także przed wprowadzeniem rekordów. Ryby z zawodów się nie liczą.
+- Rekord należy do tego, kto rybę złowił, a nie do tego, kto ją ma. Widać długość i obecny nick rekordzisty.
+- Przy równej długości rekord zostaje przy rybie złowionej wcześniej.
+- Rekord gatunku, którego gracz nie ma w albumie, pokazuje rekordzistę i długość, ale nie nazwę. Tak samo jest w wiadomościach.
+- **Wiadomość** powstaje, gdy ktoś pobije rekord innego gracza: kto, komu, jaki gatunek oraz nowa i poprzednia długość. Pierwsza ryba gatunku, pobicie własnego rekordu i wyrównanie wiadomości nie dają, a powtórzony wynik nie dodaje drugiej.
+- W porcie jest 10 ostatnich wiadomości, tych samych dla wszystkich. Nowe są oznaczone, dopóki gracz nie otworzy listy.
 
 ### Balans
 

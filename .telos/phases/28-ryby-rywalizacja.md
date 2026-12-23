@@ -23,7 +23,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - 28:D-08 Players are profiles, shown by nick. The contest opens after the first normal trip, because lessons teach the haul.
 
 ## Tasks
-- [ ] **28-01 Write down the rules**
+- [x] **28-01 Write down the rules**
   `ZASADY-GIER.md` §19: new parts „Zawody tygodnia” and „Rekordy gatunków” from D-02 to D-08, with the borrowed gear per water marked as tuned in 28-03. `KONCEPT.md` §2.6: what others see (nick, points, records).
   Accept: every number and edge case of D-02 to D-08 has one sentence there.
 - [ ] **28-02 Contest rules as pure functions**

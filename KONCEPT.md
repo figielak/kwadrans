@@ -138,6 +138,9 @@ To **gra bez pokoju**: nie jest `GameDefinition`, nie ma jej w `GAMES`, lobby, t
 Otwiera ją kafel „Na ryby” na ekranie głównym (bez nicku najpierw o niego prosi), a „Wróć” z karty wędkarskiej i z portu prowadzi z powrotem.
 Otwarta gra ma w adresie `/#ryby`, więc odświeżenie wraca do niej. Jej ekrany to osobny plik, pobierany dopiero przy wejściu.
 
+**Co widzą inni:** nick, punkty z zawodów tygodnia i rekordy gatunków (długość ryby, kto ją złowił i czyj rekord pobił). Monety, sprzęt, album i kod postępu widzi tylko właściciel.
+Zawody tygodnia to jedno łowisko i pożyczony sprzęt, taki sam dla wszystkich, więc postęp nie daje przewagi, a nagrodą jest miejsce. To ranking samej gry: nie należy do „Zawodów” (2.5) ani do ekranu „Rekordy”.
+
 ## 3. Architektura
 
 ```
