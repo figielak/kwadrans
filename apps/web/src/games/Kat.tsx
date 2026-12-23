@@ -54,11 +54,13 @@ export function Kat({ view, ...props }: Props) {
       maxAnswer={KAT_MAX_ANSWER}
       unit="°"
       question="Ile stopni miał kąt?"
+      close={3}
+      far={15}
       preview={<Preview />}
       time={`${view.rounds.length} rund, kąt widać przez ${String(KAT_SHOW_MS / 1000).replace(".", ",")} s`}
       task="Wpisz jego miarę w stopniach"
       score="Liczy się suma pomyłek (było 70°, wpisujesz 62°: 8 punktów), mniej znaczy lepiej"
-      draw={(index, reveal) => <Angle {...view.rounds[index]} arc={reveal} />}
+      draw={(index, counted) => <Angle {...view.rounds[index]} arc={counted !== null} />}
     />
   );
 }

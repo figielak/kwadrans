@@ -58,7 +58,8 @@ export const kropki: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    rounds: withSum(rng, ROUNDS, MIN, MAX, TOTAL).map((count) => scatter(rng, count)),
+    // Od najmniejszej liczby do największej: początek rozgrzewa, końcówka rozstrzyga.
+    rounds: withSum(rng, ROUNDS, MIN, MAX, TOTAL).sort((a, b) => a - b).map((count) => scatter(rng, count)),
     results: {},
     answers: {},
     progress: {},

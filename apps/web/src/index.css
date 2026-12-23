@@ -906,6 +906,13 @@ html {
   }
 }
 
+/* Policz kropki: policzona kropka na chwilę rośnie (kolor gracza ma już na stałe). */
+@keyframes kropki-count {
+  from {
+    transform: scale(1.9);
+  }
+}
+
 /* Wieża: ucięty kawałek klocka spada i gaśnie (0,5 s, po wyniku, nie wpływa na pomiar). */
 @keyframes piece-fall {
   to {
