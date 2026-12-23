@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 33-ryby-wymiana
 Task: none
-Next: /telos:plan 33
+Next: Na ryby 33 and 34 wait until about 2027-01-20 (HISTORY, decision 28); pick other work
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -12,6 +12,7 @@ Awaiting user: none
 <!-- max 5: "- NN: item → source". plan moves matching items into phase NN
      CONTEXT §Carried over (std+) or its task files (minimal). -->
 - 06: odbiory U03, U04, U09, U14 (po fakcie), P11 → git show 53da0f3:.telos/AUDIT.md §Otwarte po audycie
+- 28: przegląd danych Na ryby ok. 2027-01-20, potem wybór: zlecenia, wygląd (34) przed wymianą (33) albo nic → .telos/HISTORY.md (decision 28)
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->

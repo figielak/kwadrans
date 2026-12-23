@@ -25,6 +25,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-23 decision 28: Na ryby: trading (33) and custom looks (34) wait for the future, the user's choice. Review about 2027-01-20, after four weeks of data: how many profiles have attempts in week 3 and 4 against week 1 (ryby_attempts), and where players stop in the main game (ryby_fish.caught_at, gear in the save). Then choose orders (catch 3 perch), looks or nothing. Looks before trading: coins lose their use after the last purchase, and trading needs several active players and guards against fake profiles
 - 2026-12-23 phase 28: closed 28-ryby-rywalizacja: three players at 360x640 on a real server with a moved clock saw the ranking, record holders and beaten-record news equal to SQLite; the week changed on Monday 00:00 Polish time; a haul survived SIGKILL; p95 at most 5.6 ms at 4x throttling; build, types and tests pass; not checked on a phone; version 2.2.0
 - 2026-12-23 phase 27: closed 27-ryby-postep: a browser at 360x640 kept coins, gear and album through a reload, SIGTERM, SIGKILL and a move by code, checked in SQLite; all 24 species reached in simulation; pace retuned to about 6 h for all gear (D-13); not checked on a phone
 - 2026-12-22 decision 27: Na ryby: all gear takes about 10 hours with 13 purchases (six floats, a sonar marking species missing from the album), the user's choice over raising prices alone, which left gaps of about 30 trips
@@ -54,4 +55,3 @@
 - 2026-11-18 phase 18: closed 18-licytacja: ZASADY-GIER §15, 39 testów zasad i pełny pnpm test (games 3006, server 321, web 671), kafel, karta Jak grać i ekran w lobby, odbiór 2 i 6 graczy z obserwatorem na 360×640
 - 2026-11-18 decision quick: Migracja do telos 0.2: config v2, blok w AGENTS.md, 8 obszarów w .telos/areas/, MAP bez numerów linii (limit 600), rozpiski faz 07-16 w formacie 0.1 w gicie pod 53da0f3
 - 2026-11-18 remove quick: Ręczne skróty w .telos/ (GAMES, AUDIT, PROPOSALS, LESSONS) dezaktualizowały się bez kotwicy; wiedza w .telos/areas/, archiwum 53da0f3
-- 2026-11-18 phase 17: closed 17-statystyki-i-profile: historia partii, profil gracza i ukryty raport /statystyki (17-01..17-07)
