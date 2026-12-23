@@ -386,7 +386,7 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
     expect(JSON.stringify(view)).not.toContain("sesja-");
     expect(game.record!.score(solo, "1")).toBe(game.record!.score(state, player));
     expect(game.isOver(solo)).toEqual({ ranking: ["1"] });
-    const fields = id === "kolo" ? ["attempts", "best", "worst"] : ["progress", "results", ...({ schulte: [], sudoku: [], kropki: ["answers"], kat: ["answers"], rok: ["answers"], wieza: [], balon: ["pumps"] }[id] ?? [])];
+    const fields = id === "kolo" ? ["attempts", "best", "worst"] : ["progress", "results", ...({ schulte: [], sudoku: [], kropki: ["answers"], kat: ["answers"], rok: ["answers"], wieza: ["stops"], balon: ["pumps"] }[id] ?? [])];
     for (const field of fields) {
       expect(state[field][player], field).toBeDefined();
       expect(solo[field], field).toEqual({ "1": state[field][player] });
