@@ -1,0 +1,85 @@
+import { z } from "zod";
+import type { Rng } from "./core.ts";
+import { type Gear, SPECIES, type SpeciesId, type Water, WATERS } from "./rybyGatunki.ts";
+import { act, type Action, type Event, finishAction, newSave, pickAction, publicSave, type PublicSave, type Refusal, type Save, type Trip } from "./rybyWyprawa.ts";
+
+// Zawody tygodnia w „Na ryby” jako czyste funkcje. Zasady: ZASADY-GIER.md §19.
+// Podejście to osobny zapis z pożyczonym sprzętem, prowadzony przez `act`; ze zwykłym postępem nic go nie łączy.
+
+export const CONTEST = {
+  casts: 10,
+  attempts: 3,
+  /** Sprzęt pożyczony na czas podejścia. Bez echosondy, bo zależy od albumu gracza. */
+  loan: {
+    staw: { rod: 2, float: 4, boat: 1, sonar: 1 },
+    jezioro: { rod: 4, float: 4, boat: 2, sonar: 1 },
+    glebina: { rod: 4, float: 4, boat: 3, sonar: 1 },
+  } satisfies Record<Water, Gear>,
+} as const;
+
+/** Punkty podejścia to `trip.coins`. Po ostatnim rzucie `trip` zostaje, ale bez cieni. */
+export type Attempt = Save & { trip: Trip };
+export type AttemptOutcome = { attempt: Attempt; events: Event[] };
+
+/** Numer tygodnia i podejścia, bo numery holi powtarzają się między podejściami: spóźniony wynik nie może trafić do następnego. */
+const where = { week: z.number().int(), attempt: z.number().int().min(1).max(CONTEST.attempts) };
+export const contestActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("start"), ...where }),
+  pickAction.extend(where),
+  finishAction.extend(where),
+]);
+export type ContestAction = z.infer<typeof contestActionSchema>;
+
+/** Album z rekordową rybą każdego gatunku: żadna ryba nie daje w nim premii. */
+const FULL_ALBUM: ReadonlyMap<SpeciesId, number> = new Map(SPECIES.map(({ id, mm }) => [id, mm[1]]));
+const ALL_SPECIES: ReadonlySet<SpeciesId> = new Set(FULL_ALBUM.keys());
+
+/** `week`: kolejny numer tygodnia. */
+export const contestWater = (week: number): Water => WATERS[week % WATERS.length];
+
+/** `rng`: losowość rzutu 0, ta sama dla wszystkich graczy. */
+export function startAttempt(water: Water, rng: Rng): Attempt {
+  // Niezerowa liczba holi, żeby `act` nie włączył rzutów uczących.
+  const result = act({ ...newSave(), gear: { ...CONTEST.loan[water] }, hauls: 1 }, { type: "startTrip", water }, rng, 0, FULL_ALBUM);
+  if ("refusal" in result || !result.save.trip) throw new Error(`Pożyczony sprzęt nie otwiera łowiska ${water}`);
+  return { ...result.save, trip: result.save.trip };
+}
+
+/**
+ * Wybór cienia albo wynik holu; reszta akcji wyprawy jest odrzucana. Powtórzony wynik oddaje to samo podejście.
+ * `rng` dla `finish` to losowość rzutu `trip.casts + 1`, ta sama dla wszystkich. `pick` losuje jawny czas brania,
+ * więc musi dostać inną: z losowości rzutu gracz odczytałby z tego czasu ukryte ryby.
+ */
+export function actAttempt(attempt: Attempt, action: Action, rng: Rng, now: number): AttemptOutcome | { refusal: Refusal } {
+  if (action.type !== "pick" && action.type !== "finish") return { refusal: "phase" };
+  if (action.type === "pick" && attempt.trip.casts >= CONTEST.casts) return { refusal: "phase" };
+  const result = act(attempt, action, rng, now, FULL_ALBUM);
+  if ("refusal" in result) return result;
+  const { save, events } = result;
+  if (save === attempt) return { attempt, events };
+  if (!save.trip) throw new Error("Zepsute podejście w zawodach: brak wyprawy");
+  const trip = save.trip.casts < CONTEST.casts ? save.trip : { ...save.trip, shadows: [] };
+  return { attempt: { ...save, trip }, events };
+}
+
+export type PublicAttempt = PublicSave & { trip: NonNullable<PublicSave["trip"]>; castsLeft: number };
+
+/** Widok gracza, tak samo bez gatunków i długości jak na wyprawie. */
+export function publicAttempt(attempt: Attempt): PublicAttempt {
+  const view = publicSave(attempt, ALL_SPECIES);
+  if (!view.trip) throw new Error("Zepsute podejście w zawodach: brak wyprawy");
+  return { ...view, trip: view.trip, castsLeft: CONTEST.casts - attempt.trip.casts };
+}
+
+export type ContestRow = { profile: number; nick: string; points: number };
+
+/** Ranking tygodnia z wierszy wszystkich podejść: najlepsze każdej karty, a miejsce to 1 + liczba kart ze ściśle lepszym wynikiem. */
+export function contestTable(rows: readonly ContestRow[]): (ContestRow & { place: number })[] {
+  const best = new Map<number, ContestRow>();
+  for (const row of rows) {
+    const known = best.get(row.profile);
+    if (!known || row.points > known.points) best.set(row.profile, row);
+  }
+  const sorted = [...best.values()].sort((a, b) => b.points - a.points);
+  return sorted.map((row) => ({ ...row, place: 1 + sorted.filter(({ points }) => points > row.points).length }));
+}

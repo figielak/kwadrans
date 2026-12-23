@@ -26,7 +26,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - [x] **28-01 Write down the rules**
   `ZASADY-GIER.md` §19: new parts „Zawody tygodnia” and „Rekordy gatunków” from D-02 to D-08, with the borrowed gear per water marked as tuned in 28-03. `KONCEPT.md` §2.6: what others see (nick, points, records).
   Accept: every number and edge case of D-02 to D-08 has one sentence there.
-- [ ] **28-02 Contest rules as pure functions**
+- [x] **28-02 Contest rules as pure functions**
   Tests first in their own commit: `packages/games/src/rybyZawody.test.ts`, then `rybyZawody.ts`.
   `CONTEST` (casts 10, attempts 3, loan per water), `contestWater(week)`, `startAttempt(water, rng)`, `actAttempt(attempt, action, rng, now)` around `act` (only `pick` and `finish`, refuses `buy`, `startTrip` and an 11th cast),
   `publicAttempt` (through `publicSave`, plus casts left), `contestTable(rows)` with shared places. zod schema of the actions here, not in `apps/server`.
@@ -79,3 +79,5 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - For the order of phases: 34 (looks) makes more sense before 33 (trading), because coins lose their use after the last purchase.
 - `start.mjs` and the scripts of the 27-14 acceptance show how to drive the game with a bot; the latter lived in a scratchpad, so 28-07 needs a small autopilot again (hold Space below tension 60, let go on „Puść!” and „Szarpie!”).
 - `POMYSLY-NA-GRY.md` has the user's uncommitted changes; do not stage it.
+- 28-02, for 28-04 and 28-07: every contest action carries `week` and `attempt`, because haul numbers repeat between attempts and a late result must not hit the next one; the server compares both.
+  `actAttempt` takes the shared rng of cast `trip.casts + 1` for `finish`, but a private random one for `pick`: the public wait time would otherwise reveal the hidden fish.

@@ -55,10 +55,12 @@ export type Save = {
   last: { haul: number; events: Event[] } | null;
 };
 
+export const pickAction = z.object({ type: z.literal("pick"), size: z.enum(SIZES) });
+export const finishAction = z.object({ type: z.literal("finish"), haul: z.number().int(), ticks: z.array(z.number().int()).max(MAX_TICKS) });
 export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("startTrip"), water: z.enum(WATERS) }),
-  z.object({ type: z.literal("pick"), size: z.enum(SIZES) }),
-  z.object({ type: z.literal("finish"), haul: z.number().int(), ticks: z.array(z.number().int()).max(MAX_TICKS) }),
+  pickAction,
+  finishAction,
   z.object({ type: z.literal("buy"), item: z.enum(["rod", "float", "boat", "sonar"]), level: z.number().int() }),
   z.object({ type: z.literal("leaveTrip") }),
 ]);
