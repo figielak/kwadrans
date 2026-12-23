@@ -201,7 +201,7 @@ export type { View as PiecWRzedzieView } from "./piec-w-rzedzie.ts";
 export { edgeCount as kreskiEdgeCount, edgeEnds as kreskiEdgeEnds, boxEdges as kreskiBoxEdges, TURN_SECONDS as KRESKI_TURN_SECONDS, type Move as KropkiIKreskiMove, type View as KropkiIKreskiView } from "./kropki-i-kreski.ts";
 export { atGoal as labiryntAtGoal, type Cell as LabiryntCell, pawnMoves as labiryntPawnMoves, type View as LabiryntView, type Wall as LabiryntWall, wallError as labiryntWallError } from "./labirynt.ts";
 export { SYMBOLS as MEMORY_SYMBOLS, type View as MemoryView } from "./memory.ts";
-export { PENALTY_MS as REFLEKS_PENALTY_MS, ROUNDS as REFLEKS_ROUNDS, type View as RefleksView } from "./refleks.ts";
+export { COUNTED as REFLEKS_COUNTED, PENALTY_MS as REFLEKS_PENALTY_MS, ROUNDS as REFLEKS_ROUNDS, score as refleksScore, type View as RefleksView } from "./refleks.ts";
 export type { View as SimonView } from "./simon.ts";
 export { PENALTY_MS as SCHULTE_PENALTY_MS, SIZE as SCHULTE_SIZE, total as schulteTotal, type View as SchulteView } from "./schulte.ts";
 export { VISIBLE_MS as STOPER_VISIBLE_MS, type View as StoperView } from "./stoper.ts";

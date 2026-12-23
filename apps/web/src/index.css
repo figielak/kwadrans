@@ -839,6 +839,14 @@ html {
   }
 }
 
+/* Refleks: fala spod palca po trafieniu, większa przy szybszej reakcji (0,5 s, po pomiarze; następny bodziec najwcześniej po 1 s). */
+@keyframes refleks-wave {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+}
+
 /* Reakcja kafelka na odpowiedź: zielony błysk trafienia, ostrzeżenie z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
 @keyframes tile-hit {
   from {

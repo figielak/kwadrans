@@ -90,13 +90,16 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - 12 rund (`ROUNDS`). W każdej pole zmienia kolor po losowym opóźnieniu 1-3 s (12 opóźnień z serwera), gracz dotyka jak najszybciej.
   Liczba rund jest stała, żeby losowe opóźnienia nie zmieniały tego, ile da się ugrać (dawniej 30 s i liczba trafień).
 - Każda runda daje jeden czas reakcji 100-1000 ms. Falstart (dotknięcie przed zmianą albo reakcja poniżej 100 ms) i reakcja ponad 1 s
-  liczą się jak 1000 ms (`PENALTY_MS`) i runda przepada; po falstarcie 0,8 s przerwy. Falstart to pomyłka: wibracja 60,
-  „Falstart!” w kolorze ostrzeżenia i błysk pola jak przy błędzie w Stój!.
+  liczą się jak 1000 ms (`PENALTY_MS`) i runda przepada; po falstarcie 0,8 s przerwy. Obie kary to pomyłka: wibracja 60 i powód
+  („Falstart!” albo „Za wolno!”) w kolorze ostrzeżenia z kosztem kary, który stoi do następnego bodźca; falstart ma też błysk pola jak przy błędzie w Stój!.
+- Jedno spóźnienie to jedna kara: przez 0,3 s po „Za wolno!” (`LATE_GRACE_MS`) dotknięcie jest ignorowane, a nie liczone jako falstart następnej rundy.
 - Czas reakcji liczy ekran od pierwszej klatki z bodźcem do znacznika dotyku (`stimulus.ts`, ZASADY §5); dotknięcie przed pierwszą klatką to falstart.
   Rekordy sprzed zmiany (2026-10-31) liczone od zmiany stanu są o mniej więcej pół do jednej klatki wyższe i zostają bez przeliczania.
-- Jeden ruch z `times`: 12 czasów w ms (int). Wynik liczy serwer: zaokrąglona średnia w ms, mniej lepiej, równe to remis.
+- Jeden ruch z `times`: 12 czasów w ms (int). Wynik liczy serwer (`score`): zaokrąglona średnia w ms z 11 najlepszych rund (`COUNTED`),
+  mniej lepiej, równe to remis. Jedna najgorsza runda zawsze odpada, więc pierwsza kara nic nie kosztuje, a każda następna dodaje około 65 ms.
+  Rekordy sprzed tej zmiany (2026-12-23) są średnią z 12 rund, więc są trochę wyższe; zostają bez przeliczania.
 - Walidacja: lista pusta albo dokładnie 12 liczb całkowitych 100-1000. Pusta lista = limit czasu = 1000 ms, czyli najgorszy możliwy wynik.
-- Stan trzyma też `times` każdego gracza (tabela i wykres na końcu; liczba kar to czasy równe 1000).
+- Stan trzyma też `times` każdego gracza (tabela i ślad rund na końcu; liczba kar to czasy równe 1000).
 
 ### Sekwencja (`simon`)
 - Sekwencja 100 kolorów (0-3). Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. (pole świeci 450 ms, przerwa 150 ms).
