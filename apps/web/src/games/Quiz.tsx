@@ -1,5 +1,5 @@
 import { type LobbyPlayer, QUIZ_DURATION_MS, QUIZ_BLOCK_MS, type QuizMove } from "@kwadrans/games";
-import { Check, Fire } from "@phosphor-icons/react";
+import { Check, Fire, X } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLive } from "../live.ts";
 import { Intro, ScoreTable, Stats } from "../screens/ui.tsx";
@@ -24,6 +24,10 @@ interface Props {
   lively?: boolean;
   /** Po pomyłce pytanie zostaje na ekranie z zaznaczoną dobrą odpowiedzią i tym zdaniem (nie łączyć z `retry`: zdradziłoby odpowiedź). */
   explain?: (i: number, option: number, twisted: boolean) => ReactNode;
+  /** Siatka (`cols`): po pomyłce zostaje jasna, z krzyżykiem na dotkniętym polu i tym zdaniem, więc w czasie blokady można dalej szukać. */
+  searchOn?: string;
+  /** Po czasie ostatnie pytanie stoi jeszcze `LAST_MS` z zaznaczoną dobrą odpowiedzią i tym zdaniem; wynik jest już wtedy policzony. */
+  reveal?: (i: number) => ReactNode;
   /** Od tej chwili rundy (ms) nowe pytania są odwrócone (`twisted`); pytanie, które już stoi, zostaje bez zmian. */
   twistAt?: number;
   /** Po pomyłce wraca to samo pytanie zamiast następnego; czas trafienia liczy się od pierwszego pokazania. */
@@ -40,7 +44,10 @@ interface Props {
 /** Bez kary losowe klepanie byłoby szybsze niż myślenie. */
 export const BLOCK_MS = QUIZ_BLOCK_MS;
 
-type Phase = "intro" | "play" | "wrong" | "sent";
+/** Tyle stoi odsłona ostatniego pytania (`reveal`), zanim wynik pójdzie na serwer. */
+const LAST_MS = 1500;
+
+type Phase = "intro" | "play" | "wrong" | "last" | "sent";
 
 /** Progi serii: kolor gracza, płomień, pełna plakietka. */
 const STREAKS = [5, 10, 20];
@@ -139,10 +146,12 @@ export function QuizPreview({ prompt, options, correct }: { prompt: ReactNode; o
   );
 }
 
-export function Quiz({ view, me, players, ranking, winner, task, preview, question, lively, explain, twistAt, retry, points, note, score = "Liczą się trafienia, pomyłka blokuje na sekundę", onMove, onRound }: Props) {
+export function Quiz({ view, me, players, ranking, winner, task, preview, question, lively, explain, searchOn, reveal, twistAt, retry, points, note, score = "Liczą się trafienia, pomyłka blokuje na sekundę", onMove, onRound }: Props) {
   const playing = view.players.includes(me) && !(me in view.results);
   const [phase, setPhase] = useState<Phase>("intro");
   const [index, setIndex] = useState(0);
+  /** Ostatnia dobra odpowiedź: w siatce leci do licznika razem z „+1”. */
+  const [found, setFound] = useState<ReactNode>(null);
   /** Ostatnio dotknięta odpowiedź: zielony błysk przy trafieniu, czerwony z potrząśnięciem przy pomyłce. */
   const [flash, setFlash] = useState<{ i: number; ok: boolean; id: number } | null>(null);
   const [twisted, setTwisted] = useState(false);
@@ -178,8 +187,13 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
     r.sent = true;
     r.accepting = false;
     clearTimeout(r.timer);
-    setPhase("sent");
-    onMove({ type: "result", times: [...r.times], errors: r.errors });
+    const send = () => {
+      setPhase("sent");
+      onMove({ type: "result", times: [...r.times], errors: r.errors });
+    };
+    if (!reveal) return send();
+    setPhase("last");
+    r.timer = window.setTimeout(send, LAST_MS);
   }
 
   function answer(option: number) {
@@ -190,11 +204,13 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
     if (now < r.blockedUntil) return;
     r.accepting = false;
     const took = now - r.shownAt;
-    const ok = option === question(index, twisted).correct;
+    const asked = question(index, twisted);
+    const ok = option === asked.correct;
     if (ok) {
       r.streak++;
       r.best = Math.max(r.best, r.streak);
       r.times.push(took);
+      if (asked.cols) setFound(asked.options[option]);
       next(now);
     } else {
       // Błysk pomyłki zostaje na dotkniętym przycisku (pytanie stoi przez blokadę); trafienie błyska licznikiem,
@@ -261,6 +277,19 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
   const counted = (value: ReactNode) => (
     <span key={hits} className={hits ? "inline-block animate-[tile-hit_0.35s_ease-out] rounded-card px-1" : "px-1"}>{value}</span>
   );
+  /** Start przy górnej krawędzi pytania i lot w górę, do licznika: nigdy nie przechodzi przez pytanie. */
+  const point = lively && hits > 0 && (
+    <b
+      key={hits}
+      className="pointer-events-none absolute -top-1 left-4 z-10 flex animate-[quiz-point_0.3s_var(--ease-settle)_forwards] items-center gap-1 font-mono text-lg tabular-nums"
+      style={{ color }}
+      aria-hidden
+    >
+      +1
+      {found && <span className="flex size-7 items-center justify-center">{found}</span>}
+    </b>
+  );
+  const last = phase === "last";
   return (
     <div className="flex flex-1 flex-col gap-3">
       <Stats
@@ -278,15 +307,11 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
               {phase === "wrong" && flash && explain(index, flash.i, twisted)}
             </p>
           )}
-          {/* Start przy krawędzi kafla i lot w górę, do licznika: nigdy nie przechodzi przez pytanie. */}
-          {lively && hits > 0 && (
-            <b key={hits} className="pointer-events-none absolute -top-1 left-4 animate-[quiz-point_0.3s_var(--ease-settle)_forwards] font-mono text-lg tabular-nums" style={{ color }} aria-hidden>
-              +1
-            </b>
-          )}
+          {point}
         </div>
       )}
-      <div className={q.cols ? "grid gap-2" : "grid grid-cols-2 gap-3"} style={q.cols ? { gridTemplateColumns: `repeat(${q.cols}, minmax(0, 1fr))` } : undefined}>
+      <div className={q.cols ? "relative grid gap-2" : "grid grid-cols-2 gap-3"} style={q.cols ? { gridTemplateColumns: `repeat(${q.cols}, minmax(0, 1fr))` } : undefined}>
+        {q.cols && point}
         {q.options.map((option, i) => (
           <button
             // Klucz z błysku: przycisk montuje się od nowa i animacja startuje jeszcze raz.
@@ -296,18 +321,21 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
             // Siatka figur (Inny element) nie ma tekstu w przycisku: nazwa z pozycji, bez zdradzania odpowiedzi.
             aria-label={q.cols ? `Figura ${i + 1} z ${q.options.length}` : undefined}
             onPointerDown={() => answer(i)}
-            className={`flex touch-none select-none items-center justify-center border ${q.cols ? "aspect-square rounded-chip" : "min-h-24 gap-2 rounded-tile text-xl font-semibold"} ${
-              phase !== "wrong" ? "border-transparent bg-raised" : explain && i === q.correct ? "border-success bg-raised" : i === flash?.i ? "border-warning bg-warning-soft" : "border-transparent bg-raised opacity-40"
-            } ${i === flash?.i ? "animate-[tile-miss_0.35s_ease-out]" : ""} ${lively ? "transition-transform duration-100 active:scale-95" : ""}`}
+            className={`relative flex touch-none select-none items-center justify-center border ${q.cols ? "aspect-square rounded-chip" : "min-h-24 gap-2 rounded-tile text-xl font-semibold"} ${
+              last
+                ? `bg-raised ${i === q.correct ? "border-success" : "border-transparent opacity-30"}`
+                : phase !== "wrong" || (searchOn && i !== flash?.i) ? "border-transparent bg-raised" : explain && i === q.correct ? "border-success bg-raised" : i === flash?.i ? "border-warning bg-warning-soft" : "border-transparent bg-raised opacity-40"
+            } ${i === flash?.i && !last ? "animate-[tile-miss_0.35s_ease-out]" : ""} ${lively ? "transition-transform duration-100 active:scale-95" : ""}`}
           >
-            {option}
+            {searchOn && phase === "wrong" && i === flash?.i ? <X size={24} weight="bold" className="text-warning-text" aria-hidden /> : option}
+            {last && i === q.correct && <span className="pointer-events-none absolute -inset-5 z-10 animate-[kapsle-hit_0.35s_ease-out_forwards] rounded-full border-4 border-success" aria-hidden />}
             {phase === "wrong" && explain && i === q.correct && <Check size={20} weight="bold" className="text-success" aria-hidden />}
           </button>
         ))}
       </div>
       {q.cols && (
-        <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : "text-fg-muted"}`}>
-          {phase === "wrong" ? "Źle!" : q.status}
+        <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : last ? "font-semibold text-success" : "text-fg-muted"}`}>
+          {last && reveal ? reveal(index) : phase === "wrong" ? (searchOn ?? "Źle!") : q.status}
         </p>
       )}
     </div>

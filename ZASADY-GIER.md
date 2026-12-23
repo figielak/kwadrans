@@ -489,19 +489,25 @@ Wynik, walidacja, ranking i ekran końcowy jak w Kolorze liter (`quiz.ts`, `Quiz
 - Serwer losuje 200 plansz, te same dla wszystkich. Plansza `{ cols, rows, odd, base, other }`: wszystkie pola mają symbol `base`,
   pole `odd` ma `other`. Symbol to `{ sides, angle, hue, light, size }` (wielokąt foremny, obrót w stopniach, barwa i jasność HSL, rozmiar w % pola symbolu).
 - Siatka rośnie z każdym trafieniem na przemian o kolumnę i wiersz: 2×2, 3×2, 3×3, 4×3 … 6×6 na planszy 8 i dalej bez zmian
-  (`MAX_SIDE = 6`: przy 360 px kafel ma wtedy 48 px).
+  (`MAX_SIDE = 6`: przy 360 px kafel ma wtedy 48 px), poza oddechem.
+- **Oddech** (`isBreath`): plansze 9, 14, 19 … (dziesiąta i co piąta dalej, licząc od 1) to siatka 3×3 z innym kształtem (czworokąt albo pięciokąt i figura o jeden bok inna).
+  Daje szybkie trafienie po trudnym szukaniu; nie zużywa rodzaju z kompletu.
 - `other` różni się od `base` dokładnie jednym polem. Rodzaje różnicy idą potasowanymi kompletami, żeby każda partia miała ich po równo
-  (kształt jest łatwiejszy niż odcień): plansze 0-3 i 4-7 mają każdy z czterech rodzajów raz, dalej każda kolejna trójka plansz
+  (kształt jest łatwiejszy niż odcień): plansze 0-3 i 4-7 mają każdy z czterech rodzajów raz, dalej każda kolejna trójka trudnych plansz
   ma raz obrót, odcień i rozmiar. Różnica maleje liniowo
   od planszy 0 do planszy 16 (`HARD`), dalej jest stała:
   - **obrót**: trójkąt, `angle` ± od 40° do 8°,
-  - **odcień**: `light` ± od 20 do 5 punktów (jasność, nie barwa, więc działa też dla daltonistów),
+  - **odcień**: jasność (nie barwa, więc działa też dla daltonistów) dobrana tak, żeby kontrast do reszty był w danej planszy taki sam dla każdego koloru: od 1,80 do 1,13 (`luminance`, `contrast` jak w WCAG).
+    Dawna stała różnica 20-5 punktów HSL dawała na końcu od 1,05 do 1,24 zależnie od barwy; średnia została ta sama. Jasność bazowa rośnie, aż figura ma do pola co najmniej 3:1,
   - **rozmiar**: `size` ± od 20 do 10 punktów przy bazowym 80,
-  - **kształt**: `sides` n kontra n ± 1, n = `3 + floor(i / 3)`; nigdy mniej niż 3 boki. Tylko na planszach 0-7 (`SHAPE_BOARDS = 8`,
+  - **kształt**: `sides` n kontra n ± 1, n = `3 + floor(i / 3)`; nigdy mniej niż 3 boki. Poza oddechem tylko na planszach 0-7 (`SHAPE_BOARDS = 8`,
     dopóki siatka rośnie): inna liczba boków rzuca się w oczy nawet na 6×6, więc dalej zostają same subtelne różnice.
   Barwa bazowa, kąt bazowy, znak różnicy i pole `odd` są losowe.
 - Pomyłka blokuje na 1 s i plansza zostaje (numer planszy = liczba trafień). Czas trafienia liczy się od pierwszego pokazania planszy;
   zachowujemy cały czas szukania, także ponad 5 s.
+- Podczas blokady siatka zostaje jasna, a dotknięte pole ma krzyżyk, więc można dalej szukać wzrokiem. Dawniej siatka gasła i dotknięte pole wyglądało na inne.
+- Po 30 s ostatnia plansza stoi jeszcze 1,5 s z zaznaczonym szukanym symbolem („Był tutaj: trochę większy”). Wynik jest już policzony i idzie na serwer po odsłonie.
+- Stare rekordy zostają bez przeliczania; oddech i jasna siatka po pomyłce zwykle podnoszą nowe wyniki o 1-2 trafienia.
 - Limit czasu: zero trafień.
 
 ### Obrót (`obrot`)
