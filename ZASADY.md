@@ -276,6 +276,7 @@ animacja tylko go dogania na ekranie.
   | `pamiec-lock` | W pamięci: moja dobra odpowiedź z fajką rośnie na kaflu i rozbłyska, mocniej od 5. rundy; mieści się w przerwie przed następnym ciągiem | `0.5s` |
   | `kubki-pop` | Trzy kubki: kulka wyskakuje spod trafionego kubka i ląduje, wyżej co 5 rund | `0.45s` |
   | `zakupy-scan` | Zakupy: przy kasie dobry przedmiot podskakuje, gdy jest podliczany; zły ma `tile-miss` | `0.35s` |
+  | `mapa-ping` | Mapa: nagroda za strzał do 50 km, fala od prawdziwego miejsca; do 20 km dwie, druga po 0,15 s. Samo miejsce, linia i liczba stoją od razu | `0.6s` |
   | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
   | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |

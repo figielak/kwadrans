@@ -540,7 +540,10 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 
 ### Mapa (`mapa`)
 - 10 rund, w każdej nazwa miasta; gracz wskazuje je na konturze Polski (sam kontur, bez rzek i województw).
-- Serwer losuje 10 różnych miast z puli 62 (`CITIES` w `mapa-dane.ts`), te same i w tej samej kolejności dla wszystkich.
+  Miasta z poprzednich rund zostają na mapie jako kropki z nazwą, więc każda runda pomaga w następnej.
+- Serwer losuje 10 różnych miast z puli 62 (`CITIES` w `mapa-dane.ts`, od największego), te same i w tej samej kolejności dla wszystkich.
+  Partia idzie od łatwych do trudnych (`TIERS`): 3 miasta z 15 największych, 4 z następnych 20, 3 z pozostałych 27.
+  Do 2026-12-23 losowanie było z całej puli naraz, a odkryte miasta znikały; rekordy z tamtej wersji zostają w tym samym rankingu.
   Pula to miasta od ok. 55 tys. mieszkańców; z konurbacji śląskiej tylko Katowice i Gliwice, bez miast przyklejonych do większych
   (Sosnowiec, Pabianice, Pruszków), bo różnica kilku km byłaby zgadywaniem.
 - Pole gry to prostokąt geograficzny `BOUNDS` (13,9-24,3°E, 48,9-54,95°N), odwzorowanie liniowe: `x` to długość, `y` szerokość (północ u góry).
@@ -555,8 +558,8 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Kontur (`OUTLINE`) pochodzi z Natural Earth 1:50m (domena publiczna), uproszczony do 126 punktów (dokładność ok. 2 km).
 - Ekran: nazwa miasta nad mapą, dotknięcie stawia znacznik w kolorze gracza, kolejne dotknięcie albo przeciągnięcie go przenosi,
   „Zatwierdź” kończy rundę. Potem przez 1,5 s widać prawdziwe miejsce (pierścień), linię do znacznika i odległość w km:
-  do 20 km na zielono z „Idealnie!”, ponad 150 km kolorem ostrzeżenia.
-- Ekran końcowy: suma każdego gracza i tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
+  do 20 km na zielono z „Idealnie!”, do 50 km „Blisko!”, ponad 150 km kolorem ostrzeżenia. Od dwóch strzałów do 50 km z rzędu stoi obok „Seria 2”; seria to tylko napis, nie punkty.
+- Ekran końcowy: suma i mapa z 10 miastami, ich nazwami, moimi strzałami i odległością przy każdym (w solo zamiast tabeli). W pokoju pod mapą jest tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
   Ponad 999 km komórka pokazuje „999+” (cztery cyfry nie mieszczą się na 360 px); pełna odległość jest w podpowiedzi komórki i w sumie.
 
 ### Przytrzymaj (`przytrzymaj`)
