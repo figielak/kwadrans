@@ -269,7 +269,7 @@ const RECORDS: Record<string, { lower: boolean; good: unknown; bad: unknown; fie
   dziesiatki: { lower: false, good: quiz(2), bad: quiz(1), tied: [timed(2, 400), timed(2, 600)] },
   obrot: { lower: false, good: quiz(3), bad: quiz(3, 2), tied: [timed(3, 400), timed(3, 600)] },
   literowka: { lower: false, good: quiz(3), bad: quiz(3, 2), tied: [timed(3, 400), timed(3, 600)] },
-  stoj: { lower: false, good: quiz(4), bad: quiz(4, 1), tied: [timed(4, 400), timed(4, 600)] },
+  stoj: { lower: false, good: quiz(4), bad: quiz(4, 1), tied: [timed(4, 450), timed(4, 600)] },
   sledzenie: { lower: false, good: { rounds: 5, hits: 0 }, bad: { rounds: 3, hits: 2 }, tied: [{ rounds: 4, hits: 2 }, { rounds: 4, hits: 1 }] },
   wieza: { lower: false, good: { height: 10, width: 0.2 }, bad: { height: 5, width: 0.5 }, tied: [{ height: 7, width: 0.5 }, { height: 7, width: 0.25 }] },
   sloik: { lower: false, good: { score: 900, top: 7, used: 120, bodies: [] }, bad: { score: 500, top: 9, used: 80, bodies: [] }, tied: [{ score: 700, top: 8, used: 90, bodies: [] }, { score: 700, top: 7, used: 120, bodies: [] }] },
