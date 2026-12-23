@@ -115,12 +115,16 @@ tile and „Jak grać” card are in the lobby, and balance and timing numbers a
   `LobbyRoom.test.ts` and `LobbyRoom.restore.test.ts`: six results in a row, a forged time ignored, timeout for several people, restart in `run` and `reveal`, takeover by nick,
   a picker who left the connection, walkover, rematch, 800 inputs under the 32 KB message limit. Full matches with bots: lead changes in the fifth heat, ties, match length.
   Accept: no change to `LobbyRoom.ts`; sizes, replay time and balance in Notes.
-- [ ] **29-14 Accept and prepare the release**
+- [x] **29-14 Accept and prepare the release**
   Checklist from `ZASADY.md` §6 in `/dev` at 360×640: 2 players, then 6 with an observer, five heats driven by Playwright. Refresh, hidden tab, timeout, 500 ms of delay, tie, rematch, a rival leaving.
   Look at screenshots of the run, a hit, the final, the reveal and the end. One new changelog entry (next minor version) with its test. Update the area notes.
   Accept: `pnpm typecheck && pnpm test` and `pnpm --filter web build` pass. No push, leave the dev servers running.
 
 ## Notes
+- 29-14, second part (2026-12-23), production build and real server at 360×640: a run played on screen reaches the finish and the server repeats it to the tick, also after a refresh in the run and with 500 ms of delay each way at 6 players.
+  Hidden tab for 5 s and to the end of the run (the result leaves by itself), refresh in run, reveal and end, limits of run (55 s) and reveal (12 s), tie, rematch, walkover, lobby, ranking of wins, observer beside 2 players: all pass, no page errors.
+  A full room has no place for an observer at 6 (room limit 6), the server tests cover it. Fixed: the title of the reveal was cut at the left edge while it popped in. Hidden tab and delay were simulated in Chromium.
+  60 random tracks of all levels can be finished without a hit with ±2 ticks to spare; before a hammer one waits by holding longer than the full charge. Not checked: a real phone.
 - 29-06 accepted (user, 2026-12-22: „Tak jest okej”) after the rebuild of D-12.
 - 29-13 (2026-12-22): 6 results, forged time, timeout, 800 inputs, walkover, five idle heats with a tie, rematch, restart in run and reveal pass. `LobbyRoom.ts` changed only for Igrzyska.
   Full matches with bots (26-78 matches per row, assumed errors, so only a rough guide): 3.1-3.8 min. The only leader after heat 4 loses the match in 9 / 34 / 50% with 2 / 4 / 6 average players,

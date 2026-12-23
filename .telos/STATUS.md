@@ -16,6 +16,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 29 closed: Wyścig kurczaków accepted, title of the reveal fixed, version 2.2.1
 - 28 closed: Połów tygodnia, species records and the live tile, version 2.2.0
 - 27 closed: Na ryby, a solo fishing game with saved progress, version 2.1.0
-- 32 closed: rewarding shared moments on platform screens, part of version 1.17.0
