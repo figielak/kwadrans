@@ -14,7 +14,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
       "Sekwencja zaczyna się od 3 kroków i przyspiesza. W pamięci szybciej się rozkręca, a w Trzech kubkach od 5. rundy zdarza się, że ruszają wszystkie naraz",
       "Na półce w Zakupach leżą przedmioty podobne do tych z listy. Mapa prowadzi od dużych miast do mniejszych, a Który rok? pokazuje drogę od twojej odpowiedzi do prawdziwej daty",
       "Tabela Schultego dolicza za pomyłkę 2 sekundy zamiast 3. Sudoku pokazuje, z czym kłóci się zła cyfra, a Dziesiątki mają zawsze od 4 do 8 par na planszy",
-      "Policz kropki i Kąt mają własną klawiaturę i po każdej odpowiedzi pokazują pomyłkę na obrazku. Liczenie mówi, które działania idą ci najszybciej",
+      "Policz kropki i Kąt mają własną klawiaturę i po każdej odpowiedzi pokazują pomyłkę na obrazku. Liczenie mówi, które działania idą ci najszybciej, a każda partia ma tyle samo trudnych",
       "Trzy idealne trafienia z rzędu poszerzają klocek w Wieży. W dwóch tortach jedna porcja ma być podwójna, a w Nożyczkach są kształty z dziurą i z dwóch wysp",
       "W Narysuj koło liczy się średnia z trzech najlepszych prób. Środek ma też łuki i łamane, a najgorsza runda odpada. W Odcieniu na koniec zapamiętujesz dwa kolory naraz",
       "Kolor liter, Obrót i Literówka mają zwrot na ostatnie 10 sekund: wybierasz słowo zamiast koloru, figura staje na skos, a szukasz jedynego poprawnego słowa",
