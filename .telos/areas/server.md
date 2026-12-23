@@ -1,4 +1,4 @@
-<!-- telos-area: commit d9edbe6f553ac5ba5debd565d1c5f86ed723a99a · 2026-12-23 · paths: apps/server/ -->
+<!-- telos-area: commit 6be41eab6435f1af995c215b5ad3c1cd0609d383 · 2026-12-23 · paths: apps/server/ -->
 # server
 
 ## Purpose
@@ -11,9 +11,9 @@ Colyseus room, SQLite stats, records, match history and Na ryby, HTTP API.
 - `apps/server/src/LobbyRoom.ts:483-740` — `snapshot`, `restore`, auth (IP limits), join, `takeOver`, leave
 - `apps/server/src/LobbyRoom.ts:913-1090` — `startMatch`, deadlines (`arm`, `expire`), `play`, `finish`
 - `apps/server/src/LobbyRoom.ts:1091-1160` — `measure` (match history), `update`, `viewFor` (per-player view)
-- `apps/server/src/history.ts:19` `dailyDay`; `:110` `dailyRanking`, `:122` `duels`, `:138` `dailyTaken`; `apps/server/src/index.ts:41` `/api/daily`, `:49` `/api/duels?n=…&game=…`
+- `apps/server/src/history.ts:19` `dailyDay`; `:110` `dailyRanking`, `:122` `duels`, `:138` `dailyTaken`; `apps/server/src/index.ts:42` `/api/daily`, `:50` `/api/duels?n=…&game=…`
 - `apps/server/src/stats.ts` — `openStats`: wins, records, record matches, `rooms` table
-- `apps/server/src/ryby.ts` `openRyby` (profiles, keys, fish; one transaction per action), `rybyApi.ts` `rybyRouter` (`/api/ryby`, cookie, limits)
+- `apps/server/src/ryby.ts` `openRyby` (profiles, keys, fish; one transaction per action), `rybyApi.ts` `rybyRouter` (`/api/ryby`, cookie, limits); `rybyZawody.ts` `openContest` (week, attempts, ranking)
 - `apps/server/src/history.ts` — `openHistory`: match history, profile, report
 
 ## Invariants
@@ -30,6 +30,8 @@ Colyseus room, SQLite stats, records, match history and Na ryby, HTTP API.
 - `matches.daily` and `match_players.tie` are added by `PRAGMA table_info` (`apps/server/src/history.ts:51`), not `user_version`: a fresh database still passes the version-3 import.
 
 - The clock restarts only when `turn().key` changes, so a game's timeout move must change it (Poprawka, 14).
+
+- Contest (28): fish of a cast come from `sha256` of the secret of the week, never from a public seed; answers carry `me`, not profile ids.
 
 ## Rejected
 - Direct `zod` dependency in `apps/server` — second `@colyseus/core` copy, "seat reservation expired".
