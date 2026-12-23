@@ -13,14 +13,17 @@ export type Move = { type: "result"; holds: number[] };
 
 export interface State {
   players: PlayerId[];
-  /** Czasy świecenia pola w ms, te same dla wszystkich. */
+  /** Czasy świecenia pola w ms, te same dla wszystkich; ostatni, najdłuższy, to finał. */
   targets: number[];
+  /** Dwa błyski finału w ms, razem tyle co ostatni cel. */
+  flashes: number[];
   /** Suma odchyłek w ms. */
   results: Record<PlayerId, number>;
   holds: Record<PlayerId, number[]>;
 }
 
-export type View = State;
+/** Rekordowe partie sprzed finału nie mają `flashes`; ekran wyniku go nie potrzebuje. */
+export type View = Omit<State, "flashes"> & { flashes?: number[] };
 
 /** Odchyłka rundy w ms, ucięta do celu: puszczenie od razu i trzymanie bez końca kosztują tyle samo. */
 export const deviation = (target: number, hold: number) => Math.min(target, Math.abs(hold - target));
@@ -32,15 +35,18 @@ export const przytrzymaj: GameDefinition<State, Move> = {
   name: "Przytrzymaj",
   minPlayers: 1,
   maxPlayers: 6,
+  // 1: finał z dwoma błyskami (`flashes`).
+  stateVersion: 1,
   turnSeconds: 120,
   moveSchema: z.object({ type: z.literal("result"), holds: z.array(z.number().int()).max(ROUNDS) }),
 
-  setup: (players, rng) => ({
-    players,
-    targets: withSum(rng, ROUNDS, MIN_MS, MAX_MS, TOTAL_MS),
-    results: {},
-    holds: {},
-  }),
+  setup: (players, rng) => {
+    const targets = withSum(rng, ROUNDS, MIN_MS, MAX_MS, TOTAL_MS);
+    // Najdłuższy cel idzie na koniec: ma co najmniej 3 s, więc oba błyski (30-70%) są wyraźne.
+    const [final] = targets.splice(targets.indexOf(Math.max(...targets)), 1);
+    const first = Math.round(final * (0.3 + 0.4 * rng()));
+    return { players, targets: [...targets, final], flashes: [first, final - first], results: {}, holds: {} };
+  },
 
   validateMove: (state, player, { holds }) =>
     state.players.includes(player) &&

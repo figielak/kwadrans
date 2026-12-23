@@ -557,10 +557,15 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 
 ### Przytrzymaj (`przytrzymaj`)
 - 5 rund (`ROUNDS`). W każdej po 1 s przerwy pole świeci się przez czas celu i gaśnie, potem gracz przykłada palec i trzyma go tak długo,
-  jak świeciło pole. Po puszczeniu przez 1,5 s widać czas trzymania, cel i odchyłkę ze znakiem.
+  jak świeciło pole. Po puszczeniu odsłona: pod paskiem celu rośnie pasek gracza, potem werdykt i odchyłka; dotknięcie pomija pokaz.
+- Piąta runda to finał: po 2 s przerwy pole świeci dwa razy z ciemną przerwą 0,7 s, a gracz trzyma tyle, ile oba błyski trwały razem.
+  Finałem jest zawsze najdłuższy z celów (co najmniej 3 s), a błyski (`flashes`) to losowe 30-70% i reszta, sumą dokładnie cel.
+- Muśnięcie krótsze niż 0,3 s (`MIN_HOLD_MS`, po stronie ekranu) nie liczy się i nie kończy rundy: pole drgnie i można spróbować od nowa.
 - Cele (`targets`) losuje serwer: 5 czasów w pełnych ms, każdy 1000-5000 (`MIN_MS`, `MAX_MS`), te same dla wszystkich.
   Suma celów to zawsze 15 000 ms (`TOTAL_MS`, losowanie do skutku przez `withSum`): odchyłka rośnie z długością celu, więc każda partia jest równie trudna.
   Bez `nonce`: pięć losowych ms praktycznie się nie powtarza, więc rewanż montuje ekran od nowa po samych celach.
+- `stateVersion` 1 od finału: trwająca dawna partia wraca do lobby. Rekordy sprzed finału (do 2026-12-23) zostają bez przeliczania, choć dawna
+  piąta runda była łatwiejsza; zapisana rekordowa partia dalej się otwiera.
 - Jeden ruch z `holds`: czasy trzymania w ms (int) w kolejnych rundach, mierzone na kliencie między dotknięciem a puszczeniem.
 - Wynik liczy serwer: odchyłka rundy (`deviation`) = |czas trzymania − cel|, ucięta do celu; wynik = suma z 5 rund w ms (int), mniej lepiej,
   równe to remis. Ucięcie sprawia, że puszczenie od razu i trzymanie bez końca kosztują tyle samo.
@@ -568,7 +573,8 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   czyli najgorszy możliwy wynik.
 - Ekran sam kończy trzymanie po dwukrotności celu (dalej odchyłka i tak jest ucięta). Grający nie widzi limitu tury ani żadnego licznika
   sekund (podawałyby czas), jak w Stoperze i Rytmie.
-- Stan trzyma też `holds` każdego gracza: ekran końcowy to jedna tabela (bez osobnej listy wyników): w wierszu gracza suma, pod nim odchyłki rund ze znakiem, nad nimi cele; najlepszy w rundzie wyróżniony.
+- Stan trzyma też `holds` każdego gracza: w pokoju ekran końcowy to jedna tabela (w wierszu gracza suma, pod nim odchyłki rund ze znakiem, nad nimi cele; najlepszy w rundzie wyróżniony),
+  a solo duży wynik, jedna wskazówka („Zwykle trzymasz za krótko”) i rundy drobno pod spodem.
 
 ### Balon (`balon`)
 - 10 balonów po kolei (`BALLOONS`). Każde stuknięcie pompuje balon i dodaje do niego 1 punkt.

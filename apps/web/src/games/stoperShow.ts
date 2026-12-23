@@ -17,7 +17,7 @@ export function triesOf(view: StoperView, id: string): Try[] {
 /** Progi odchyłki w ms: zielone „W punkt!” i ostrzegawcze powyżej 500 (jak w Za zasłoną). */
 export const PERFECT = 100;
 export const CLOSE = 500;
-const NEAR = 250;
+export const NEAR = 250;
 export const tone = (off: number) => (off <= PERFECT ? "text-success" : off <= CLOSE ? "text-fg" : "text-warning-text");
 
 export function verdict(stopped: number, target: number): { title: string; tone: string } {
