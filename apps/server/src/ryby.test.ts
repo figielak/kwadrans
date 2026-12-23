@@ -245,7 +245,7 @@ describe("trwałość", () => {
 
   it("tabele nie ruszają wersji bazy", () => {
     openStats(path);
-    expect(raw().prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
+    expect(raw().prepare("PRAGMA user_version").get()).toEqual({ user_version: 4 });
   });
 });
 
