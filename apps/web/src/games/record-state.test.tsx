@@ -48,25 +48,30 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
     expect(html).not.toContain("−123");
   });
 
-  test("Rytm odtwarza tempo ze stuknięć stanu po ponownym montażu i soloState", () => {
-    const state = finish("rytm", { type: "result", taps: [600, 1200, 1800, 2400] });
+  test("Rytm odtwarza ślad stuknięć ze stanu po ponownym montażu i soloState", () => {
+    const state = finish("rytm", { type: "result", taps: [750, 500, 600].map((ms) => Array.from({ length: 6 }, (_, i) => (i + 1) * (ms - 40))) });
     for (const record of [false, true]) {
       const view = JSON.parse(JSON.stringify(record ? soloState(state, A) : state)) as RytmView;
       const html = text(renderToStaticMarkup(<Rytm view={view} me={record ? "" : A} players={players} onMove={noMove} />));
-      expect(html).toContain(`Tempo 100 BPM, cel ${Math.round(60000 / state.interval)} BPM`);
-      expect(html.split(`${state.results[A]} ms`).length - 1).toBe(1);
+      expect(html).toContain("Zwykle stukasz za szybko");
+      expect(html.split("40 ms").length - 1).toBe(1);
     }
   });
 
-  test.each([false, true])("Rytm: stary detail albo brak stuknięć nie daje fikcyjnego tempa (stary=%s)", (legacy) => {
-    const state = finish("rytm", { type: "result", taps: [] });
-    if (legacy) Reflect.deleteProperty(state, "taps");
-    const view = JSON.parse(JSON.stringify(soloState(state, A))) as RytmView;
+  test("Rytm bez stuknięć mówi, skąd najgorszy wynik", () => {
+    const view = JSON.parse(JSON.stringify(soloState(finish("rytm", { type: "result", taps: [] }), A))) as RytmView;
     const html = text(renderToStaticMarkup(<Rytm view={view} me="" players={players} onMove={noMove} />));
-    expect(html).toContain(`${state.interval} ms`);
+    expect(html).toContain("308 ms");
+    expect(html).toContain("Bez stukania liczy się najgorszy wynik");
+  });
+
+  test.each([false, true])("Rytm: dawna rekordowa partia z jednym tempem, stuknięcia zapisane=%s", (saved) => {
+    const view: RytmView = { players: [A], interval: 600, nonce: 1, results: { [A]: 43 }, ...(saved && { taps: { [A]: [566, 1132] } }) };
+    const html = text(renderToStaticMarkup(<Rytm view={view} me="" players={players} onMove={noMove} />));
+    expect(html.split("43 ms").length - 1).toBe(1);
     expect(html).not.toContain("NaN");
-    expect(html).not.toContain("Infinity");
-    expect(html).not.toContain("BPM");
+    if (saved) expect(html).toContain("Tempo 106 BPM, cel 100 BPM");
+    else expect(html).not.toContain("BPM");
   });
 
   test("Klocki rysują planszę i linijkę o próbie ze stanu, także rekordową bez id gracza", () => {
@@ -89,7 +94,7 @@ describe("P4-033: odświeżenie i rekordowa partia bez stanu lokalnego", () => {
       const game = GAMES[id], rng = createRng(1);
       let state = game.setup([A, "bartek"], rng);
       for (const p of state.players) {
-        const move = game.moveSchema.parse(id === "stoper" ? { type: "result", deviation: 123, tries: [4877, 9877, 6877] } : { type: "result", taps: [600, 1200] });
+        const move = game.moveSchema.parse(id === "stoper" ? { type: "result", deviation: 123, tries: [4877, 9877, 6877] } : { type: "result", taps: [[750], [500], [600]] });
         state = game.applyMove(state, p, move, rng);
       }
       const props = { me: "", players, onMove: noMove };
