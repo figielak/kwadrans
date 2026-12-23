@@ -5,6 +5,7 @@ import { deviation, MAX_MS, MIN_MS, type Move, przytrzymaj as game, ROUNDS, type
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie; 5 rund, w każdej pole świeci się przez czas celu, a gracz trzyma palec tak samo długo,
 // - cele losuje serwer: 5 czasów w pełnych ms, każdy 1000-5000, razem zawsze 15 000, te same dla wszystkich,
+// - ostatnia runda to finał: najdłuższy z celów rozbity na dwa błyski, gracz trzyma tyle, ile trwały razem,
 // - klient oddaje jeden wynik: 5 czasów trzymania w ms (int, 0-10 000),
 // - serwer liczy odchyłkę każdej rundy (|trzymanie − cel|, ucięta do celu) i sumuje,
 // - mniejsza suma wyżej; zwycięzca tylko przy 2+ graczach i bez remisu; po limicie czasu najgorszy wynik (suma celów).
@@ -56,6 +57,30 @@ describe("setup", () => {
   test("suma celów to zawsze 15 s: każda partia jest równie trudna", () => {
     expect(TOTAL_MS).toBe(15_000);
     for (let seed = 0; seed < 200; seed++) expect(sum(fresh([A, B], seed).targets)).toBe(TOTAL_MS);
+  });
+
+  test("finał: najdłuższy cel na końcu, dwa błyski w pełnych ms sumują się do celu", () => {
+    const shares: number[] = [];
+    for (let seed = 0; seed < 200; seed++) {
+      const { targets, flashes } = fresh([A, B], seed);
+      const last = targets[ROUNDS - 1];
+      expect(last).toBe(Math.max(...targets));
+      expect(flashes).toHaveLength(2);
+      expect(sum(flashes)).toBe(last);
+      for (const f of flashes) {
+        expect(Number.isInteger(f)).toBe(true);
+        // Żaden błysk nie jest mrugnięciem: najdłuższy cel ma co najmniej 3 s.
+        expect(f).toBeGreaterThanOrEqual(900);
+      }
+      shares.push(flashes[0] / last);
+    }
+    // Raz dłuższy jest pierwszy błysk, raz drugi.
+    expect(Math.min(...shares)).toBeLessThan(0.35);
+    expect(Math.max(...shares)).toBeGreaterThan(0.65);
+  });
+
+  test("finał zmienia kształt stanu, więc dawna trwająca partia wraca do lobby", () => {
+    expect(game.stateVersion).toBe(1);
   });
 
   test("wszyscy grają naraz, ten sam seed daje te same cele, rewanż ma inne", () => {

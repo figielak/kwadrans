@@ -614,12 +614,12 @@ describe("granice odtwarzania", () => {
     saveRooms();
     room(first.roomId).onBeforeShutdown();
     await tick(100);
-    expect(game.stateVersion, "test zakłada grę bez podbitej wersji").toBeUndefined();
-    game.stateVersion = 1;
+    const saved = game.stateVersion;
+    game.stateVersion = (saved ?? 0) + 1;
     try {
       expect(await restoreRooms()).toBe(1);
     } finally {
-      delete game.stateVersion;
+      game.stateVersion = saved;
     }
     const c1 = await back(first.roomId, b1);
     expect(view(c1)).toMatchObject({ phase: "lobby", game: null, evening, scores: { [first.p1.sessionId]: 1 } });

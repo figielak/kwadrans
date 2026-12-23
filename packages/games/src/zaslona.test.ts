@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { deviation, MAX_HIDDEN, MAX_VISIBLE, MIN_HIDDEN, MIN_VISIBLE, type Move, ROUNDS, type State, TOTAL_HIDDEN, type View, zaslona as game } from "./zaslona.ts";
+import { deviation, FINAL_GAP_MS, MAX_HIDDEN, MAX_VISIBLE, MIN_HIDDEN, MIN_VISIBLE, type Move, ROUNDS, type State, TOTAL_HIDDEN, type View, zaslona as game } from "./zaslona.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie; 8 rund, w każdej kulka toczy się ze stałą prędkością, znika za zasłoną,
 //   a gracz dotyka w chwili, gdy powinna dotrzeć do mety,
 // - rundy losuje serwer: dwa niezależne czasy w pełnych ms, `visible` 800-2000 (kulkę widać) i `hidden` 1000-4000 (za zasłoną do mety),
 //   te same dla wszystkich; suma `hidden` to zawsze 20 000 ms, żeby każda partia była równie trudna,
+// - rundy 7 i 8 to finał: dwie kulki naraz, każda na swoim torze; to dalej dwa pomiary, więc punktacja jest ta sama,
 // - klient oddaje jeden wynik: 8 czasów od zniknięcia kulki do dotknięcia w ms (int, 0-8000),
 // - serwer liczy odchyłkę każdej rundy (|dotknięcie − hidden|, ucięta do hidden) i sumuje,
 // - mniejsza suma wyżej; zwycięzca tylko przy 2+ graczach i bez remisu; po limicie czasu najgorszy wynik (suma hidden).
@@ -86,6 +87,20 @@ describe("setup", () => {
     }
     // Udział zasłony w torze nie jest stały w obrębie partii.
     for (const rounds of all) expect(new Set(rounds.map((r) => Math.round((100 * r.hidden) / (r.visible + r.hidden)))).size).toBeGreaterThan(1);
+  });
+
+  test("finał: kulki rund 7 i 8 jadą naraz, a na metach są co najmniej 0,7 s po sobie", () => {
+    expect(FINAL_GAP_MS).toBe(700);
+    const arrival = (r: { visible: number; hidden: number }) => r.visible + r.hidden;
+    let first = 0;
+    for (const rounds of all) {
+      const [a, b] = rounds.slice(-2).map(arrival);
+      expect(Math.abs(a - b)).toBeGreaterThanOrEqual(FINAL_GAP_MS);
+      if (a < b) first++;
+    }
+    // Raz pierwsza dojeżdża górna, raz dolna.
+    expect(first / all.length).toBeGreaterThan(0.35);
+    expect(first / all.length).toBeLessThan(0.65);
   });
 
   test("wszyscy grają naraz, ten sam seed daje te same rundy, rewanż ma inne", () => {

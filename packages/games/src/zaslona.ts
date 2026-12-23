@@ -10,6 +10,8 @@ export const MIN_HIDDEN = 1000;
 export const MAX_HIDDEN = 4000;
 /** Suma `hidden` w każdej partii: odchyłka rośnie z czasem za zasłoną, więc stała suma wyrównuje partie. */
 export const TOTAL_HIDDEN = 20_000;
+/** Finał: dwie ostatnie rundy jadą naraz, a ich kulki dojeżdżają do met co najmniej tyle ms po sobie, żeby dało się dotknąć obu. */
+export const FINAL_GAP_MS = 700;
 
 export type Round = { visible: number; hidden: number };
 /** Czasy dotknięć w ms od zniknięcia kulki, runda po rundzie; pusta lista = limit czasu. */
@@ -43,7 +45,14 @@ export const zaslona: GameDefinition<State, Move> = {
 
   setup: (players, rng) => {
     const hidden = withSum(rng, ROUNDS, MIN_HIDDEN, MAX_HIDDEN, TOTAL_HIDDEN);
-    return { players, rounds: hidden.map((h) => ({ visible: between(rng, MIN_VISIBLE, MAX_VISIBLE), hidden: h })), results: {}, taps: {} };
+    const rounds = hidden.map((h) => ({ visible: between(rng, MIN_VISIBLE, MAX_VISIBLE), hidden: h }));
+    // Odstęp robi samo `visible`: nie wchodzi do wyniku, więc suma czasów za zasłoną zostaje. Zawsze da się trafić (zakres to 1200 ms).
+    const [a, b] = rounds.slice(-2);
+    while (Math.abs(a.visible + a.hidden - b.visible - b.hidden) < FINAL_GAP_MS) {
+      a.visible = between(rng, MIN_VISIBLE, MAX_VISIBLE);
+      b.visible = between(rng, MIN_VISIBLE, MAX_VISIBLE);
+    }
+    return { players, rounds, results: {}, taps: {} };
   },
 
   validateMove: (state, player, { taps }) =>

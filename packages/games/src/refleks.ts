@@ -3,6 +3,8 @@ import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
 
 /** Stała liczba zmian koloru: przy stałym czasie gry losowe opóźnienia zmieniałyby liczbę możliwych trafień. */
 export const ROUNDS = 12;
+/** Do średniej wchodzi 11 najlepszych rund: jedna wpadka nie przekreśla partii, druga już kosztuje. */
+export const COUNTED = ROUNDS - 1;
 const MIN_REACTION_MS = 100;
 /** Czas rundy po falstarcie albo reakcji wolniejszej niż 1 s; zarazem najgorszy możliwy wynik. */
 export const PENALTY_MS = 1000;
@@ -14,12 +16,19 @@ export interface State {
   players: PlayerId[];
   /** Czas od początku czekania do zmiany koloru, ten sam dla wszystkich. */
   delays: number[];
-  /** Średnia reakcja w ms. */
+  /** Średnia reakcja w ms bez najgorszej rundy. */
   results: Record<PlayerId, number>;
   times: Record<PlayerId, number[]>;
 }
 
 export type View = State;
+
+/** Średnia bez jednej najgorszej rundy, zaokrąglona do ms; działa też w trakcie partii. Bez rund: `PENALTY_MS`. */
+export function score(times: number[]): number {
+  if (!times.length) return PENALTY_MS;
+  if (times.length === 1) return times[0];
+  return Math.round((times.reduce((a, b) => a + b, 0) - Math.max(...times)) / (times.length - 1));
+}
 
 // ponytail: reakcje mierzy klient (opóźnienie Wi-Fi zjadłoby pomiar), da się je podrobić;
 // między znajomymi wystarczy, serwer odrzuca tylko nierealne wartości.
@@ -45,7 +54,7 @@ export const refleks: GameDefinition<State, Move> = {
 
   applyMove: (state, player, { times }) => ({
     ...state,
-    results: { ...state.results, [player]: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : PENALTY_MS },
+    results: { ...state.results, [player]: score(times) },
     times: { ...state.times, [player]: times },
   }),
 

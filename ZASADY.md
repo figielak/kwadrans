@@ -160,7 +160,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   Solo bohatera nie ma. Po ostatniej grze Turnieju i Igrzysk bohaterem jest tabela całej serii (`seriesHero`: punkty i wygrane gry), a wynik ostatniej gry stoi zwinięty pod „Ostatnia gra: …”; panel rekordu zostaje na wierzchu tylko, gdy jest co świętować.
   Między grami serii pod bohaterem jedna linia o zmianie w tabeli (`seriesLine`: „Turniej: +2 pkt, awans na 1. miejsce”). Kropek graczy po partii nie ma.
   Własny ekran końcowy gry trafia pod „Szczegóły” (`ResultDetails`, zwinięte), gra pozostaje zamontowana od początku partii. Kampus Tour: własny tytuł, pod nim powód końca (`kampusReason`) i same wiersze, bez odsłony; majątek w wierszach tylko, gdy to on rozstrzygnął, a akcje stoją w kolumnie z boku.
-- Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, czas stopu albo tempo to mała linia szczegółu;
+- Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, a próby albo tempo to mała linia szczegółu;
   tabela rund nie powtarza wyniku z `Scores`, a w solo znika własny wiersz pod kaflem. Kolejność ekranu: bohater (w solo ekran końcowy gry pod jej nazwą zamiast „Koniec”),
   panel rekordu z `resultModel` (jedna linia celu i najwyżej trzy wiersze: ja, osoba tuż wyżej, lider; lider widzi siebie i osobę tuż za sobą), rekord stołu z pojedynkiem w jednym wierszu (podpis „Pojedynki w tej grze”; przy 3+ osobach pojedynki są w „Szczegółach”), karta wieczoru, taca.
   Rekord oznacza się raz: `BADGE_TEXT` „Rekord gry!” tylko dla najlepszego wyniku wszystkich, „Twój rekord” dla własnego, „Pierwszy wynik”; w pokoju przy moim wierszu bohatera, w solo w panelu. `ScoreTable` z jednym graczem to jedna duża liczba bez miejsca, a wykres i objaśnienie są zwinięte.
@@ -176,7 +176,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   Kontrakt wspólnej `.btn-player` dla akcji gracza opisuje [DESIGN.md §5](DESIGN.md#5-zasady-które-z-tego-wynikają).
 - Wyniki mini-gry: komponent `Scores`, wiersz na gracza, „gra…” dopóki nie oddał.
   Gdy jedna liczba nie wystarcza (trafienia, średni czas, błędy), drugi wspólny wzorzec `ScoreTable` w ui.tsx (quizy, Dziesiątki, Stój!, Refleks):
-  te same zasady „gra…”, „(ty)”, pucharu, miejsc z remisami i cyfr mono, szczegół (wykres Refleksu) pod tabelą.
+  te same zasady „gra…”, „(ty)”, pucharu, miejsc z remisami i cyfr mono, szczegół (ślad rund Refleksu) pod tabelą, a w solo w osobnym kaflu.
 - Rundy po partii: `RoundTable` z rundami w kolumnach i graczami w wierszach; nad rundami może stać wiersz celów (prawdziwe wartości: cel, rok, wytrzymałość).
   Komórka może mieć własny zapis (znak kierunku) i własny kolor bez wyróżniania najlepszego (Balon). Używają go Mapa, Środek, Tort, Nożyczki,
   Przytrzymaj, Balon, Policz kropki, Kąt i Który rok? (wydarzenia pod tabelą). Odcień to nazwany wyjątek: pary próbek kolorów obok siebie.
@@ -252,6 +252,7 @@ animacja tylko go dogania na ekranie.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
+  Odsłona czasu w Stoperze (`stoperShow.ts`, licznik i wskazówka, 1,1 s) i w Przytrzymaj (`przytrzymajShow.ts`, licznik i pasek, 0,9 s) oraz podniesienie zasłony w Za zasłoną (0,35 s, kulka stoi już na miejscu) idzie z `requestAnimationFrame`, bo ma stanąć na zmierzonym czasie; czasy na górze ekranu gry, dotknięcie ją kończy, a przy `prefers-reduced-motion` czas stoi od razu.
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
   tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s), lot scenki z lobby na ekran gry (`carry` i `arrive`) i zwycięska karta głosowania nad nową grą (`showWinner`);
   bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
@@ -309,6 +310,9 @@ animacja tylko go dogania na ekranie.
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
+  | `rytm-swing` | Rytm: wahadło metronomu, skrajne położenie to chwila uderzenia; gaśnie w 0,3 s, gdy gracz przejmuje tempo (czas w grze to odstęp metronomu, ze stylu); przy `prefers-reduced-motion` stoi, a uderzenie widać po błysku i cyfrze | `0.6s` podgląd i takt bazowy |
+  | `stoper-gone` | Stoper: licznik rozpływa się po 3 s, gdy trzeba zacząć liczyć w głowie | `0.5s` |
+  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu, Za zasłoną po dotknięciu, Rytm przy każdym stuknięciu (mała, gdy dotknięcie się nie liczy), Stój! po trafieniu: fala w kolorze gracza rozchodzi się spod palca, w Refleksie i Stój! większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
   | `quiz-point` | quizy z żywszymi reakcjami (Kolor liter, Inny element, Obrót, Literówka): „+1”, w siatce razem ze znalezionym symbolem albo słowem w poprawnej pisowni, leci po trafieniu od krawędzi pytania do licznika, nigdy przez pytanie | `0.3s`; `0.6s` ze słowem |
@@ -320,8 +324,8 @@ animacja tylko go dogania na ekranie.
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; awatar gościa, gdy zgłasza gotowość | `0.35s` |
-  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
-  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
+  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki, muśnięcie w Przytrzymaj); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
+  | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop`; w Refleksie nowy słupek rundy po trafieniu | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
   | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy | `0.45s` |
@@ -427,7 +431,7 @@ animacja tylko go dogania na ekranie.
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
-  | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
+  | ruch zignorowany bez kary (Środek, Nożyczki, Koło, muśnięcie w Przytrzymaj): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
   Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
@@ -435,7 +439,7 @@ animacja tylko go dogania na ekranie.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.
   Podróbka: każda nowa faza (odpowiedź, głos, odsłona) to jedna zwykła wibracja `turn`; nietrafiony głos i wykrycie Podróbki nie mają `mistake` ani `harm`.
-  Za zasłoną: dotknięcie przed zniknięciem kulki jest po prostu ignorowane, bez shake i tekstu (zasady gry, nie pomyłka).
+  Za zasłoną: dotknięcie przed zniknięciem kulki albo w 0,3 s po nim jest po prostu ignorowane, bez shake i tekstu (zasady gry, nie pomyłka).
 
 ## 6. Podpięcie i odbiór
 

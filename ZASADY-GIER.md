@@ -90,13 +90,16 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - 12 rund (`ROUNDS`). W każdej pole zmienia kolor po losowym opóźnieniu 1-3 s (12 opóźnień z serwera), gracz dotyka jak najszybciej.
   Liczba rund jest stała, żeby losowe opóźnienia nie zmieniały tego, ile da się ugrać (dawniej 30 s i liczba trafień).
 - Każda runda daje jeden czas reakcji 100-1000 ms. Falstart (dotknięcie przed zmianą albo reakcja poniżej 100 ms) i reakcja ponad 1 s
-  liczą się jak 1000 ms (`PENALTY_MS`) i runda przepada; po falstarcie 0,8 s przerwy. Falstart to pomyłka: wibracja 60,
-  „Falstart!” w kolorze ostrzeżenia i błysk pola jak przy błędzie w Stój!.
+  liczą się jak 1000 ms (`PENALTY_MS`) i runda przepada; po falstarcie 0,8 s przerwy. Obie kary to pomyłka: wibracja 60 i powód
+  („Falstart!” albo „Za wolno!”) w kolorze ostrzeżenia z kosztem kary, który stoi do następnego bodźca; falstart ma też błysk pola jak przy błędzie w Stój!.
+- Jedno spóźnienie to jedna kara: przez 0,3 s po „Za wolno!” (`LATE_GRACE_MS`) dotknięcie jest ignorowane, a nie liczone jako falstart następnej rundy.
 - Czas reakcji liczy ekran od pierwszej klatki z bodźcem do znacznika dotyku (`stimulus.ts`, ZASADY §5); dotknięcie przed pierwszą klatką to falstart.
   Rekordy sprzed zmiany (2026-10-31) liczone od zmiany stanu są o mniej więcej pół do jednej klatki wyższe i zostają bez przeliczania.
-- Jeden ruch z `times`: 12 czasów w ms (int). Wynik liczy serwer: zaokrąglona średnia w ms, mniej lepiej, równe to remis.
+- Jeden ruch z `times`: 12 czasów w ms (int). Wynik liczy serwer (`score`): zaokrąglona średnia w ms z 11 najlepszych rund (`COUNTED`),
+  mniej lepiej, równe to remis. Jedna najgorsza runda zawsze odpada, więc pierwsza kara nic nie kosztuje, a każda następna dodaje około 65 ms.
+  Rekordy sprzed tej zmiany (2026-12-23) są średnią z 12 rund, więc są trochę wyższe; zostają bez przeliczania.
 - Walidacja: lista pusta albo dokładnie 12 liczb całkowitych 100-1000. Pusta lista = limit czasu = 1000 ms, czyli najgorszy możliwy wynik.
-- Stan trzyma też `times` każdego gracza (tabela i wykres na końcu; liczba kar to czasy równe 1000).
+- Stan trzyma też `times` każdego gracza (tabela i ślad rund na końcu; liczba kar to czasy równe 1000).
 
 ### Sekwencja (`simon`)
 - Sekwencja 100 kolorów (0-3). Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. (pole świeci 450 ms, przerwa 150 ms).
@@ -117,15 +120,17 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   nie odtwarzamy utraconych serii dawnych timeoutów.
 
 ### Stoper (`stoper`)
-- Po „Start” odliczanie 3, 2, 1 (dotknięcia ignorowane), potem licznik biegnie od 0, po 3 s znika, gracz dotyka przy celu. Klient sam kończy po dwukrotności celu.
-- Cel (`target`, `TARGET_MS`) jest stały: 10 s w każdej partii, żeby wyniki dało się porównać. Dawne partie miały losowy cel
-  6-14 s; ich stan i rekordy zostają bez przeliczania, a walidacja, timeout i ekran zawsze czytają cel ze stanu. Historia rekordów
-  łączy więc partie o różnych celach (ZG4-v1 §3.2).
-- Grający nie widzi limitu tury po starcie (tykający pasek zdradzałby czas); po dotknięciu: odkryty czas i odchyłka ze znakiem.
-- Wynik: `deviation` = odchyłka w ms (int, od 0 do celu), mniej lepiej. Limit czasu: odchyłka równa celowi.
-- Ruch może też zawierać `stopped`: czas zatrzymania w pełnych ms, 0 do dwukrotności celu, zgodny z `deviation = abs(stopped − target)`.
-  Serwer zachowuje go w mapie `stops` na potrzeby kafla czasu i odchyłki ze znakiem po odświeżeniu oraz w rekordowej partii.
-  Dawne ruchy bez `stopped` i timeout pozostają dozwolone; dawny detail bez `stops` pokazuje samą bezwzględną odchyłkę, bez odtwarzania czasu ani znaku. Punktacja i rekordy nie zmieniają się.
+- Trzy próby z celami 5, 10 i 7 s (`TARGETS_MS`), te same w każdej partii, żeby wyniki dało się porównać. Przed każdą odliczanie 3, 2, 1 (dotknięcia ignorowane);
+  w pokoju pierwszą próbę odlicza już platforma, więc rusza od razu. Licznik biegnie od 0, po 3 s znika, gracz dotyka przy celu.
+  Próba bez dotknięcia kończy się sama po 1,5 celu (`giveUp`) i liczy się jak zatrzymana w tej chwili.
+- Po próbie odsłona: licznik dobiega do zatrzymanego czasu, potem werdykt i odchyłka ze znakiem. Pomiar jest wtedy już zamknięty; dotknięcie pomija pokaz.
+  Po trzeciej próbie wynik idzie na serwer dopiero po odsłonie (do 2,5 s), żeby ekran wyniku jej nie wyprzedził.
+- Grający nie widzi limitu tury po starcie (tykający pasek zdradzałby czas), a przy liczeniu w głowie nic się na ekranie nie rusza.
+- Wynik: `deviation` = średnia odchyłka bez znaku, zaokrąglona do ms (int, od 0 do `WORST_MS` = 7333), mniej lepiej. Limit czasu: `WORST_MS`.
+- Ruch może też zawierać `tries`: trzy czasy zatrzymania w pełnych ms, każdy od 0 do 1,5 celu, zgodne z `deviation`.
+  Serwer zachowuje je w mapie `tries` na potrzeby wyników i rekordowej partii. Ruch bez `tries` i timeout pozostają dozwolone.
+- Dawniej (do 2026-12-23) była jedna próba na 10 s, a jeszcze wcześniej losowy cel 6-14 s. Te rekordy zostają bez przeliczania, choć jedna szczęśliwa próba
+  jest łatwiejsza niż średnia z trzech; zapisana rekordowa partia dalej się otwiera (`target`, `stops`). `stateVersion` 1: trwająca dawna partia wraca do lobby.
 
 ### Tabela Schultego (`schulte`)
 - Siatka 5×5 z liczbami 1-25 w losowym układzie, dotykasz po kolei od 1.
@@ -294,18 +299,22 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Tempo rośnie: odstęp między bodźcami maleje liniowo z czasem partii od 1000 ms do 500 ms. Bodziec widać przez 0,6 odstępu,
   ale dotknięcie liczy się aż do pojawienia się następnego. Harmonogram (`SCHEDULE`) wynika ze stałych, jest ten sam w każdej partii.
 - Losowe jest tylko to, które bodźce są czerwone: dokładnie co trzeci (`round(N / 3)`), w kolejności potasowanej na serwerze.
-- Jedno dotknięcie na bodziec. Zielony = trafienie, czerwony = błąd. Dotknięcie szybciej niż 100 ms od pojawienia się to zgadywanie:
-  ekran je ignoruje. Przepuszczony zielony nic nie kosztuje (brak punktu).
+- Jedno dotknięcie na bodziec. Zielony = trafienie, czerwony = błąd. Dotknięcie szybciej niż 200 ms od pojawienia się (`MIN_REACTION_MS`)
+  to spóźniony palec z poprzedniego bodźca albo zgadywanie: ekran je ignoruje, a bodziec dalej czeka. Przepuszczony zielony nic nie kosztuje (brak punktu).
 - Czas reakcji liczy ekran od pierwszej klatki z bodźcem do znacznika dotyku, jak w Refleksie; starsze rekordy zostają bez przeliczania.
 - Jeden ruch z `taps`: czas reakcji na każdy bodziec w ms (int) albo `null`, gdy nie było dotknięcia. Wynik liczy serwer:
   `times` (reakcje na zielone) i `errors` (dotknięte czerwone).
-- Wynik = trafienia − 2 × błędy, nie mniej niż 0, więcej lepiej. Przy remisie niższa średnia reakcji; dwa wyniki bez trafień to remis,
+- Trafienie do 400 ms (`FAST_MS`) to 2 punkty, wolniejsze 1, błąd zabiera 4, nie mniej niż 0, więcej lepiej (najwięcej 54). Przy remisie niższa średnia reakcji; dwa wyniki bez trafień to remis,
   a zero punktów z trafieniami jest wyżej niż zero bez trafień.
-- Kara jest punktowa, nie blokadą 1 s jak w innych grach na czas: blokada zjadałaby kolejne bodźce, a −2 przy 1/3 czerwonych
-  i tak zeruje klepanie na oślep (N − 3 × czerwone ≈ 0).
-- Walidacja: najwyżej tyle czasów, ile bodźców, każdy od 100 ms do odstępu swojego bodźca. Pusta lista = limit czasu = 0 pkt.
-- Ekran: zielony z napisem „Dotknij”, czerwony z dłonią i „Stój!” (kolor nie jest jedynym sygnałem), bez przejścia. Trafienie gasi pole,
-  błąd to czerwony błysk z potrząśnięciem i wibracja 60. Ekran końcowy: tabela z punktami, średnim czasem i błędami (wspólna z `Quiz.tsx`).
+- Kara jest punktowa, nie blokadą 1 s jak w innych grach na czas: blokada zjadałaby kolejne bodźce, a −4 przy 1/3 czerwonych
+  i tak zeruje nawet szybkie klepanie na oślep (2 × 27 − 4 × 14 < 0).
+- Stan trzyma też `taps` każdego gracza, `stateVersion` 1. Dawne partie (trafienie 1 punkt, błąd −2, dotknięcia od 100 ms) nie mają `taps`:
+  ich rekordy zostają bez przeliczania, a ekran rekordowej partii liczy je po staremu (`oldScore`), bez przebiegu.
+- Walidacja: najwyżej tyle czasów, ile bodźców, każdy od 200 ms do odstępu swojego bodźca. Pusta lista = limit czasu = 0 pkt.
+- Ekran: zielony z napisem „Dotknij”, czerwony z dłonią i „Stój!” (kolor nie jest jedynym sygnałem), bez przejścia. Trafienie gasi pole, pokazuje „+2” albo „+1”
+  z czasem i puszcza falę spod palca, większą przy szybszej reakcji (znika najpóźniej z następnym bodźcem). Błąd to „−4”, czerwony błysk z potrząśnięciem i wibracja 60.
+  Czerwone zostawione w spokoju: „Dobrze!” po zgaśnięciu. Przegapione zielone: „Poprzednie: za późno” u góry następnego bodźca, bo do niego dotknięcie jeszcze się liczyło.
+- Ekran końcowy: tabela z punktami, średnim czasem i błędami (wspólna z `Quiz.tsx`), a pod nią przebieg partii: słupek na każdy bodziec i jedno zdanie o tym, co zabrało najwięcej punktów.
 
 ### Śledzenie (`sledzenie`)
 - Do 20 rund. W każdej 8 identycznych kulek na kwadratowym polu, 3 z nich (cele) są podświetlone przez 1,5 s, potem wszystkie
@@ -458,30 +467,30 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Osobne napisy mają też pusta plansza („Czysta plansza!”), trzeci i kolejny klocek z rzędu zamykający linię („Seria 3!”) i nowa gwiazdka. Napisy nie dają punktów, a efekty nie blokują następnego klocka.
 
 ### Rytm (`rytm`)
-- Po „Start” 1 s ciszy, potem metronom gra 8 uderzeń (`BEATS`, 2 takty po 4) i cichnie, a gracz stuka dalej w tym samym tempie
-  przez 10 s (`TAP_MS`), licząc od ostatniego uderzenia metronomu.
-- Tempo jest stałe: 100 BPM, w stanie `interval = 600` ms, oraz `nonce` (rewanż ma to samo tempo, nonce montuje grę od nowa).
-  Dawne partie miały losowe 70-130 BPM co 5 (`interval` 462-857); ich stan i rekordy zostają bez przeliczania, a wynik, walidacja
-  i ekran zawsze czytają `interval` ze stanu. Historia rekordów łączy partie o różnych tempach (ZG4-v1 §3.2).
-- Jeden ruch z `taps`: czasy stuknięć w ms (int) od ostatniego uderzenia metronomu. Stuknięcia przed nim i po 10 s ekran ignoruje.
-- Wynik liczy serwer (`deviation`): odstępy to różnice kolejnych czasów, pierwszy liczy się od ostatniego uderzenia metronomu.
-  Błąd odstępu = różnica względem `interval`, ucięta do `interval`. Oczekiwana liczba odstępów to `floor(10 000 / interval) − 1`
-  (`expected`; jedno uderzenie zapasu, żeby grający odrobinę za wolno nie tracił ostatniego stuknięcia o włos); każdy brakujący
-  liczy się jak najgorszy, czyli `interval`. Wynik = suma błędów podzielona przez większą z liczb: oczekiwaną i faktyczną liczbę odstępów,
-  zaokrąglona do ms.
+- Trzy rundy w stałej kolejności: wolno 80 BPM, szybko 120 BPM, średnio 100 BPM (`INTERVALS`, odstępy 750, 500 i 600 ms). Tempa są te same
+  w każdej partii, żeby wyniki dało się porównać; `nonce` tylko odróżnia partie (rewanż montuje grę od nowa).
+- Runda: 1 s ciszy, metronom gra 4 uderzenia (`BEATS`) i cichnie, a gracz stuka 6 razy (`TAPS`) dalej w tym samym tempie. Szóste stuknięcie kończy rundę;
+  bez niego kończy ją okno 8 odstępów od ostatniego uderzenia (`windowOf`). Potem 1,6 s werdyktu i następne tempo. Cała partia trwa około 25 s.
+- Dotknięcia w trakcie metronomu i do 0,3 s po jego ostatnim uderzeniu (`GUARD_MS`) nie są stuknięciami: można stukać razem z metronomem bez kary.
+  Ekran pokazuje przy nich tylko małą falę, a serwer odrzuca wynik z takim czasem.
+- Jeden ruch z `taps`: dla każdej rundy lista czasów w ms (int) od ostatniego uderzenia metronomu.
+- Wynik liczy serwer (`deviation`, `total`): odstępy to różnice kolejnych czasów, pierwszy liczy się od ostatniego uderzenia metronomu.
+  Błąd stuknięcia = różnica względem odstępu metronomu, ucięta do jego połowy; każde brakujące z 6 liczy się jak najgorsze, czyli pół odstępu.
+  Wynik = średnia z 18 błędów, zaokrąglona do ms, od 0 do 308; mniej lepiej, równe to remis.
+- Ucięcie do połowy: zgubione uderzenie kosztuje 14-21 ms wyniku, więc jedna wpadka nie przekreśla partii, a klepanie na oślep nie jest lepsze niż brak stuknięć.
 - Odchyłka liczy się z odstępów, nie od idealnej siatki metronomu: przy siatce mały błąd tempa kumuluje się i po rozjechaniu
   o pół uderzenia wynik jest przypadkowy.
-- Skutki: pominięte uderzenie to jeden odstęp z pełnym błędem, klepanie na oślep daje wynik bliski `interval`,
-  a dwa idealne stuknięcia i koniec nie wygrywają.
-- Wynik = średnia odchyłka w ms (int, od 0 do `interval`), mniej lepiej; równe to remis.
-- Walidacja: najwyżej 60 czasów (`MAX_TAPS`), każdy całkowity 1-10 000, ściśle rosnące. Pusta lista = limit czasu = wynik równy `interval`.
-- Grający nie widzi limitu tury po starcie (jak w Stoperze: pasek tykający co sekundę podawałby tempo 60 BPM); ekran stukania
-  nie ma licznika sekund, tylko płynny pasek.
-- Jedyna gra z dźwiękiem: metronom klika (WebAudio), błyska polem (pierwsze uderzenie taktu mocniej) i wibruje 30. Bez gestu
-  (start sam po 15 s instrukcji) albo przy wyciszonym telefonie zostaje błysk i wibracja, więc gra jest grywalna z samym błyskiem.
-- Ekran: całe pole reaguje na dotyk i błyska kolorem gracza. Ekran końcowy: kafel z własnym tempem w BPM obok celu i tabela z odchyłkami.
-  Serwer zachowuje czasy stuknięć w mapie `taps` gracza; kafel czyta tę mapę również po odświeżeniu i w rekordowej partii.
-  Dawny detail bez mapy i wynik bez stuknięć pokazują tabelę z odchyłką, bez domniemanego tempa. Punktacja i rekordy pozostają bez zmian.
+- Walidacja: dokładnie 3 listy, w każdej najwyżej 6 czasów całkowitych od 300 do 8 odstępów, ściśle rosnących; runda może być pusta. Pusta lista rund = limit czasu = 308 ms.
+- Stan trzyma `intervals`, `results` i `taps` (listy rund każdego gracza), `stateVersion` 1. Dawne partie miały jedną próbę 10 s po 8 uderzeniach
+  (`interval`, płaskie `taps` albo brak); ich rekordy zostają bez przeliczania, choć liczyły się inaczej, a ekran rekordowej partii pokazuje przy nich odchyłkę i tempo.
+- Grający nie widzi limitu tury ani licznika sekund (tykanie co sekundę podawałoby tempo 60 BPM).
+- Jedyna gra z dźwiękiem: metronom klika (WebAudio), błyska polem (pierwsze uderzenie mocniej) i wibruje 30. Bez gestu
+  (start sam po 15 s instrukcji) albo przy wyciszonym telefonie zostaje wahadło, błysk i wibracja, więc gra jest grywalna bez dźwięku.
+- Ekran: wahadło bije w skrajnych położeniach i gaśnie, gdy gracz przejmuje tempo („Teraz ty”); przy ograniczonym ruchu stoi. Każde policzone stuknięcie
+  daje falę spod palca i zapala jedną z 6 kropek, ale nie mówi, czy było równe. Ślad rundy pokazuje to dopiero po niej: kropka nad linią to za wcześnie,
+  pod linią za późno, pusty krążek to zgubione uderzenie (spóźnienie o co najmniej pół odstępu albo brak stuknięcia).
+- Ekran końcowy: średnia odchyłka, ślad trzech rund i jedno zdanie o tym, co kosztowało najwięcej; w pokoju także tabela odchyłek w każdym tempie.
+  Kolor odchyłki: do 25 ms zielony, ponad 75 ms ostrzegawczy.
 
 ### Inny element (`inny`)
 Wynik, walidacja, ranking i ekran końcowy jak w Kolorze liter (`quiz.ts`, `Quiz.tsx`); inne jest tylko to, co widać na planszy.
@@ -584,18 +593,24 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 
 ### Przytrzymaj (`przytrzymaj`)
 - 5 rund (`ROUNDS`). W każdej po 1 s przerwy pole świeci się przez czas celu i gaśnie, potem gracz przykłada palec i trzyma go tak długo,
-  jak świeciło pole. Po puszczeniu przez 1,5 s widać czas trzymania, cel i odchyłkę ze znakiem.
+  jak świeciło pole. Po puszczeniu odsłona: pod paskiem celu rośnie pasek gracza, potem werdykt i odchyłka; dotknięcie pomija pokaz.
+- Piąta runda to finał: po 2 s przerwy pole świeci dwa razy z ciemną przerwą 0,7 s, a gracz trzyma tyle, ile oba błyski trwały razem.
+  Finałem jest zawsze najdłuższy z celów (co najmniej 3 s), a błyski (`flashes`) to losowe 30-70% i reszta, sumą dokładnie cel.
+- Muśnięcie krótsze niż 0,3 s (`MIN_HOLD_MS`, po stronie ekranu) nie liczy się i nie kończy rundy: pole drgnie i można spróbować od nowa.
 - Cele (`targets`) losuje serwer: 5 czasów w pełnych ms, każdy 1000-5000 (`MIN_MS`, `MAX_MS`), te same dla wszystkich.
   Suma celów to zawsze 15 000 ms (`TOTAL_MS`, losowanie do skutku przez `withSum`): odchyłka rośnie z długością celu, więc każda partia jest równie trudna.
   Bez `nonce`: pięć losowych ms praktycznie się nie powtarza, więc rewanż montuje ekran od nowa po samych celach.
+- `stateVersion` 1 od finału: trwająca dawna partia wraca do lobby. Rekordy sprzed finału (do 2026-12-23) zostają bez przeliczania, choć dawna
+  piąta runda była łatwiejsza; zapisana rekordowa partia dalej się otwiera.
 - Jeden ruch z `holds`: czasy trzymania w ms (int) w kolejnych rundach, mierzone na kliencie między dotknięciem a puszczeniem.
 - Wynik liczy serwer: odchyłka rundy (`deviation`) = |czas trzymania − cel|, ucięta do celu; wynik = suma z 5 rund w ms (int), mniej lepiej,
-  równe to remis. Ucięcie sprawia, że puszczenie od razu i trzymanie bez końca kosztują tyle samo (jak w Stoperze).
+  równe to remis. Ucięcie sprawia, że puszczenie od razu i trzymanie bez końca kosztują tyle samo.
 - Walidacja: lista pusta albo dokładnie 5 czasów, każdy całkowity od 0 do 10 000 (`2 × MAX_MS`). Pusta lista = limit czasu = suma celów,
   czyli najgorszy możliwy wynik.
 - Ekran sam kończy trzymanie po dwukrotności celu (dalej odchyłka i tak jest ucięta). Grający nie widzi limitu tury ani żadnego licznika
   sekund (podawałyby czas), jak w Stoperze i Rytmie.
-- Stan trzyma też `holds` każdego gracza: ekran końcowy to jedna tabela (bez osobnej listy wyników): w wierszu gracza suma, pod nim odchyłki rund ze znakiem, nad nimi cele; najlepszy w rundzie wyróżniony.
+- Stan trzyma też `holds` każdego gracza: w pokoju ekran końcowy to jedna tabela (w wierszu gracza suma, pod nim odchyłki rund ze znakiem, nad nimi cele; najlepszy w rundzie wyróżniony),
+  a solo duży wynik, jedna wskazówka („Zwykle trzymasz za krótko”) i rundy drobno pod spodem.
 
 ### Balon (`balon`)
 - 10 balonów po kolei (`BALLOONS`). Każde stuknięcie pompuje balon i dodaje do niego 1 punkt.
@@ -710,8 +725,11 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ### Za zasłoną (`zaslona`)
 - 8 rund (`ROUNDS`). W każdej po 1 s przerwy kulka rusza z lewej i toczy się w prawo ze stałą prędkością, po chwili znika za zasłoną.
-  Gracz dotyka pola w chwili, gdy kulka powinna dotrzeć do mety (kreska na zasłonie). Potem przez 1,5 s zasłona jest przezroczysta:
-  widać, gdzie kulka naprawdę była w chwili dotknięcia, i odchyłkę ze znakiem.
+  Gracz dotyka pola w chwili, gdy kulka powinna dotrzeć do mety (słupek z flagą na końcu zasłony). Potem odsłona: zasłona idzie w górę i odkrywa kulkę,
+  która stoi tam, gdzie naprawdę była w chwili dotknięcia (bez cofania i dojazdu), a na końcu wskakuje werdykt z odchyłką; dotknięcie pomija pokaz.
+- Rundy 7 i 8 to finał: po 2,5 s przerwy obie kulki ruszają naraz, każda na swoim torze, i dotyka się toru tej, która jest na mecie. Do met dojeżdżają
+  co najmniej 0,7 s po sobie (`FINAL_GAP_MS`; odstęp robi `visible`). To dalej dwa zwykłe pomiary, a odsłona obu czeka, aż zatrzymane są obie.
+  Kształt stanu i ruchu się nie zmienia, więc `stateVersion` zostaje. Rekordy sprzed finału (do 2026-12-23) zostają bez przeliczania, choć było łatwiej.
 - Rundy (`rounds`) losuje serwer, te same dla wszystkich. Każda to dwa niezależne czasy w pełnych ms: `visible` 800-2000
   (`MIN_VISIBLE`, `MAX_VISIBLE`: tyle kulkę widać) i `hidden` 1000-4000 (`MIN_HIDDEN`, `MAX_HIDDEN`: tyle jedzie za zasłoną do mety).
   Suma `hidden` to zawsze 20 000 ms (`TOTAL_HIDDEN`, losowanie do skutku przez `withSum`): odchyłka rośnie z czasem za zasłoną,
@@ -724,15 +742,15 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Czas `visible` nie wchodzi do wyniku.
 - Walidacja: lista pusta albo dokładnie 8 czasów, każdy całkowity od 0 do 8000 (`2 × MAX_HIDDEN`). Pusta lista = limit czasu = suma `hidden`,
   czyli najgorszy możliwy wynik.
-- Dotknięcie, gdy kulkę jeszcze widać, jest ignorowane bez kary i bez żadnego efektu (wyjątek od potrząśnięcia w Środku: to część zasad,
-  nie chybiony ruch); liczy się pierwsze dotknięcie po zniknięciu.
+- Dotknięcie, gdy kulkę jeszcze widać albo przez 0,3 s po jej zniknięciu (`tapCounts`, po stronie ekranu), jest ignorowane bez kary i bez żadnego efektu (wyjątek od potrząśnięcia w Środku: to część zasad,
+  nie chybiony ruch); liczy się pierwsze dotknięcie po tym czasie.
 - Ekran sam kończy rundę po dwukrotności `hidden` (dalej odchyłka i tak jest ucięta). Grający nie widzi limitu tury ani żadnego licznika
   sekund (podawałyby czas), jak w Stoperze, Rytmie i Przytrzymaj.
 - Bez ruchu `progress` (8 krótkich rund).
-- Ekran: tor poziomy, kulka w kolorze gracza, kierunek zawsze w prawo. Meta to kreska na zasłonie, nie krawędź pola: za nią zostaje kawałek toru,
-  żeby w odsłonie było widać przestrzelenie. Całe pole jest przyciskiem. Kolor odchyłki jak w Stoperze: do 100 ms zielony, ponad 500 ms ostrzegawczy.
-- Stan trzyma też `taps` każdego gracza: ekran końcowy to jedna tabela, rundy 1-8 w kolumnach, gracze w wierszach.
-  Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+- Ekran: tor poziomy, kulka w kolorze gracza, kierunek zawsze w prawo. Meta to słupek na końcu zasłony, nie krawędź pola: za nią zostaje kawałek toru
+  ze ściśniętą skalą, żeby w odsłonie każde spóźnienie było widać i różniło się od innych. Cały tor jest przyciskiem. Kolor odchyłki jak w Stoperze: do 100 ms zielony, ponad 500 ms ostrzegawczy.
+- Stan trzyma też `taps` każdego gracza. Ekran końcowy: jedna wskazówka („Zwykle dotykasz za wcześnie”) i wykres, gdzie kropka rundy leży przed metą
+  albo za nią (solo także duży wynik), a w pokoju tabela w ms: rundy 1-8 w kolumnach, gracze w wierszach, najlepszy w rundzie (bez remisu) z tłem w kolorze gracza.
 
 ### Nożyczki (`nozyczki`)
 - 5 kształtów (`SHAPES`), te same dla wszystkich; gracz jednym ruchem palca przecina każdy prostą tak, żeby obie części miały równe pole.

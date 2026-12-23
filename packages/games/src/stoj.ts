@@ -7,8 +7,12 @@ const START_INTERVAL_MS = 1000;
 const END_INTERVAL_MS = 500;
 /** Przez taką część odstępu bodziec świeci; dotknięcie liczy się do pojawienia się następnego. */
 export const VISIBLE = 0.6;
-const MIN_REACTION_MS = 100;
-const ERROR_COST = 2;
+/** Szybsze dotknięcie to spóźniony palec z poprzedniego bodźca albo zgadywanie: nikt nie odróżni koloru w tym czasie. */
+export const MIN_REACTION_MS = 200;
+/** Trafienie do tylu ms jest warte 2 punkty, wolniejsze 1. */
+export const FAST_MS = 400;
+/** Dwa razy tyle co szybkie trafienie: szybkie klepanie na oślep daje wtedy zero (2 × zielone − 4 × czerwone). */
+export const ERROR_COST = 4;
 
 /** Stały harmonogram: kiedy pojawia się bodziec (ms od startu) i ile jest czasu na reakcję. Ostatni kończy się przed 30 s. */
 export const SCHEDULE: { at: number; window: number }[] = [];
@@ -29,11 +33,17 @@ export interface State {
   /** Które bodźce są czerwone, ta sama kolejność dla wszystkich. */
   reds: boolean[];
   results: Record<PlayerId, Result>;
+  /** Oddane dotknięcia, do przebiegu partii na ekranie końcowym. */
+  taps: Record<PlayerId, (number | null)[]>;
 }
 
-export type View = State;
+/** Rekordowe partie sprzed punktów za szybkość nie mają dotknięć i liczyły się inaczej (`oldScore`). */
+export type View = State | (Omit<State, "taps"> & { taps?: undefined });
 
-export const score = ({ times, errors }: Result) => Math.max(0, times.length - ERROR_COST * errors);
+export const points = (ms: number) => (ms <= FAST_MS ? 2 : 1);
+export const score = ({ times, errors }: Result) => Math.max(0, times.reduce((sum, t) => sum + points(t), 0) - ERROR_COST * errors);
+/** Dawne zasady: trafienie to punkt, błąd zabierał 2. */
+export const oldScore = ({ times, errors }: Result) => Math.max(0, times.length - 2 * errors);
 
 // ponytail: reakcje mierzy klient (opóźnienie Wi-Fi zjadłoby pomiar), da się je podrobić;
 // serwer zna kolejność bodźców, więc sam liczy trafienia i błędy i odrzuca nierealne czasy.
@@ -42,6 +52,8 @@ export const stoj: GameDefinition<State, Move> = {
   name: "Stój!",
   minPlayers: 1,
   maxPlayers: 6,
+  // 1: dotknięcia w stanie (`taps`) i punkty za szybkość.
+  stateVersion: 1,
   turnSeconds: 60,
   moveSchema: z.object({
     type: z.literal("result"),
@@ -50,12 +62,13 @@ export const stoj: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    // Co trzeci czerwony: klepanie na oślep daje wtedy około zera (N − 3 × czerwone).
+    // Co trzeci czerwony: klepanie na oślep daje wtedy zero.
     reds: shuffle(
       SCHEDULE.map((_, i) => i < Math.round(SCHEDULE.length / 3)),
       rng,
     ),
     results: {},
+    taps: {},
   }),
 
   validateMove: (state, player, { taps }) =>
@@ -73,6 +86,7 @@ export const stoj: GameDefinition<State, Move> = {
         errors: taps.filter((t, i) => t !== null && state.reds[i]).length,
       },
     },
+    taps: { ...state.taps, [player]: [...taps] },
   }),
 
   playerView: (state): View => state,

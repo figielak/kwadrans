@@ -866,6 +866,34 @@ html {
   }
 }
 
+/* Rytm: wahadło metronomu idzie od skraju do skraju w jednym odstępie; skraj to chwila uderzenia. */
+@keyframes rytm-swing {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+/* Stoper: ostatnia cyfra licznika rozpływa się, gdy trzeba zacząć liczyć w głowie; potem nic się nie rusza, żeby nie podpowiadać rytmu. */
+@keyframes stoper-gone {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+  }
+}
+
+/* Refleks i Stoper: fala spod palca (0,5 s, po pomiarze), w Refleksie większa przy szybszej reakcji, a następny bodziec przychodzi najwcześniej po 1 s. */
+@keyframes refleks-wave {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+}
+
 /* Reakcja kafelka na odpowiedź: zielony błysk trafienia, ostrzeżenie z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
 @keyframes tile-hit {
   from {
