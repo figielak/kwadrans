@@ -5,6 +5,7 @@ import { BLANKS, type Move, PENALTY_MS, type State, sudoku as game, type View } 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - wszyscy dostają tę samą planszę 4×4 (bloki 2×2, cyfry 1-4): 6 pól danych, 10 do wpisania,
 // - plansza ma dokładnie jedno rozwiązanie i jest nim `solution` ze stanu; nic nie jest ukryte,
+// - każda plansza ma podobną trudność: 3-4 pola oczywiste na starcie i 3 kroki do rozwiązania,
 // - klient oddaje czas (ms) i liczbę pomyłek; każda zła cyfra to 5 s kary,
 // - czas krótszy niż 10 × 300 ms jest nierealny, dłuższy niż limit tury też,
 // - ranking po czasie z karami rosnąco, bez drugiego kryterium; po limicie czasu ostatnie miejsce,
@@ -44,6 +45,20 @@ function fill(grid: number[], i = 0, out: number[][] = []): number[][] {
   return out;
 }
 const ALL = fill(Array<number>(16).fill(0));
+/** Ile pól naraz ma tylko jedną możliwą cyfrę, krok po kroku: w każdym kroku wpisujemy wszystkie takie pola. */
+function waves(puzzle: number[]): number[] {
+  const grid = [...puzzle];
+  const out: number[] = [];
+  for (;;) {
+    const sure = grid.flatMap((v, i) => {
+      const free = v ? [] : [1, 2, 3, 4].filter((d) => !UNITS.some((u) => u.includes(i) && u.some((j) => grid[j] === d)));
+      return free.length === 1 ? [[i, free[0]]] : [];
+    });
+    if (!sure.length) return out;
+    for (const [i, d] of sure) grid[i] = d;
+    out.push(sure.length);
+  }
+}
 const solutions = (puzzle: number[]) => ALL.filter((g) => puzzle.every((v, i) => v === 0 || v === g[i]));
 
 test("solver z testu zna wszystkie 288 siatek 4×4", () => expect(ALL).toHaveLength(288));
@@ -108,6 +123,21 @@ describe("plansza", () => {
   test.each(SEEDS)("seed %i: dokładnie jedno rozwiązanie", (seed) => {
     const { puzzle, solution } = game.setup([A], createRng(seed));
     expect(solutions(puzzle)).toEqual([solution]);
+  });
+
+  test("każda plansza ma 3-4 oczywiste pola na starcie i dokładnie 3 kroki bez zgadywania", () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const { puzzle, solution } = game.setup([A], createRng(seed));
+      const steps = waves(puzzle);
+      expect(steps.length, `seed ${seed}: ${steps}`).toBe(3);
+      expect([3, 4], `seed ${seed}: ${steps}`).toContain(steps[0]);
+      expect(steps.reduce((a, b) => a + b, 0), `seed ${seed}`).toBe(solution.filter((v, i) => v !== puzzle[i]).length);
+    }
+  });
+
+  test("równa trudność nie zawęża puli do kilku plansz", () => {
+    const puzzles = new Set(Array.from({ length: 500 }, (_, i) => game.setup([A], createRng(i + 1)).puzzle.join("")));
+    expect(puzzles.size).toBeGreaterThan(450);
   });
 });
 
@@ -355,17 +385,23 @@ describe("ukończenie i timeout", () => {
 });
 
 describe("P4-034/F4-048: nonce odróżnia partie z tą samą planszą", () => {
-  test("seedy 557 i 566 dają tę samą planszę, ale inny nonce (rewanż montuje nową partię)", () => {
-    const a = game.setup(["ania"], createRng(557));
-    const b = game.setup(["ania"], createRng(566));
+  test("dwa seedy z tą samą planszą mają inny nonce (rewanż montuje nową partię)", () => {
+    const seen = new Map<string, State>();
+    let pair: [State, State] | undefined;
+    for (let seed = 1; !pair && seed <= 5000; seed++) {
+      const s = game.setup(["ania"], createRng(seed));
+      const same = seen.get(s.puzzle.join(""));
+      if (same) pair = [same, s];
+      seen.set(s.puzzle.join(""), s);
+    }
+    expect(pair).toBeDefined();
+    const [a, b] = pair!;
     expect(a.puzzle).toEqual(b.puzzle);
     expect(Number.isInteger(a.nonce)).toBe(true);
     expect(a.nonce).not.toBe(b.nonce);
   });
 
-  test("ten sam seed: ta sama plansza i ten sam nonce; plansza z seedu bez zmian względem dawnego losowania", () => {
+  test("ten sam seed: ta sama plansza i ten sam nonce", () => {
     expect(game.setup(["ania"], createRng(7))).toEqual(game.setup(["ania"], createRng(7)));
-    // Nonce losowany po planszy: seedy 557 i 566 wciąż dają tę samą planszę co przed zmianą.
-    expect(game.setup(["ania"], createRng(557)).puzzle).toEqual(game.setup(["ania"], createRng(566)).puzzle);
   });
 });
