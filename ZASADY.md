@@ -274,6 +274,7 @@ animacja tylko go dogania na ekranie.
   | `simon-wave` | Sekwencja: po powtórzonej serii pola jaśnieją falą od ostatnio dotkniętego (co 80 ms), mocniej co 5 kroków; mieści się w przerwie przed pokazem | `0.4s` |
   | `simon-badge` | Sekwencja: co 5 kroków długość serii wskakuje na środek planszy i gaśnie przed następnym pokazem; przy `prefers-reduced-motion` jej nie ma, liczba stoi w „Serii” | `0.9s` |
   | `pamiec-lock` | W pamięci: moja dobra odpowiedź z fajką rośnie na kaflu i rozbłyska, mocniej od 5. rundy; mieści się w przerwie przed następnym ciągiem | `0.5s` |
+  | `kubki-pop` | Trzy kubki: kulka wyskakuje spod trafionego kubka i ląduje, wyżej co 5 rund | `0.45s` |
   | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
   | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
@@ -297,7 +298,7 @@ animacja tylko go dogania na ekranie.
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
   | `golf-shout` | Minigolf: słowo o moim uderzeniu przy dołku („W dołku!”, „O włos!”, „Za mocno!”) | `1.2s` |
   | `golf-flag` | Minigolf: chorągiewka podskakuje, gdy piłka wpada do dołka | `0.5s` |
-  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos | `0.35s` |
+  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos; w Trzech kubkach trafienie, większy co 5 rund | `0.35s` |
   | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu | `0.2s` |
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |

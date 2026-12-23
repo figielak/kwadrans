@@ -3,12 +3,15 @@ import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
 
 export const ROUNDS = 20;
 export const SHOW_MS = 1000;
+/** W pierwszej rundzie gracz dopiero szuka kulki wzrokiem, potem wystarcza krótszy pokaz. */
+export const showMs = (round: number) => (round === 0 ? SHOW_MS : 600);
 export const CUPS = 3;
 const SWAPS_START = 4;
 const SWAP_MS_START = 500;
 const SWAP_MS_STEP = 25;
 const SWAP_MS_MIN = 150;
 
+/** Zamiana to lista miejsc: kubek z każdego idzie na następne, z ostatniego na pierwsze. Dwa miejsca to para, trzy to karuzela. */
 export type Round = { ball: number; swaps: number[][] };
 export type Move = { type: "result"; picks: number[] };
 
@@ -23,8 +26,17 @@ export type View = State;
 export const swapCount = (round: number) => SWAPS_START + round;
 export const swapMs = (round: number) => Math.max(SWAP_MS_MIN, SWAP_MS_START - SWAP_MS_STEP * round);
 
+/** Ile razy w rundzie przesuwają się wszystkie trzy kubki naraz: od rundy 5 raz, od 10 dwa, od 15 trzy razy. */
+export const carousels = (round: number) => Math.min(3, Math.floor((round + 1) / 5));
+
+/** Dokąd zamiana przenosi kubek z miejsca `at`. */
+export const moveCup = (step: number[], at: number) => {
+  const i = step.indexOf(at);
+  return i === -1 ? at : step[(i + 1) % step.length];
+};
+
 /** Gdzie kulka jest po tasowaniu: idzie za kubkiem, pod którym leży. */
-export const ballAt = ({ ball, swaps }: Round) => swaps.reduce((at, [a, b]) => (at === a ? b : at === b ? a : at), ball);
+export const ballAt = ({ ball, swaps }: Round) => swaps.reduce((at, step) => moveCup(step, at), ball);
 
 /** Para to dwa miejsca bez trzeciego; ta sama para dwa razy z rzędu cofałaby zamianę, więc trzecie miejsce musi się zmienić. */
 function swapsFor(rng: () => number, count: number): number[][] {
@@ -38,6 +50,16 @@ function swapsFor(rng: () => number, count: number): number[][] {
     swaps.push(rng() < 0.5 ? pair : pair.reverse());
   }
   return swaps;
+}
+
+/** Wstawia karuzele w losowe miejsca tasowania: nie na początku i nie jedną po drugiej, żeby każda zaskakiwała. */
+function withCarousels(rng: () => number, swaps: number[][], count: number): number[][] {
+  const at: number[] = [];
+  while (at.length < count) {
+    const i = 1 + Math.floor(rng() * (swaps.length - 1));
+    if (at.every((other) => Math.abs(other - i) > 1)) at.push(i);
+  }
+  return swaps.map((step, i) => (at.includes(i) ? (rng() < 0.5 ? [0, 1, 2] : [2, 1, 0]) : step));
 }
 
 export const kubki: GameDefinition<State, Move> = {
@@ -54,7 +76,7 @@ export const kubki: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    rounds: Array.from({ length: ROUNDS }, (_, r) => ({ ball: Math.floor(rng() * CUPS), swaps: swapsFor(rng, swapCount(r)) })),
+    rounds: Array.from({ length: ROUNDS }, (_, r) => ({ ball: Math.floor(rng() * CUPS), swaps: withCarousels(rng, swapsFor(rng, swapCount(r)), carousels(r)) })),
     results: {},
   }),
 

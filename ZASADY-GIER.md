@@ -336,11 +336,15 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 
 ### Trzy kubki (`kubki`)
 - Do 20 rund (`ROUNDS`). W każdej trzy identyczne kubki w rzędzie (miejsca 0-2 od lewej), pod jednym jest kulka: kubek z kulką
-  jest uniesiony przez 1 s (`SHOW_MS`), opada, potem kubki zamieniają się miejscami parami, a na końcu gracz dotyka kubka.
+  jest uniesiony przez 1 s w pierwszej rundzie i 0,6 s w dalszych (`showMs`), opada, potem kubki zamieniają się miejscami, a na końcu gracz dotyka kubka.
 - Pierwsza pomyłka kończy partię (jak w Śledzeniu i Sekwencji).
 - Tempo rośnie (runda `r` od 0): liczba zamian `swapCount(r)` = 4 + r (od 4 do 23), czas jednej zamiany
   `swapMs(r)` = max(150, 500 − 25·r) ms (150 ms od piętnastej rundy). Tasowanie trwa najwyżej 3,6 s.
-- Serwer losuje dla każdej rundy miejsce kulki `ball` (0-2) i listę zamian `swaps`: pary miejsc `[a, b]`, a ≠ b.
+- Serwer losuje dla każdej rundy miejsce kulki `ball` (0-2) i listę zamian `swaps`: pary miejsc `[a, b]`, a ≠ b, albo karuzela `[a, b, c]`.
+  Kubek z każdego miejsca listy idzie na następne, z ostatniego na pierwsze (`moveCup`).
+- **Karuzela** przesuwa wszystkie trzy kubki naraz, w losową stronę i w czasie jednej zamiany. W rundzie jest ich `carousels(r)` = min(3, ⌊(r + 1) / 5⌋):
+  od rundy 5 jedna, od 10 dwie, od 15 trzy; zastępują zwykłe zamiany, nigdy pierwszą i nigdy jedna po drugiej.
+  Do 2026-12-23 były same pary, a kulkę zawsze było widać 1 s; rekordy z tamtej wersji zostają w tym samym rankingu.
   Ta sama para nie pada dwa razy z rzędu, także odwrócona (druga zamiana cofałaby pierwszą).
   Gdzie kulka jest po tasowaniu, liczy `ballAt(round)`: ta sama funkcja na serwerze i w ekranie.
 - Jeden ruch z `picks`: wskazane miejsce (int 0-2) w kolejnych rozegranych rundach.
@@ -348,10 +352,13 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Ranking: więcej rund wyżej, bez drugiego kryterium (przy trzech kubkach nie ma „prawie”); równe to remis bez zwycięzcy.
 - Walidacja: najwyżej 20 wskazań, każde to liczba całkowita 0-2. Pusta lista = limit czasu = 0 rund.
 - Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Śledzeniu).
-- Ekran: trzy kubki (trapezy) na kaflu, kulka w kolorze gracza. W zamianie jeden kubek idzie łukiem górą, drugi dołem, żeby się nie przenikały.
-  Dotknięcie kafla wybiera najbliższy kubek; potem przez 1 s widać, gdzie była kulka, pomyłka to wibracja 60.
+- Ekran: trzy identyczne kubki z krawędzią i cieniem na kaflu, kulka w kolorze gracza, pod kaflem pasek 20 rund. W zamianie jeden kubek idzie łukiem z tyłu (górą, mniejszy),
+  drugi z przodu (dołem, większy); w karuzeli z tyłu idzie ten, który przechodzi przez całą szerokość.
+  Dotknięcie kafla wybiera najbliższy kubek. Trafienie: kubek się unosi, kulka wyskakuje i po 0,6 s rusza następna runda.
+  Pomyłka: wibracja 60, najpierw unosi się wskazany, pusty kubek, zaraz po nim właściwy; po 1 s idzie wynik.
   Ruch kubków jest treścią gry, więc działa także przy `prefers-reduced-motion`.
-- Ekran końcowy: tabela wyników z liczbą rund („7 rund”).
+- Ekran końcowy: tabela wyników z liczbą rund („7 rund”). Po pomyłce gracz ma pod nią „Pokaż, gdzie była”: ostatnie tasowanie z widoczną kulką,
+  nie szybciej niż 0,35 s na zamianę (tylko lokalnie, znika po odświeżeniu).
 
 ### Wieża (`wieza`)
 - Do 30 pięter. Pole ma szerokość 1. Na dole leży podstawa o szerokości 0,4 na środku pola; każdy następny klocek ma szerokość
