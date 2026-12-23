@@ -112,7 +112,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
 - **Losowanie nie zmienia sufitu wyniku.** Rekordy porównują różne partie, więc każda musi dawać tyle samo do zdobycia:
   cele, od których zależy wynik, mają stałą sumę (`withSum` z `core.ts`), a gra na reakcję ma stałą liczbę bodźców (Refleks), nie stały czas z losowymi przerwami.
   Rodzaje plansz o różnej trudności idą potasowanymi kompletami, nie osobnym losowaniem na planszę (Kolor liter, Inny element, Liczenie, Obrót).
-  Gdy gracz decyduje, kiedy przestać i zachować zdobycz (decyzja stop), obowiązuje stały komplet celów tasowany między partiami (Balon: 11-20);
+  Gdy gracz decyduje, kiedy przestać i zachować zdobycz (decyzja stop), obowiązuje stały komplet celów tasowany między partiami (Balon: 4, 7, …, 31);
   równa suma różnych rozkładów nie zapewnia tego samego ryzyka. Sama stała suma wystarcza dopiero po uzasadnieniu
   w zasadach gry wpływu rozkładu na decyzje i wynik, nie jako dowód jednakowej trudności dla ludzi.
   Przytrzymaj i Za zasłoną zachowują losowe cele o stałej sumie: odtwarzanie różnych czasów jest treścią zadania,
@@ -270,7 +270,9 @@ animacja tylko go dogania na ekranie.
   | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
-  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
+  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; strzępy pękniętego Balonu, do 20, więcej z większego; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
+  | `balon-tap` | Balon: ugięcie i drżenie po stuknięciu, tym mocniejsze, im więcej stuknięć; zależy tylko od ich liczby, więc nie zdradza wytrzymałości | `0.2s` |
+  | `balon-away` | Balon: zgarnięty balon odlatuje w górę i gaśnie | `0.5s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
   | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
   | `ring-pulse` | to można wybrać (pionek, karta, „Jeszcze raz” po prośbie innych), w pętli | `1.2s` |
@@ -293,22 +295,26 @@ animacja tylko go dogania na ekranie.
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
   | `golf-shout` | Minigolf: słowo o moim uderzeniu przy dołku („W dołku!”, „O włos!”, „Za mocno!”) | `1.2s` |
   | `golf-flag` | Minigolf: chorągiewka podskakuje, gdy piłka wpada do dołka | `0.5s` |
-  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos | `0.35s` |
-  | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu | `0.2s` |
-  | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy | `0.18s` |
+  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos; huk pękniętego Balonu; w Śledzeniu trafiona kulka po rundzie i miejsce mijanki w powtórce; szukany symbol Innego elementu po czasie | `0.35s` |
+  | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu; wskazana kulka Śledzenia | `0.2s` |
+  | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy; pole Balonu, gdy balon pęka | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
-  | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
-  | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s` |
+  | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s`, `4.8s` |
+  | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s`, `4.8s` |
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
+  | `quiz-point` | quizy z żywszymi reakcjami (Kolor liter, Inny element, Obrót, Literówka): „+1”, w siatce razem ze znalezionym symbolem albo słowem w poprawnej pisowni, leci po trafieniu od krawędzi pytania do licznika, nigdy przez pytanie | `0.3s`; `0.6s` ze słowem |
+  | `spell-out` | Literówka po pomyłce: błędna pisownia stoi chwilę i gaśnie | `0.35s` |
+  | `spell-in` | Literówka po pomyłce: poprawna pisownia wskakuje na miejsce błędnej (para do `spell-out`) | `0.35s` |
+  | `fit-over` | podgląd Obrotu na ekranie instrukcji: druga figura obraca się i nakłada na pierwszą, a po dojściu zmienia kolor (pasuje albo nie) | `4.8s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
@@ -373,7 +379,8 @@ animacja tylko go dogania na ekranie.
 - **`prefers-reduced-motion`**: reguła globalna w `index.css` wyłącza animacje CSS, a każda animacja sterowana z JS
   sprawdza `reducedMotion` i przeskakuje do stanu końcowego. Wyjątki:
   - **ruch będący zadaniem** (Kubki, Śledzenie, Wieża, Za zasłoną, Owocowy słoik) zostaje: idzie z `requestAnimationFrame` wprost w DOM,
-    z tym samym czasem i torem, bo bez niego nie ma czego śledzić ani mierzyć; dekoracje wokół niego znikają,
+    z tym samym czasem i torem, bo bez niego nie ma czego śledzić ani mierzyć; dekoracje wokół niego znikają
+    (powtórka zgubionej kulki w Śledzeniu to wtedy nieruchomy obraz mijanki ze śladami przez 2,5 s),
   - **pływająca liczba** (`float-up`, kończy na `opacity: 0`) zamienia się w `float-still`: stoi i gaśnie w tym samym 1,6 s,
     więc werdykt Wieży, punkty Balonu i kwoty są czytelne bez ruchu,
   - **podgląd na ekranie instrukcji**: zostaje klatka bazowa, czyli pierwsza klatka jest bazowo widoczna, a kolejne mają

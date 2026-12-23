@@ -1,5 +1,7 @@
-import { BALON_BALLOONS, BALON_MAX_SAFE, balonScore, type BalonView, type LobbyPlayer } from "@kwadrans/games";
-import { useEffect, useState } from "react";
+import { BALON_BALLOONS, BALON_MAX_SAFE, BALON_MIN_SAFE, balonScore, balonSpare, type BalonView, type LobbyPlayer } from "@kwadrans/games";
+import { CaretDown, X } from "@phosphor-icons/react";
+import { type CSSProperties, useEffect, useState } from "react";
+import { reducedMotion } from "../screens/results.ts";
 import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 
@@ -13,21 +15,65 @@ interface Props {
 
 type Phase = "intro" | "play" | "pause" | "sent";
 
-/** Tyle widać wynik balonu („+12” albo „Pękł!”), zanim pojawi się następny. */
+/** Tyle widać wynik balonu („+12” albo „Pękł!”), zanim pojawi się następny; po ostatnim dłużej, bo ekran się zmienia. */
 const PAUSE_MS = 800;
-/** Szerokość balonu w % kafla: pusty i po `BALON_MAX_SAFE` stuknięciach. Zależy tylko od liczby stuknięć. */
-const SIZE_MIN = 20;
-const SIZE_MAX = 80;
+const LAST_PAUSE_MS = 1200;
+/** Wielkość balonu wobec największego: pusty i po `BALON_MAX_SAFE` stuknięciach. Zależy tylko od liczby stuknięć. */
+const SCALE_MIN = 0.26;
+const strain = (pumps: number) => Math.min(pumps, BALON_MAX_SAFE) / BALON_MAX_SAFE;
+const scaleOf = (pumps: number) => SCALE_MIN + strain(pumps) * (1 - SCALE_MIN);
+
+/** Strzępy pękniętego balonu: ruszają z jego brzegu na wszystkie strony, z większego jest ich więcej i lecą dalej. */
+function shards(pumps: number) {
+  const count = 10 + Math.round(strain(pumps) * 10);
+  const size = 0.8 + strain(pumps) * 0.8;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = ((i + (i % 3) * 0.25) / count) * 2 * Math.PI;
+    const far = (55 + (i % 4) * 14) * (0.7 + strain(pumps) * 0.6);
+    const edge = 26 * scaleOf(pumps);
+    return {
+      left: `${50 + Math.cos(angle) * edge}%`,
+      top: `${46 + Math.sin(angle) * edge}%`,
+      width: (9 + (i % 4) * 5) * size,
+      height: (8 + (i % 3) * 4) * size,
+      "--dx": `${Math.cos(angle) * far}px`,
+      "--dy": `${Math.sin(angle) * far + 18}px`,
+      "--turn": `${(i % 2 ? 1 : -1) * (120 + (i % 5) * 50)}deg`,
+    } as CSSProperties;
+  });
+}
+
+/** Balon z połyskiem i supełkiem, w kolorze gracza. */
+function BalloonShape({ color, className = "" }: { color?: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 100 130" className={className} fill={color} aria-hidden>
+      <path d="M50 116 l-8 12 h16 z" />
+      <path d="M50 119 C24 104 2 80 2 50 C2 22 23 2 50 2 C77 2 98 22 98 50 C98 80 76 104 50 119 Z" />
+      <path d="M20 46 C21 30 30 20 42 17" className="fill-none stroke-fg/45" strokeWidth={7} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Co wyszło z balonu, jednym zdaniem: ile przepadło albo ile by jeszcze wytrzymał. */
+function verdict(limit: number, pumps: number) {
+  const left = balonSpare(limit, pumps);
+  if (left === null) return `Przepadło ${limit} pkt`;
+  return left === 0 ? "W ostatniej chwili!" : `Wytrzymałby jeszcze ${left}`;
+}
 
 /** „1 pęknięty”, „3 pęknięte”, „7 pękniętych”. */
 const poppedLabel = (n: number) => `${n} ${n === 1 ? "pęknięty" : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? "pęknięte" : "pękniętych"}`;
 
-/** Podgląd na ekranie instrukcji: mały balon i większy, który miga wokół niego. */
+/** Podgląd na ekranie instrukcji: mały balon i większy, który co chwilę go zasłania. */
 export function Preview({ color }: { color?: string }) {
   return (
     <>
-      <span className="absolute top-1/2 left-1/2 aspect-square h-[70%] -translate-1/2 animate-[preview-half_3s_linear_infinite] rounded-full" style={{ backgroundColor: color }} />
-      <span className="absolute top-1/2 left-1/2 aspect-square h-[35%] -translate-1/2 rounded-full" style={{ backgroundColor: color }} />
+      <span className="absolute top-1/2 left-1/2 h-[40%] -translate-1/2">
+        <BalloonShape color={color} className="h-full" />
+      </span>
+      <span className="absolute top-1/2 left-1/2 h-[80%] -translate-1/2 animate-[preview-half_3s_linear_infinite]">
+        <BalloonShape color={color} className="h-full" />
+      </span>
     </>
   );
 }
@@ -66,7 +112,7 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
       if (pumps.length < BALON_BALLOONS) return setPhase("play");
       setPhase("sent");
       onMove({ type: "result", pumps });
-    }, PAUSE_MS);
+    }, pumps.length < BALON_BALLOONS ? PAUSE_MS : LAST_PAUSE_MS);
     return () => clearTimeout(id);
   }, [phase]);
 
@@ -75,35 +121,49 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
       const p = players.find((pl) => pl.id === id);
       const r = view.results[id];
       const taps = view.pumps[id] ?? [];
-      return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, taps, score: r ? (taps.length ? `${r.score} pkt (${poppedLabel(r.popped)})` : "0 pkt") : null };
+      const detail = taps.length > 0 && r && <span className="text-xs text-fg-muted">{poppedLabel(r.popped)}</span>;
+      return { id, nick: p?.nick ?? "Gracz", color: p?.color, me: id === me, taps, detail, score: r ? `${r.score}\u00a0pkt` : null };
     });
     const shown = all.filter((r) => r.score !== null);
+    const solo = view.players.length === 1;
+    const table = shown.length > 0 && (
+      <RoundTable
+        heads={view.limits.map((_, i) => i + 1)}
+        goal={{ label: "Balon wytrzymywał", values: view.limits }}
+        rows={shown.map((r) => ({ id: r.id, nick: r.nick, color: r.color, me: r.me, errors: r.taps }))}
+        perfect={0}
+        close={0}
+        unit=""
+        best={false}
+        format={(n) => n}
+        // Stuknięcia, nie błąd: kolor mówi, czy balon pękł, nikt nie ma „najlepszego” w rundzie.
+        tone={(n, i) =>
+          n > view.limits[i]
+            ? { className: "text-warning-text line-through", label: `pękł przy ${n}. stuknięciu` }
+            : n === view.limits[i]
+              ? { className: "font-semibold text-success" }
+              : n === 0
+                ? { className: "text-fg-muted", label: "bez pompowania" }
+                : { className: "" }
+        }
+        caption="Stuknięcia w każdym balonie. Przekreślone: pękł i dał 0. Zielone: zgarnięty w ostatniej chwili."
+      />
+    );
     return (
       <>
         <Scores rows={all} />
-        <p className="text-sm text-fg-muted">Suma zgarniętych punktów z {BALON_BALLOONS} balonów. Przy remisie wygrywa ten, komu pękło mniej.</p>
-        {shown.length > 0 && (
-          <RoundTable
-            heads={view.limits.map((_, i) => i + 1)}
-            goal={{ label: "Balon wytrzymywał", values: view.limits }}
-            rows={shown.map((r) => ({ id: r.id, nick: r.nick, color: r.color, me: r.me, errors: r.taps }))}
-            perfect={0}
-            close={0}
-            unit=""
-            best={false}
-            format={(n) => n}
-            // Stuknięcia, nie błąd: kolor mówi, czy balon pękł, nikt nie ma „najlepszego” w rundzie.
-            tone={(n, i) =>
-              n > view.limits[i]
-                ? { className: "text-warning-text line-through", label: `pękł przy ${n}. stuknięciu` }
-                : n === view.limits[i]
-                  ? { className: "font-semibold text-success" }
-                  : n === 0
-                    ? { className: "text-fg-muted", label: "bez pompowania" }
-                    : { className: "" }
-            }
-            caption="Stuknięcia w każdym balonie. Przekreślone na czerwono: balon pękł przy tym stuknięciu (0 pkt). Zielone: zgarnięty w ostatniej chwili. Szare 0: zgarnięty bez pompowania."
-          />
+        {!solo && <p className="text-sm text-fg-muted">Suma zgarniętych punktów z {BALON_BALLOONS} balonów. Przy remisie wygrywa ten, komu pękło mniej.</p>}
+        {/* W solo tabela jest zwinięta, żeby wynik i rekord mieściły się nad tacą; w pokoju zwija ją „Szczegóły”, a rekordowa partia (`me` puste) pokazuje ją od razu. */}
+        {solo && me && table ? (
+          <details className="group rounded-chip bg-surface px-3">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1.5 text-sm text-fg-muted">
+              <CaretDown size={16} weight="bold" className="transition-transform duration-180 group-open:rotate-180" aria-hidden />
+              Balon po balonie
+            </summary>
+            {table}
+          </details>
+        ) : (
+          table
         )}
       </>
     );
@@ -115,14 +175,16 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
         preview={<Preview color={color} />}
         time={`${BALON_BALLOONS} balonów, bez pośpiechu`}
         task="Stukaj, żeby pompować: każde stuknięcie to punkt. Zgarnij punkty, zanim balon pęknie"
-        score="Liczy się suma zgarniętych punktów, pęknięty balon daje 0"
+        score={`Każdy balon wytrzymuje inaczej, od ${BALON_MIN_SAFE} do ${BALON_MAX_SAFE} stuknięć. Pęknięty daje 0`}
         onStart={() => setPhase("play")}
       />
     );
   }
 
-  // W pauzie zgarnięty balon stoi w swoim rozmiarze, a pęknięty znika.
-  const shown = phase === "pause" ? (lastPopped ? null : last) : current;
+  const paused = phase === "pause";
+  const popped = paused && lastPopped;
+  // W pauzie zgarnięty balon odlatuje w swoim rozmiarze, a pęknięty znika od razu.
+  const shown = paused ? last : current;
 
   return (
     <section className="flex flex-col gap-2">
@@ -130,38 +192,86 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
         items={[
           { label: "Balon", value: `${Math.min(pumps.length + 1, BALON_BALLOONS)}/${BALON_BALLOONS}` },
           { label: "W balonie", value: current },
-          { label: "Suma", value: total },
+          {
+            label: "Suma",
+            value: (
+              <span key={total} className={total ? "inline-block animate-[tile-hit_0.35s_ease-out] rounded-card px-1" : "px-1"}>
+                {total}
+              </span>
+            ),
+          },
         ]}
       />
       <button
         type="button"
         aria-label="Pompuj balon"
-        className="tile relative mx-auto flex aspect-square w-full max-w-[calc(100dvh-25rem)] touch-none items-center justify-center overflow-hidden select-none"
+        className={`tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-25rem)] touch-none overflow-hidden select-none ${popped ? "animate-[kapsle-jolt_0.18s_ease-out]" : ""}`}
+        style={{ "--jolt-x": "4px", "--jolt-y": "-5px" } as CSSProperties}
         onPointerDown={pump}
       >
-        {shown !== null && (
+        {!popped && (
           <span
-            className="aspect-[5/6] rounded-oval transition-[width] duration-100"
-            style={{ width: `${SIZE_MIN + (Math.min(shown, BALON_MAX_SAFE) / BALON_MAX_SAFE) * (SIZE_MAX - SIZE_MIN)}%`, backgroundColor: color }}
+            key={`balloon-${paused ? pumps.length - 1 : pumps.length}`}
+            className={`absolute inset-0 flex items-center justify-center ${
+              paused ? "animate-[balon-away_0.5s_var(--ease-travel)_forwards]" : pumps.length > 0 ? "animate-[stone-pop_0.35s_ease-out]" : ""
+            }`}
             aria-hidden
-          />
+          >
+            <span className="flex h-[92%] transition-transform duration-100" style={{ transform: `scale(${scaleOf(shown)})` }}>
+              {/* Klucz ze stuknięć: ugięcie rusza od nowa przy każdym, także w środku poprzedniego. */}
+              <span key={shown} className={`flex h-full ${!paused && current ? "animate-[balon-tap_0.2s_ease-out]" : ""}`} style={{ "--strain": strain(shown) } as CSSProperties}>
+                <BalloonShape color={color} className="h-full" />
+              </span>
+            </span>
+          </span>
+        )}
+        {popped && !reducedMotion && (
+          <span className="pointer-events-none absolute inset-0" aria-hidden>
+            <span className="absolute inset-[8%] flex items-center justify-center">
+              <span className="aspect-square animate-[kapsle-hit_0.35s_ease-out_forwards] rounded-full border-4 border-fg" style={{ width: `${Math.max(45, scaleOf(last) * 100)}%` }} />
+            </span>
+            {shards(last).map((style, i) => (
+              <span key={i} className="absolute animate-[klocki-splinter_0.6s_var(--ease-settle)_forwards] rounded-pip" style={{ ...style, backgroundColor: color }} />
+            ))}
+          </span>
         )}
         {/* Werdykt ostatniego balonu nie zależy od fazy: przerwa trwa 0,8 s, a float-up 1,6 s i kończy niewidoczny. */}
         {pumps.length > 0 && (
-          <span
-            key={pumps.length}
-            className={`pointer-events-none absolute inset-x-0 top-[12%] animate-[float-up_1.6s_ease-out_forwards] text-center font-mono text-4xl font-semibold tabular-nums ${
-              lastPopped ? "text-warning-text" : "text-success"
-            }`}
-          >
-            {lastPopped ? "Pękł!" : `+${last}`}
+          <span key={pumps.length} className="pointer-events-none absolute inset-x-0 top-[12%] flex animate-[float-up_1.6s_ease-out_forwards] justify-center">
+            <span className="flex flex-col items-center rounded-card bg-bg/85 px-3 py-1 leading-tight">
+              <b className={`font-mono text-3xl font-semibold tabular-nums ${lastPopped ? "text-warning-text" : "text-success"}`}>{lastPopped ? "Pękł!" : `+${last}`}</b>
+              <span className="text-sm">{verdict(view.limits[pumps.length - 1], last)}</span>
+            </span>
           </span>
         )}
       </button>
       <button type="button" className="btn btn-player" style={{ backgroundColor: color }} disabled={phase !== "play"} onClick={() => finish(current)}>
-        Zgarnij {current} pkt
+        {paused ? (pumps.length < BALON_BALLOONS ? "Następny balon" : "Koniec") : `Zgarnij ${current} pkt`}
       </button>
-      <p className="text-center text-sm text-fg-muted">Stukaj w pole, żeby pompować. Nikt nie wie, ile balon wytrzyma.</p>
+      <ol className="flex gap-1" aria-label="Twoje balony">
+        {view.limits.map((limit, i) => {
+          const n = pumps[i];
+          const burst = n > limit;
+          const label = n === undefined ? "jeszcze nie grany" : burst ? "pękł" : `${n} pkt`;
+          return (
+            <li key={i} aria-label={`Balon ${i + 1}: ${label}`} className="flex min-w-0 flex-1 justify-center">
+              <span
+                key={label}
+                className={`flex h-9 w-full max-w-8 items-center justify-center rounded-oval font-mono text-xs font-bold tabular-nums ${
+                  n === undefined ? "border border-line-2" : burst ? "animate-[stone-pop_0.35s_ease-out] bg-warning-soft text-warning-text" : "animate-[stone-pop_0.35s_ease-out] text-bg"
+                }`}
+                style={n === undefined ? (i === pumps.length ? { borderColor: color } : undefined) : burst ? undefined : { backgroundColor: color }}
+                aria-hidden
+              >
+                {n === undefined ? "" : burst ? <X size={14} weight="bold" /> : n}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p role="status" className="text-center text-sm text-fg-muted">
+        {pumps.length ? `Balon ${pumps.length}: ${lastPopped ? "pękł. " : ""}${verdict(view.limits[pumps.length - 1], last)}` : "Stukaj w pole, żeby pompować"}
+      </p>
     </section>
   );
 }

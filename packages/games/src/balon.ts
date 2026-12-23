@@ -3,15 +3,17 @@ import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
 
 export const BALLOONS = 10;
 /** Balon wytrzymuje od `MIN_SAFE` do `MAX_SAFE` stuknięć; następne go rozrywa. */
-export const MIN_SAFE = 11;
-export const MAX_SAFE = 20;
+export const MIN_SAFE = 4;
+const STEP = 3;
 /**
- * Wytrzymałości balonów: zawsze ten sam komplet, tasowany między partiami. Gracz decyduje, kiedy przestać,
- * więc sama stała suma różnych rozkładów nie wyrównywała ryzyka (dawniej 1-30 o sumie 155).
+ * Wytrzymałości balonów: zawsze ten sam komplet 4, 7, …, 31, tasowany między partiami. Gracz decyduje, kiedy przestać,
+ * więc sama stała suma różnych rozkładów nie wyrównywała ryzyka (najdawniej 1-30 o sumie 155). Komplet jest szeroki,
+ * bo przy dawnym 11-20 stop na 11 był najlepszy i niczego nie ryzykował.
  */
-const LIMITS = Array.from({ length: BALLOONS }, (_, i) => MIN_SAFE + i);
+export const LIMITS = Array.from({ length: BALLOONS }, (_, i) => MIN_SAFE + i * STEP);
+export const MAX_SAFE = LIMITS[BALLOONS - 1];
 /** Suma wytrzymałości w każdej partii: tyle da się najwyżej zgarnąć. */
-export const TOTAL = 155;
+export const TOTAL = 175;
 
 /** Suma zgarniętych punktów i liczba pękniętych balonów. */
 export type Result = { score: number; popped: number };
@@ -37,6 +39,9 @@ export function score(limits: number[], pumps: number[]): Result {
   const kept = limits.map((limit, i) => (pumps[i] <= limit ? pumps[i] : null));
   return { score: kept.reduce<number>((sum, n) => sum + (n ?? 0), 0), popped: kept.filter((n) => n === null).length };
 }
+
+/** Ile stuknięć zgarnięty balon by jeszcze wytrzymał (0: zgarnięty w ostatniej chwili); pęknięty: null. */
+export const spare = (limit: number, pumps: number): number | null => (pumps <= limit ? limit - pumps : null);
 
 // ponytail: wytrzymałości są w widoku od startu (partia toczy się na kliencie), da się je podejrzeć; między znajomymi wystarczy.
 // Uczciwa wersja to ruch na każde stuknięcie i `playerView` bez `limits`.

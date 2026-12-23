@@ -24,6 +24,14 @@ function Shape({ sides, angle, hue, light, size, className = "size-4/5" }: InnyS
   );
 }
 
+/** Czym inny symbol różnił się od reszty, do zdania „Był tutaj: …”. */
+export function difference(base: InnySymbol, other: InnySymbol): string {
+  if (other.sides !== base.sides) return "inny kształt";
+  if (other.size !== base.size) return other.size > base.size ? "trochę większy" : "trochę mniejszy";
+  if (other.light !== base.light) return other.light > base.light ? "trochę jaśniejszy" : "trochę ciemniejszy";
+  return "trochę obrócony";
+}
+
 const SAMPLE: InnySymbol = { sides: 3, angle: 0, hue: 210, light: 60, size: 100 };
 
 /** Podgląd na ekranie instrukcji i na kaflu gry. */
@@ -45,7 +53,13 @@ export function Inny({ view, ...props }: Props) {
       {...props}
       view={view}
       retry
-      task="Jeden symbol różni się obrotem, odcieniem, rozmiarem albo kształtem: dotknij go. Siatka rośnie po każdym trafieniu"
+      lively
+      searchOn="To nie ten, szukaj dalej"
+      reveal={(i) => {
+        const { base, other } = view.trials[i % view.trials.length];
+        return `Był tutaj: ${difference(base, other)}`;
+      }}
+      task="Jeden symbol różni się obrotem, odcieniem, rozmiarem albo kształtem: dotknij go. Siatka szybko rośnie"
       preview={<Preview />}
       question={(i) => {
         const { cols, rows, odd, base, other } = view.trials[i % view.trials.length];

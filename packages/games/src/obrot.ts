@@ -1,20 +1,26 @@
 import { averageMs, byScoreThenAverage, type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
-import { netScore, QUESTIONS, type QuizMove, quizMoveSchema, type QuizResult, validQuiz } from "./quiz.ts";
+import { DURATION_MS, netScore, QUESTIONS, type QuizMove, quizMoveSchema, type QuizResult, validQuiz } from "./quiz.ts";
 
 /** Klocków w figurze: od MIN na pierwszych parach, o jeden więcej co STEP par, do MAX. */
 export const MIN_CELLS = 4;
 export const MAX_CELLS = 7;
 const STEP = 3;
 
+/** Finał: w parach pokazanych od tej chwili rundy (ostatnie 10 s) druga figura jest przekręcona dodatkowo o `TILT` stopni. */
+export const TILT_MS = DURATION_MS - 10_000;
+export const TILT = 45;
+
 export type Move = QuizMove;
 
 /** Figura z klocków: pola `[x, y]` dosunięte do rogu (0, 0). */
 export type Cells = [number, number][];
 
+/** `b` to obrócona `a`, a przy `mirror` obrócone lustrzane odbicie `a`. */
+export type Trial = { a: Cells; b: Cells; mirror: boolean };
+
 export interface State {
   players: PlayerId[];
-  /** Para nr i: `b` to obrócona `a`, a przy `mirror` obrócone lustrzane odbicie `a`. */
-  trials: { a: Cells; b: Cells; mirror: boolean }[];
+  trials: Trial[];
   results: Record<PlayerId, QuizResult>;
 }
 
@@ -34,6 +40,22 @@ const flip = (cells: Cells) => norm(cells.map(([x, y]) => [-x, y]));
 /** Figura po obrocie o 0, 90, 180 i 270°. */
 const rotations = (cells: Cells) => [0, 1, 2].reduce((all, k) => [...all, turn(all[k], 1)], [cells]);
 const same = (a: Cells, b: Cells) => String(a) === String(b);
+
+/**
+ * Dowód po pomyłce: o ile stopni (−180 do 180, dodatnie zgodnie z ruchem wskazówek) obrócić `b` na ekranie, żeby legła na `a`,
+ * i które klocki `b` wtedy nie trafiają w `a`. Przy tej samej figurze żaden, przy lustrze zawsze co najmniej jeden.
+ */
+export function fit({ a, b, mirror }: Trial, tilted: boolean): { angle: number; off: boolean[] } {
+  const source = mirror ? flip(a) : a;
+  const times = rotations(source).findIndex((r) => same(r, norm(b)));
+  const width = Math.max(...b.map(([x]) => x));
+  const height = Math.max(...b.map(([, y]) => y));
+  /** Pole klocka po cofnięciu obrotów: figura zostaje dosunięta do rogu, bo oba jej wymiary są znane. */
+  const back = ([x, y]: [number, number]) => [[x, y], [y, width - x], [width - x, height - y], [height - y, x]][times];
+  const cells = new Set(a.map(String));
+  const angle = -90 * times - (tilted ? TILT : 0);
+  return { angle: angle < -180 ? angle + 360 : angle, off: b.map((c) => !cells.has(String(back(c)))) };
+}
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 

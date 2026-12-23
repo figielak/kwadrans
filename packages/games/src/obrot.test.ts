@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { MAX_CELLS, MIN_CELLS, type Move, obrot as game, score, type State, type View } from "./obrot.ts";
+import { fit, MAX_CELLS, MIN_CELLS, type Move, obrot as game, score, type State, TILT, TILT_MS, type View } from "./obrot.ts";
 import { DURATION_MS } from "./quiz.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - wszyscy dostają te same pary figur z klocków: `a`, `b` i `mirror` (czy `b` to lustrzane odbicie `a`),
 // - figura to spójne poliomino dosunięte do rogu (0, 0), klocków przybywa co 3 pary od 4 do 7,
 // - `b` to `a` (albo jej odbicie) obrócona o 90, 180 albo 270°; figura jest chiralna, więc odpowiedź jest jedna,
+// - pary pokazane w ostatnich 10 s mają drugą figurę przekręconą dodatkowo o 45°; odpowiedź się nie zmienia,
+// - `fit` mówi, o ile obrócić `b`, żeby legła na `a`, i które jej klocki wtedy nie pasują (dowód po pomyłce),
 // - klient oddaje czasy trafień (całkowite 0-30000 ms, razem max 30 s) i liczbę pomyłek,
 // - wynik = trafienia − pomyłki, nie mniej niż 0; ranking: więcej punktów wyżej, remis rozstrzyga niższa średnia.
 
@@ -107,6 +109,35 @@ describe("pary figur", () => {
 
   test("figury się nie powtarzają w kółko", () => {
     expect(new Set(trialsOf(1).slice(9).map((t) => turns(t.a).sort()[0])).size).toBeGreaterThan(30);
+  });
+});
+
+describe("finał na skos i dowód po pomyłce", () => {
+  test("skos to 45° na ostatnie 10 s", () => {
+    expect(TILT).toBe(45);
+    expect(DURATION_MS - TILT_MS).toBe(10_000);
+  });
+
+  /** Środki klocków `b` (figura wyśrodkowana, przekręcona o `tilt`) po obrocie o `angle` stopni, w układzie wyśrodkowanej `a`. */
+  function landed(t: { a: Cells; b: Cells }, degrees: number) {
+    const mid = (cells: Cells, axis: 0 | 1) => Math.max(...cells.map((c) => c[axis])) / 2;
+    const rad = (degrees * Math.PI) / 180;
+    return t.b.map(([x, y]) => {
+      const [dx, dy] = [x - mid(t.b, 0), y - mid(t.b, 1)];
+      // Obrót jak w CSS: dodatni kąt zgodnie z ruchem wskazówek, oś y w dół.
+      return [dx * Math.cos(rad) - dy * Math.sin(rad) + mid(t.a, 0), dx * Math.sin(rad) + dy * Math.cos(rad) + mid(t.a, 1)].map((v) => Math.round(v * 1000) / 1000 + 0);
+    });
+  }
+
+  test.each([false, true])("po obrocie o kąt z `fit` ta sama figura pasuje w całości, a lustro nigdy (skos: %s)", (tilted) => {
+    for (const t of ALL) {
+      const { angle, off } = fit(t, tilted);
+      expect(Math.abs(angle)).toBeLessThanOrEqual(180);
+      const cells = new Set(t.a.map(String));
+      const expected = landed(t, angle + (tilted ? TILT : 0)).map((c) => !cells.has(String(c)));
+      expect(off).toEqual(expected);
+      expect(off.some(Boolean)).toBe(t.mirror);
+    }
   });
 });
 
