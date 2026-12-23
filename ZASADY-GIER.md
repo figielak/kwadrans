@@ -242,13 +242,18 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - 10 rund, w każdej kąt widoczny 1,5 s (`SHOW_MS`), potem gracz wpisuje jego miarę w stopniach.
 - Serwer losuje rundy, te same dla wszystkich. Runda `{ angle, rotation }`, obie liczby całkowite w stopniach: `angle` 5-175 (`MIN`, `MAX`),
   `rotation` 0-359 to kierunek pierwszego ramienia, drugie leży pod `rotation + angle`. Bez kątów wklęsłych, więc nie trzeba oznaczać mierzonej strony.
+- Od 2026-12-23 każda partia ma po jednym kącie z dziesięciu równych przedziałów zakresu 5-175, w losowej kolejności (wcześniej każdy kąt niezależnie).
+  Punktacja bez zmian, stare rekordy zostają; te ze szczęśliwych zestawów może być trudniej pobić. Pod koniec można zgadywać, jakich kątów jeszcze nie było; to świadoma decyzja.
 - Jeden ruch z 10 odpowiedziami (int 0-180, `MAX_ANSWER`). Wynik liczy serwer: suma |odpowiedź − kąt|, mniej lepiej, bez tolerancji.
 - Pusta lista = limit czasu = w każdej rundzie najgorszy możliwy błąd, czyli `max(kąt, 180 − kąt)`
   (nie zera jak w kropkach: zero przy kącie 10° byłoby prawie trafieniem).
 - Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
   (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
-- Ekran: wierzchołek na środku kwadratowego kafla, oba ramiona tej samej długości (40% boku). Po odpowiedzi kąt wraca z łukiem przy wierzchołku
-  razem z „Było 70°”, własną odpowiedzią, różnicą ze znakiem i sumą błędów, od razu i bez dobiegania.
+- Ekran: wierzchołek na środku kwadratowego kafla, oba ramiona tej samej długości (40% boku). Po odpowiedzi
+  ramię w kolorze gracza startuje z jego odpowiedzi i przez 0,6 s obraca się do prawdziwego miejsca, razem z liczbą „Było”; zostaje przerywane ramię odpowiedzi
+  i zamalowany wycinek pomyłki. Wokół stoi podziałka co 15° z podpisami 45, 90 i 135, liczona od pierwszego ramienia; w trakcie zadania jej nie ma.
+  Potem różnica ze znakiem i ocena. „Dalej” działa od razu, a przy ograniczonym ruchu wszystko stoi od razu.
+- Zdanie na końcu (`katShow.ts`) osobno ocenia kąty ostre i rozwarte („Ostre kąty zawyżone, rozwarte zaniżone”), a gdy nie ma takiej różnicy, jest wspólne z Policz kropki.
 
 ### Który rok? (`rok`)
 - 10 rund, w każdej jedno wydarzenie historyczne, wynalazek albo premiera; gracz ustawia rok suwakiem w zakresie 1900-2025.

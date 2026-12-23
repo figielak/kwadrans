@@ -389,7 +389,7 @@ animacja tylko go dogania na ekranie.
   Pomiar obu metod obok siebie: `?zegar` (`clock.ts`).
 - **Odsłona prawdy od razu, bez animacji** (Mapa, Odcień, Policz kropki, Kąt, Który rok?, Środek, Tort, Nożyczki): cały czas odsłony z zasad
   jest na odczyt, nic nie wskakuje. Tak samo odsłonięta litera Kalamburów pojawia się bez animacji (wyjątek od `stone-pop` dla nowego elementu).
-  Wyjątek: w Policz kropki prawda dobiega przez 0,6 s, bo liczenie kropek jest treścią odsłony; nie ma tam limitu na odczyt, a „Dalej” działa od razu.
+  Wyjątek: w Policz kropki i Kącie prawda dobiega przez 0,6 s, bo liczenie kropek i obrót ramienia od odpowiedzi do prawdy są treścią odsłony; nie ma tam limitu na odczyt, a „Dalej” działa od razu.
 - **Zastany stan pokazujemy od razu**: po wejściu, odświeżeniu albo reconnect kamienie, strzały, ścianki i pary stoją bez animacji
   (`useFresh` w ui.tsx); pojawienie (`stone-pop`) dostaje tylko element nowy od pierwszego otrzymanego stanu, a szkoda od rywala nie wibruje ponownie.
 - **Werdykt rundy żyje dłużej niż przerwa**: pływająca liczba Balonu gra pełne 1,6 s, choć następny balon pojawia się po 0,8 s.

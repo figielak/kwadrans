@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
+import { type GameDefinition, type PlayerId, type Rng, ranked, shuffle } from "./core.ts";
 
 export const ROUNDS = 10;
 /** Zakres losowanych kątów w stopniach: bez wklęsłych, więc nie trzeba oznaczać mierzonej strony. */
@@ -31,6 +31,11 @@ export type View = State;
 const TURN_SECONDS = 120;
 
 const int = (rng: () => number, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
+/** Po jednym kącie z każdego z `ROUNDS` równych przedziałów, więc każda partia ma tak samo różne kąty. */
+function spread(rng: Rng): number[] {
+  const edge = (i: number) => MIN + Math.ceil((i * (MAX - MIN + 1)) / ROUNDS);
+  return shuffle(Array.from({ length: ROUNDS }, (_, i) => int(rng, edge(i), edge(i + 1) - 1)), rng);
+}
 const worst = (angle: number) => Math.max(angle, MAX_ANSWER - angle);
 
 // ponytail: kąty są w widoku od startu (jak kropki w Policz kropki), da się podejrzeć; między znajomymi wystarczy.
@@ -51,7 +56,7 @@ export const kat: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    rounds: Array.from({ length: ROUNDS }, () => ({ angle: int(rng, MIN, MAX), rotation: int(rng, 0, 359) })),
+    rounds: spread(rng).map((angle) => ({ angle, rotation: int(rng, 0, 359) })),
     results: {},
     answers: {},
     progress: {},

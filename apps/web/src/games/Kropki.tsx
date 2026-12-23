@@ -51,14 +51,14 @@ export function Kropki({ view, ...props }: Props) {
       question="Ile było kropek?"
       close={2}
       far={6}
-      counting
+      countFrom="zero"
       preview={<Preview />}
       time={`${KROPKI_ROUNDS} rund, kropki widać przez ${String(KROPKI_SHOW_MS / 1000).replace(".", ",")} s`}
       task="Wpisz, ile ich było"
       score="Liczy się suma pomyłek (było 42, wpisujesz 38: 4 punkty), mniej znaczy lepiej"
-      draw={(index, counted) =>
-        counted !== null ? (
-          <Counted dots={view.rounds[index]} counted={counted} color={color} />
+      draw={(index, reveal) =>
+        reveal ? (
+          <Counted dots={view.rounds[index]} counted={Math.floor(reveal.value)} color={color} />
         ) : (
           view.rounds[index].map((d, i) => (
           <span

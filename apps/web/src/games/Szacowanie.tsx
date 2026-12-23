@@ -17,10 +17,12 @@ interface Props {
   onMove: (move: { type: "result"; answers: number[] } | { type: "progress"; done: number }) => void;
   /** Prawdziwa wartość w każdej rundzie. */
   truths: number[];
-  /** Zawartość kafla w rundzie `index`: przy pokazie `counted` to null, przy porównaniu po odpowiedzi liczba już policzonych. */
-  draw: (index: number, counted: number | null) => ReactNode;
-  /** Prawda dobiega przez `COUNT_MS` zamiast stać od razu. */
-  counting?: boolean;
+  /** Zawartość kafla w rundzie `index`; `reveal` tylko przy porównaniu po odpowiedzi. */
+  draw: (index: number, reveal: Reveal | null) => ReactNode;
+  /** Skąd „Było” dobiega do prawdy: od zera (liczenie kropek) albo od odpowiedzi (obrót ramienia). */
+  countFrom: "zero" | "answer";
+  /** Zdanie o pomyłkach (odpowiedź minus prawda); domyślnie wspólne `habit`. */
+  summary?: (diffs: number[], truths: number[]) => string | null;
   /** Pomyłka do `close` to „O włos!”, od `far` duża. */
   close: number;
   far: number;
@@ -36,33 +38,41 @@ interface Props {
   score: ReactNode;
 }
 
+/** Stan porównania: `value` to wartość w drodze do prawdy (także ułamek), `done` po dobiegnięciu. */
+export interface Reveal {
+  value: number;
+  answer: number;
+  done: boolean;
+}
+
 /** Pusta plansza przed pokazem, żeby wzrok zdążył wrócić z przycisku. */
 const WAIT_MS = 800;
 
 /** Tyle trwa doliczanie do prawdy; „Dalej” działa od początku. */
 const COUNT_MS = 600;
 
-/** Liczba dobiegająca od zera do `target`; bez ruchu i bez `on` od razu cała. */
-function useCount(target: number, on: boolean): number {
-  const [n, setN] = useState(0);
+/** Część drogi do prawdy (0-1), od nowa dla każdego `key`; bez ruchu i bez `on` od razu cała. */
+function useCount(on: boolean, key: number): number {
+  const [part, setPart] = useState(0);
   const run = on && !calm();
-  useEffect(() => {
+  // Przed malowaniem, żeby nie mignął koniec poprzedniej rundy.
+  useLayoutEffect(() => {
     if (!run) return;
-    setN(0);
+    setPart(0);
     const start = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const part = Math.min(1, Math.max(0, now - start) / COUNT_MS);
-      setN(Math.floor(part * target));
-      if (part < 1) frame = requestAnimationFrame(tick);
+      const next = Math.min(1, Math.max(0, now - start) / COUNT_MS);
+      setPart(next);
+      if (next < 1) frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [run, target]);
-  return run ? n : target;
+  }, [run, key]);
+  return run ? part : 1;
 }
 
 type Phase = "intro" | "wait" | "show" | "answer" | "reveal" | "sent";
 
-export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths, draw, showMs, maxAnswer, counting = false, close, far, unit = "", question, preview, time, task, score }: Props) {
+export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths, draw, showMs, maxAnswer, countFrom, summary, close, far, unit = "", question, preview, time, task, score }: Props) {
   const rounds = truths.length;
   const playing = view.players.includes(me) && !(me in view.results);
   const [phase, setPhase] = useState<Phase>("intro");
@@ -70,7 +80,12 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
   const [input, setInput] = useState("");
   const index = phase === "reveal" ? answers.length - 1 : answers.length;
   const color = players.find((p) => p.id === me)?.color;
-  const counted = useCount(truths[index] ?? 0, counting && phase === "reveal");
+  const truth = truths[index] ?? 0;
+  const answer = answers[index] ?? 0;
+  // Trafienie nie ma czego dociągać od odpowiedzi, więc od razu się rozbłyska.
+  const part = useCount(phase === "reveal" && (countFrom === "zero" || answer !== truth), index);
+  const from = countFrom === "zero" ? 0 : answer;
+  const value = from + (truth - from) * part;
   const tooBig = Number(input) > maxAnswer;
   const valid = input !== "" && !tooBig;
 
@@ -124,7 +139,7 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
     const shown = (over ? (ranking ?? []) : [me]).filter((id) => view.answers[id]);
     const solo = view.players.length === 1 ? rows[0] : undefined;
     const mine = (view.answers[solo?.id ?? me] ?? []).map((a, i) => a - truths[i]);
-    const sentence = habit(mine, unit);
+    const sentence = summary?.(mine, truths) ?? habit(mine, unit);
     if (solo)
       return (
         <>
@@ -171,9 +186,8 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
   }
 
   const reveal = phase === "reveal";
-  const truth = truths[index];
-  const done = reveal && counted >= truth;
-  const diff = (answers[index] ?? 0) - truth;
+  const done = reveal && part === 1;
+  const diff = answer - truth;
   // Suma dolicza ostatnią pomyłkę dopiero razem z werdyktem, żeby go nie zdradzić.
   const sum = answers.slice(0, reveal && !done ? -1 : undefined).reduce((s, a, i) => s + Math.abs(a - truths[i]), 0);
   const miss = Math.abs(diff);
@@ -192,7 +206,7 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
         className={`tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-24rem)] ${done && miss === 0 ? "animate-[set-glow_0.9s_ease-in-out]" : ""}`}
         style={{ "--glow": "var(--color-success)" } as CSSProperties}
       >
-        {(phase === "show" || reveal) && draw(index, reveal ? counted : null)}
+        {(phase === "show" || reveal) && draw(index, reveal ? { value, answer, done } : null)}
         {phase === "answer" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4">
             <span id="answer-label" className="text-sm text-fg-muted">{question}</span>
@@ -216,10 +230,10 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
       {reveal ? (
         <div className="flex h-29 flex-col justify-between">
           <div className="grid flex-1 grid-cols-[auto_auto_1fr] items-center gap-4">
-            <Fact label="Było" value={`${counted}${unit}`} />
-            <Fact label="Odpowiedź" value={`${answers[index]}${unit}`} />
+            <Fact label="Było" value={`${done ? truth : Math.floor(value)}${unit}`} />
+            <Fact label="Odpowiedź" value={`${answer}${unit}`} />
             {done && (
-              <p className={`text-right leading-tight whitespace-nowrap ${counting ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} role="status">
+              <p className="animate-[stone-pop_0.35s_ease-out] text-right leading-tight whitespace-nowrap" role="status">
                 {miss <= close && <span className={`block font-bold ${miss ? "text-base" : "text-2xl text-success"}`}>{miss ? "O włos!" : "Idealnie!"}</span>}
                 {miss > 0 && <span className={`font-mono font-semibold tabular-nums ${miss <= close ? "text-lg" : "text-3xl"} ${miss >= far ? "text-warning-text" : ""}`}>{signed(diff)}{unit}</span>}
               </p>
