@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  actRybyAttempt, publicRybyAttempt, readRybySave, RYBY_CONTEST, type RybyAttempt, type RybyContestAction, type RybyContestRefusal, type RybyContestRow, rybyContestTable, rybyContestWater, type RybyEvent,
+  actRybyAttempt, publicRybyAttempt, readRybySave, RYBY_CONTEST, type RybyAttempt, type RybyContestAction, type RybyContestRefusal, type RybyContestRow, rybyContestTable, type RybyContestView, rybyContestWater, type RybyEvent,
   type RybyWater, startRybyAttempt,
 } from "@kwadrans/games";
 
@@ -112,7 +112,14 @@ export function openContest(db: DatabaseSync, transaction: (fn: () => void) => v
       return answer;
     },
 
-    /** Zawody oczami gracza. `table` i `podium` (poprzedni tydzień) mają numery profili, więc nie wychodzą na zewnątrz bez przepisania. */
+    /** Zawody oczami gracza, bez numerów profili. */
+    view(profile: number, now = Date.now()): RybyContestView {
+      const { table, podium, ...rest } = this.state(profile, now);
+      const mine = (rows: typeof table) => rows.map(({ profile: id, ...row }) => ({ ...row, me: id === profile }));
+      return { ...rest, table: mine(table), podium: mine(podium) };
+    },
+
+    /** To samo z numerami profili w `table` i `podium` (poprzedni tydzień), tylko na użytek serwera. */
     state(profile: number, now = Date.now()) {
       const { week, end } = contestWeek(now);
       const attempts = attemptsOf(week, profile);

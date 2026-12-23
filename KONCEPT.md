@@ -353,7 +353,7 @@ Prościej i bezpiecznie dla gier z ukrytymi informacjami.
 |---|---|
 | Język | TypeScript (wszędzie) |
 | Monorepo | pnpm workspaces |
-| Serwer / pokoje | Colyseus (Node.js) + Express (statyczny frontend, `/api/stats`, `/api/records`, `/api/records/:gameId/top`, `/api/daily`, `/api/duels`, `/api/rooms`, `/api/profile/:nick`, `/api/profile/:nick/history`, `/api/report`, `/api/ryby` z `/action`, `/code`, `/link`, `/unlink` i `/unlink-others`) |
+| Serwer / pokoje | Colyseus (Node.js) + Express (statyczny frontend, `/api/stats`, `/api/records`, `/api/records/:gameId/top`, `/api/daily`, `/api/duels`, `/api/rooms`, `/api/profile/:nick`, `/api/profile/:nick/history`, `/api/report`, `/api/ryby` z `/action`, `/contest`, `/contest/action`, `/records`, `/news/seen`, `/tile`, `/code`, `/link`, `/unlink` i `/unlink-others`) |
 | Walidacja wiadomości | zod (tylko w `packages/games`) |
 | Frontend | Vite + React, Tailwind, animacje w CSS (`index.css`) |
 | Ikony | Phosphor Icons |

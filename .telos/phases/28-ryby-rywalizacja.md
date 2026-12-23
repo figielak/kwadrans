@@ -47,7 +47,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   `ryby_news` (species, mm, previous mm, winner, loser, at). `ryby_profiles.news_seen` (last read id) by `PRAGMA table_info`, like `history.ts:51`.
   Tests: a first fish of a species is no news; beating my own is no news; equal length is no news; a repeated result adds no second row; contest fish never count; renaming a player shows the new nick.
   Accept: `pnpm --filter server exec vitest run src/ryby.test.ts` passes.
-- [ ] **28-06 HTTP API**
+- [x] **28-06 HTTP API**
   In `rybyApi.ts`: `GET /contest` (week, water, end, my attempts and the open one, table, podium of the last week), `POST /contest/action`, `GET /records` (24 records and the last 10 news), `POST /news/seen`, `GET /tile` (small, read only, does not renew anything
   and never answers 401: no profile gives the plain tile). Same cookie, limits and origin check. Answers carry no profile ids and mark my rows with `me`.
   Accept: tests over real HTTP with two cookies cover both views, a visitor, a player before the first trip, limits and a repeated result.
@@ -99,3 +99,6 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - 28-04, pitfall: `ryby_attempts.state` is a `Save`, but nothing converts it, so a bump of `SAVE_VERSION` has to say what happens to attempts of the running week.
 - 28-05, for 28-06 and 28-08: `ryby.records()`, `ryby.news(id)` and `ryby.readNews(id, last)`. Rows carry profile ids (`profile`, `winner`, `loser`), so the API must replace them with `me`. `act` also answers `record` (nick and length of the beaten one)
   for the line on the reveal; a repeated result gets it again, because `ryby_news.haul` keeps the haul. My own wins and news older than my licence are never unread.
+- 28-06, for 28-07 to 28-09: answers are typed as `RybyContestView`, `RybyRecordsView` and `RybyTileView` in `@kwadrans/games`. `POST /contest/action` takes `{ nick, action }` like `/action` and shares its limit of 10 a second; a start refreshes the nick.
+  Every action answers with the whole contest view, a refusal with 409 and the current one. `POST /news/seen` takes `{ last }`, the id of the newest news shown. `GET /tile` gives null without a profile and leaves the cookie alone,
+  so the game itself still learns about an unlinked device; `beaten` is only about my own lost records.

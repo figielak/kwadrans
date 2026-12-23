@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRefusal, type RybySpeciesId,
+  newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyBeatenRecord, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRecordsView, type RybyRefusal, type RybySpeciesId, type RybyTileView,
 } from "@kwadrans/games";
 import { openContest } from "./rybyZawody.ts";
 
@@ -11,9 +11,7 @@ const CODE_LENGTH = 6;
 /** Tyle ostatnich wiadomości widać w porcie. */
 const NEWS = 10;
 
-/** Pobity cudzy rekord: do kogo należał i ile miał. */
-export type BeatenRecord = { nick: string; mm: number };
-type ActAnswer = { events: RybyEvent[]; record?: BeatenRecord } | { refusal: RybyRefusal };
+type ActAnswer = { events: RybyEvent[]; record?: RybyBeatenRecord } | { refusal: RybyRefusal };
 type RecordRow = { species: RybySpeciesId; mm: number; profile: number; nick: string };
 type NewsRow = { id: number; species: RybySpeciesId; mm: number; previous: number; winner: number; winnerNick: string; loser: number; loserNick: string; at: number; unread: number };
 
@@ -71,6 +69,7 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
     SELECT n.id, n.species, n.mm, n.previous, n.winner, w.nick AS winnerNick, n.loser, l.nick AS loserNick, n.at, n.id > me.news_seen AND n.winner != me.id AS unread
     FROM ryby_news n JOIN ryby_profiles w ON w.id = n.winner JOIN ryby_profiles l ON l.id = n.loser JOIN ryby_profiles me ON me.id = ?
     ORDER BY n.id DESC LIMIT ${NEWS}`);
+  const selectLost = db.prepare("SELECT 1 FROM ryby_news n JOIN ryby_profiles p ON p.id = n.loser WHERE p.id = ? AND n.id > p.news_seen LIMIT 1");
   // Nie dalej niż istniejące wiadomości: za duży numer ukryłby przyszłe.
   const updateSeen = db.prepare("UPDATE ryby_profiles SET news_seen = MAX(news_seen, MIN(?, (SELECT COALESCE(MAX(id), 0) FROM ryby_news))) WHERE id = ?");
 
@@ -97,6 +96,8 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
     return key;
   };
 
+  const contest = openContest(db, transaction, rng);
+
   return {
     /** Nowy profil. `key` widzi tylko urządzenie gracza; w bazie zostaje skrót. */
     create(nick: string, now = Date.now()): { id: number; key: string } {
@@ -116,6 +117,9 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
       touch.run(now, row.profile);
       return row.profile;
     },
+
+    /** Jak `find`, ale niczego nie zapisuje. */
+    peek: (key: string): number | null => (selectKey.get(hash(key)) as { profile: number } | undefined)?.profile ?? null,
 
     /** Dopisuje nowe urządzenie do profilu z tym kodem; wielkość liter, spacje i myślniki nie mają znaczenia. */
     link(code: string, now = Date.now()): { id: number; key: string } | null {
@@ -152,13 +156,31 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
       return { nick: profile(id).nick, save: rybyPublicSave(loadSave(id), new Set(album.map((entry) => entry.species))), album };
     },
 
-    contest: openContest(db, transaction, rng),
+    contest,
 
     /** Rekord każdego złowionego gatunku. `profile` nie wychodzi na zewnątrz. */
     records: () => selectRecords.all().map((row) => ({ ...row })) as RecordRow[],
 
     /** Ostatnie pobite rekordy, od najnowszego, te same dla wszystkich. `winner` i `loser` to profile, więc nie wychodzą na zewnątrz. */
     news: (id: number) => (selectNews.all(id) as NewsRow[]).map((row) => ({ ...row, unread: row.unread === 1 })),
+
+    /** Rekordy i wiadomości oczami gracza, bez numerów profili. */
+    recordsView(id: number): RybyRecordsView {
+      return {
+        records: this.records().map(({ profile: holder, ...record }) => ({ ...record, me: holder === id })),
+        news: this.news(id).map(({ winner, winnerNick, loser, loserNick, ...entry }) => ({ ...entry, winner: winnerNick, loser: loserNick, won: winner === id, lost: loser === id })),
+      };
+    },
+
+    tile(id: number, now = Date.now()): RybyTileView {
+      const { locked, attempts, table } = contest.state(id, now);
+      return {
+        beaten: selectLost.get(id) !== undefined,
+        fresh: !locked && attempts.length === 0,
+        place: table.find(({ profile: who }) => who === id)?.place ?? null,
+        album: albumOf(id).length,
+      };
+    },
 
     /** `last`: numer najnowszej wiadomości, którą gracz zobaczył. */
     readNews(id: number, last: number) {
@@ -185,7 +207,7 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
             if (record && record.catcher !== id && event.mm > record.mm) insertNews.run(event.species, event.mm, record.mm, id, action.haul, record.catcher, now);
           }
         }
-        const beaten = action.type === "finish" ? (selectBeaten.get(id, action.haul) as BeatenRecord | undefined) : undefined;
+        const beaten = action.type === "finish" ? (selectBeaten.get(id, action.haul) as RybyBeatenRecord | undefined) : undefined;
         answer = { events: result.events, ...(beaten && { record: { ...beaten } }) };
       });
       return answer;

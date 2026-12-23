@@ -190,6 +190,15 @@ export type PublicSave = {
 /** Wszystko, co serwer mówi graczowi o jego postępie. */
 export type PlayerState = { nick: string; save: PublicSave; album: AlbumEntry[] };
 
+/** Pobity cudzy rekord: do kogo należał i ile miał. */
+export type BeatenRecord = { nick: string; mm: number };
+/** Wiadomość o pobitym rekordzie: `winner` i `loser` to nicki, `won` i `lost` mówią, czy chodzi o mnie. */
+export type RecordNews = { id: number; species: SpeciesId; mm: number; previous: number; winner: string; loser: string; won: boolean; lost: boolean; at: number; unread: boolean };
+/** Rekordy złowionych gatunków i ostatnie wiadomości, od najnowszej. */
+export type RecordsView = { records: { species: SpeciesId; mm: number; nick: string; me: boolean }[]; news: RecordNews[] };
+/** Kafel na ekranie głównym. `beaten`: ktoś pobił mój rekord, a ja jeszcze o tym nie czytałem, `fresh`: otwarte zawody bez mojego podejścia, `place`: moje miejsce w zawodach, `album`: ile mam gatunków. */
+export type TileView = { beaten: boolean; fresh: boolean; place: number | null; album: number };
+
 /** Widok gracza: cienie bez gatunku i długości, liczby holu dopiero po wyborze. `album`: gatunki, które gracz już złowił. */
 export function publicSave({ coins, gear, trip }: Save, album: ReadonlySet<SpeciesId>): PublicSave {
   if (!trip) return { coins, gear, trip: null };

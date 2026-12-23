@@ -100,3 +100,17 @@ export function contestTable(rows: readonly ContestRow[]): (ContestRow & { place
   const sorted = [...best.values()].sort((a, b) => b.points - a.points);
   return sorted.map((row) => ({ ...row, place: 1 + sorted.filter(({ points }) => points > row.points).length }));
 }
+
+/** Wiersz rankingu dla gracza; `me` zamiast numeru profilu. */
+export type ContestPlace = { nick: string; points: number; place: number; me: boolean };
+/** Zawody oczami gracza. `end`: koniec tygodnia w ms, `podium`: miejsca 1-3 poprzedniego tygodnia. */
+export type ContestView = {
+  week: number;
+  end: number;
+  water: Water;
+  locked: boolean;
+  attempts: { no: number; points: number; landed: number; casts: number; ended: boolean }[];
+  open: (PublicAttempt & { no: number }) | null;
+  table: ContestPlace[];
+  podium: ContestPlace[];
+};
