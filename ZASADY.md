@@ -309,11 +309,13 @@ animacja tylko go dogania na ekranie.
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
+  | `schulte-wave` | Tabela Schultego: po ostatniej liczbie pola zapalają się kolorem gracza i znikają, falą od ostatniego pola (do 0,24 s opóźnienia); przy `prefers-reduced-motion` jej nie ma | `0.4s` |
+  | `schulte-veil` | Tabela Schultego: nieruchomy ekran gry na czas fali przechodzi płynnie w gotowy pod spodem wynik; dotknięcie skraca pokaz | `0.95s` tło, `0.65s` stary ekran, `0.2s` po dotknięciu |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
-  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; awatar gościa, gdy zgłasza gotowość | `0.35s` |
+  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość | `0.35s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
   | `bar-grow` | słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |

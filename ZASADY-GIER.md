@@ -129,12 +129,16 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 
 ### Tabela Schultego (`schulte`)
 - Siatka 5×5 z liczbami 1-25 w losowym układzie, dotykasz po kolei od 1.
-- Wynik: `ms` + 3000 ms za każdą pomyłkę (`total`), mniej lepiej.
+- Wynik: `ms` + 2000 ms za każdą pomyłkę (`total`), mniej lepiej. Do 2026-12-23 kara wynosiła 3000 ms.
+  Serwer zapisuje karę w wyniku (`penalty`); wynik bez tego pola liczy się po 3000 ms. Stare rekordy zostają bez przeliczania,
+  więc te z pomyłkami są o 1 s za każdą pomyłkę gorsze, niż byłyby dziś.
+- Pomyłki przy liczbach: wynik niesie `misses`, czyli 25 liczb całkowitych ≥ 0 (ile pomyłek padło podczas szukania danej liczby, suma równa `mistakes`).
+  Pole jest opcjonalne: starsze wyniki i limit czasu go nie mają. Nie wpływa na ranking, służy znakom X na wykresie.
 - Walidacja: `ms` od 3750 (25 × 150 ms) do 180000, `mistakes` int ≥ 0.
 - Nowy wynik ma `completed: boolean` w stanie. Klient zgłasza ukończenie (brak pola w ruchu oznacza `true`);
   `completed: false` jest dozwolone tylko w zaufanym kontekście `{ source: "timeout" }`, nigdy z JSON klienta.
   Timeout: 180000 ms, 0 pomyłek, puste `splits` i `completed: false`.
-- Każde ukończenie jest przed nieukończeniem, także 170 s + 4 pomyłki = 182 s. Ukończeni są porównywani po czasie z karami;
+- Każde ukończenie jest przed nieukończeniem, także 170 s + 6 pomyłek = 182 s. Ukończeni są porównywani po czasie z karami;
   nieukończeni remisują ze sobą. Ten sam komparator ustala zwycięzcę, ranking i miejsca w turnieju.
 - Nowy timeout nie daje rekordu: `record.score` zwraca nieskończoność jako sygnał dla filtra serwera;
   stan JSON i baza zawierają wyłącznie skończone liczby. Ekran pokazuje „Nieukończono”, bez panelu nowego rekordu.
@@ -143,7 +147,11 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   Sam czas 180000 ms ani wynik z karami nie dowodzi timeoutu; dawny nierozpoznawalny timeout może nadal wyprzedzać nowe ukończenie.
 - Międzyczasy: wynik niesie `splits`, czyli 25 czasów szukania kolejnych liczb (int ≥ 0 ms, suma równa `ms`).
   Pusta lista jest dozwolona (limit czasu). Nie wpływają na ranking, służą tylko do ekranu końcowego.
-- Ekran końcowy: pod tabelą wyników wiersz z przewagą („Gracz 1 wygrywa o 0,3 s”, tylko gdy jest zwycięzca) i wykres międzyczasów
+- W trakcie partii „Twój czas” zawiera już kary, a pasek pod planszą pokazuje znalezione liczby. Po ostatniej liczbie wynik idzie od razu na serwer,
+  a ekran gry stoi jeszcze na czas fali w kolorze gracza i przechodzi płynnie w wynik (razem 0,95 s, dotknięcie skraca, przy ograniczonym ruchu od razu wynik).
+- Solo ekran końcowy to jedna duża liczba, pod nią rozbicie kary („13,8 s + 2 pomyłki (4 s)”), wykres z X przy pomyłkach i bladą linią
+  najlepszej partii z tego telefonu (`localStorage`, `mg.schulte.best`, tylko do porównania, poza rekordami) oraz liczba szukana najdłużej.
+- Ekran końcowy w pokoju: pod tabelą wyników wiersz z przewagą („Gracz 1 wygrywa o 0,3 s”, tylko gdy jest zwycięzca) i wykres międzyczasów
   (linia na gracza w jego kolorze, kropka na najdłużej szukanej liczbie, w legendzie „najdłużej 17 (4,1 s)”).
 - Bez trybów: znalezione liczby zostają widoczne, jak w oryginale. Dotknięcie już znalezionej liczby nic nie robi.
 - Postęp rywali: po każdym trafieniu (poza ostatnim) klient wysyła `{ type: "progress", found }` (int 1-24, tylko gracz bez wyniku).
