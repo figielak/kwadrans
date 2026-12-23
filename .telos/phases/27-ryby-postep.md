@@ -120,7 +120,7 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   Docs: `KONCEPT.md` (catalogue, „Bez kont”, API, architecture: a game without a room), `ZASADY.md` (haptics, animations), `DESIGN.md` if needed.
   Changelog 2.1.0 in the player's language.
   Accept: `pnpm run typecheck`, `pnpm run test`, `pnpm run build`; Home still fits its layout at 360×640.
-- [ ] **27-14 Acceptance**
+- [x] **27-14 Acceptance**
   A new profile at 360×640 plays two trips, buys gear, sees the album; then reload, server restart in the middle of a trip, and a move by code.
   Check the save after each with the database, not only on the screen. Reduced motion and p95 frame work under 8 ms at 4x CPU throttling.
   Update area notes games, server, web-games. Leave the dev servers running and give the user the address.
@@ -181,6 +181,15 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-12: `RybyKod.tsx`, new calls in `rybyNet.ts`. Three browser contexts against a real server: a guest joins by code, a switch and a disconnect show the current code first (fetched right before the question),
   a lost answer to `/link` is safe, the way back by code works. Found on the way: a disconnected device silently got an empty profile with the next trip. Now an unknown key gives 401 once and clears the cookie,
   and the game explains it. The reminder comes once, 1.2 s after a purchase, from any gear if the player has not seen it. Not checked on a phone.
+- 27-14, evidence (browser at 360×640 against real servers, every step compared with SQLite): two trips, a purchase and a reload keep coins, gear and album; SIGTERM in the middle of a haul and SIGKILL
+  during the result lose and double nothing, coins equal the sum of the fish rows; a second context joins by code (one profile, two keys) and sees the same album. For the purchase 1000 coins were added in the test database.
+  Reduced motion: harbour, choice, reveal, end of trip, album and shop stand still. Code per frame at 4x CPU throttling, p95: 2.4-7.0 ms (album highest); painting on a phone GPU not measured. Not checked on a phone.
+- 27-14, pace: bots through `act`, 30 fresh seeds each, 8.2 s between hauls. Average player, cheapest item first, landed fish between purchases:
+  float 2: 21, rod 2: 22, boat 2: 56, float 3: 36, sonar 2: 56, float 4: 78, rod 3: 101, sonar 3: 131, float 5: 175, boat 3: 222, rod 4: 182, sonar 4: 191, float 6: 214; 1484 fish, 11.3 h.
+  Rods and boats first: rod 2 after 24 fish (11 min), all gear 1231 fish, 9.4 h. Weak 2485 fish, 18.3 h; good 1330 fish, 10.7 h.
+- 27-14, finding: the start is lively, the middle is monotonous. Only the boats raise income (coins per fish 20, then 38, then 65-70); rod 3 does not for the average bot. A purchase or a new species comes 16 times
+  per 100 casts at first, 2 at casts 200-400 and 1.2-1.4 later. From rod 3 on a purchase takes 100-220 fish (45-105 min), and two species make up 60-70% of the catch (45-60% with random picks).
+  Tuning is the user's decision.
 - 27-13: the tile opens `Ryby.tsx` (own chunk, 47 kB gzip) inside `Home.tsx`; `/#ryby` in the address brings a reload back to the game. „Wróć” stands on the card and in the harbour.
   Home had 7 px to spare at 360×640, so „Losowa gra” became a narrow button beside „Wszystkie mini-gry”; a returning player still has 5 px left above the tray. `start.mjs` has a „ryby” scenario.
   The dev page `/dev/ryby/gatunki` stays, only in `pnpm dev`. Not checked on a phone.

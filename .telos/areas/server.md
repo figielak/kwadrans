@@ -15,6 +15,7 @@ match history, and the HTTP API.
 - `apps/server/src/LobbyRoom.ts:1091-1160` — `measure` (match history), `update`, `viewFor` (per-player view)
 - `apps/server/src/history.ts:19` `dailyDay`; `:110` `dailyRanking`, `:122` `duels`, `:138` `dailyTaken`; `apps/server/src/index.ts:41` `/api/daily` (with `?nick=` adds `me`), `:49` `/api/duels?n=…&game=…`
 - `apps/server/src/stats.ts` — `openStats`: wins, records, record matches, `rooms` table
+- `apps/server/src/ryby.ts` `openRyby` (profiles, keys, fish; one transaction per action), `rybyApi.ts` `rybyRouter` (`/api/ryby`, cookie, limits)
 - `apps/server/src/history.ts` — `openHistory`: `matches`, `match_players`, `game_signals`, profile, report
 
 ## Invariants
@@ -36,6 +37,8 @@ match history, and the HTTP API.
 - Direct `zod` dependency in `apps/server` — second `@colyseus/core` copy, "seat reservation expired".
 
 ## Pitfalls
+- Colyseus answers every origin with credentials allowed, so `rybyRouter` strips those headers and refuses other sites (27-07).
+- The Na ryby code works as a password: never in logs or URLs; the database holds only hashes of device keys.
 - A secrecy test compares each rival's whole view with the observer's; single-field checks miss ids in events (14).
 - `maxPayload` 32 KB: new drawing encodings need a size check.
 - WebSocket test scripts: at most 10 messages/s per client.

@@ -11,6 +11,9 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 - `apps/web/src/games/KampusTour.tsx`, `apps/web/src/games/KampusSummary.tsx` — largest game screen and its summary
 - `apps/web/src/games/previews.tsx` — `PREVIEWS` registry (every mini game exports its `Preview`), `GamePreview` (`:57`), `STILL_AT` (`:42`); used by tiles, "Dla was teraz" and the selected-game card
 
+- Na ryby, opened by `Home.tsx` as an own chunk: `Ryby.tsx` (phases), `RybyHol.tsx` (haul), `RybyWoda.tsx` (choice), `RybyPort.tsx`, `RybySklep.tsx`, `RybyAlbum.tsx`, `RybyKod.tsx`; `rybyNet.ts` (HTTP with endless retry);
+  drawing in `rybyLook.ts` (species), `rybySprzet.ts` (gear), `rybyKrajobraz.ts` (waters), `rybyKamera.ts` (one camera for all scenes)
+
 ## Invariants
 - A mini game runs on the client and sends `result` (some also `progress`); a refresh restarts it.
 - Components are keyed by the state `nonce`, so a rematch resets local state.
@@ -34,6 +37,7 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.
 
 ## Pitfalls
+- Na ryby: an unconfirmed haul waits in `localStorage` (`mg.ryby.pending`); clear it when the profile changes, because haul numbers repeat between profiles.
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show.
 - A test file that imports a screen pulling `net.ts` fails with `location is not defined`; keep pure helpers in `screens/profile.ts` or `forYou.ts`.
 - Mini games duplicate the intro, timeout and ranking skeleton; a fix in one does not reach the others.
