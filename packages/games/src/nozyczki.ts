@@ -1,9 +1,15 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
 
-export const SHAPES = 5;
-/** Wierzchołki wielokąta: tyle, żeby brzeg wyglądał gładko, a stan został mały. */
-export const VERTICES = 64;
+/**
+ * Rodzaje kolejnych kształtów, od zwykłych do dziwnych. Zestaw i kolejność są stałe, żeby każda partia była tak samo trudna;
+ * losuje się wygląd. Dziura i druga wyspa są dołączone do wielokąta mostkiem o zerowej szerokości (tam i z powrotem),
+ * więc każdy kształt to jeden wielokąt, a mostek nie ma pola i nie widać go (wypełnienie bez obrysu).
+ */
+export const KINDS = ["plama", "plama", "dziura", "wyspy", "dlugi"] as const;
+export const SHAPES = KINDS.length;
+/** Wierzchołki plamy: tyle, żeby brzeg wyglądał gładko, a stan został mały. */
+const VERTICES = 64;
 /** Odstęp kształtu od krawędzi pola, w ułamkach boku. */
 export const MARGIN = 0.05;
 /** Najkrótszy ruch palca, w ułamkach boku pola: przy krótszym kierunek prostej byłby przypadkowy. */
@@ -12,16 +18,14 @@ export const MIN_CUT = 0.05;
 export const MIN_PART = 0.01;
 /** Kara za kształt po limicie czasu, w punktach procentowych: tyle co cięcie obok kształtu. */
 export const MAX_ERROR = 50;
-/**
- * Kształt: promień = baza z BASE_MIN-BASE_MAX (rozmiar też jest losowy) × (1 + suma WAVES fal cos(kθ + faza) o amplitudach AMP_MIN-AMP_MAX). Fala k = 1 przesuwa środek ciężkości,
- * wyższe dają wypustki; każda ma niezerową amplitudę, więc nie ma symetrii, a suma amplitud poniżej 1 trzyma promień nad zerem.
- * Do strojenia na telefonie.
- */
-const BASE_MIN = 0.2;
-const BASE_MAX = 0.26;
+/** Dłuższy bok kształtu w ułamkach pola: duży, żeby liczyło się oko, a nie grubość palca. */
+const SIZE_MIN = 0.68;
+const SIZE_MAX = 0.8;
+/** Plama: promień × (1 + suma WAVES fal cos(kθ + faza)). Fala k = 1 przesuwa środek ciężkości, wyższe dają wypustki; suma amplitud poniżej 1 trzyma promień nad zerem. */
 const WAVES = 4;
-const AMP_MIN = 0.08;
-const AMP_MAX = 0.16;
+const WAVY = [0.08, 0.16] as const;
+/** Spokojniejszy brzeg dla plamy z dziurą (dziura zawsze mieści się w środku) i dla wysp. */
+const CALM = [0.05, 0.1] as const;
 
 /** Pozycja na polu, 0-1 w obu osiach. */
 export type Point = { x: number; y: number };
@@ -67,26 +71,82 @@ export const share = (shape: Point[], cut: Cut): number => area(clip(shape, cut,
 /** Błąd cięcia w punktach procentowych: o ile udział części odbiega od połowy (części 53% i 47% = 3). */
 export const error = (shape: Point[], cut: Cut): number => Math.abs(share(shape, cut) - 0.5) * 100;
 
+/** Prosta równoległa do cięcia, która dzieli kształt dokładnie po równo: „gdzie była połowa”. Bisekcja, bo udział zmienia się monotonicznie z przesunięciem. */
+export function half(shape: Point[], { a, b }: Cut): Cut {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const [nx, ny] = [-(b.y - a.y) / length, (b.x - a.x) / length];
+  const moved = (d: number): Cut => ({ a: { x: a.x + nx * d, y: a.y + ny * d }, b: { x: b.x + nx * d, y: b.y + ny * d } });
+  const along = shape.map((p) => (p.x - a.x) * nx + (p.y - a.y) * ny);
+  let [lo, hi] = [Math.min(...along), Math.max(...along)];
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    // Im dalej w stronę normalnej, tym mniej zostaje po dodatniej stronie.
+    if (share(shape, moved(mid)) > 0.5) lo = mid;
+    else hi = mid;
+  }
+  return moved((lo + hi) / 2);
+}
+
 /** Czy ruch jest cięciem: dość długi, żeby wyznaczyć prostą, i naprawdę dzieli kształt. NaN i nieskończoność odpadają na porównaniach. */
 export function accepts(shape: Point[], cut: Cut): boolean {
   const part = share(shape, cut);
   return Math.hypot(cut.b.x - cut.a.x, cut.b.y - cut.a.y) >= MIN_CUT && Math.min(part, 1 - part) >= MIN_PART;
 }
 
-function shape(rng: () => number): Point[] {
-  const waves = Array.from({ length: WAVES }, () => ({ amp: AMP_MIN + rng() * (AMP_MAX - AMP_MIN), phase: rng() * 2 * Math.PI }));
-  const base = BASE_MIN + rng() * (BASE_MAX - BASE_MIN);
-  const raw = Array.from({ length: VERTICES }, (_, i) => {
-    const angle = (i / VERTICES) * 2 * Math.PI;
-    const r = base * waves.reduce((sum, w, k) => sum + w.amp * Math.cos((k + 1) * angle + w.phase), 1);
-    return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
+const at = (r: number, angle: number): Point => ({ x: r * Math.cos(angle), y: r * Math.sin(angle) });
+const shift = (list: Point[], by: Point) => list.map((p) => ({ x: p.x + by.x, y: p.y + by.y }));
+/** Dokłada drugi wielokąt mostkiem: do jego pierwszego punktu i z powrotem do ostatniego własnego. */
+const bridge = (outer: Point[], inner: Point[]) => [...outer, outer[0], ...inner, inner[0]];
+
+function blob(rng: () => number, radius: number, [min, max]: readonly [number, number], vertices = VERTICES): Point[] {
+  const waves = Array.from({ length: WAVES }, () => ({ amp: min + rng() * (max - min), phase: rng() * 2 * Math.PI }));
+  return Array.from({ length: vertices }, (_, i) => {
+    const angle = (i / vertices) * 2 * Math.PI;
+    return at(radius * waves.reduce((sum, w, k) => sum + w.amp * Math.cos((k + 1) * angle + w.phase), 1), angle);
   });
+}
+
+/** Długi i powyginany: pas o zmiennej szerokości wzdłuż fali, z zaokrąglonymi końcami, obrócony o dowolny kąt. */
+function band(rng: () => number): Point[] {
+  const [phase, thick, turn, bend] = [rng() * 2 * Math.PI, rng() * 2 * Math.PI, rng() * 2 * Math.PI, 2.6 + rng() * 0.7];
+  const spine = (t: number): Point => ({ x: t, y: 0.24 * Math.sin(bend * t + phase) });
+  const slope = (t: number) => Math.atan(0.24 * bend * Math.cos(bend * t + phase));
+  const width = (t: number) => 0.27 * (1 + 0.25 * Math.cos(2.2 * t + thick));
+  const edge = (t: number, side: number) => shift([at(width(t), slope(t) + (side * Math.PI) / 2)], spine(t))[0];
+  /** Półkole na końcu `t`, od kąta `from` względem kierunku pasa. */
+  const cap = (t: number, from: number) => Array.from({ length: 7 }, (_, i) => shift([at(width(t), slope(t) + from + ((i + 1) * Math.PI) / 8)], spine(t))[0]);
+  const steps = Array.from({ length: 21 }, (_, i) => -1 + i / 10);
+  const outline = [...steps.map((t) => edge(t, -1)), ...cap(1, -Math.PI / 2), ...steps.toReversed().map((t) => edge(t, 1)), ...cap(-1, Math.PI / 2)];
+  return outline.map((p) => ({ x: p.x * Math.cos(turn) - p.y * Math.sin(turn), y: p.x * Math.sin(turn) + p.y * Math.cos(turn) }));
+}
+
+const OUTLINES: Record<(typeof KINDS)[number], (rng: () => number) => Point[]> = {
+  plama: (rng) => blob(rng, 1, WAVY),
+  dziura: (rng) => {
+    const outer = blob(rng, 1, CALM);
+    // Dziura obok środka: sama przesuwa połowę. Obiegana odwrotnie, więc jej pole się odejmuje.
+    return bridge(outer, shift(blob(rng, 0.28, CALM, 32), at(0.2, rng() * 2 * Math.PI)).reverse());
+  },
+  wyspy: (rng) => {
+    const big = blob(rng, 1, CALM);
+    const small = blob(rng, 0.6 + rng() * 0.12, CALM, 40);
+    const turn = rng() * 2 * Math.PI;
+    const along = (p: Point) => p.x * Math.cos(turn) + p.y * Math.sin(turn);
+    return bridge(big, shift(small, at(Math.max(...big.map(along)) - Math.min(...small.map(along)) + 0.15, turn)));
+  },
+  dlugi: band,
+};
+
+function shape(kind: (typeof KINDS)[number], rng: () => number): Point[] {
+  const raw = OUTLINES[kind](rng);
+  const range = (values: number[]) => ({ min: Math.min(...values), size: Math.max(...values) - Math.min(...values) });
+  const [x, y] = [range(raw.map((p) => p.x)), range(raw.map((p) => p.y))];
+  const scale = (SIZE_MIN + rng() * (SIZE_MAX - SIZE_MIN)) / Math.max(x.size, y.size);
   // Losowe miejsce w polu, na ile pozwala rozmiar: środek kafla nie podpowiada, gdzie jest połowa.
-  const shift = (values: number[]) => MARGIN - Math.min(...values) + rng() * (1 - 2 * MARGIN - (Math.max(...values) - Math.min(...values)));
-  const dx = shift(raw.map((p) => p.x));
-  const dy = shift(raw.map((p) => p.y));
+  const place = ({ min, size }: typeof x) => MARGIN - min * scale + rng() * (1 - 2 * MARGIN - size * scale);
+  const [dx, dy] = [place(x), place(y)];
   const round = (v: number) => Math.round(v * 1000) / 1000;
-  return raw.map((p) => ({ x: round(p.x + dx), y: round(p.y + dy) }));
+  return raw.map((p) => ({ x: round(p.x * scale + dx), y: round(p.y * scale + dy) }));
 }
 
 const point = z.object({ x: z.number(), y: z.number() });
@@ -103,7 +163,7 @@ export const nozyczki: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    shapes: Array.from({ length: SHAPES }, () => shape(rng)),
+    shapes: KINDS.map((kind) => shape(kind, rng)),
     results: {},
     cuts: {},
   }),

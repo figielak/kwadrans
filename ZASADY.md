@@ -313,12 +313,12 @@ animacja tylko go dogania na ekranie.
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |
-  | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
+  | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s`, `4.8s` |
   | `preview-quarter` | podgląd na ekranie instrukcji: element widać przez ćwierć cyklu (cztery kroki) | `2.4s`, `4s`, `4.8s` |
-  | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
+  | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; kolor oceny biegnie po narysowanym kole razem z dobiegającym procentem; trafienie w Środku biegnie od połowy do obu końców; pętla w podglądzie koła) | `0.5s` Gomoku, ocena w Narysuj koło i trafienie w Środku; `2.5s` podgląd Narysuj koło |
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `rytm-swing` | Rytm: wahadło metronomu, skrajne położenie to chwila uderzenia; gaśnie w 0,3 s, gdy gracz przejmuje tempo (czas w grze to odstęp metronomu, ze stylu); przy `prefers-reduced-motion` stoi, a uderzenie widać po błysku i cyfrze | `0.6s` podgląd i takt bazowy |
@@ -334,7 +334,14 @@ animacja tylko go dogania na ekranie.
   | `schulte-veil` | Tabela Schultego, Sudoku, Dziesiątki i Liczenie: nieruchomy ekran gry na czas fali przechodzi płynnie w gotowy pod spodem wynik; dotknięcie skraca pokaz | `0.95s` tło, `0.65s` stary ekran, `0.2s` po dotknięciu |
   | `sudoku-line` | Sudoku: pola domkniętego wiersza, kolumny lub bloku błyskają kolorem gracza, od wpisanego pola na zewnątrz (do 0,12 s opóźnienia); cyfry cały czas czytelne | `0.45s` |
   | `kropki-count` | Policz kropki: policzona kropka zapala się kolorem gracza, po kolei przez 0,6 s | `0.25s` |
-  | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
+  | `wieza-land` | Wieża: położony klocek osiada, a poszerzony rozchodzi się z poprzedniej szerokości | `0.18s` |
+  | `wieza-wave` | Wieża: błysk idealnego trafienia schodzi po piętrach serii (40 ms na piętro, najwyżej 8) | `0.4s` |
+  | `wieza-note` | Wieża: ocena obok położonego piętra, nigdy na torze następnego klocka; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
+  | `tort-apart` | Tort po „Pokrój” i Nożyczki po cięciu: kawałki rozsuwają się, wszystkie naraz | `0.3s` |
+  | `tort-shine` | Tort i Nożyczki: idealne cięcie raz rozbłyska; Narysuj koło: nowa najlepsza próba; Odcień: kolor nie do odróżnienia | `0.5s` |
+  | `nozyczki-spark` | Nożyczki: iskra biegnie wzdłuż cięcia w kierunku ruchu palca, razem z rozsunięciem części | `0.25s` |
+  | `kolor-gap` | Odcień: na każdym suwaku pasek pomyłki rośnie od gałki gracza do znaku wzoru, wszystkie naraz | `0.4s` |
+  | `piece-fall` | Wieża: ucięty kawałek odpada na zewnątrz; klocek z pudła najpierw 0,35 s stoi obok wieży, żeby było widać lukę | `0.5s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
@@ -410,7 +417,7 @@ animacja tylko go dogania na ekranie.
   Stoper i Wieża liczą od własnego startu, który jest też odniesieniem ich obrazu, więc zostają przy `performance.now()` (różnica obsługi dotyku poniżej 1 ms).
   Pomiar obu metod obok siebie: `?zegar` (`clock.ts`).
 - **Odsłona prawdy od razu, bez animacji** (Mapa, Odcień, Policz kropki, Kąt, Środek, Tort, Nożyczki): cały czas odsłony z zasad
-  jest na odczyt, nic nie wskakuje. Tak samo odsłonięta litera Kalamburów pojawia się bez animacji (wyjątek od `stone-pop` dla nowego elementu).
+  jest na odczyt, nic nie wskakuje. W Torcie i Nożyczkach kawałki rozsuwają się przez 0,3 s, ale ich oznaczenia i liczby widać od pierwszej klatki. W Odcieniu wzór i jego znaki na suwakach widać od razu, a dobiega tylko procent i pasek pomyłki. Tak samo odsłonięta litera Kalamburów pojawia się bez animacji (wyjątek od `stone-pop` dla nowego elementu).
   Wyjątek: w Policz kropki i Kącie prawda dobiega przez 0,6 s, bo liczenie kropek i obrót ramienia od odpowiedzi do prawdy są treścią odsłony; nie ma tam limitu na odczyt, a „Dalej” działa od razu.
   Drugi wyjątek: w grze Który rok? pierścień i rok jadą od odpowiedzi do prawdy (najwyżej 0,7 s z 2,5 s odsłony), bo droga pokazuje, jak daleko było; przy `prefers-reduced-motion` stoją od razu.
 - **Zastany stan pokazujemy od razu**: po wejściu, odświeżeniu albo reconnect kamienie, strzały, ścianki i pary stoją bez animacji
@@ -436,6 +443,11 @@ animacja tylko go dogania na ekranie.
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
+  | Tort: „Pokrój”, i Nożyczki: cięcie, bo to finał celowania (tak samo przy dobrym i złym) | 25 |
+  | Narysuj koło: nowa najlepsza próba, po odsłonie oceny | 25 |
+  | Środek: trafienie do 2% | 25 |
+  | Odcień: kolor nie do odróżnienia (od 96%), po dobiegnięciu procentu | 25 |
+  | Wieża: klocek siada na wieży, bo układanie jest całą grą (pudło to 60) | 8 |
   | Na ryby: zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: znak kodu wskakuje w swoje pole | 8 |
   | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta, kartka z nowym wynikiem na tablicy | 30 |
@@ -451,7 +463,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło, muśnięcie w Przytrzymaj): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki i Wieża, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

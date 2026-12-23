@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { type Cake, CAKES, error, tort as game, MAX_ERROR, type Move, type State } from "./tort.ts";
+import { type Cake, CAKES, DOUBLE, error, tort as game, MAX_ERROR, type Move, slices, type State } from "./tort.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy naraz, każdy dostaje te same 5 tortów: liczby kawałków 3-7 (każda raz, w losowej kolejności)
 //   i jedno gotowe cięcie pod losowym kątem (int 0-359°),
+// - torty na 4 i 6 kawałków mają podwójną porcję: pierwszy kawałek zgodnie z zegarem od gotowego cięcia ma być 2 razy większy od pozostałych,
 // - odpowiedź to dla każdego tortu `pieces − 1` kątów cięć w stopniach (0 ≤ kąt < 360),
-// - błąd tortu = suma |kawałek − 360°/n| / 2 w procentach całego tortu (ile trzeba by przełożyć, żeby było równo);
+// - błąd tortu = suma |kawałek − jego należna wielkość| / 2 w procentach całego tortu (ile trzeba by przełożyć, żeby było równo);
 //   kolejność cięć na liście nie ma znaczenia,
 // - wynik = suma błędów w dziesiątych częściach procenta (int), mniejsza wyżej; pusta odpowiedź (limit czasu) to 5 × MAX_ERROR,
 //   czyli więcej niż najgorsza uczciwa partia.
@@ -16,8 +17,11 @@ const B = "bartek";
 const C = "celina";
 
 const result = (cuts: number[][]): Move => ({ type: "result", cuts });
-/** Idealne cięcia tortu: co 360°/n od gotowego. */
-const even = ({ pieces, first }: Cake) => Array.from({ length: pieces - 1 }, (_, i) => (first + ((i + 1) * 360) / pieces) % 360);
+/** Idealne cięcia tortu: co 360°/n od gotowego, a przy podwójnej porcji co 360°/(n + 1), z pierwszym kawałkiem na dwie części. */
+const even = ({ pieces, first, double }: Cake) => {
+  const extra = double ? 1 : 0;
+  return Array.from({ length: pieces - 1 }, (_, i) => (first + ((i + 1 + extra) * 360) / (pieces + extra)) % 360);
+};
 const perfect = (s: State) => s.cakes.map(even);
 /** Każdy tort z jednym cięciem przesuniętym tak, żeby błąd wyniósł `percent` procent tortu. */
 const off = (s: State, percent: number) =>
@@ -64,6 +68,13 @@ test("5 tortów, liczby kawałków 3-7 każda raz, gotowe cięcie w całych stop
   expect(game.setup([A, B], createRng(2)).cakes).not.toEqual(s.cakes);
 });
 
+test("podwójna porcja jest zawsze w tortach na 4 i 6 kawałków, więc każda partia jest tak samo trudna", () => {
+  expect(DOUBLE).toEqual([4, 6]);
+  for (let seed = 1; seed <= 20; seed++) {
+    for (const cake of game.setup([A], createRng(seed)).cakes) expect(cake.double, `${cake.pieces} kawałków`).toBe(cake.pieces === 4 || cake.pieces === 6);
+  }
+});
+
 describe("walidacja", () => {
   const s = game.setup([A, B], createRng(1));
   const ok = perfect(s);
@@ -108,10 +119,10 @@ describe("walidacja", () => {
 });
 
 describe("błąd tortu", () => {
-  const cake: Cake = { pieces: 4, first: 0 };
+  const cake: Cake = { pieces: 4, first: 0, double: false };
   test("równy podział = 0", () => {
     expect(error(cake, [90, 180, 270])).toBeCloseTo(0);
-    expect(error({ pieces: 3, first: 100 }, [220, 340])).toBeCloseTo(0);
+    expect(error({ pieces: 3, first: 100, double: false }, [220, 340])).toBeCloseTo(0);
   });
   test("ile tortu trzeba przełożyć: cięcie przesunięte o 36° to 10%", () => {
     expect(error(cake, [126, 180, 270])).toBeCloseTo(10);
@@ -119,19 +130,61 @@ describe("błąd tortu", () => {
   });
   test("kolejność cięć na liście nie ma znaczenia", () => expect(error(cake, [270, 100, 180])).toBeCloseTo(error(cake, [100, 180, 270])));
   test("obrót całego tortu nic nie zmienia, także przez 0°/360°", () => {
-    const turned = (by: number) => error({ pieces: 4, first: by }, [100, 180, 270].map((a) => (a + by) % 360));
+    const turned = (by: number) => error({ pieces: 4, first: by, double: false }, [100, 180, 270].map((a) => (a + by) % 360));
     expect(turned(200)).toBeCloseTo(error(cake, [100, 180, 270]));
     expect(turned(350)).toBeCloseTo(error(cake, [100, 180, 270]));
   });
   test("gotowe cięcie się liczy: równe odstępy własnych cięć nie wystarczą", () => {
     // 3 kawałki, gotowe na 0°: cięcia 60° i 180° dają kawałki 60, 120, 180.
-    expect(error({ pieces: 3, first: 0 }, [60, 180])).toBeCloseTo(((60 + 0 + 60) / 2 / 360) * 100);
+    expect(error({ pieces: 3, first: 0, double: false }, [60, 180])).toBeCloseTo(((60 + 0 + 60) / 2 / 360) * 100);
   });
   test.each([3, 4, 5, 6, 7])("wszystkie cięcia w jednym miejscu to (n − 1)/n tortu: %i kawałków", (pieces) => {
-    const worst = error({ pieces, first: 45 }, Array(pieces - 1).fill(45));
+    const worst = error({ pieces, first: 45, double: false }, Array(pieces - 1).fill(45));
     expect(worst).toBeCloseTo(((pieces - 1) / pieces) * 100);
     // Najgorszy uczciwy tort kosztuje mniej niż tort po limicie czasu.
     expect(worst).toBeLessThan(MAX_ERROR);
+  });
+});
+
+describe("podwójna porcja", () => {
+  const cake: Cake = { pieces: 4, first: 0, double: true };
+  test("pierwszy kawałek od gotowego cięcia, zgodnie z zegarem, dwa razy większy = 0", () => {
+    expect(error(cake, [144, 216, 288])).toBeCloseTo(0);
+    expect(error({ ...cake, first: 300 }, [84, 156, 228])).toBeCloseTo(0);
+  });
+  test("równy podział i podwójny kawałek w złym miejscu kosztują", () => {
+    expect(error(cake, [90, 180, 270])).toBeCloseTo((54 / 360) * 100);
+    expect(error(cake, [72, 144, 216])).toBeCloseTo((72 / 360) * 100);
+  });
+  test("kolejność cięć na liście nie ma znaczenia", () => expect(error(cake, [288, 144, 216])).toBeCloseTo(0));
+  test("tort sprzed tej zasady (bez pola double) liczy się po równo", () => {
+    expect(error({ pieces: 4, first: 0 } as Cake, [90, 180, 270])).toBeCloseTo(0);
+  });
+  test.each([4, 6])("wszystkie cięcia na gotowym kosztują mniej niż tort po limicie: %i kawałków", (pieces) => {
+    const worst = error({ pieces, first: 45, double: true }, Array(pieces - 1).fill(45));
+    expect(worst).toBeCloseTo((pieces / (pieces + 1)) * 100);
+    expect(worst).toBeLessThan(MAX_ERROR);
+  });
+});
+
+describe("kawałki", () => {
+  test("od gotowego cięcia zgodnie z zegarem: skąd, jak duży i jaki miał być (stopnie)", () => {
+    expect(slices({ pieces: 3, first: 300, double: false }, [180, 60])).toEqual([
+      { from: 300, size: 120, want: 120 },
+      { from: 60, size: 120, want: 120 },
+      { from: 180, size: 120, want: 120 },
+    ]);
+    expect(slices({ pieces: 4, first: 0, double: true }, [150, 216, 288])).toEqual([
+      { from: 0, size: 150, want: 144 },
+      { from: 150, size: 66, want: 72 },
+      { from: 216, size: 72, want: 72 },
+      { from: 288, size: 72, want: 72 },
+    ]);
+  });
+  test("kawałki zawsze składają się na cały tort, także przy dwóch cięciach w jednym miejscu", () => {
+    const list = slices({ pieces: 5, first: 10, double: false }, [10, 200, 200, 359.5]);
+    expect(list).toHaveLength(5);
+    expect(list.reduce((sum, p) => sum + p.size, 0)).toBeCloseTo(360);
   });
 });
 

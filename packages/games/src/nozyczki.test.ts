@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { accepts, area, type Cut, error, nozyczki as game, MARGIN, MAX_ERROR, MIN_CUT, MIN_PART, type Move, type Point, SHAPES, share, split, type State, VERTICES } from "./nozyczki.ts";
+import { accepts, area, type Cut, error, half, KINDS, nozyczki as game, MARGIN, MAX_ERROR, MIN_CUT, MIN_PART, type Move, type Point, SHAPES, share, split, type State } from "./nozyczki.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
-// - 1-6 graczy naraz, każdy dostaje te same 5 kształtów: gęste wielokąty (VERTICES wierzchołków) w marginesie pola, bez symetrii,
+// - 1-6 graczy naraz, każdy dostaje te same 5 kształtów w marginesie pola, zawsze w tej samej kolejności rodzajów:
+//   dwie plamy, plama z dziurą, dwie osobne wyspy, długi i powyginany (losuje się wygląd, nie zestaw),
+// - kształt to jeden wielokąt; dziura i wyspy są dołączone mostkiem o zerowej szerokości, który nie ma pola,
 // - odpowiedź to 5 cięć; cięcie to prosta przez dwa punkty (dotknięcie i puszczenie), przedłużona w obie strony,
 // - błąd kształtu = |udział jednej strony prostej w polu kształtu − 50%| w punktach procentowych; kierunek ruchu bez znaczenia,
 // - cięcie krótsze niż MIN_CUT albo zostawiające część mniejszą niż MIN_PART pola nie jest odpowiedzią (ruch odrzucony),
@@ -53,11 +55,10 @@ test("5 kształtów w marginesie pola, duże i różne, rewanż ma inne wyzwanie
   expect(SHAPES).toBe(5);
   const areas: number[] = [];
   const centered: number[] = [];
-  for (let seed = 1; seed <= 20; seed++) {
+  for (let seed = 1; seed <= 40; seed++) {
     const s = game.setup([A, B], createRng(seed));
     expect(s.shapes).toHaveLength(SHAPES);
     for (const shape of s.shapes) {
-      expect(shape).toHaveLength(VERTICES);
       for (const { x, y } of shape) {
         for (const v of [x, y]) {
           // Zaokrąglenie do 3 miejsc może wypchnąć punkt o pół tysięcznej.
@@ -66,12 +67,15 @@ test("5 kształtów w marginesie pola, duże i różne, rewanż ma inne wyzwanie
           expect(Math.round(v * 1000)).toBeCloseTo(v * 1000, 6);
         }
       }
+      const width = Math.max(...shape.map((p) => p.x)) - Math.min(...shape.map((p) => p.x));
+      const height = Math.max(...shape.map((p) => p.y)) - Math.min(...shape.map((p) => p.y));
+      // Duży, żeby liczyło się oko, a nie grubość palca.
+      expect(Math.max(width, height)).toBeGreaterThan(0.65);
       areas.push(area(shape));
       centered.push(error(shape, level(0.5)));
     }
   }
-  // Kształt jest dość duży, żeby oceniać go okiem, a nie celować palcem.
-  expect(Math.min(...areas)).toBeGreaterThan(0.12);
+  expect(Math.min(...areas)).toBeGreaterThan(0.09);
   expect(Math.max(...areas) - Math.min(...areas)).toBeGreaterThan(0.03);
   // Środek kafla nie podpowiada: prosta przez niego przeciętnie wyraźnie nie trafia w połowę.
   expect(centered.reduce((sum, e) => sum + e, 0) / centered.length).toBeGreaterThan(4);
@@ -79,6 +83,97 @@ test("5 kształtów w marginesie pola, duże i różne, rewanż ma inne wyzwanie
   expect(game.waitingFor(s)).toEqual([A, B]);
   expect(game.setup([A, B], createRng(1))).toEqual(s);
   expect(game.setup([A, B], createRng(2)).shapes).not.toEqual(s.shapes);
+});
+
+describe("rodzaje kształtów", () => {
+  /** Czy punkt leży na papierze (parzystość przecięć; mostek przechodzi się dwa razy, więc nic nie zmienia). */
+  const inside = (shape: Point[], { x, y }: Point) =>
+    shape.reduce((n, p, i) => {
+      const q = shape[(i + 1) % shape.length];
+      return p.y > y !== q.y > y && x < p.x + ((q.x - p.x) * (y - p.y)) / (q.y - p.y) ? n + 1 : n;
+    }, 0) % 2 === 1;
+  /** Ile jest osobnych kawałków papieru i ile dziur, na siatce 100 × 100 (dziura: tło bez drogi do krawędzi pola). */
+  function parts(shape: Point[]) {
+    const N = 100;
+    const paper = Array.from({ length: N * N }, (_, i) => inside(shape, { x: ((i % N) + 0.503) / N, y: (Math.floor(i / N) + 0.503) / N }));
+    const seen = new Set<number>();
+    const count = { paper: 0, empty: 0 };
+    paper.forEach((kind, start) => {
+      if (seen.has(start)) return;
+      seen.add(start);
+      const todo = [start];
+      for (let at = todo.pop(); at !== undefined; at = todo.pop()) {
+        const x = at % N;
+        for (const next of [x > 0 ? at - 1 : -1, x < N - 1 ? at + 1 : -1, at - N, at + N]) {
+          if (next < 0 || next >= N * N || seen.has(next) || paper[next] !== kind) continue;
+          seen.add(next);
+          todo.push(next);
+        }
+      }
+      count[kind ? "paper" : "empty"]++;
+    });
+    return { pieces: count.paper, holes: count.empty - 1 };
+  }
+
+  test("kolejność jest stała: plama, plama, dziura, wyspy, długi", () => expect(KINDS).toEqual(["plama", "plama", "dziura", "wyspy", "dlugi"]));
+
+  test("plamy i długi są w jednym kawałku, dziura ma dziurę, wyspy są dwie", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      expect(game.setup([A], createRng(seed)).shapes.map(parts), `seed ${seed}`).toEqual([
+        { pieces: 1, holes: 0 },
+        { pieces: 1, holes: 0 },
+        { pieces: 1, holes: 1 },
+        { pieces: 2, holes: 0 },
+        { pieces: 1, holes: 0 },
+      ]);
+    }
+  });
+
+  test("linia między wyspami nie dzieli po równo: jedna wyspa jest wyraźnie większa", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const shape = game.setup([A], createRng(seed)).shapes[3];
+      // Prosta rozdziela wyspy, gdy przesunięcie jej o włos nie zmienia udziału (nie dotyka papieru), a papier jest po obu stronach.
+      let between = 0;
+      for (let k = 0; k < 36; k++) {
+        const [nx, ny] = [Math.cos((k * Math.PI) / 36), Math.sin((k * Math.PI) / 36)];
+        const cut = (d: number): Cut => ({ a: { x: nx * d - ny, y: ny * d + nx }, b: { x: nx * d + ny, y: ny * d - nx } });
+        for (let d = -1; d < 1.5; d += 0.01) {
+          if (!accepts(shape, cut(d)) || Math.abs(share(shape, cut(d + 0.003)) - share(shape, cut(d - 0.003))) > 1e-9) continue;
+          between++;
+          expect(error(shape, cut(d))).toBeGreaterThan(8);
+        }
+      }
+      expect(between, `seed ${seed}: wyspy da się rozdzielić`).toBeGreaterThan(0);
+    }
+  });
+
+  test("dziura i mostek nie mają pola", () => {
+    // Kwadrat 0,6 × 0,6 z kwadratową dziurą 0,2 × 0,2, obieganą w przeciwną stronę.
+    const holed: Point[] = [...SQUARE, SQUARE[0], { x: 0.4, y: 0.4 }, { x: 0.4, y: 0.6 }, { x: 0.6, y: 0.6 }, { x: 0.6, y: 0.4 }, { x: 0.4, y: 0.4 }];
+    expect(area(holed)).toBeCloseTo(0.32);
+    expect(error(holed, level(0.5))).toBeCloseTo(0);
+    // Nad dziurą jest pas 0,6 × 0,2 = 0,12 z 0,32.
+    expect(error(holed, level(0.4))).toBeCloseTo(12.5);
+  });
+});
+
+describe("gdzie była połowa", () => {
+  test("prosta równoległa do cięcia, która dzieli dokładnie po równo, dla każdego rodzaju", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      for (const shape of game.setup([A], createRng(seed)).shapes) {
+        for (const cut of [level(0.4), { a: { x: 0.2, y: 0.3 }, b: { x: 0.7, y: 0.9 } }, { a: { x: 0.6, y: 0.9 }, b: { x: 0.5, y: 0.1 } }]) {
+          const ideal = half(shape, cut);
+          expect(error(shape, ideal)).toBeLessThan(0.01);
+          expect((ideal.b.x - ideal.a.x) * (cut.b.y - cut.a.y) - (ideal.b.y - ideal.a.y) * (cut.b.x - cut.a.x)).toBeCloseTo(0, 9);
+        }
+      }
+    }
+  });
+  test("cięcie w połowie zostaje na miejscu", () => {
+    const ideal = half(SQUARE, level(0.5));
+    expect(ideal.a.y).toBeCloseTo(0.5, 4);
+    expect(ideal.b.y).toBeCloseTo(0.5, 4);
+  });
 });
 
 describe("pole i udział", () => {

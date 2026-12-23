@@ -211,7 +211,7 @@ export type { Symbol as InnySymbol, View as InnyView } from "./inny.ts";
 export { SIDE as DZIESIATKI_SIDE, take as dziesiatkiTake, TARGET as DZIESIATKI_TARGET, type View as DziesiatkiView } from "./dziesiatki.ts";
 export { type Cells as ObrotCells, fit as obrotFit, score as obrotScore, TILT as OBROT_TILT, TILT_MS as OBROT_TILT_MS, type Trial as ObrotTrial, type View as ObrotView } from "./obrot.ts";
 export { board as literowkaBoard, fix as literowkaFix, FLIP_MS as LITEROWKA_FLIP_MS, score as literowkaScore, type View as LiterowkaView } from "./literowka.ts";
-export { ATTEMPTS as KOLO_ATTEMPTS, judge as koloJudge, MAX_POINTS as KOLO_MAX_POINTS, type Point as KoloPoint, type View as KoloView } from "./kolo.ts";
+export { ATTEMPTS as KOLO_ATTEMPTS, COUNTED as KOLO_COUNTED, drawings as koloDrawings, judge as koloJudge, MAX_POINTS as KOLO_MAX_POINTS, type Point as KoloPoint, total as koloTotal, type View as KoloView } from "./kolo.ts";
 export { COUNT as KOLOR_COUNT, distance as kolorDistance, type Hsb, hints as kolorHints, hsbToRgb as kolorHsbToRgb, SHOW_MS as KOLOR_SHOW_MS, type View as KolorView } from "./kolor.ts";
 export { MAX_ANSWER as KAT_MAX_ANSWER, type Round as KatRound, SHOW_MS as KAT_SHOW_MS, type View as KatView } from "./kat.ts";
 export { BALLOONS as BALON_BALLOONS, MAX_SAFE as BALON_MAX_SAFE, MIN_SAFE as BALON_MIN_SAFE, score as balonScore, spare as balonSpare, type View as BalonView } from "./balon.ts";
@@ -312,8 +312,8 @@ export {
   type PublicAttempt as PublicRybyAttempt,
   startAttempt as startRybyAttempt,
 } from "./rybyZawody.ts";
-export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
-export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
+export { BASE as WIEZA_BASE, build as wiezaBuild, GROW_FROM as WIEZA_GROW_FROM, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, MIN_WIDTH as WIEZA_MIN_WIDTH, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
+export { ACCEPT_PX as SRODEK_ACCEPT_PX, COUNTED as SRODEK_COUNTED, dropped as srodekDropped, error as srodekError, KINDS as SRODEK_KINDS, type Line as SrodekLine, lines as srodekLines, nearest as srodekNearest, pointAt as srodekPointAt, total as srodekTotal, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
 export { OUTLINE as MAPA_OUTLINE } from "./mapa-dane.ts";
 export { DURATION_MS as STOJ_DURATION_MS, ERROR_COST as STOJ_ERROR_COST, FAST_MS as STOJ_FAST_MS, MIN_REACTION_MS as STOJ_MIN_REACTION_MS, oldScore as stojOldScore, points as stojPoints, SCHEDULE as STOJ_SCHEDULE, score as stojScore, VISIBLE as STOJ_VISIBLE, type View as StojView } from "./stoj.ts";
@@ -321,7 +321,7 @@ export { BEATS as RYTM_BEATS, deviation as rytmDeviation, GUARD_MS as RYTM_GUARD
 export { deviation as przytrzymajDeviation, ROUNDS as PRZYTRZYMAJ_ROUNDS, type View as PrzytrzymajView } from "./przytrzymaj.ts";
 export { LIST as ZAKUPY_LIST, MAX_MS as ZAKUPY_MAX_MS, score as zakupyScore, SHELF as ZAKUPY_SHELF, SHOW_MS as ZAKUPY_SHOW_MS, type View as ZakupyView } from "./zakupy.ts";
 export { deviation as zaslonaDeviation, ROUNDS as ZASLONA_ROUNDS, type View as ZaslonaView } from "./zaslona.ts";
-export { type Cake as TortCake, CAKES as TORT_CAKES, error as tortError, type View as TortView } from "./tort.ts";
+export { type Cake as TortCake, CAKES as TORT_CAKES, error as tortError, type Slice as TortSlice, slices as tortSlices, type View as TortView } from "./tort.ts";
 export { ballAt as kubkiBallAt, moveCup as kubkiMoveCup, ROUNDS as KUBKI_ROUNDS, showMs as kubkiShowMs, swapMs as kubkiSwapMs, type Round as KubkiRound, type View as KubkiView } from "./kubki.ts";
 export { BLANKS as SUDOKU_BLANKS, PENALTY_MS as SUDOKU_PENALTY_MS, total as sudokuTotal, type View as SudokuView } from "./sudoku.ts";
 export {
@@ -365,7 +365,7 @@ export {
   type Symbol as PoprawkaSymbol,
   type View as PoprawkaView,
 } from "./poprawka.ts";
-export { accepts as nozyczkiAccepts, type Cut as NozyczkiCut, error as nozyczkiError, type Point as NozyczkiPoint, share as nozyczkiShare, SHAPES as NOZYCZKI_SHAPES, split as nozyczkiSplit, type View as NozyczkiView } from "./nozyczki.ts";
+export { accepts as nozyczkiAccepts, type Cut as NozyczkiCut, error as nozyczkiError, half as nozyczkiHalf, MIN_CUT as NOZYCZKI_MIN_CUT, type Point as NozyczkiPoint, share as nozyczkiShare, SHAPES as NOZYCZKI_SHAPES, split as nozyczkiSplit, type View as NozyczkiView } from "./nozyczki.ts";
 export { DURATION_MS as QUIZ_DURATION_MS, BLOCK_MS as QUIZ_BLOCK_MS, type QuizMove } from "./quiz.ts";
 export { around as shipAround, isValidFleet, MODES as STATKI_MODES, randomFleet, type Rules as StatkiRules, type Ship, shipCells, type Shot, type View as StatkiView } from "./statki.ts";
 

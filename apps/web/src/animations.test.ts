@@ -97,8 +97,10 @@ describe("odsłona prawdy", () => {
     expect(game("Srodek")).toMatch(/<circle cx=\{mid\.x \* 100\} cy=\{mid\.y \* 100\} r=\{2\.6\} fill="none" className="stroke-fg"/);
   });
 
-  test("Tort: idealne cięcia neutralne", () => {
-    expect(game("Tort")).toMatch(/ideal\(cake\)\.map\(\(deg, i\) => <Cut key=\{i\} deg=\{deg\} className="stroke-fg"/);
+  test("Tort: odsłona mówi o wielkości kawałków (znak i liczba), nie o położeniu cięć", () => {
+    const code = game("Tort");
+    expect(code).not.toContain("ideal(");
+    expect(code).toContain('{off > 0 ? "+" : "−"}');
   });
 
   test("Który rok?: pierścień prawdziwego roku neutralny, nie success", () => {

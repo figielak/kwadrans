@@ -1,7 +1,9 @@
-import { GAMES, type LobbyPlayer, TORT_CAKES, type TortCake, tortError, type TortView } from "@kwadrans/games";
+import { GAMES, initials, type LobbyPlayer, TORT_CAKES, type TortCake, tortError, type TortSlice, tortSlices, type TortView } from "@kwadrans/games";
 import { type PointerEvent, type SVGProps, useEffect, useState } from "react";
 import { grade, Intro, RoundTable, Scores, Stats, tenth, upTo } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
+import { VIBRATE } from "../vibrate.ts";
+import { TORT } from "./colors.ts";
 
 interface Props {
   view: TortView;
@@ -11,7 +13,7 @@ interface Props {
   onMove: (move: { type: "result"; cuts: number[][] }) => void;
 }
 
-/** Tyle ms widać idealne cięcia i błąd, zanim wskoczy następny tort. */
+/** Tyle ms widać rozsunięte kawałki i błąd, zanim wskoczy następny tort. */
 const REVEAL_MS = 1500;
 /** Progi celności w % tortu: do PERFECT „Idealnie!” na zielono, powyżej CLOSE kolor ostrzeżenia. */
 const PERFECT = 2;
@@ -21,6 +23,12 @@ const GRAB_PX = 24;
 /** Promień tortu i martwa strefa przy środku (tam kąt palca jest przypadkowy), w jednostkach viewBox (100 = bok kafla). */
 const RADIUS = 44;
 const DEAD = 6;
+/** O tyle kawałki odsuwają się od środka po „Pokrój”, w jednostkach viewBox. */
+const APART = 3.5;
+/** Kawałek z odchyłką od tylu % tortu jest oznaczony jako za duży albo za mały. */
+const PIECE_OFF = 1;
+/** Znak „×2” stoi zawsze tyle stopni za gotowym cięciem, więc nie podpowiada, gdzie kończy się podwójna porcja. */
+const DOUBLE_AT = 15;
 
 const percent = (n: number) => `${tenth(n)}%`;
 /** Koniec cięcia pod kątem `deg` (0° = godzina dwunasta, zgodnie z zegarem). */
@@ -42,7 +50,66 @@ export function grab(cuts: number[], point: { x: number; y: number }, reach: num
   });
   return best;
 }
-const ideal = ({ pieces, first }: TortCake) => Array.from({ length: pieces - 1 }, (_, i) => (first + ((i + 1) * 360) / pieces) % 360);
+/** Wycinek koła od kąta `from`, `size` stopni zgodnie z zegarem. */
+function wedge({ from, size }: Pick<TortSlice, "from" | "size">) {
+  const end = Math.min(size, 359.9);
+  const [a, b] = [rim(from), rim(from + end)];
+  return `M50 50L${a.x} ${a.y}A${RADIUS} ${RADIUS} 0 ${end > 180 ? 1 : 0} 1 ${b.x} ${b.y}Z`;
+}
+/** Krem: sam łuk przy brzegu, bez ozdób, które dałoby się policzyć. */
+function cream({ from, size }: Pick<TortSlice, "from" | "size">) {
+  const end = Math.min(size, 359.9);
+  const [a, b] = [rim(from, RADIUS - 1.5), rim(from + end, RADIUS - 1.5)];
+  return `M${a.x} ${a.y}A${RADIUS - 1.5} ${RADIUS - 1.5} 0 ${end > 180 ? 1 : 0} 1 ${b.x} ${b.y}`;
+}
+/** Odchyłka kawałka w % tortu: dodatnia, gdy za duży. */
+const extra = (p: TortSlice) => ((p.size - p.want) / 360) * 100;
+
+function DoubleMark({ first }: { first: number }) {
+  const at = rim(first + DOUBLE_AT, 34);
+  return (
+    <>
+      <circle cx={at.x} cy={at.y} r={6} fill={TORT.cream} />
+      <text x={at.x} y={at.y} dy="0.36em" textAnchor="middle" className="fill-bg font-mono text-[6.5px] font-bold tabular-nums">
+        ×2
+      </text>
+    </>
+  );
+}
+
+/** Pokrojony tort: kawałki rozsunięte, za duże z plusem i w kolorze ostrzeżenia, za małe z minusem i przyciemnione. Liczby tylko na dużym. */
+function Sliced({ cake, cuts, index, big = false }: { cake: TortCake; cuts: number[]; index: number; big?: boolean }) {
+  const list = tortSlices(cake, cuts);
+  const perfect = tortError(cake, cuts) <= PERFECT;
+  // Przy wielu małych odchyłkach zawsze widać przynajmniej tę największą.
+  const from = Math.min(PIECE_OFF, Math.max(...list.map((p) => Math.abs(extra(p)))));
+  return (
+    <>
+      <circle cx={50} cy={50} r={49} fill={TORT.plate} />
+      {list.map((p, i) => {
+        const mid = p.from + p.size / 2;
+        const [away, label] = [rim(mid, APART), rim(mid, 25)];
+        const off = extra(p);
+        const wrong = !perfect && Math.abs(off) >= from;
+        return (
+          <g key={i} className={big ? "animate-[tort-apart_0.3s_var(--ease-settle)]" : undefined} style={{ transform: `translate(${away.x - 50}px, ${away.y - 50}px)` }}>
+            <path d={wedge(p)} fill={TORT.cakes[index]} />
+            <path d={cream(p)} fill="none" stroke={TORT.cream} strokeWidth={3} />
+            {wrong && <path d={wedge(p)} fill={off > 0 ? "var(--color-warning)" : "var(--color-bg)"} className={off > 0 ? "opacity-55" : "opacity-60"} />}
+            {big && perfect && <path d={wedge(p)} className="animate-[tort-shine_0.5s_ease-out_both] fill-success" />}
+            {big && cake.double && i === 0 && <DoubleMark first={cake.first} />}
+            {big && wrong && (
+              <text x={label.x} y={label.y} dy="0.36em" textAnchor="middle" className="fill-fg font-mono text-[7px] font-bold tabular-nums">
+                {off > 0 ? "+" : "−"}
+                {Math.max(1, Math.round(Math.abs(off)))}%
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </>
+  );
+}
 
 function Cut({ deg, ...rest }: { deg: number } & SVGProps<SVGLineElement>) {
   const end = rim(deg);
@@ -53,7 +120,9 @@ function Cut({ deg, ...rest }: { deg: number } & SVGProps<SVGLineElement>) {
 export function Preview() {
   return (
     <svg viewBox="0 0 100 100" className="h-28">
-      <circle cx={50} cy={50} r={RADIUS} className="fill-surface stroke-line" />
+      <circle cx={50} cy={50} r={49} fill={TORT.plate} />
+      <circle cx={50} cy={50} r={RADIUS} fill={TORT.cakes[0]} />
+      <circle cx={50} cy={50} r={RADIUS - 1.5} fill="none" stroke={TORT.cream} strokeWidth={3} />
       <Cut deg={0} className="stroke-fg" strokeWidth={2} />
       <Cut deg={120} className="stroke-fg" strokeWidth={2} />
       <Cut deg={240} className="animate-[preview-half_2s_linear_infinite] stroke-success opacity-0 [animation-delay:-1s]" strokeWidth={2} />
@@ -116,6 +185,7 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
   }
 
   function confirm() {
+    navigator.vibrate?.(VIBRATE.line);
     setHeld(null);
     setDone([...done, cuts]);
     setPhase("reveal");
@@ -130,11 +200,30 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
   if (!playing || phase === "sent") {
     // Na koniec torty wszystkich w jednej tabeli; w trakcie tylko własne.
     const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: errors(view.cuts[r.id]) }));
+    const built = shown.filter((r) => r.errors.length > 0);
+    const labels = initials(built.map((r) => r.nick));
     return (
       <>
         <Scores rows={rows} />
-        <p className="text-sm text-fg-muted">Suma błędów z {TORT_CAKES} tortów, mniej znaczy lepiej.</p>
-        {shown.length > 0 && <RoundTable heads={view.cakes.map((c) => `${c.pieces} kaw.`)} rows={shown} perfect={PERFECT} close={CLOSE} unit="% tortu do przełożenia" shortUnit="%" />}
+        {rows.length > 1 && <p className="text-sm text-fg-muted">Suma błędów z {TORT_CAKES} tortów, mniej znaczy lepiej.</p>}
+        {shown.length > 0 && (
+          <RoundTable heads={view.cakes.map((c) => (c.double ? `${c.pieces} (×2)` : `${c.pieces} kaw.`))} rows={shown} perfect={PERFECT} close={CLOSE} unit="% tortu do przełożenia" shortUnit="%">
+            {built.map((r, n) => (
+              <div key={r.id} className="flex items-center gap-1" role="img" aria-label={`Torty: ${r.nick}`}>
+                {built.length > 1 && (
+                  <span className="w-6 shrink-0 text-sm font-semibold" style={{ color: r.color }}>
+                    {labels[n]}
+                  </span>
+                )}
+                {view.cakes.map((cake, i) => (
+                  <svg key={i} viewBox="0 0 100 100" className="h-12 min-w-0 flex-1">
+                    <Sliced cake={cake} cuts={view.cuts[r.id][i]} index={i} />
+                  </svg>
+                ))}
+              </div>
+            ))}
+          </RoundTable>
+        )}
       </>
     );
   }
@@ -144,7 +233,7 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
       <Intro
         preview={<Preview />}
         time={`${TORT_CAKES} tortów na 3 do 7 kawałków, razem ${upTo(GAMES.tort.turnSeconds!)}`}
-        task="Podziel tort na równe kawałki. Dotknięcie stawia cięcie, każde swoje możesz złapać i przesunąć"
+        task="Potnij tort po równo, a kawałek „×2” zrób dwa razy większy. Swoje cięcia możesz przesuwać"
         score="Liczy się, ile tortu trzeba by przełożyć, żeby było równo. Mniej znaczy lepiej"
         onStart={() => setPhase("play")}
       />
@@ -156,6 +245,8 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
   const left = cake.pieces - 1 - cuts.length;
   const error = phase === "reveal" ? tortError(cake, mine) : 0;
   const tone = grade(error, PERFECT, CLOSE);
+  // Podwójna porcja: od gotowego cięcia do najbliższego cięcia zgodnie z zegarem.
+  const portion = cake.double && cuts.length > 0 ? tortSlices(cake, cuts)[0] : null;
 
   // Na niskim ekranie kafel maleje, żeby przycisk pod nim mieścił się bez przewijania (25rem = nagłówek gry + wiersze nad i pod kaflem).
   return (
@@ -175,16 +266,30 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
         onPointerCancel={() => setHeld(null)}
       >
         <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
-          <circle cx={50} cy={50} r={RADIUS} className="fill-surface stroke-line-2" strokeWidth={0.8} />
-          {/* Idealne cięcia to prawda: neutralne, ocenę niesie liczba pod tortem. */}
-          {phase === "reveal" && ideal(cake).map((deg, i) => <Cut key={i} deg={deg} className="stroke-fg" strokeWidth={0.6} strokeDasharray="2 2" />)}
-          <Cut deg={cake.first} className="stroke-fg" strokeWidth={1.2} />
-          {mine.map((deg, i) => (
-            <Cut key={i} deg={deg} stroke={color} strokeWidth={held === i ? 1.8 : 1.2} />
-          ))}
-          {/* Uchwyt na brzegu: widać, za co złapać, i które cięcia są moje. */}
-          {phase === "play" && mine.map((deg, i) => <circle key={i} cx={rim(deg).x} cy={rim(deg).y} r={held === i ? 3 : 2.2} fill={color} />)}
-          <circle cx={50} cy={50} r={1.4} className="fill-fg" />
+          {phase === "reveal" ? (
+            <Sliced key={index} cake={cake} cuts={mine} index={index} big />
+          ) : (
+            <>
+              <circle cx={50} cy={50} r={49} fill={TORT.plate} />
+              <circle cx={50} cy={50} r={RADIUS} fill={TORT.cakes[index]} />
+              {portion && portion.size > 0 && <path d={wedge(portion)} className="fill-fg opacity-15" />}
+              <circle cx={50} cy={50} r={RADIUS - 1.5} fill="none" stroke={TORT.cream} strokeWidth={3} />
+              {/* Ciemny ślad noża pod cięciem: kolor gracza czyta się na każdym cieście i na kremie. */}
+              {[cake.first, ...mine].map((deg, i) => (
+                <Cut key={i} deg={deg} className="stroke-bg" strokeWidth={held === i - 1 ? 4 : 3} />
+              ))}
+              <Cut deg={cake.first} className="stroke-fg" strokeWidth={1.4} />
+              {mine.map((deg, i) => (
+                <Cut key={i} deg={deg} stroke={color} strokeWidth={held === i ? 2 : 1.4} />
+              ))}
+              {cake.double && <DoubleMark first={cake.first} />}
+              {/* Uchwyt na brzegu: widać, za co złapać, i które cięcia są moje. */}
+              {mine.map((deg, i) => (
+                <circle key={i} cx={rim(deg).x} cy={rim(deg).y} r={held === i ? 4 : 2.6} fill={color} className="stroke-bg" strokeWidth={0.8} />
+              ))}
+              <circle cx={50} cy={50} r={1.4} className="fill-fg" />
+            </>
+          )}
         </svg>
       </div>
       <p className="flex h-10 items-center justify-center gap-3" role="status">
@@ -195,7 +300,7 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
           </>
         ) : (
           <span className="text-sm text-fg-muted">
-            {left ? `Podziel na ${cake.pieces} ${cake.pieces < 5 ? "równe kawałki" : "równych kawałków"}. Zostało cięć: ${left}` : "Popraw cięcia albo pokrój"}
+            {!left ? "Popraw cięcia albo pokrój" : cake.double ? `„×2” podwójny, reszta równa. Zostało cięć: ${left}` : `Podziel na ${cake.pieces} ${cake.pieces < 5 ? "równe kawałki" : "równych kawałków"}. Zostało cięć: ${left}`}
           </span>
         )}
       </p>

@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { ATTEMPTS, kolo as game, judge, type Move, type Point, type State } from "./kolo.ts";
+import { ATTEMPTS, COUNTED, drawings, kolo as game, judge, type Move, type Point, type State } from "./kolo.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
-// - 1-6 graczy naraz, każdy ma 10 prób, oddaje punkty (współrzędne 0-1 względem płótna), liczy się najlepsza (najgorsza też zostaje, do pokazania),
+// - 1-6 graczy naraz, każdy ma 10 prób, oddaje punkty (współrzędne 0-1 względem płótna), liczy się średnia z trzech najlepszych (brakująca próba to 0),
 // - wynik liczy serwer: 0-1000 (dziesiąte części procenta), więcej wyżej,
 // - zakładka ponad pełny obrót jest obcinana, niedokończone (< 0,9 obrotu) i za małe (R < 0,15) koło = 0,
-// - pusty rysunek kończy pozostałe próby (zostaje najlepsza, bez żadnej 0 pkt), to też ruch po limicie czasu.
+// - pusty rysunek kończy pozostałe próby (zostaje średnia z dotychczasowych trzech najlepszych, bez żadnej 0 pkt), to też ruch po limicie czasu,
+// - stan trzyma trzy najlepsze rysunki i oceny wszystkich prób po kolei (do rzędu prób na ekranie).
 
 const A = "ania";
 const B = "bartek";
@@ -33,6 +34,7 @@ function square(side = 0.6, perSide = 25): Point[] {
 }
 
 const score = (points: Point[]) => judge(points).score;
+const final = (s: State, player: string) => game.record!.score(s, player);
 const result = (points: Point[]): Move => ({ type: "result", points });
 
 function send(s: State, player: string, move: Move): State {
@@ -115,31 +117,66 @@ describe("walidacja", () => {
   test("NaN", () => expect(game.validateMove(s, A, result([...circle(), [Number.NaN, 0.5]]))).toBe(false));
   test("pusty rysunek bez prób = 0", () => {
     const t = send(s, A, result([]));
-    expect(t.best[A]).toEqual({ score: 0, points: [] });
-    expect(t.worst[A]).toEqual({ score: 0, points: [] });
+    expect(t.top[A]).toEqual([]);
+    expect(t.scores[A]).toEqual([]);
+    expect(final(t, A)).toBe(0);
     expect(game.waitingFor(t)).toEqual([B]);
   });
 });
 
 describe("próby", () => {
-  test("zostaje najlepsza, gracz gra do dziesiątej", () => {
+  /** Rysunki od najlepszego: koło, lekki owal, mocniejszy owal, kwadrat. */
+  const oval = (k: number) => circle().map(([x, y]): Point => [x, 0.5 + (y - 0.5) * k]);
+  const [good, fair, poor] = [circle(), oval(0.95), oval(0.85)];
+
+  test("liczy się średnia z trzech najlepszych, w dowolnej kolejności, gracz gra do dziesiątej", () => {
+    expect(COUNTED).toBe(3);
     let s = game.setup([A, B], createRng(1));
-    s = send(s, A, result(square()));
-    s = send(s, A, result(circle()));
-    s = send(s, A, result(square()));
-    expect(s.attempts[A]).toBe(3);
-    expect(s.best[A].score).toBe(score(circle()));
-    expect(s.worst[A].score).toBe(score(square()));
+    for (const points of [square(), fair, good, square(), poor]) s = send(s, A, result(points));
+    expect(s.attempts[A]).toBe(5);
+    expect(s.top[A].map((r) => r.score)).toEqual([score(good), score(fair), score(poor)]);
+    expect(final(s, A)).toBe(Math.round((score(good) + score(fair) + score(poor)) / 3));
     expect(game.waitingFor(s)).toEqual([A, B]);
   });
 
-  test("pusty rysunek kończy próby, zostaje najlepsza", () => {
+  test("gorsza próba niczego nie psuje, lepsza wypycha najsłabszą z trójki", () => {
     let s = game.setup([A], createRng(1));
+    for (const points of [good, fair, poor]) s = send(s, A, result(points));
+    const before = final(s, A);
     s = send(s, A, result(square()));
+    expect(final(s, A)).toBe(before);
+    s = send(s, A, result(good));
+    expect(s.top[A].map((r) => r.score)).toEqual([score(good), score(good), score(fair)]);
+    expect(final(s, A)).toBeGreaterThan(before);
+  });
+
+  test("oceny wszystkich prób zostają po kolei", () => {
+    let s = game.setup([A], createRng(1));
+    for (const points of [square(), good, poor]) s = send(s, A, result(points));
+    expect(s.scores[A]).toEqual([score(square()), score(good), score(poor)]);
+  });
+
+  test("pusty rysunek kończy próby, brakująca do trzech liczy się jak 0", () => {
+    let s = game.setup([A], createRng(1));
+    s = send(s, A, result(good));
+    s = send(s, A, result(fair));
     s = send(s, A, result([]));
-    expect(s.best[A].score).toBe(score(square()));
+    expect(final(s, A)).toBe(Math.round((score(good) + score(fair)) / 3));
+    expect(s.scores[A]).toHaveLength(2);
     expect(game.waitingFor(s)).toEqual([]);
   });
+
+  test("trzy najlepsze rysunki do pokazania; rekordowa partia sprzed tej zasady pokazuje swoją najlepszą", () => {
+    let s = game.setup([A], createRng(1));
+    for (const points of [square(), good, fair, poor]) s = send(s, A, result(points));
+    expect(drawings(s, A)).toEqual(s.top[A]);
+    const old = { players: [A], nonce: 1, attempts: { [A]: 10 }, best: { [A]: judge(good) }, worst: { [A]: judge(square()) } } as unknown as State;
+    expect(drawings(old, A).map((r) => r.score)).toEqual([score(good)]);
+    expect(final(old, A)).toBe(score(good));
+    expect(drawings(old, B)).toEqual([]);
+  });
+
+  test("partia sprzed tej zasady nie toczy się dalej po wdrożeniu", () => expect(game.stateVersion).toBe(1));
 });
 
 describe("koniec", () => {
@@ -147,7 +184,7 @@ describe("koniec", () => {
     let s = game.setup([A, B, C], createRng(1));
     s = send(s, A, result(square()));
     s = send(s, A, result([]));
-    s = send(s, B, result(circle()));
+    for (let i = 0; i < COUNTED; i++) s = send(s, B, result(circle()));
     s = send(s, C, result([]));
     expect(game.isOver(s)).toBeNull();
     s = send(s, B, result([]));
@@ -163,7 +200,7 @@ describe("koniec", () => {
   test("same nieudane rysunki: 0 pkt u obu, remis", () => {
     let s = game.setup([A, B], createRng(1));
     for (let i = 0; i < ATTEMPTS; i++) s = send(s, A, result(circle({ turns: 0.5 })));
-    expect(s.best[A].score).toBe(0);
+    expect(final(s, A)).toBe(0);
     expect(game.validateMove(s, A, result(circle())), "jedenasta próba").toBe(false);
     expect(game.isOver(s)).toBeNull();
     s = send(s, B, result([]));

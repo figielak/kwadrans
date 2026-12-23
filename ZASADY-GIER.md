@@ -205,10 +205,10 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
 
 ### Narysuj koło (`kolo`)
 - Limit 120 s na wszystkie próby, wspólny termin od końca instrukcji: ani próba, ani koniec prób rywala go nie odnawia.
-- Do 10 prób palcem, liczy się najlepsza. Punkty rysunku w układzie 0-1 względem kwadratowego płótna.
+- Do 10 prób palcem, liczy się średnia z trzech najlepszych (`COUNTED`), a brakująca do trzech liczy się jak 0. Punkty rysunku w układzie 0-1 względem kwadratowego płótna.
 - Na środku płótna jest mała kropka (pomoc w wyobrażeniu sobie koła); ocena nie zależy od położenia rysunku.
 - Każda próba to osobny ruch `result` z `points` (20-1000 punktów, wszystkie w 0-1). Pusta lista kończy pozostałe próby
-  (zostaje dotychczasowa najlepsza); to też ruch po limicie czasu.
+  (zostaje średnia z dotychczasowych trzech najlepszych); to też ruch po limicie czasu.
 - Ocenę liczy serwer (`judge`), klient woła tę samą funkcję przed wysłaniem i niedokończonego koła nie wysyła, więc nie zużywa próby.
   Odrzucony rysunek: potrząśnięcie płótna i powód pod nim, bez wibracji (ruch zignorowany, nie pomyłka).
 - `judge`: obcina rysunek po pełnym obrocie (zakładka nie liczy się), dopasowuje okrąg (metoda Kåsy), potem:
@@ -216,23 +216,33 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
   - promień poniżej 0,15: `small`, 0 pkt,
   - inaczej `score = 1000 × (1 − 4 × średni błąd promienia / r)² × (1 − przerwa)`, gdzie przerwa między początkiem
     a końcem liczona w częściach obwodu, pierwsze 3% za darmo.
-- `judge` zwraca też dopasowany okrąg (`circle`). Po próbie klient pokazuje go przerywaną linią, rysunek koloruje według
-  odchylenia od niego (zielony blisko, czerwony od 10% promienia), a na środku płótna wynik z porównaniem do najlepszej próby.
-- Wynik 0-1000 (dziesiąte części procenta), więcej lepiej. Stan trzyma `best` i `worst` każdego gracza.
-- Ekran końcowy: karta na gracza w kolejności rankingu (nick, duży najlepszy wynik), pod nią miniatury „Najlepsza” (z przerywanym idealnym okręgiem) i „Najgorsza”; bez osobnej tabeli wyników.
+- `judge` zwraca też dopasowany okrąg (`circle`). Po próbie przez 0,5 s kolor biegnie po rysunku od początku do końca (zielony blisko okręgu, czerwony od 10% promienia), a procent w środku koła dobiega razem z nim;
+  potem pojawia się przerywany okrąg, znak najgorszego miejsca, „Najlepsza próba!”, „W trójce” albo „Poza trójką” i jedno zdanie o błędzie, który kosztował najwięcej
+  (`diagnose` w `koloShow.ts`: przerwa, koniec obok początku, owal, falowanie, jedno wgniecenie). Dotknięcie płótna od razu zaczyna następną próbę i przerywa odsłonę.
+- Nad płótnem stoi rząd dziesięciu prób z małymi rysunkami (te z trójki w kolorze gracza) i średnia, od trzeciej próby. Po odświeżeniu strony zamiast wcześniejszych rysunków są same oceny.
+- Od trzeciej próby „Zostaw ten wynik i zakończ”. Dziesiąta próba jest wysyłana po 1,8 s, żeby było widać jej ocenę.
+- Wynik 0-1000 (dziesiąte części procenta), więcej lepiej. Stan trzyma trzy najlepsze próby (`top`) i oceny wszystkich po kolei (`scores`).
+  Rekordy sprzed średniej z trzech (jedna najlepsza próba) zostają bez przeliczania, choć dziś trudniej je pobić; ich rekordowa partia pokazuje tę jedną próbę.
+- Ekran końcowy: karta na gracza w kolejności rankingu (nick, duży wynik), pod nią trzy najlepsze próby z przerywanym idealnym okręgiem i oceną; bez osobnej tabeli wyników.
 - Koniec, gdy każdy ma 10 prób (pusta lista kończy pozostałe). Dlatego Koło nie używa `ranked`: koniec zależy od `waitingFor`, nie od pierwszego wyniku (ZASADY-GIER §1).
 
 ### Odcień (`kolor`)
 - 5 kolorów HSB; każdy widać 2 s, potem gracz odtwarza go suwakami barwy (0-359), nasycenia i jasności (0-100).
-- Cele losowane bez prawie szarych i prawie czarnych: nasycenie 25-100, jasność 30-100.
-- Jeden ruch z 5 kolorami (wszystkie składowe int). Wynik liczy serwer: suma ΔE (CIE76 w Lab), każda ucięta do 100,
-  zapisana w dziesiątych częściach (int). Mniej lepiej.
+- W dwóch ostatnich rundach (`PAIR_FROM`) przez te same 2 s widać dwa kolory obok siebie, a dopiero po ich zniknięciu wiadomo, który odtworzyć: jego miejsce zajmuje podgląd, drugie zostaje puste.
+  Drugi kolor (`decoys`) jest odległy od celu o 30-70 punktów (`DECOY_RANGE`), a strona celu jest losowa.
+- Kolory losowane bez prawie szarych i prawie czarnych: nasycenie 25-100, jasność 30-100.
+- Jeden ruch z 5 kolorami (wszystkie składowe int). Wynik liczy serwer: suma odległości, czyli podwojonych ΔE (CIEDE2000), każda ucięta do 100,
+  zapisana w dziesiątych częściach (int). Mniej lepiej. CIEDE2000 jest bliższe temu, co widzi oko: dawne CIE76 za tę samą widoczną różnicę odejmowało od 9 do 25 punktów.
+  Podwojenie trzyma typowy wynik z pamięci tam, gdzie był (około 85%), a losowy strzał daje około 30%.
 - Pusta lista = limit czasu = 5 × 100.
-- Ekran: licznik „Kolor 1/5” w pasku `Stats`, wzór i podgląd mają ten sam rozmiar (duże pole wydaje się jaśniejsze i bardziej nasycone), suwaki startują losowo,
-  przycisk „Zatwierdź kolor” w kolorze gracza. Po zatwierdzeniu porównanie: wzór i odpowiedź obok siebie, zgodność w % (100 − ΔE)
-  i podpowiedzi z `hints` („za ciemny”, „za mało nasycony”, „za bardzo w stronę żółci”; progi: jasność 8, nasycenie 10, barwa 10°).
-  Po ostatnim kolorze nie ma porównania, od razu ekran wyników (pary wszystkich kolorów są tam).
-- Tabela wyników pokazuje średnią zgodność w % (100 − suma ΔE / 5); kolejność ta sama co po sumie ΔE. Pod tabelą notka „więcej znaczy lepiej”,
+- Rekordy sprzed zmiany (pięć pojedynczych kolorów, CIE76) zostają bez przeliczania, choć nie są porównywalne; stara rekordowa partia pokazuje pary kolorów bez procentów.
+- Ekran: pasek `Stats` z licznikiem „Kolor 1/5” i średnią dotychczasowych, wzór i podgląd mają ten sam rozmiar (duże pole wydaje się jaśniejsze i bardziej nasycone), suwaki startują losowo,
+  przycisk „Zatwierdź kolor” w kolorze gracza; wszystko mieści się na 360×640. Po zatwierdzeniu, także ostatniego koloru, wzór i odpowiedź stoją obok siebie, a suwaki zostają na miejscu:
+  na każdym jest znak wzoru, pasek pomyłki od gałki gracza (0,4 s; na barwie krótszą drogą, także przez brzeg) i podpowiedź z `hints`
+  („za ciemny”, „za mało nasycony”, „za bardzo w stronę żółci”; progi: jasność 8, nasycenie 10, barwa 10°) albo „blisko”.
+  Zgodność w % (100 − odległość) dobiega przez 0,5 s; od 96% „Nie do odróżnienia!” z błyskiem i wibracją 25, od 90% „Bardzo blisko”,
+  a gdy odpowiedź jest bliżej drugiego koloru niż celu, „Bliżej drugiego koloru”. Po ostatnim kolorze wynik idzie na serwer po 2,5 s albo po „Zobacz wynik”.
+- Tabela wyników pokazuje średnią zgodność w %; kolejność ta sama co po sumie odległości. Pod tabelą notka „więcej znaczy lepiej”,
   nad parami legenda „wzór | odpowiedź”; wszystkie procenty z jednym miejscem po przecinku.
 
 ### Policz kropki (`kropki`)
@@ -300,29 +310,31 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   pomyłki wszystkich graczy, najbliższa w jego kolorze (w trakcie tylko własne, po końcu wszystkich).
 
 ### Środek (`srodek`)
-- 10 rund, w każdej odcinek pod losowym kątem na kwadratowym polu; gracz dotyka jego środka.
-- Odcinki losowane: kąt dowolny, długość 0,5-0,9 boku pola, oba końce co najmniej 0,05 od krawędzi, środek w losowym miejscu,
-  na ile pozwala długość. Długie, bo niedokładność palca jest stała (kilka px), a pomyłka oka rośnie z długością:
-  na krótkim odcinku gra mierzyłaby palec, nie oko.
+- 10 rund, w każdej linia na kwadratowym polu; gracz dotyka jej połowy. Rodzaje (`KINDS`) idą zawsze w tej samej kolejności,
+  żeby każda partia była tak samo trudna: 4 proste, 3 łuki, 3 łamane. Losuje się ich wygląd i miejsce; cała linia leży co najmniej 0,05 od krawędzi.
+- Prosta: kąt dowolny, długość 0,5-0,9 boku pola. Łuk: skręca łącznie o 2-3,2 radiana, coraz mocniej ku jednemu końcowi, więc nie ma osi symetrii, która zdradzałaby połowę.
+  Łamana: trzy różne ramiona (18-25%, 30-35% i reszta, w losowej kolejności) i dwa zagięcia po 46-109° w przeciwne strony, więc nigdy się nie przecina.
+  Dłuższy bok ramki łuku i łamanej ma 0,65-0,85 boku pola. Linie są długie, bo niedokładność palca jest stała (kilka px), a pomyłka oka rośnie z długością.
 - Jeden ruch z 10 punktami dotknięcia (`x`, `y` w ułamkach pola). Wynik liczy serwer, więc nie zależy od rozmiaru telefonu.
-- Dotknięcie jest rzutowane prostopadle na prostą odcinka i błąd rundy to odległość rzutu od środka, mierzona wzdłuż odcinka,
-  w procentach jego długości (koniec odcinka = 50%). Każda runda waży więc tyle samo, niezależnie od długości.
-  Odchylenie w bok nic nie kosztuje: liczy się tylko to, czy gracz dobrze ocenił połowę.
-- Strefa akceptacji: dotknięcie dalej niż 60 umownych px od odcinka (pole ma bok 300 px; strefa jest w px, bo dotyczy palca) (od najbliższego punktu, także za końcami) nie jest odpowiedzią.
-  Strefa jest szeroka, żeby dało się celować obok odcinka i nie zasłaniać go palcem (lupa nad kaflem tego nie załatwiała).
-  Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim punktem. Dzięki temu przypadkowe stuknięcie w puste pole nie psuje rundy,
-  a rzutowania nie da się nadużyć, stukając daleko obok.
-- Wynik = suma błędów z 10 rund, zapisana w dziesiątych częściach procenta (int), mniej lepiej. Największy możliwy błąd rundy
-  to koniec odcinka plus strefa (50% + 40% na najkrótszym), więc jedna wpadka nie kosztuje więcej.
-- Pusta lista = limit czasu = 10 × 100% (więcej niż najgorsza uczciwa partia).
-- Ekran: kwadratowy kafel z odcinkiem (poprzeczne kreski na końcach). Liczy się miejsce podniesienia palca: punkt można przytrzymać
-  i przesunąć. W trakcie celowania pierścień pokazuje rzut na odcinek
-  (tylko w strefie akceptacji). Puszczenie poza strefą: potrząśnięcie odcinka i „Dotknij bliżej odcinka”, bez wibracji (to nie pomyłka), runda trwa dalej.
-  Po puszczeniu przez 1 s widać własny punkt na odcinku (kolor gracza), prawdziwy środek (pierścień), odcinek błędu między nimi
-  i błąd w %; kolor według celności: do 2% zielony z „Idealnie!”, do 8% zwykły, dalej ostrzegawczy.
-  Potem sama wskakuje następna runda; po dziesiątej wynik idzie na serwer.
-- Ekran końcowy: jedna tabela, rundy 1-10 w kolumnach, gracze w wierszach (kolejność rankingu). Liczby w kolorach celności,
-  najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+- Liczy się punkt linii najbliższy dotknięciu, a błąd rundy to jego odległość od połowy mierzona po linii, w procentach jej długości (koniec = 50%, więcej się nie da).
+  Każda runda waży więc tyle samo, niezależnie od długości. Odchylenie w bok nic nie kosztuje: liczy się tylko to, czy gracz dobrze ocenił połowę.
+- Strefa akceptacji: dotknięcie dalej niż 60 umownych px od linii (pole ma bok 300 px; strefa jest w px, bo dotyczy palca) nie jest odpowiedzią.
+  Strefa jest szeroka, żeby dało się celować obok linii i nie zasłaniać jej palcem (lupa nad kaflem tego nie załatwiała).
+  Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim punktem. Dzięki temu przypadkowe stuknięcie w puste pole nie psuje rundy.
+- Wynik = suma 9 najmniejszych błędów (`COUNTED`), zapisana w dziesiątych częściach procenta (int), mniej lepiej. Najgorsza runda odpada, więc jedna wpadka nie przekreśla partii.
+- Pusta lista = limit czasu = 9 × 100% (więcej niż najgorsza uczciwa partia).
+- Rekordy sprzed zmiany (10 prostych, suma wszystkich rund) zostają bez przeliczania, choć nie są porównywalne; stara rekordowa partia dalej się pokazuje.
+- Ekran: kwadratowy kafel z linią (poprzeczne kreski na końcach). Liczy się miejsce podniesienia palca: punkt można przytrzymać
+  i przesunąć. W trakcie celowania pierścień pokazuje najbliższy punkt linii
+  (tylko w strefie akceptacji). Puszczenie poza strefą: potrząśnięcie linii i „Dotknij bliżej linii”, bez wibracji (to nie pomyłka), runda trwa dalej.
+  Po puszczeniu przez 1 s widać własny punkt (kolor gracza), prawdziwą połowę (pierścień), błąd między nimi, a obok każdej z dwóch części linii jej udział
+  („47,5%” i „52,5%”). Pod kaflem stoi błąd w %.
+  Kolor według celności: do 2% zielony z „Idealnie!” (do 0,5% „W punkt!”), błyskiem od połowy do końców, wibracją 25 i serią od dwóch trafień z rzędu, do 8% zwykły, dalej ostrzegawczy;
+  taka pomyłka, gdy jest najgorsza w partii, ma dopisek „na razie odpada”.
+  Potem sama wskakuje następna runda (dotknięcie kafla po 0,3 s kończy odsłonę wcześniej); po dziesiątej wynik idzie na serwer.
+- Ekran końcowy: jedna tabela, rundy 1-10 w kolumnach, gracze w wierszach (kolejność rankingu). Liczby w kolorach celności, runda, która odpadła, przekreślona,
+  najlepszy w rundzie (bez remisu) ma tło w kolorze gracza. Pod tabelą wszystkie własne strzały na jednej linii i jedno zdanie (`habit` w `srodekShow.ts`):
+  stałe odchylenie w jedną stronę albo rodzaj linii, na którym gracz traci najwięcej.
 
 ### Stój! (`stoj`)
 - 30 s. Jedno duże pole zapala się na zielono (dotknij) albo czerwono (nie wolno), potem na chwilę gaśnie i przychodzi następny bodziec.
@@ -408,10 +420,12 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   nie szybciej niż 0,35 s na zamianę (tylko lokalnie, znika po odświeżeniu).
 
 ### Wieża (`wieza`)
-- Do 30 pięter. Pole ma szerokość 1. Na dole leży podstawa o szerokości 0,4 na środku pola; każdy następny klocek ma szerokość
+- Do 60 pięter. Pole ma szerokość 1. Na dole leży podstawa o szerokości 0,4 na środku pola; każdy następny klocek ma szerokość
   poprzedniego i jeździ w poziomie od krawędzi do krawędzi pola, a gracz zatrzymuje go dotknięciem.
 - Odchyłka od poprzedniego klocka najwyżej 0,02 (`SNAP`) to trafienie idealne: klocek wyrównuje się i zachowuje szerokość.
   Większa odchyłka: zostaje tylko część wspólna z poprzednim klockiem, reszta jest ucinana.
+- Seria: trzecie idealne trafienie z rzędu (`GROW_FROM`) i każde następne w tej serii poszerza położony klocek o 0,03 (`GROW`),
+  po równo w obie strony, najwyżej do szerokości podstawy i bez wychodzenia poza pole. Ucięcie zeruje serię.
 - Część wspólna węższa niż 0,02 (`MIN_WIDTH`) to pudło i koniec partii. Pierwszy klocek zawsze trafia (przy podstawie 0,4 nie da się
   odjechać dalej niż o 0,3), pudło jest możliwe dopiero na zwężonej wieży.
 - Tempo rośnie: prędkość klocka to 0,5 pola na sekundę na pierwszym piętrze i o 0,03 więcej na każdym następnym.
@@ -421,16 +435,21 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Niedotknięty klocek spada sam po 5 s (`MAX_STOP_MS`) tam, gdzie akurat jest.
 - Jeden ruch ze `stops`: czasy zatrzymania kolejnych klocków w ms od ich startu (int 0-5000). Wynik liczy serwer (`build`):
   `height` = liczba położonych klocków, `width` = szerokość ostatniego położonego (przy 0 klocków szerokość podstawy).
-  Czasy po pudle są ignorowane.
+  Czasy po pudle są ignorowane. Stan trzyma też czasy każdego gracza (`stops`), z których ekran końcowy i rekordowa partia rysują wieżę.
+- Rekordy sprzed serii (limit 30 pięter, bez poszerzania) zostają bez przeliczania, choć dziś łatwiej o wyższą wieżę; ich rekordowa partia nie ma rysunku.
 - Ranking: wyższa wieża wyżej, przy równych szerszy ostatni klocek; równe oba to remis.
-- Walidacja: najwyżej 30 czasów, każdy całkowity 0-5000. Pusta lista = limit czasu = 0 pięter.
-- Ruch `progress` (`height` = wysokość wieży, int 1-29) po każdym położonym klocku poza trzydziestym: tylko do podglądu u rywali
-  (pierścień na kropkach graczy, po ich dotknięciu pasek i `10/30`), nie wpływa na wynik. Po oddaniu wyniku pierścień jest pełny, a pigułka pokazuje wysokość z wyniku.
+- Walidacja: najwyżej 60 czasów, każdy całkowity 0-5000. Pusta lista = limit czasu = 0 pięter.
+- Ruch `progress` (`height` = wysokość wieży, int 1-59) po każdym położonym klocku poza sześćdziesiątym: tylko do podglądu u rywali
+  (pierścień na kropkach graczy, po ich dotknięciu pasek i `10/60`), nie wpływa na wynik. Po oddaniu wyniku pierścień jest pełny, a pigułka pokazuje wysokość z wyniku.
   Limit przez `turn()` ze stałym kluczem: ruch `progress` nie odnawia 180 s, nawet gdy gra już tylko jedna osoba.
-- Ekran: kwadratowy kafel, widać 8 górnych pięter, klocki w kolorze gracza. Dotknięcie kafla zatrzymuje klocek. Trafienie idealne
-  błyska na zielono, ucięty kawałek robi się czerwony i spada. Nad wieżą na chwilę pojawia się ocena: „Idealnie!”, procent klocka,
-  który został, albo „Pudło”. Statystyki: wysokość, szerokość i seria (trafienia idealne z rzędu). Pod kaflem jedno zdanie podpowiedzi.
-  Pudło to wibracja 60 i po 1 s wynik.
+  Zapas (model, nie pomiar): przy jednym pełnym przejeździe klocka tam i z powrotem na każde piętro wszystkie 60 trwa około 71 s, a z końcem partii 72 s.
+- Ekran: kwadratowy kafel, widać 8 górnych pięter, klocki w kolorze gracza. Dotknięcie kafla zatrzymuje klocek, który krótko osiada (wibracja 8).
+  Ocena stoi obok położonego piętra, nigdy na torze następnego klocka: „Idealnie!”, w serii „Idealnie ×3” (i „+3%”, gdy klocek rośnie) albo strata „−8%” w procentach pola.
+  Błysk idealnego trafienia obejmuje tyle pięter, ile ma seria (najwyżej 8). Ucięty kawałek odpada na zewnątrz w stronę błędu.
+  Co 10 pięter jest linia z numerem, a niebo za wieżą zmienia się (zachód, zmierzch, noc, gwiazdy). Statystyki: wysokość, szerokość i seria.
+  Pudło to wibracja 60: klocek przez 0,35 s stoi obok wieży, luka jest zaznaczona, a napis mówi „Za wcześnie” albo „Za późno” i ile brakło (w procentach pola
+  do najwęższego klocka, który by się utrzymał); po 1 s wynik.
+- Ekran końcowy: pod wynikami całe wieże wszystkich graczy obok siebie w jednej skali, klocek z pudła jako obrys; w solo też piętro, na którym ucięto najwięcej.
   Ruch klocka jest treścią gry, więc działa także przy `prefers-reduced-motion`.
 
 ### Owocowy słoik (`sloik`)
@@ -722,14 +741,17 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ### Tort (`tort`)
 - 5 tortów (`CAKES`), każdy okrągły; gracz dzieli go cięciami od środka do brzegu na podaną liczbę równych kawałków.
+- Podwójna porcja (`DOUBLE`): w tortach na 4 i 6 kawałków pierwszy kawałek zgodnie z zegarem od gotowego cięcia (`double`, znak „×2”) ma być dwa razy większy
+  od pozostałych, czyli 2/5 i 2/7 tortu. Zawsze te same dwa torty, żeby każda partia była tak samo trudna; to one bez tej zasady dzieliły się prawie „na krzyż”.
+  Rekordy sprzed tej zasady (same równe torty) zostają bez przeliczania, choć dziś trudniej je pobić. Tort bez pola `double` dzieli się po równo.
 - Liczby kawałków to potasowane 3, 4, 5, 6, 7 (każda dokładnie raz w partii). Każdy tort ma jedno gotowe cięcie pod losowym kątem
   (`first`, int 0-359°), to samo dla wszystkich; bez niego obrót całości byłby dowolny i nie byłoby czego odsłaniać jako ideału.
 - Gracz stawia pozostałe `pieces − 1` cięć; każde to kąt w stopniach (liczba, 0 ≤ kąt < 360, niekoniecznie całkowita).
 - Jeden ruch z 5 listami kątów, i-ta ma dokładnie `pieces − 1` pozycji. Wynik liczy serwer.
-- Błąd tortu (`error`): kawałki to odstępy między kolejnymi cięciami po okręgu (razem z gotowym); błąd = suma |kawałek − 360°/n| / 2,
+- Błąd tortu (`error`): kawałki to odstępy między kolejnymi cięciami po okręgu (razem z gotowym); błąd = suma |kawałek − jego należna wielkość| / 2 (należna: 360°/n, a przy podwójnej porcji 360°/(n + 1) i dwa razy tyle),
   w procentach całego tortu. Czyli tyle tortu trzeba by przełożyć między talerzami, żeby każdy miał równo.
   Kolejność cięć na liście nie ma znaczenia. Dwa cięcia w tym samym miejscu to kawałek o zerowej szerokości (dozwolone, po prostu drogie).
-- Najgorszy uczciwy tort to wszystkie cięcia na gotowym: (n − 1)/n tortu, przy 7 kawałkach 85,7%.
+- Najgorszy uczciwy tort to wszystkie cięcia na gotowym: (n − 1)/n tortu, a z podwójną porcją n/(n + 1); najwyżej 85,7% (7 kawałków albo 6 z podwójnym).
 - Wynik = suma błędów z 5 tortów, zapisana w dziesiątych częściach procenta (int), mniej lepiej.
 - Pusta lista = limit czasu = 5 × 100% (`MAX_ERROR`, więcej niż najgorsza uczciwa partia).
 - Bez ruchu `progress` (5 krótkich rund).
@@ -737,9 +759,11 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Dotknięcie tortu stawia cięcie pod kątem palca (dopóki brakuje) i można je od razu przeciągnąć; dotknięcie do 24 px ekranu (`GRAB_PX`) od odcinka
   własnego cięcia łapie najbliższe z nich i przesuwa (odległość od odcinka, nie kąt, więc tak samo przy środku i przy brzegu);
   dalsze dotknięcie nie rusza żadnego cięcia, tylko stawia nowe, jeśli brakuje. Gotowego cięcia nie da się ruszyć. Po komplecie cięć przycisk „Pokrój” (kolor gracza).
-  Potem przez 1,5 s widać idealne cięcia (przerywane, liczone od gotowego) i błąd w %; kolor według celności: do 2% zielony z „Idealnie!”,
-  do 8% zwykły, dalej ostrzegawczy. Potem sam wskakuje następny tort; po piątym wynik idzie na serwer.
-- Ekran końcowy: jedna tabela, torty 1-5 w kolumnach (z liczbą kawałków), gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+  Każdy z pięciu tortów ma inne ciasto; ozdobą jest tylko równy krem na brzegu, bo wzorów dałoby się użyć jako podziałki. Podwójna porcja jest lekko rozjaśniona, gdy ma już koniec.
+  Po „Pokrój” (wibracja 25) przez 1,5 s kawałki stoją rozsunięte: za duże w kolorze ostrzeżenia z „+4%”, za małe przyciemnione z „−4%” (od 1% tortu, zawsze co najmniej
+  największa odchyłka). Położenia idealnych cięć nie pokazujemy: jeden zły kawałek przesuwa wszystkie następne cięcia, więc wyglądały na złe. Pod tortem błąd w %;
+  kolor według celności: do 2% zielony z „Idealnie!”, bez oznaczeń i z błyskiem, do 8% zwykły, dalej ostrzegawczy. Potem sam wskakuje następny tort; po piątym wynik idzie na serwer.
+- Ekran końcowy: jedna tabela, torty 1-5 w kolumnach (z liczbą kawałków), gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza. Pod liczbami pokrojone torty każdego gracza.
 
 ### Zakupy (`zakupy`)
 - Jedna runda. Przez 10 s (`SHOW_MS`) widać listę zakupów: 10 przedmiotów (`LIST`, emoji). „Mam!” kończy pokaz wcześniej, bez premii: czas liczy się dopiero od półki. Potem lista znika i pojawia się półka
@@ -805,11 +829,13 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ### Nożyczki (`nozyczki`)
 - 5 kształtów (`SHAPES`), te same dla wszystkich; gracz jednym ruchem palca przecina każdy prostą tak, żeby obie części miały równe pole.
-- Kształt to gęsty wielokąt (64 wierzchołki, współrzędne 0-1 w ułamkach pola, zaokrąglone do 3 miejsc). Promień jest funkcją kąta:
-  losowa baza (0,20-0,26 boku pola, więc rozmiar też się zmienia) razy (1 + suma czterech fal o losowej amplitudzie i fazie),
-  więc kształt jest gładki, nie przecina sam siebie i nie ma symetrii.
-  Całość jest losowo przesunięta w polu (margines 0,05 od krawędzi), żeby środek kafla niczego nie podpowiadał.
-  Ekran rysuje ten sam wielokąt, więc pole na ekranie i na serwerze jest to samo.
+- Rodzaje (`KINDS`) idą zawsze w tej samej kolejności, żeby każda partia była tak samo trudna, a losuje się ich wygląd: dwie plamy, plama z dziurą,
+  dwie osobne wyspy (druga ma promień 0,60-0,72 pierwszej, więc sama linia między nimi nie dzieli po równo), na końcu długi i powyginany.
+- Dłuższy bok kształtu ma 0,68-0,80 boku pola: przesunięcie linii o 10 px kosztuje zwykle 5-7 punktów, więc liczy się oko, a nie grubość palca (dawniej około 9).
+  Kształt jest losowo przesunięty w polu (margines 0,05 od krawędzi), żeby środek kafla niczego nie podpowiadał.
+- Każdy kształt to jeden gęsty wielokąt (współrzędne 0-1 w ułamkach pola, zaokrąglone do 3 miejsc). Dziura i druga wyspa są dołączone mostkiem o zerowej szerokości,
+  który nie ma pola. Dziury się nie liczy, a obie wyspy liczą się razem. Ekran rysuje ten sam wielokąt, bez obrysu, więc pole na ekranie i na serwerze jest to samo.
+- Rekordy sprzed zmiany kształtów (pięć mniejszych plam) zostają bez przeliczania, choć nie są w pełni porównywalne; stara rekordowa partia dalej się rysuje.
 - Cięcie to prosta przez punkt dotknięcia i punkt puszczenia palca (`a`, `b`), przedłużona w obie strony; jak długi był ruch, nie ma znaczenia.
 - Wynik liczy serwer: `split` obcina wielokąt do obu stron prostej, `share` to udział jednej strony w polu kształtu.
   Gdy prosta tnie kształt na więcej niż dwa kawałki, liczą się strony prostej (kawałki po tej samej stronie się sumują).
@@ -820,11 +846,12 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Jeden ruch z 5 cięciami. Wynik = suma błędów, zapisana w dziesiątych częściach punktu procentowego (int), mniej lepiej.
 - Pusta lista = limit czasu = 5 × 50% (`MAX_ERROR`, tyle co cięcie obok kształtu; każda uczciwa runda kosztuje mniej).
 - Bez ruchu `progress` (5 krótkich rund).
-- Ekran: kwadratowy kafel z kształtem. Przeciąganie pokazuje prostą przez cały kafel w kolorze gracza, puszczenie tnie.
-  Cięcie, które nie jest odpowiedzią: potrząśnięcie i „Przetnij kształt”, bez wibracji (to nie pomyłka), runda trwa dalej.
-  Po cięciu przez 1,5 s obie części mają kolor gracza o różnym kryciu, pod kaflem ich udziały („53,0% | 47,0%”); kolor według celności:
-  do 1 zielony z „Idealnie!”, do 5 zwykły, dalej ostrzegawczy. Potem sam wskakuje następny kształt; po piątym wynik idzie na serwer.
-- Ekran końcowy: jedna tabela, kształty 1-5 w kolumnach, gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+- Ekran: kwadratowy kafel z wycinanką z papieru, w każdej rundzie w innym kolorze. Przeciąganie pokazuje prostą przez cały kafel w kolorze gracza i kropkę tam, gdzie zaczął się ruch; puszczenie tnie.
+  Ruch, który nie jest cięciem: potrząśnięcie i powód („Za krótki ruch…” albo „Linia minęła kształt”), bez wibracji (to nie pomyłka), runda trwa dalej.
+  Po cięciu (wibracja 25) biegnie iskra, a przez 1,5 s części stoją rozsunięte, każda ze swoim udziałem („53,0%”). Na większej w kolorze ostrzeżenia zaznaczony jest nadmiar,
+  aż do równoległej prostej, przy której byłoby po równo (`half`). Pod kaflem błąd: do 1 zielony z „Idealnie!” i błyskiem, bez nadmiaru, do 5 zwykły, dalej ostrzegawczy.
+  Potem sam wskakuje następny kształt; po piątym wynik idzie na serwer.
+- Ekran końcowy: jedna tabela, kształty 1-5 w kolumnach, gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza. Pod liczbami pocięte kształty każdego gracza.
 
 ### Sudoku (`sudoku`)
 - Plansza 4×4 (`SIZE`), bloki 2×2, cyfry 1-4: w każdym wierszu, kolumnie i bloku każda cyfra dokładnie raz.

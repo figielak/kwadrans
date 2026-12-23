@@ -1,14 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { build, left, LEVELS, MAX_STOP_MS, MIN_WIDTH, type Move, SNAP, START_WIDTH, type State, type View, wieza as game } from "./wieza.ts";
+import { build, GROW, GROW_FROM, left, LEVELS, MAX_STOP_MS, MIN_WIDTH, type Move, SNAP, START_WIDTH, type State, type View, wieza as game } from "./wieza.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
-// - 1-6 graczy grają naraz u siebie tę samą wieżę: najwyżej 30 pięter, serwer losuje stronę startu każdego klocka,
+// - 1-6 graczy grają naraz u siebie tę samą wieżę: najwyżej 60 pięter, serwer losuje stronę startu każdego klocka,
 // - klocek ma szerokość poprzedniego i jeździ od krawędzi do krawędzi; pozycja to wzór od czasu (left), tempo rośnie z każdym piętrem,
 // - odchyłka do 0,02 wyrównuje klocek bez ucinania, większa zostawia część wspólną, część wspólna poniżej 0,02 to pudło i koniec,
+// - od trzeciego idealnego trafienia z rzędu klocek poszerza się o 0,03 (w obie strony po równo), najwyżej do szerokości podstawy; ucięcie zeruje serię,
 // - klient oddaje jeden wynik: czasy zatrzymania kolejnych klocków (int 0-5000 ms), wieżę liczy serwer (build),
-// - ruch progress zgłasza wysokość wieży (1-29) do podglądu u rywali i nie odnawia limitu,
-// - ranking: wyższa wieża wyżej, przy równych szerszy ostatni klocek; zwycięzca tylko przy 2+ graczach i bez remisu.
+// - ruch progress zgłasza wysokość wieży (1-59) do podglądu u rywali i nie odnawia limitu,
+// - ranking: wyższa wieża wyżej, przy równych szerszy ostatni klocek; zwycięzca tylko przy 2+ graczach i bez remisu,
+// - stan trzyma czasy zatrzymania każdego gracza (`stops`), żeby ekran końcowy i rekordowa partia mogły narysować wieżę.
 
 const A = "ania";
 const B = "bartek";
@@ -71,9 +73,13 @@ describe("definicja", () => {
     expect(game.isOver(fresh())).toBeNull();
   });
 
-  test("najwyżej 30 pięter, podstawa 0,4, tolerancja i najwęższy klocek 0,02, klocek spada sam po 5 s", () => {
-    expect([LEVELS, START_WIDTH, SNAP, MIN_WIDTH, MAX_STOP_MS]).toEqual([30, 0.4, 0.02, 0.02, 5000]);
+  test("najwyżej 60 pięter, podstawa 0,4, tolerancja i najwęższy klocek 0,02, klocek spada sam po 5 s", () => {
+    expect([LEVELS, START_WIDTH, SNAP, MIN_WIDTH, MAX_STOP_MS]).toEqual([60, 0.4, 0.02, 0.02, 5000]);
   });
+
+  test("klocek rośnie od trzeciego idealnego z rzędu o 0,03", () => expect([GROW_FROM, GROW]).toEqual([3, 0.03]));
+
+  test("partia sprzed tej zmiany nie toczy się dalej po wdrożeniu", () => expect(game.stateVersion).toBe(1));
 });
 
 describe("setup", () => {
@@ -84,7 +90,7 @@ describe("setup", () => {
     expect(view(s, "").sides).toEqual(view(s, A).sides);
   });
 
-  test("strona startu dla każdego z 30 pięter", () => {
+  test("strona startu dla każdego z 60 pięter", () => {
     const { sides } = view(fresh());
     expect(sides).toHaveLength(LEVELS);
     for (const side of sides) expect(typeof side).toBe("boolean");
@@ -147,7 +153,7 @@ describe("wieża", () => {
   const tower = (perfect: number, ...offsets: number[]) => build(sides, stops(s, perfect, ...offsets));
 
   test("bez klocków: wysokość 0 i szerokość podstawy", () => {
-    expect(build(sides, [])).toEqual({ blocks: [], height: 0, width: START_WIDTH });
+    expect(build(sides, [])).toEqual({ blocks: [], streaks: [], height: 0, width: START_WIDTH });
   });
 
   test("trafienie idealne wyrównuje klocek i zachowuje szerokość", () => {
@@ -185,7 +191,7 @@ describe("wieża", () => {
     expect(tower(0, 0.03).width).toBeLessThan(START_WIDTH - SNAP);
   });
 
-  test("następny klocek ma szerokość poprzedniego i wieża już się nie poszerza", () => {
+  test("następny klocek ma szerokość poprzedniego, a krótka seria go nie poszerza", () => {
     const { blocks } = tower(0, 0.1, 0, -0.05, 0);
     expect(blocks).toHaveLength(4);
     expect(blocks[1]).toEqual(blocks[0]);
@@ -195,6 +201,42 @@ describe("wieża", () => {
 
   test("pierwszy klocek zawsze trafia", () => {
     for (let t = 0; t <= MAX_STOP_MS; t += 10) expect(build(sides, [t]).height).toBe(1);
+  });
+
+  test("seria liczy trafienia idealne z rzędu, ucięcie ją zeruje", () => {
+    expect(tower(2, 0.1, 0, 0).streaks).toEqual([1, 2, 0, 1, 2]);
+  });
+
+  test("dwa idealne z rzędu nie poszerzają, trzecie poszerza o 0,03 w obie strony po równo", () => {
+    const { blocks } = tower(0, 0.1, 0, 0, 0);
+    expect(blocks[2]).toEqual(blocks[0]);
+    expect(blocks[3].width).toBeCloseTo(blocks[0].width + GROW, 9);
+    expect(blocks[3].left).toBeCloseTo(blocks[0].left - GROW / 2, 9);
+  });
+
+  test("każde następne idealne w serii poszerza dalej", () => {
+    const { blocks } = tower(0, 0.2, 0, 0, 0, 0, 0);
+    expect(blocks[5].width).toBeCloseTo(blocks[0].width + 3 * GROW, 9);
+  });
+
+  test("klocek nie rośnie ponad szerokość podstawy", () => {
+    const { blocks } = tower(0, 0.05, 0, 0, 0, 0, 0);
+    expect(blocks.at(-1)!.width).toBe(START_WIDTH);
+    for (const b of blocks) expect(b.width).toBeLessThanOrEqual(START_WIDTH);
+  });
+
+  test("po ucięciu seria do poszerzenia liczy się od nowa", () => {
+    const { blocks } = tower(0, 0.2, 0, 0, 0.05, 0, 0);
+    expect(blocks[5].width).toBeCloseTo(blocks[3].width, 9);
+  });
+
+  test("rosnący klocek nie wychodzi poza pole", () => {
+    // Wieża przesuwana pod samą lewą krawędź, potem seria idealnych.
+    const { blocks } = tower(0, -0.15, -0.14, 0, 0, 0, 0, 0, 0);
+    for (const b of blocks) {
+      expect(b.left).toBeGreaterThanOrEqual(0);
+      expect(b.left + b.width).toBeLessThanOrEqual(1);
+    }
   });
 
   test("część wspólna węższa niż 0,02 to pudło: wieża zostaje, jaka była", () => {
@@ -214,7 +256,7 @@ describe("wieża", () => {
     expect(build(sides, [...missed, 600, 600, 600])).toEqual(build(sides, missed));
   });
 
-  test("wszystkie 30 pięter idealnie", () => {
+  test("wszystkie 60 pięter idealnie", () => {
     expect(tower(LEVELS)).toMatchObject({ height: LEVELS, width: START_WIDTH });
   });
 });
@@ -272,7 +314,7 @@ describe("postęp", () => {
     expect(view(send(send(s, A, progress(3)), A, play(s, 3))).results[A].height).toBe(3);
   });
 
-  test("wysokość od 1 do 29 (trzydzieste piętro to już wynik)", () => {
+  test("wysokość od 1 do 59 (sześćdziesiąte piętro to już wynik)", () => {
     expect(accepts(s, A, progress(0))).toBe(false);
     expect(accepts(s, A, progress(1))).toBe(true);
     expect(accepts(s, A, progress(LEVELS - 1))).toBe(true);
@@ -354,6 +396,16 @@ describe("koniec", () => {
 });
 
 describe("stan", () => {
+  test("stan trzyma czasy zatrzymania każdego gracza, a wieża z nich jest wieżą z wyniku", () => {
+    const s = fresh();
+    expect(view(s).stops).toEqual({});
+    const mine = stops(s, 3, 0.1);
+    const after = send(s, A, { type: "result", stops: mine });
+    expect(after.stops).toEqual({ [A]: mine });
+    expect(build(after.sides, after.stops[A])).toMatchObject(after.results[A]);
+    expect(s.stops).toEqual({});
+  });
+
   test("oddanie wyniku nie zmienia poprzedniego stanu, a stan przeżywa JSON", () => {
     const s = fresh();
     const before = JSON.stringify(s);
