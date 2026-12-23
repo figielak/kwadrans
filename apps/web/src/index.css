@@ -595,6 +595,115 @@ html {
   }
 }
 
+/* Sekwencja: znak na dotkniętym polu odbija się pod palcem; pole w pokazie zamiast tego rośnie i ma poświatę. */
+@keyframes simon-tap {
+  from {
+    transform: scale(0.72);
+  }
+}
+
+/* Sekwencja: po powtórzonej serii pola jaśnieją falą od ostatniego dotknięcia. `--wave` to siła, większa co 5 kroków. */
+@keyframes simon-wave {
+  40% {
+    transform: scale(calc(1 + 0.05 * var(--wave)));
+    filter: brightness(calc(1 + 0.9 * var(--wave)));
+  }
+}
+
+/* Sekwencja: co 5 kroków długość serii wskakuje na środek planszy i gaśnie, zanim ruszy następny pokaz. */
+@keyframes simon-badge {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  40%,
+  75% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* W pamięci: dobra odpowiedź rośnie na kaflu, rozbłyska i osiada. `--lock` to siła, większa od 5. rundy. */
+@keyframes pamiec-lock {
+  30% {
+    transform: scale(calc(1 + 0.18 * var(--lock)));
+    filter: drop-shadow(0 0 calc(12px * var(--lock)) var(--color-success));
+  }
+}
+
+/* Trzy kubki: odkryta kulka wyskakuje spod trafionego kubka i ląduje. `--pop` to siła, większa co 5 rund. */
+@keyframes kubki-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  35% {
+    transform: translateY(calc(-50% * var(--pop))) scale(calc(1 + 0.2 * var(--pop)));
+  }
+  70% {
+    transform: scale(1.2, 0.8);
+  }
+}
+
+/* Zakupy: przy kasie dobry przedmiot podskakuje, gdy jest podliczany. */
+@keyframes zakupy-scan {
+  35% {
+    transform: translateY(-12%) scale(1.18);
+  }
+}
+
+/* Mapa: nagroda za bliski strzał, fala rozchodzi się od prawdziwego miejsca miasta. */
+@keyframes mapa-ping {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Który rok?: liczba, którą licznik pokazuje w czasie odsłony; jako liczba całkowita daje się animować. */
+@property --rok {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.rok-count::after {
+  counter-reset: rok var(--rok);
+  content: counter(rok);
+}
+
+/* Który rok?: pierścień jedzie od ustawionego roku (`--from`, w procentach toru) do prawdziwego. */
+@keyframes rok-travel {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* Który rok?: ślad pomyłki rośnie od ustawionego roku razem z pierścieniem. */
+@keyframes rok-trail {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Który rok?: duży rok przewija się od ustawionego (`--guess`) do prawdziwego razem z pierścieniem. */
+@keyframes rok-count {
+  from {
+    --rok: var(--guess);
+  }
+}
+
 /* Klocki: napis nagrody („Podwójna!”) wyskakuje, stoi i odpływa. */
 @keyframes klocki-shout {
   0% {

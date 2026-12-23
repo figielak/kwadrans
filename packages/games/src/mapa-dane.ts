@@ -3,6 +3,7 @@ export type CityRow = readonly [name: string, lat: number, lon: number];
 
 // Miasta od ok. 55 tys. mieszkańców. Z konurbacji śląskiej tylko Katowice i Gliwice, bez miast przyklejonych do większych:
 // różnica kilku km byłaby zgadywaniem. Współrzędne sprawdzone z GeoNames (różnica do 1,5 km).
+// Kolejność od największego: z niej biorą się progi trudności (`TIERS` w `mapa.ts`).
 export const CITIES: readonly CityRow[] = [
   ["Warszawa", 52.23, 21.01], ["Kraków", 50.06, 19.94], ["Wrocław", 51.11, 17.03],
   ["Łódź", 51.76, 19.46], ["Poznań", 52.41, 16.93], ["Gdańsk", 54.35, 18.65],

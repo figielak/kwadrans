@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { MAX_ANSWER, MAX_VALUE, type Move, type Round, ROUNDS, SHOW_MS, START_OPS, type State, value, type View, wPamieci as game } from "./w-pamieci.ts";
+import { MAX_ANSWER, MAX_VALUE, type Move, type Round, ROUNDS, SHOW_MS, showMs, START_OPS, type State, value, type View, wPamieci as game } from "./w-pamieci.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie te same rundy: liczba startowa i ciąg działań (+, −, ×), najwyżej 12 rund,
@@ -279,8 +279,9 @@ describe("P4-059: stała liczba mnożeń w rundzie", () => {
         const n = i + START_OPS;
         expect(round.ops, `seed ${seed + 1}, runda ${i}`).toHaveLength(n);
         expect(round.ops.filter((o) => o.op === "×"), `seed ${seed + 1}, runda ${i}`).toHaveLength(Math.floor(n / 3));
-        for (const { op, n: k } of round.ops) expect(Number.isInteger(k) && k >= (op === "×" ? 2 : 1) && k <= (op === "×" ? 3 : 9)).toBe(true);
-        for (const v of steps(round)) expect(v >= 1 && v <= MAX_VALUE, `seed ${seed + 1}, runda ${i}: ${v}`).toBe(true);
+        // Jeden expect na rundę: osobny na każdą liczbę nie mieścił się w 5 s na obciążonym komputerze.
+        expect(round.ops.filter(({ op, n: k }) => !(Number.isInteger(k) && k >= (op === "×" ? 2 : 1) && k <= (op === "×" ? 3 : 9))), `seed ${seed + 1}, runda ${i}`).toEqual([]);
+        expect(steps(round).filter((v) => !(v >= 1 && v <= MAX_VALUE)), `seed ${seed + 1}, runda ${i}`).toEqual([]);
       }),
     );
   });
@@ -291,5 +292,21 @@ describe("P4-059: stała liczba mnożeń w rundzie", () => {
       expect(places.size, `runda ${i}`).toBeGreaterThan(1);
     }
     expect(new Set(all.map((rounds) => JSON.stringify(rounds))).size).toBe(all.length);
+  });
+});
+
+// Zmiana zasad 2026-12-23: sąsiednie działania się nie znoszą, a trzy pierwsze rundy pokazują pozycje szybciej.
+describe("bez działań, które się znoszą, i szybszy początek", () => {
+  test("po +n nigdy nie przychodzi od razu −n ani odwrotnie, dla 1000 seedów", () => {
+    for (let seed = 1; seed <= 1000; seed++) {
+      for (const { ops } of fresh([A], seed).rounds) {
+        const undone = ops.findIndex((o, i) => i > 0 && o.op !== "×" && ops[i - 1].op !== "×" && o.op !== ops[i - 1].op && o.n === ops[i - 1].n);
+        if (undone !== -1) expect.fail(`seed ${seed}: ${ops.map((o) => o.op + o.n).join(" ")}`);
+      }
+    }
+  });
+
+  test("rundy 1-3 pokazują pozycję 1 s, dalsze 1,5 s", () => {
+    expect(Array.from({ length: ROUNDS }, (_, i) => showMs(i))).toEqual([1000, 1000, 1000, ...Array(9).fill(SHOW_MS)]);
   });
 });

@@ -177,9 +177,10 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
 - Wyniki mini-gry: komponent `Scores`, wiersz na gracza, „gra…” dopóki nie oddał.
   Gdy jedna liczba nie wystarcza (trafienia, średni czas, błędy), drugi wspólny wzorzec `ScoreTable` w ui.tsx (quizy, Dziesiątki, Stój!, Refleks):
   te same zasady „gra…”, „(ty)”, pucharu, miejsc z remisami i cyfr mono, szczegół (ślad rund Refleksu) pod tabelą, a w solo w osobnym kaflu.
-- Rundy po partii: `RoundTable` z rundami w kolumnach i graczami w wierszach; nad rundami może stać wiersz celów (prawdziwe wartości: cel, rok, wytrzymałość).
+- Rundy po partii: `RoundTable` z rundami w kolumnach i graczami w wierszach; nad rundami może stać wiersz celów (prawdziwe wartości: cel, wytrzymałość).
   Komórka może mieć własny zapis (znak kierunku) i własny kolor bez wyróżniania najlepszego (Balon). Używają go Mapa, Środek, Tort, Nożyczki,
-  Przytrzymaj, Balon, Policz kropki, Kąt i Który rok? (wydarzenia pod tabelą). Odcień to nazwany wyjątek: pary próbek kolorów obok siebie.
+  Przytrzymaj, Balon, Policz kropki i Kąt. Odcień to nazwany wyjątek: pary próbek kolorów obok siebie.
+  Drugi wyjątek to Który rok?: lista wydarzeń z rokiem i pomyłką każdego gracza, bo lata nie mieszczą się w kolumnach, a pomyłka bez wydarzenia nic nie mówi.
 - Kolory tylko z tokenów, zaokrąglenia według wspólnej skali: pełna tabela tokenów, ich ról i skala promieni
   mają jedno źródło w [DESIGN.md §2](DESIGN.md#2-tokeny).
 - Akcja gracza (przycisk w jego kolorze) to klasa `btn-player` obok `btn` (tekst grafitowy, tło `backgroundColor` z koloru gracza);
@@ -271,6 +272,16 @@ animacja tylko go dogania na ekranie.
   | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
+  | `simon-tap` | Sekwencja: znak na dotkniętym polu odbija się pod palcem, od nowa przy każdym dotknięciu; tak samo przedmiot na półce w Zakupach (pierścień zaznaczenia jest od razu) | `0.2s` |
+  | `simon-wave` | Sekwencja: po powtórzonej serii pola jaśnieją falą od ostatnio dotkniętego (co 80 ms), mocniej co 5 kroków; mieści się w przerwie przed pokazem | `0.4s` |
+  | `simon-badge` | Sekwencja: co 5 kroków długość serii wskakuje na środek planszy i gaśnie przed następnym pokazem; przy `prefers-reduced-motion` jej nie ma, liczba stoi w „Serii” | `0.9s` |
+  | `pamiec-lock` | W pamięci: moja dobra odpowiedź z fajką rośnie na kaflu i rozbłyska, mocniej od 5. rundy; mieści się w przerwie przed następnym ciągiem | `0.5s` |
+  | `kubki-pop` | Trzy kubki: kulka wyskakuje spod trafionego kubka i ląduje, wyżej co 5 rund | `0.45s` |
+  | `zakupy-scan` | Zakupy: przy kasie dobry przedmiot podskakuje, gdy jest podliczany; zły ma `tile-miss` | `0.35s` |
+  | `mapa-ping` | Mapa: nagroda za strzał do 50 km, fala od prawdziwego miejsca; do 20 km dwie, druga po 0,15 s. Samo miejsce, linia i liczba stoją od razu. Tak samo Który rok? do 3 lat, dwie fale przy trafieniu co do roku, gdy pierścień już stoi | `0.6s` |
+  | `rok-travel` | Który rok?: pierścień jedzie od ustawionego roku do prawdziwego; dalsza pomyłka trwa dłużej (0,25-0,7 s), potem ocena i suma | `0.7s` |
+  | `rok-trail` | Który rok?: ślad pomyłki w kolorze gracza rośnie razem z pierścieniem | `0.7s` |
+  | `rok-count` | Który rok?: duży rok przewija się od ustawionego do prawdziwego razem z pierścieniem | `0.7s` |
   | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; strzępy pękniętego Balonu, do 20, więcej z większego; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
   | `balon-tap` | Balon: ugięcie i drżenie po stuknięciu, tym mocniejsze, im więcej stuknięć; zależy tylko od ich liczby, więc nie zdradza wytrzymałości | `0.2s` |
   | `balon-away` | Balon: zgarnięty balon odlatuje w górę i gaśnie | `0.5s` |
@@ -296,7 +307,7 @@ animacja tylko go dogania na ekranie.
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
   | `golf-shout` | Minigolf: słowo o moim uderzeniu przy dołku („W dołku!”, „O włos!”, „Za mocno!”) | `1.2s` |
   | `golf-flag` | Minigolf: chorągiewka podskakuje, gdy piłka wpada do dołka | `0.5s` |
-  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos; huk pękniętego Balonu; w Śledzeniu trafiona kulka po rundzie i miejsce mijanki w powtórce; szukany symbol Innego elementu po czasie | `0.35s` |
+  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos; huk pękniętego Balonu; w Śledzeniu trafiona kulka po rundzie i miejsce mijanki w powtórce; szukany symbol Innego elementu po czasie; w Trzech kubkach trafienie, większy co 5 rund | `0.35s` |
   | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu; wskazana kulka Śledzenia | `0.2s` |
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy; pole Balonu, gdy balon pęka | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
@@ -398,9 +409,10 @@ animacja tylko go dogania na ekranie.
   a dotyk to `e.timeStamp` zdarzenia (`markFrame` i `reaction` w `stimulus.ts`). To ujednolica zegar, ale nie usuwa opóźnienia ekranu ani dotyku telefonu.
   Stoper i Wieża liczą od własnego startu, który jest też odniesieniem ich obrazu, więc zostają przy `performance.now()` (różnica obsługi dotyku poniżej 1 ms).
   Pomiar obu metod obok siebie: `?zegar` (`clock.ts`).
-- **Odsłona prawdy od razu, bez animacji** (Mapa, Odcień, Policz kropki, Kąt, Który rok?, Środek, Tort, Nożyczki): cały czas odsłony z zasad
+- **Odsłona prawdy od razu, bez animacji** (Mapa, Odcień, Policz kropki, Kąt, Środek, Tort, Nożyczki): cały czas odsłony z zasad
   jest na odczyt, nic nie wskakuje. Tak samo odsłonięta litera Kalamburów pojawia się bez animacji (wyjątek od `stone-pop` dla nowego elementu).
   Wyjątek: w Policz kropki i Kącie prawda dobiega przez 0,6 s, bo liczenie kropek i obrót ramienia od odpowiedzi do prawdy są treścią odsłony; nie ma tam limitu na odczyt, a „Dalej” działa od razu.
+  Drugi wyjątek: w grze Który rok? pierścień i rok jadą od odpowiedzi do prawdy (najwyżej 0,7 s z 2,5 s odsłony), bo droga pokazuje, jak daleko było; przy `prefers-reduced-motion` stoją od razu.
 - **Zastany stan pokazujemy od razu**: po wejściu, odświeżeniu albo reconnect kamienie, strzały, ścianki i pary stoją bez animacji
   (`useFresh` w ui.tsx); pojawienie (`stone-pop`) dostaje tylko element nowy od pierwszego otrzymanego stanu, a szkoda od rywala nie wibruje ponownie.
 - **Werdykt rundy żyje dłużej niż przerwa**: pływająca liczba Balonu gra pełne 1,6 s, choć następny balon pojawia się po 0,8 s.

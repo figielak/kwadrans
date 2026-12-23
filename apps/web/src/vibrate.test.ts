@@ -77,7 +77,7 @@ describe("pomyłka: 60", () => {
     expect(code).toContain("animate-[tile-miss_0.35s_ease-out]");
   });
 
-  test("błąd Sekwencji wibruje i przez 1 s pokazuje złe i właściwe pole, wynik idzie od razu", () => {
+  test("błąd Sekwencji wibruje i przez 1 s pokazuje złe i właściwe pole, wynik idzie po odsłonie", () => {
     const code = read("games/Simon.tsx");
     expect(code).toContain("navigator.vibrate?.(VIBRATE.mistake)");
     expect(code).toMatch(/REVEAL_MS = 1000/);

@@ -102,7 +102,9 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Stan trzyma też `times` każdego gracza (tabela i ślad rund na końcu; liczba kar to czasy równe 1000).
 
 ### Sekwencja (`simon`)
-- Sekwencja 100 kolorów (0-3). Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. (pole świeci 450 ms, przerwa 150 ms).
+- Sekwencja 100 kolorów (0-3), najwyżej dwa takie same z rzędu. Klient pokazuje pierwsze n, gracz powtarza, potem n+1 itd. Pierwsza seria ma 3 kroki (`START`), więc pomyłka w niej daje 0.
+- Pokaz przyspiesza: pole świeci `max(220, 450 − 20·(n − 3))` ms (`litMs`), przerwa jest zawsze 150 ms (`GAP_MS`), żeby dwa takie same pola było widać osobno.
+  Do 2026-12-23 seria zaczynała się od 1 kroku, a pokaz miał stałe 450 ms; rekordy z tamtej wersji zostają w tym samym rankingu.
 - Wynik: `score` = najdłuższa powtórzona seria, więcej lepiej. Walidacja: liczba całkowita 0-100.
 - Po ukończeniu serii klient wysyła `{ type: "progress", score }`. Serwer zapisuje ostatnią zaliczoną serię w `progress`.
   Postęp nie maleje, powtórzenie tej samej wartości nie dodaje serii; wynik końcowy nie może być mniejszy niż zapisany postęp.
@@ -112,8 +114,8 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   To celowy wyjątek od najgorszego wyniku timeoutu, żeby nie gubić zdobytej serii; zaczęta, nieukończona seria nie daje punktu.
 - Odświeżenie zachowuje postęp serwera. Po Start klient pokazuje kolejną serię po ostatniej zaliczonej;
   pomyłka i timeout oddają ten sam osiągnięty wynik. Po rewanżu nowa sekwencja i pusty postęp.
-- Pomyłka: wynik idzie na serwer od razu, wibracja 60, a przez 1 s widać złe pole (błysk) i podświetlone właściwe; potem tabela.
-- Limit jest skończony, niezależnie od bufora 100 kolorów. Model czasu `T(N) ≈ N + (0,6+d)·N(N+1)/2`,
+- Pomyłka: wibracja 60, przez 1 s widać na zwykłym ekranie gry złe pole (drży), zaraz po nim podświetlone właściwe i zdanie „Krok 4 z 7: było koło”; potem plansza gaśnie (180 ms) i idzie wynik. Limit w tej chwili niczego nie zmienia, bo oddaje ten sam zapisany postęp. Potem tabela, a pod nią u tego gracza cała seria z zaznaczonym krokiem pomyłki (tylko lokalnie, znika po odświeżeniu).
+- Limit jest skończony, niezależnie od bufora 100 kolorów. Model czasu dla najwolniejszego pokazu: `T(N) ≈ N + (0,6+d)·N(N+1)/2`,
   gdzie `d` to założony średni czas decyzji na pole, a nie pomiar; nie obiecujemy ukończenia dowolnej serii w 300 s.
   Nie dodajemy szybkości jako drugiego kryterium: równe serie to remis.
 - Stare rekordy i detail pozostają bez resetu/przeliczania. Historyczny detail bez `progress` pokazuje zapisany wynik;
@@ -275,7 +277,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - 10 rund, w każdej jedno wydarzenie historyczne, wynalazek albo premiera; gracz ustawia rok suwakiem w zakresie 1900-2025.
 - Pula `EVENTS` w `rok.ts`: ok. 160 wydarzeń z jednoznacznym rokiem w czterech działach (historia świata, historia Polski,
   wynalazki i technologia, popkultura i sport); tekst nie zawiera czterocyfrowej liczby, premiera to rok pierwszej premiery.
-  Serwer losuje z niej 10 różnych wydarzeń, te same dla wszystkich.
+  Serwer losuje z niej 10 różnych wydarzeń, te same dla wszystkich: 3 sprzed 1950, 2 z lat 1950-1979, 2 z lat 1980-1999 i 3 od 2000 (`EPOCHS`),
+  w losowej kolejności. To proporcje całej puli, więc partie są podobnie trudne; rekordy sprzed tej zmiany (losowanie z całej puli) zostają w tym samym rankingu.
 - Jeden ruch z 10 odpowiedziami (int 1900-2025). Wynik liczy serwer: suma |odpowiedź − rok|, mniej lepiej.
 - Pusta lista = limit czasu partii = w każdej rundzie najgorszy możliwy błąd, czyli `max(rok − 1900, 2025 − rok)`.
 - Limit rundy 20 s jest na kliencie: po czasie zatwierdza się rok ustawiony na suwaku. Suwak startuje na środku (1962).
@@ -288,10 +291,13 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   który obejmuje partie o różnych limitach czasu; nie gwarantuje to pełnej porównywalności historii.
 - Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
   (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
-- Ekran: kafel z tekstem wydarzenia, dużym rokiem, suwakiem i przyciskami −1 / +1, nad nim pasek czasu rundy w kolorze gracza (ostatnie 10 s ostrzegawczy, jak pasek limitu).
-  Po zatwierdzeniu przez 2,5 s ten sam kafel pokazuje prawdziwy rok, na torze własny rok (kolor gracza) i prawdziwy (pierścień)
-  oraz różnicę ze znakiem; potem sama wskakuje następna runda, po dziesiątej wynik idzie na serwer.
-- Ekran końcowy: tabela rund (`RoundTable`) z wierszem prawdziwych lat i pomyłką ze znakiem u każdego gracza (w trakcie tylko własne, po końcu wszystkich), pod nią lista 10 wydarzeń z numerami kolumn.
+- Ekran: kafel z tekstem wydarzenia, dużym rokiem między przyciskami −1 / +1 i suwakiem na całą szerokość z kreskami co 5 lat i podpisami co 25,
+  nad nim pasek czasu rundy w kolorze gracza (ostatnie 10 s ostrzegawczy, jak pasek limitu).
+  Po zatwierdzeniu, najwyżej przez 2,5 s, na torze stoi własny rok (kolor gracza), a pierścień i duży rok jadą od niego do prawdziwego (do 0,7 s, dłużej przy większej pomyłce).
+  Potem pojawia się ocena („25 lat za późno”, do 3 lat „Blisko!”, bez pomyłki „Idealnie!”) i nowa suma, a dotknięcie kafla skraca odsłonę; bez dotknięcia następna runda wskakuje sama.
+  Przez pierwsze 0,4 s rundy „Zatwierdź” nie działa, żeby podwójne stuknięcie nie oddało roku ze środka suwaka. Po dziesiątej rundzie wynik idzie na serwer.
+- Ekran końcowy: lista 10 wydarzeń z prawdziwym rokiem i pomyłką ze znakiem, z zaznaczonym własnym najlepszym strzałem i najdalszym; w pokoju pod każdym wydarzeniem
+  pomyłki wszystkich graczy, najbliższa w jego kolorze (w trakcie tylko własne, po końcu wszystkich).
 
 ### Środek (`srodek`)
 - 10 rund, w każdej odcinek pod losowym kątem na kwadratowym polu; gracz dotyka jego środka.
@@ -377,11 +383,15 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 
 ### Trzy kubki (`kubki`)
 - Do 20 rund (`ROUNDS`). W każdej trzy identyczne kubki w rzędzie (miejsca 0-2 od lewej), pod jednym jest kulka: kubek z kulką
-  jest uniesiony przez 1 s (`SHOW_MS`), opada, potem kubki zamieniają się miejscami parami, a na końcu gracz dotyka kubka.
+  jest uniesiony przez 1 s w pierwszej rundzie i 0,6 s w dalszych (`showMs`), opada, potem kubki zamieniają się miejscami, a na końcu gracz dotyka kubka.
 - Pierwsza pomyłka kończy partię (jak w Śledzeniu i Sekwencji).
 - Tempo rośnie (runda `r` od 0): liczba zamian `swapCount(r)` = 4 + r (od 4 do 23), czas jednej zamiany
   `swapMs(r)` = max(150, 500 − 25·r) ms (150 ms od piętnastej rundy). Tasowanie trwa najwyżej 3,6 s.
-- Serwer losuje dla każdej rundy miejsce kulki `ball` (0-2) i listę zamian `swaps`: pary miejsc `[a, b]`, a ≠ b.
+- Serwer losuje dla każdej rundy miejsce kulki `ball` (0-2) i listę zamian `swaps`: pary miejsc `[a, b]`, a ≠ b, albo karuzela `[a, b, c]`.
+  Kubek z każdego miejsca listy idzie na następne, z ostatniego na pierwsze (`moveCup`).
+- **Karuzela** przesuwa wszystkie trzy kubki naraz, w losową stronę i w czasie jednej zamiany. W rundzie jest ich `carousels(r)` = min(3, ⌊(r + 1) / 5⌋):
+  od rundy 5 jedna, od 10 dwie, od 15 trzy; zastępują zwykłe zamiany, nigdy pierwszą i nigdy jedna po drugiej.
+  Do 2026-12-23 były same pary, a kulkę zawsze było widać 1 s; rekordy z tamtej wersji zostają w tym samym rankingu.
   Ta sama para nie pada dwa razy z rzędu, także odwrócona (druga zamiana cofałaby pierwszą).
   Gdzie kulka jest po tasowaniu, liczy `ballAt(round)`: ta sama funkcja na serwerze i w ekranie.
 - Jeden ruch z `picks`: wskazane miejsce (int 0-2) w kolejnych rozegranych rundach.
@@ -389,10 +399,13 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Ranking: więcej rund wyżej, bez drugiego kryterium (przy trzech kubkach nie ma „prawie”); równe to remis bez zwycięzcy.
 - Walidacja: najwyżej 20 wskazań, każde to liczba całkowita 0-2. Pusta lista = limit czasu = 0 rund.
 - Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Śledzeniu).
-- Ekran: trzy kubki (trapezy) na kaflu, kulka w kolorze gracza. W zamianie jeden kubek idzie łukiem górą, drugi dołem, żeby się nie przenikały.
-  Dotknięcie kafla wybiera najbliższy kubek; potem przez 1 s widać, gdzie była kulka, pomyłka to wibracja 60.
+- Ekran: trzy identyczne kubki z krawędzią i cieniem na kaflu, kulka w kolorze gracza, pod kaflem pasek 20 rund. W zamianie jeden kubek idzie łukiem z tyłu (górą, mniejszy),
+  drugi z przodu (dołem, większy); w karuzeli z tyłu idzie ten, który przechodzi przez całą szerokość.
+  Dotknięcie kafla wybiera najbliższy kubek. Trafienie: kubek się unosi, kulka wyskakuje i po 0,6 s rusza następna runda.
+  Pomyłka: wibracja 60, najpierw unosi się wskazany, pusty kubek, zaraz po nim właściwy; po 1 s idzie wynik.
   Ruch kubków jest treścią gry, więc działa także przy `prefers-reduced-motion`.
-- Ekran końcowy: tabela wyników z liczbą rund („7 rund”).
+- Ekran końcowy: tabela wyników z liczbą rund („7 rund”). Po pomyłce gracz ma pod nią „Pokaż, gdzie była”: ostatnie tasowanie z widoczną kulką,
+  nie szybciej niż 0,35 s na zamianę (tylko lokalnie, znika po odświeżeniu).
 
 ### Wieża (`wieza`)
 - Do 30 pięter. Pole ma szerokość 1. Na dole leży podstawa o szerokości 0,4 na środku pola; każdy następny klocek ma szerokość
@@ -596,7 +609,10 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 
 ### Mapa (`mapa`)
 - 10 rund, w każdej nazwa miasta; gracz wskazuje je na konturze Polski (sam kontur, bez rzek i województw).
-- Serwer losuje 10 różnych miast z puli 62 (`CITIES` w `mapa-dane.ts`), te same i w tej samej kolejności dla wszystkich.
+  Miasta z poprzednich rund zostają na mapie jako kropki z nazwą, więc każda runda pomaga w następnej.
+- Serwer losuje 10 różnych miast z puli 62 (`CITIES` w `mapa-dane.ts`, od największego), te same i w tej samej kolejności dla wszystkich.
+  Partia idzie od łatwych do trudnych (`TIERS`): 3 miasta z 15 największych, 4 z następnych 20, 3 z pozostałych 27.
+  Do 2026-12-23 losowanie było z całej puli naraz, a odkryte miasta znikały; rekordy z tamtej wersji zostają w tym samym rankingu.
   Pula to miasta od ok. 55 tys. mieszkańców; z konurbacji śląskiej tylko Katowice i Gliwice, bez miast przyklejonych do większych
   (Sosnowiec, Pabianice, Pruszków), bo różnica kilku km byłaby zgadywaniem.
 - Pole gry to prostokąt geograficzny `BOUNDS` (13,9-24,3°E, 48,9-54,95°N), odwzorowanie liniowe: `x` to długość, `y` szerokość (północ u góry).
@@ -611,8 +627,8 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Kontur (`OUTLINE`) pochodzi z Natural Earth 1:50m (domena publiczna), uproszczony do 126 punktów (dokładność ok. 2 km).
 - Ekran: nazwa miasta nad mapą, dotknięcie stawia znacznik w kolorze gracza, kolejne dotknięcie albo przeciągnięcie go przenosi,
   „Zatwierdź” kończy rundę. Potem przez 1,5 s widać prawdziwe miejsce (pierścień), linię do znacznika i odległość w km:
-  do 20 km na zielono z „Idealnie!”, ponad 150 km kolorem ostrzeżenia.
-- Ekran końcowy: suma każdego gracza i tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
+  do 20 km na zielono z „Idealnie!”, do 50 km „Blisko!”, ponad 150 km kolorem ostrzeżenia. Od dwóch strzałów do 50 km z rzędu stoi obok „Seria 2”; seria to tylko napis, nie punkty.
+- Ekran końcowy: suma i mapa z 10 miastami, ich nazwami, moimi strzałami i odległością przy każdym (w solo zamiast tabeli). W pokoju pod mapą jest tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
   Ponad 999 km komórka pokazuje „999+” (cztery cyfry nie mieszczą się na 360 px); pełna odległość jest w podpowiedzi komórki i w sumie.
 
 ### Przytrzymaj (`przytrzymaj`)
@@ -662,13 +678,14 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 
 ### W pamięci (`w-pamieci`)
 - Do 12 rund (`ROUNDS`). W każdej na ekranie pojawia się liczba startowa, a po niej kolejne działania („+7”, „−3”, „×2”), każda pozycja
-  przez 1,5 s (`SHOW_MS`); wyniku pośredniego nie widać. Na końcu gracz wpisuje, ile wyszło.
+  przez 1 s w rundach 1-3 i 1,5 s dalej (`showMs`, `SHOW_MS`); wyniku pośredniego nie widać. Na końcu gracz wpisuje, ile wyszło.
+  Do 2026-12-23 każda pozycja stała 1,5 s; rekordy z tamtej wersji zostają.
 - Ciąg się wydłuża: runda `i` (od 0) ma `i + 2` działań (`START_OPS`), ostatnia 13. Każda runda to nowy ciąg, nie przedłużenie poprzedniego.
 - Pierwsza zła odpowiedź kończy partię (jak w Sekwencji i Śledzeniu).
 - Serwer losuje `rounds` (`{ start, ops: { op, n }[] }`), te same dla wszystkich: start 1-9, działanie to +1..9, −1..9, ×2 albo ×3,
   losowane tak, żeby wartość po każdym kroku była w 1-99 (`MAX_VALUE`). Działania liczy się po kolei od lewej (`value(round)`).
 - Runda z `n` działaniami ma zawsze `floor(n / 3)` mnożeń (od 0 w pierwszej do 4 w ostatniej) na potasowanych miejscach,
-  pozostałe to + albo − po równo. Gdy przed mnożeniem wartość przekracza 49, ciąg losuje się od nowa (te same miejsca mnożeń).
+  pozostałe to + albo −. Działanie nie cofa poprzedniego (po „+2” nie przyjdzie od razu „−2”, ani odwrotnie). Gdy przed mnożeniem wartość przekracza 49, ciąg losuje się od nowa (te same miejsca mnożeń).
   Dawne partie miały rodzaj każdego działania losowany osobno; ich rekordy zostają bez przeliczania.
 - Jeden ruch z `answers`: odpowiedzi w kolejnych rozegranych rundach (int 0-999, `MAX_ANSWER`). Wynik liczy serwer:
   `rounds` = liczba poprawnych odpowiedzi od początku, `diff` = odchyłka odpowiedzi od wyniku w pierwszej rundzie niezaliczonej
@@ -676,11 +693,11 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Ranking: więcej rund wyżej, przy równych mniejsza odchyłka („prawie dobrze” wygrywa ze strzałem na oślep); równe oba to remis.
 - Walidacja: najwyżej 12 liczb całkowitych 0-999. Pusta lista = limit czasu = 0 rund i odchyłka 999.
 - Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Śledzeniu).
-- Ekran: kwadratowy kafel, pozycje ciągu wskakują jedna po drugiej (dwa takie same działania z rzędu widać jako dwa), nad nim numer rundy
-  i działania. Po dobrej odpowiedzi kafel krótko błyska na zielono („Dobrze”, bez wibracji) i od razu następna runda; po złej wibracja 60 i cały ciąg z prawdziwym wynikiem.
-  Pomyłka albo komplet wysyła wynik natychmiast, bez dodatkowego potwierdzenia. Odsłona po pomyłce pozostaje
-  do obejrzenia również po odpowiedzi serwera; „Wyniki” tylko ją zamyka i nie wysyła kolejnego ruchu.
-  Odświeżenie po odsłonie pokazuje zapisany wynik. Odpowiedzi, punktacja, tie i limit pozostają bez zmian.
+- Ekran: kafel, pozycje ciągu wskakują jedna po drugiej (dwa takie same działania z rzędu widać jako dwa), nad nim numer rundy
+  i działania, pod nim pasek 12 rund i własna klawiatura cyfr, zawsze w tym samym miejscu (działa też klawiatura komputera). Po dobrej odpowiedzi liczba z fajką zostaje
+  na kaflu, który krótko błyska na zielono (bez wibracji), i od razu następna runda. Po złej wibracja 60: odpowiedź drży, zaraz po niej widać prawdziwy wynik.
+  Po 1 s plansza gaśnie (180 ms) i wynik idzie sam, bez potwierdzenia; w ostatnich sekundach limitu idzie od razu, bo limit oddaje pustą listę. Komplet rund wysyła wynik natychmiast.
+  Pod wynikiem gracz ma cały ciąg z wartością po każdym działaniu (tylko lokalnie). Odświeżenie pokazuje zapisany wynik.
 
 ### Dziesiątki (`dziesiatki`)
 Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Results` z `Quiz.tsx`); inny jest przebieg planszy.
@@ -725,11 +742,13 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Ekran końcowy: jedna tabela, torty 1-5 w kolumnach (z liczbą kawałków), gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
 
 ### Zakupy (`zakupy`)
-- Jedna runda. Przez 10 s (`SHOW_MS`) widać listę zakupów: 10 przedmiotów (`LIST`, emoji). Potem lista znika i pojawia się półka
+- Jedna runda. Przez 10 s (`SHOW_MS`) widać listę zakupów: 10 przedmiotów (`LIST`, emoji). „Mam!” kończy pokaz wcześniej, bez premii: czas liczy się dopiero od półki. Potem lista znika i pojawia się półka
   z 20 przedmiotami (`SHELF`): 10 z listy i 10 innych, wymieszane. Gracz zaznacza te, które były na liście, i zatwierdza „Gotowe”.
 - Serwer losuje to samo dla wszystkich: `items` to 20 różnych przedmiotów z puli `ITEMS` w kolejności na półce, `listed` to 10 różnych
-  indeksów półki w kolejności na liście (inna niż na półce, żeby miejsce niczego nie podpowiadało). Przedmioty spoza listy są losowe
-  z tej samej puli, bez dobierania podobnych.
+  indeksów półki w kolejności na liście (inna niż na półce, żeby miejsce niczego nie podpowiadało).
+- **Bliźniaki**: 6 z 10 przedmiotów spoza listy (`TWINS`) jest podobnych do czegoś z listy. Serwer losuje 6 różnych grup podobnych (`SIMILAR`, np. 🍋 🍌 🌽), z każdej jeden przedmiot trafia
+  na listę, a drugi tylko na półkę, na przemian losowo, więc sam widok pary nie zdradza odpowiedzi. Pozostałe 4 na liście i 4 obok są losowe.
+  Do 2026-12-23 wszystkie przedmioty spoza listy były losowe; rekordy z tamtej, łatwiejszej wersji zostają w tym samym rankingu.
 - Zaznaczyć można dowolnie wiele przedmiotów, od 0 do 20. Pustą półkę też można zatwierdzić (0 punktów z prawdziwym czasem).
 - Jeden ruch z `picked` (zaznaczone indeksy półki, różne, int 0-19, kolejność bez znaczenia) i `ms` (czas od pokazania półki do dotknięcia „Gotowe”,
   int 0-50 000, `MAX_MS`). Wynik liczy serwer (`score`): `hits` = zaznaczone z listy, `wrong` = zaznaczone spoza listy,
@@ -748,10 +767,12 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Dotychczasowe rekordy i detail pozostają bez przeliczania lub resetu. Historia obejmuje dotychczasowy pomiar click
   i nowy pointerdown; pełna porównywalność dawnych czasów nie jest gwarantowana.
 - Bez ruchu `progress` (jedna runda).
-- Ekran: lista w siatce 5×2 z paskiem upływającego czasu, potem półka 5×4; dotknięcie kafla zaznacza i odznacza (obwódka w kolorze gracza),
-  pod spodem „Gotowe”. W pasku statystyk liczba zaznaczonych i czas.
-- Ekran końcowy: wyniki w jednym krótkim wierszu („8 pkt · 12,3 s”; trafienia i błędy widać na półce) i jedna półka z odpowiedzią: przedmioty z listy podświetlone,
-  przy każdym kropki w kolorach graczy, którzy go zaznaczyli.
+- Ekran: lista w siatce 5×2 z paskiem upływającego czasu i „Mam!”, potem półka 5×4; dotknięcie kafla zaznacza i odznacza (obwódka w kolorze gracza),
+  pod spodem „Gotowe”. W pasku statystyk liczba zaznaczonych z 10 i czas.
+- Kasa: „Gotowe” zatrzymuje czas i od razu podlicza zaznaczone po kolei na tej samej półce („+1”, „−1”, przy pierwszym złym wibracja 60), najwyżej około 1,6 s;
+  na końcu widać zapomniane, a komplet bez błędu świeci. Potem idzie wynik z czasem z chwili „Gotowe”. Dotknięcie kończy pokaz od razu, a przy `prefers-reduced-motion` całość stoi 0,6 s.
+- Ekran końcowy: wyniki w jednym krótkim wierszu („8 pkt · 12,3 s”) i jedna półka z odpowiedzią. U grającego nad nią stoi „8 trafionych, 1 zły, 2 zapomniane”,
+  trafienie ma fajkę, zły przedmiot krzyżyk, zapomniany przerywaną ramkę. W solo widać tylko listę i złe zaznaczenia (7 w rzędzie), żeby wynik mieścił się bez przewijania; w pokoju przy przedmiotach są kropki z inicjałami tych, którzy je zaznaczyli.
 
 ### Za zasłoną (`zaslona`)
 - 8 rund (`ROUNDS`). W każdej po 1 s przerwy kulka rusza z lewej i toczy się w prawo ze stałą prędkością, po chwili znika za zasłoną.
