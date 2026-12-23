@@ -25,7 +25,21 @@ export function Preview() {
   );
 }
 
+/** Kropki po odpowiedzi: pierwsze `counted` od lewej zapala się kolorem gracza. */
+function Counted({ dots, counted, color }: { dots: KropkiView["rounds"][number]; counted: number; color?: string }) {
+  return [...dots]
+    .sort((a, b) => a.x - b.x)
+    .map((d, n) => (
+      <span
+        key={n}
+        className={`absolute size-[5%] -translate-x-1/2 -translate-y-1/2 rounded-full ${n < counted ? "animate-[kropki-count_0.25s_ease-out]" : "bg-fg"}`}
+        style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%`, backgroundColor: n < counted ? color : undefined }}
+      />
+    ));
+}
+
 export function Kropki({ view, ...props }: Props) {
+  const color = props.players.find((p) => p.id === props.me)?.color;
   return (
     <Szacowanie
       {...props}
@@ -35,18 +49,24 @@ export function Kropki({ view, ...props }: Props) {
       showMs={KROPKI_SHOW_MS}
       maxAnswer={99}
       question="Ile było kropek?"
+      close={2}
+      far={6}
+      countFrom="zero"
       preview={<Preview />}
       time={`${KROPKI_ROUNDS} rund, kropki widać przez ${String(KROPKI_SHOW_MS / 1000).replace(".", ",")} s`}
       task="Wpisz, ile ich było"
       score="Liczy się suma pomyłek (było 42, wpisujesz 38: 4 punkty), mniej znaczy lepiej"
-      draw={(index) =>
-        view.rounds[index].map((d, i) => (
+      draw={(index, reveal) =>
+        reveal ? (
+          <Counted dots={view.rounds[index]} counted={Math.floor(reveal.value)} color={color} />
+        ) : (
+          view.rounds[index].map((d, i) => (
           <span
             key={i}
             className="absolute size-[5%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg"
             style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%` }}
           />
-        ))
+        )))
       }
     />
   );

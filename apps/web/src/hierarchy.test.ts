@@ -51,7 +51,7 @@ test("F4-123: siatki skalują się do szerokości", () => {
   expect(read("games/Quiz.tsx")).toContain("repeat(${q.cols}, minmax(0, 1fr))");
   expect(read("games/Dziesiatki.tsx")).toContain("repeat(${DZIESIATKI_SIDE}, minmax(0, 1fr))");
   expect(read("games/Sudoku.tsx")).not.toContain("mx-auto grid w-64");
-  expect(read("games/Sudoku.tsx")).toContain("mx-auto grid w-full max-w-64");
+  expect(read("games/Sudoku.tsx")).toContain("mx-auto grid w-full max-w-72");
 });
 
 test("F4-142/F4-143: podgląd Koloru liter mieści odpowiedzi, opis mówi o zgodnych planszach", () => {

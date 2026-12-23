@@ -971,6 +971,51 @@ html {
   }
 }
 
+/* Tabela Schultego: pole planszy po ostatniej liczbie zapala się kolorem gracza (`--wave`) i odsłania wynik; opóźnienie rośnie z odległością. */
+@keyframes schulte-wave {
+  0% {
+    background-color: var(--color-raised);
+  }
+  40% {
+    background-color: var(--wave);
+    color: var(--color-bg);
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    background-color: var(--wave);
+    color: var(--color-bg);
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+
+/* Tabela Schultego: ekran gry stoi na czas fali i płynnie przechodzi w wynik (stary ekran 0,65 s, tło 0,95 s; po dotknięciu 0,2 s). */
+@keyframes schulte-veil {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sudoku: domknięty wiersz, kolumna lub blok błyska kolorem gracza (`--line`), a cyfry zostają czytelne. */
+@keyframes sudoku-line {
+  from {
+    background-color: color-mix(in srgb, var(--line) 55%, var(--color-raised));
+    color: var(--color-fg);
+  }
+}
+
+/* Policz kropki: policzona kropka na chwilę rośnie (kolor gracza ma już na stałe). */
+@keyframes kropki-count {
+  from {
+    transform: scale(1.9);
+  }
+}
+
 /* Wieża: ucięty kawałek klocka spada i gaśnie (0,5 s, po wyniku, nie wpływa na pomiar). */
 @keyframes piece-fall {
   to {

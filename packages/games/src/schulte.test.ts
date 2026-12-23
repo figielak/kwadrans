@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { createRng, soloState } from "./core.ts";
-import { type Move, PENALTY_MS, schulte as game, type State, type View } from "./schulte.ts";
+import { type Move, PENALTY_MS, schulte as game, type State, total, type View } from "./schulte.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - wszyscy dostają tę samą siatkę 5×5 z liczbami 1-25 w losowej kolejności,
-// - klient oddaje czas (ms) i liczbę pomyłek; każda pomyłka to 3 s kary,
+// - klient oddaje czas (ms) i liczbę pomyłek; każda pomyłka to 2 s kary (dawne wyniki bez `penalty`: 3 s),
 // - czas krótszy niż 25 × 150 ms jest nierealny, dłuższy niż limit tury też,
 // - ranking po czasie z karami rosnąco; po limicie czasu ostatnie miejsce,
 // - mini-gra ma zasady narzucone z góry: bez trybów, znalezione liczby zostają widoczne,
@@ -47,19 +47,19 @@ describe("walidacja", () => {
 
 describe("koniec", () => {
   test("pomyłki doliczają karę", () => {
-    expect(PENALTY_MS).toBe(3000);
+    expect(PENALTY_MS).toBe(2000);
     let s = game.setup([A, B, C], createRng(1));
-    s = send(s, A, result(20_000, 2)); // 26 s
+    s = send(s, A, result(20_000, 3)); // 26 s
     s = send(s, B, result(24_000)); // 24 s
     expect(game.isOver(s)).toBeNull();
-    s = send(s, C, result(22_000, 1)); // 25 s
+    s = send(s, C, result(23_000, 1)); // 25 s
     expect(game.isOver(s)).toEqual({ winner: B, ranking: [B, C, A] });
   });
 
   test("kara wyrównuje czas: remis bez zwycięzcy; solo też", () => {
     let s = game.setup([A, B], createRng(1));
     s = send(s, A, result(20_000, 1));
-    s = send(s, B, result(23_000));
+    s = send(s, B, result(22_000));
     expect(game.isOver(s)).toEqual({ ranking: [A, B] });
     expect(game.isOver(send(game.setup([A], createRng(1)), A, result(20_000)))).toEqual({ ranking: [A] });
   });
@@ -124,7 +124,7 @@ describe("międzyczasy", () => {
   test("trafiają do widoku razem z wynikiem", () => {
     const splits = [...even(20_000).slice(0, 23), 300, 1300];
     const after = send(s, A, result(20_000, 1, splits));
-    expect((game.playerView(after, B) as View).results[A]).toEqual({ ms: 20_000, mistakes: 1, splits, completed: true });
+    expect((game.playerView(after, B) as View).results[A]).toEqual({ ms: 20_000, mistakes: 1, splits, completed: true, penalty: 2000 });
   });
 
   test("pusta lista przechodzi; tak oddaje wynik limit czasu", () => {
@@ -145,7 +145,7 @@ describe("ukończenie i timeout", () => {
   test("ukończona partia z karami ponad limit wygrywa z timeoutem", () => {
     let s = game.setup([A, B], createRng(1));
     s = send(s, A, game.timeoutMove!(s, A, createRng(1)), "timeout");
-    s = send(s, B, result(170_000, 4));
+    s = send(s, B, result(170_000, 6));
     expect(game.isOver(s)).toEqual({ winner: B, ranking: [B, A] });
     expect(game.places!(s)).toEqual({ [A]: 2, [B]: 1 });
     expect(game.record!.score(s, B)).toBe(182_000);
@@ -279,4 +279,44 @@ test("P4-032/F4-045: różne międzyczasy przy tym samym czasie nie zmieniają r
   expect(s.results[A].splits).not.toEqual(s.results[B].splits);
   expect(game.isOver(s)).toEqual({ ranking: [A, B] });
   expect(game.places!(s)).toEqual({ [A]: 1, [B]: 1 });
+});
+
+describe("kara 2 s i pomyłki przy liczbach", () => {
+  const s = game.setup([A, B], createRng(1));
+  /** `misses[i]`: ile pomyłek padło podczas szukania liczby i + 1. */
+  const misses = (at: Record<number, number>) => Array.from({ length: 25 }, (_, i) => at[i + 1] ?? 0);
+  const withMisses = (mistakes: number, list: number[]): Move => ({ ...result(20_000, mistakes), misses: list }) as Move;
+
+  test("wynik pamięta swoją karę, a dawny bez pola liczy się po 3 s", () => {
+    const after = send(s, A, result(20_000, 2));
+    expect(after.results[A].penalty).toBe(2000);
+    expect(total(after.results[A])).toBe(24_000);
+    const legacy = structuredClone(after);
+    Reflect.deleteProperty(legacy.results[A], "penalty");
+    expect(total(legacy.results[A])).toBe(26_000);
+    expect(game.record!.score(soloState(legacy, A), "1")).toBe(26_000);
+  });
+
+  test("klient nie ustala kary", () => {
+    const move = game.moveSchema.parse({ ...result(20_000, 2), penalty: 0 });
+    expect(total(send(s, A, move).results[A])).toBe(24_000);
+  });
+
+  test("pomyłki przy liczbach trafiają do stanu i nie zmieniają wyniku", () => {
+    const list = misses({ 8: 1, 19: 2 });
+    const after = send(s, A, game.moveSchema.parse(withMisses(3, list)));
+    expect(after.results[A].misses).toEqual(list);
+    expect(total(after.results[A])).toBe(total(send(s, A, result(20_000, 3)).results[A]));
+  });
+
+  test("brak listy przechodzi (stara karta przeglądarki)", () => {
+    expect(send(s, A, result(20_000, 3)).results[A]).not.toHaveProperty("misses");
+  });
+
+  test.each([
+    ["24 pozycje", 1, misses({ 8: 1 }).slice(1)],
+    ["suma inna niż liczba pomyłek", 2, misses({ 8: 1 })],
+    ["ujemna", 0, misses({ 8: 1, 9: -1 })],
+    ["ułamek", 1, misses({ 8: 0.5, 9: 0.5 })],
+  ])("odrzucone: %s", (_, mistakes, list) => expect(game.validateMove(s, A, withMisses(mistakes, list))).toBe(false));
 });

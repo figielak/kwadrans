@@ -134,12 +134,16 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 
 ### Tabela Schultego (`schulte`)
 - Siatka 5×5 z liczbami 1-25 w losowym układzie, dotykasz po kolei od 1.
-- Wynik: `ms` + 3000 ms za każdą pomyłkę (`total`), mniej lepiej.
+- Wynik: `ms` + 2000 ms za każdą pomyłkę (`total`), mniej lepiej. Do 2026-12-23 kara wynosiła 3000 ms.
+  Serwer zapisuje karę w wyniku (`penalty`); wynik bez tego pola liczy się po 3000 ms. Stare rekordy zostają bez przeliczania,
+  więc te z pomyłkami są o 1 s za każdą pomyłkę gorsze, niż byłyby dziś.
+- Pomyłki przy liczbach: wynik niesie `misses`, czyli 25 liczb całkowitych ≥ 0 (ile pomyłek padło podczas szukania danej liczby, suma równa `mistakes`).
+  Pole jest opcjonalne: starsze wyniki i limit czasu go nie mają. Nie wpływa na ranking, służy znakom X na wykresie.
 - Walidacja: `ms` od 3750 (25 × 150 ms) do 180000, `mistakes` int ≥ 0.
 - Nowy wynik ma `completed: boolean` w stanie. Klient zgłasza ukończenie (brak pola w ruchu oznacza `true`);
   `completed: false` jest dozwolone tylko w zaufanym kontekście `{ source: "timeout" }`, nigdy z JSON klienta.
   Timeout: 180000 ms, 0 pomyłek, puste `splits` i `completed: false`.
-- Każde ukończenie jest przed nieukończeniem, także 170 s + 4 pomyłki = 182 s. Ukończeni są porównywani po czasie z karami;
+- Każde ukończenie jest przed nieukończeniem, także 170 s + 6 pomyłek = 182 s. Ukończeni są porównywani po czasie z karami;
   nieukończeni remisują ze sobą. Ten sam komparator ustala zwycięzcę, ranking i miejsca w turnieju.
 - Nowy timeout nie daje rekordu: `record.score` zwraca nieskończoność jako sygnał dla filtra serwera;
   stan JSON i baza zawierają wyłącznie skończone liczby. Ekran pokazuje „Nieukończono”, bez panelu nowego rekordu.
@@ -148,7 +152,11 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   Sam czas 180000 ms ani wynik z karami nie dowodzi timeoutu; dawny nierozpoznawalny timeout może nadal wyprzedzać nowe ukończenie.
 - Międzyczasy: wynik niesie `splits`, czyli 25 czasów szukania kolejnych liczb (int ≥ 0 ms, suma równa `ms`).
   Pusta lista jest dozwolona (limit czasu). Nie wpływają na ranking, służą tylko do ekranu końcowego.
-- Ekran końcowy: pod tabelą wyników wiersz z przewagą („Gracz 1 wygrywa o 0,3 s”, tylko gdy jest zwycięzca) i wykres międzyczasów
+- W trakcie partii „Twój czas” zawiera już kary, a pasek pod planszą pokazuje znalezione liczby. Po ostatniej liczbie wynik idzie od razu na serwer,
+  a ekran gry stoi jeszcze na czas fali w kolorze gracza i przechodzi płynnie w wynik (razem 0,95 s, dotknięcie skraca, przy ograniczonym ruchu od razu wynik).
+- Solo ekran końcowy to jedna duża liczba, pod nią rozbicie kary („13,8 s + 2 pomyłki (4 s)”), wykres z X przy pomyłkach i bladą linią
+  najlepszej partii z tego telefonu (`localStorage`, `mg.schulte.best`, tylko do porównania, poza rekordami) oraz liczba szukana najdłużej.
+- Ekran końcowy w pokoju: pod tabelą wyników wiersz z przewagą („Gracz 1 wygrywa o 0,3 s”, tylko gdy jest zwycięzca) i wykres międzyczasów
   (linia na gracza w jego kolorze, kropka na najdłużej szukanej liczbie, w legendzie „najdłużej 17 (4,1 s)”).
 - Bez trybów: znalezione liczby zostają widoczne, jak w oryginale. Dotknięcie już znalezionej liczby nic nie robi.
 - Postęp rywali: po każdym trafieniu (poza ostatnim) klient wysyła `{ type: "progress", found }` (int 1-24, tylko gracz bez wyniku).
@@ -158,7 +166,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Ekran: trafiony kafelek błyska na zielono, pomyłka na czerwono z potrząśnięciem; lokalny zegar ma etykietę „Twój czas”.
 
 ### Kolor liter (`stroop`) i Liczenie (`liczenie`)
-Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny element, Obrót i Literówka).
+Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka). Ekran Koloru liter i tych trzech gier to wspólny `Quiz.tsx`, a Liczenie ma własny (`Liczenie.tsx`) z tym samym przebiegiem.
 - 30 s pytań z czterema odpowiedziami; serwer losuje pulę 200 pytań, powtarzaną po wyczerpaniu. Rozmiar puli nie ogranicza liczby trafień.
 - Pomyłka blokuje na 1 s (inaczej losowe klepanie byłoby szybsze niż myślenie).
 - Wynik: `times` (czasy poprawnych) i `errors`. Ranking jak w Refleksie: trafienia, potem niższa średnia. `errors` nie wpływa na ranking, ale jest widoczne w pasku statystyk i w wynikach.
@@ -187,6 +195,11 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
   blisko poprawnej: ±1, ±2, ±10, ±20 przy dodawaniu i odejmowaniu, ±1, ±2, ±a, ±b przy mnożeniu, ±1, ±2, ±3 przy dzieleniu;
   dodatnie i bez powtórek. Liczby z działania nie ma wśród opcji: działanie z wynikiem równym `a` albo `b` (49 : 7) jest losowane od nowa w tym samym rodzaju.
   Dawne partie miały rodzaje losowane osobno; ich rekordy zostają bez przeliczania.
+  Ekran: przez sekundę blokady po pomyłce w polu działania stoi rozwiązanie („37 + 28 = 65”) i różnica („Wybrane 85, o 20 za dużo”), a dobra odpowiedź ma neutralną ramkę.
+  Od 5, 10 i 15 trafień z rzędu ramka działania ma coraz mocniejszy kolor gracza, a pomyłka ją gasi; seria nie wpływa na wynik.
+  Przez ostatnie 5 s pod działaniem stoi odliczanie. Po czasie wynik idzie od razu na serwer, a ekran gry przechodzi płynnie w wynik.
+  Koniec: solo duży wynik, a pod wynikiem średni czas każdego rodzaju działań i dwa pierwsze pomylone działania z rozwiązaniem (`liczenieShow.ts`).
+  Które działania były pomyłką, wie tylko ekran, na którym toczyła się partia, więc po odświeżeniu i w rekordowej partii z pomyłkami tej części nie ma.
 
 ### Narysuj koło (`kolo`)
 - Limit 120 s na wszystkie próby, wspólny termin od końca instrukcji: ani próba, ani koniec prób rywala go nie odnawia.
@@ -223,6 +236,8 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
 ### Policz kropki (`kropki`)
 - 10 rund, w każdej 8-40 kropek (bez nakładania, odstęp środków ≥ 0,08) widocznych 1,5 s, potem gracz wpisuje liczbę.
   Razem w partii jest zawsze 240 kropek (`TOTAL`, losowanie do skutku przez `withSum`): błąd rośnie z liczbą kropek, więc każda partia jest równie trudna.
+  Rundy idą od najmniejszej liczby kropek do największej (od 2026-12-23; wcześniej losowo). Zestaw liczb, suma i punktacja są te same,
+  więc stare rekordy zostają. Gracz może się domyślić, że kolejna runda nie ma mniej kropek; to świadoma decyzja.
 - Jeden ruch z 10 odpowiedziami (int 0-99). Wynik liczy serwer: suma |odpowiedź − liczba kropek|, mniej lepiej.
 - Pusta lista = limit czasu: każda brakująca odpowiedź dostaje błąd `max(n, 99-n)`, gdzie `n` to liczba kropek.
   Żadna dozwolona odpowiedź 0-99 nie daje większego błędu; przy tym samym błędzie obowiązuje remis.
@@ -231,7 +246,11 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
 - Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
   (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
 - Ekran: kwadratowy kafel stoi w tym samym miejscu we wszystkich fazach (kropki, pole odpowiedzi, porównanie).
-  Po każdej odpowiedzi kropki wracają na ekran razem z „Było 42, wpisałeś 38”, różnicą ze znakiem i sumą błędów;
+  Pod nim stoi na stałe klawiatura gry (cyfry, „Usuń”, „Zatwierdź”), więc klawiatura telefonu się nie otwiera; działa też fizyczna (cyfry, Backspace, Enter).
+  Po każdej odpowiedzi kropki wracają na ekran i przez 0,6 s zapalają się od lewej kolorem gracza, a „Było” dobiega do prawdziwej liczby.
+  Potem stoi różnica ze znakiem i słowo oceny
+  („Idealnie!”, „O włos!” do 2 kropek, w Kącie do 3°). „Dalej” działa od razu. Przy ograniczonym ruchu wszystko stoi od razu.
+  Koniec solo: duży wynik, wykres pomyłek runda po rundzie i jedno zdanie o nawyku („Zwykle o 2 za mało”), w pokoju tabela rund i to samo zdanie;
   wynik idzie na serwer dopiero po „Wyniki” na ostatnim porównaniu. Ekran (`Szacowanie.tsx`) dzieli z Kątem.
 
 ### Kąt (`kat`)
@@ -239,13 +258,18 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - 10 rund, w każdej kąt widoczny 1,5 s (`SHOW_MS`), potem gracz wpisuje jego miarę w stopniach.
 - Serwer losuje rundy, te same dla wszystkich. Runda `{ angle, rotation }`, obie liczby całkowite w stopniach: `angle` 5-175 (`MIN`, `MAX`),
   `rotation` 0-359 to kierunek pierwszego ramienia, drugie leży pod `rotation + angle`. Bez kątów wklęsłych, więc nie trzeba oznaczać mierzonej strony.
+- Od 2026-12-23 każda partia ma po jednym kącie z dziesięciu równych przedziałów zakresu 5-175, w losowej kolejności (wcześniej każdy kąt niezależnie).
+  Punktacja bez zmian, stare rekordy zostają; te ze szczęśliwych zestawów może być trudniej pobić. Pod koniec można zgadywać, jakich kątów jeszcze nie było; to świadoma decyzja.
 - Jeden ruch z 10 odpowiedziami (int 0-180, `MAX_ANSWER`). Wynik liczy serwer: suma |odpowiedź − kąt|, mniej lepiej, bez tolerancji.
 - Pusta lista = limit czasu = w każdej rundzie najgorszy możliwy błąd, czyli `max(kąt, 180 − kąt)`
   (nie zera jak w kropkach: zero przy kącie 10° byłoby prawie trafieniem).
 - Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
   (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
-- Ekran: wierzchołek na środku kwadratowego kafla, oba ramiona tej samej długości (40% boku). Po odpowiedzi kąt wraca z łukiem przy wierzchołku
-  razem z „Było 70°, wpisałeś 62°”, różnicą ze znakiem i sumą błędów.
+- Ekran: wierzchołek na środku kwadratowego kafla, oba ramiona tej samej długości (40% boku). Po odpowiedzi
+  ramię w kolorze gracza startuje z jego odpowiedzi i przez 0,6 s obraca się do prawdziwego miejsca, razem z liczbą „Było”; zostaje przerywane ramię odpowiedzi
+  i zamalowany wycinek pomyłki. Wokół stoi podziałka co 15° z podpisami 45, 90 i 135, liczona od pierwszego ramienia; w trakcie zadania jej nie ma.
+  Potem różnica ze znakiem i ocena. „Dalej” działa od razu, a przy ograniczonym ruchu wszystko stoi od razu.
+- Zdanie na końcu (`katShow.ts`) osobno ocenia kąty ostre i rozwarte („Ostre kąty zawyżone, rozwarte zaniżone”), a gdy nie ma takiej różnicy, jest wspólne z Policz kropki.
 
 ### Który rok? (`rok`)
 - 10 rund, w każdej jedno wydarzenie historyczne, wynalazek albo premiera; gracz ustawia rok suwakiem w zakresie 1900-2025.
@@ -665,11 +689,17 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Serwer losuje to samo dla wszystkich: planszę startową `board` (16 liczb) i dostawy `refills` (400 liczb w zapętlanej puli dostaw).
   Para nr `n` (liczona od 0) dostaje `refills[2n]` w pierwszym dotkniętym polu i `refills[2n + 1]` w drugim.
   Dwie liczby jednej dostawy nigdy nie dają razem 10 (inaczej opłacałoby się klepać w te same dwa pola).
-- Na planszy zawsze jest co najmniej jedna para. Jeśli po dostawie żadnej nie ma, drugie nowe pole dostaje `10 − wartość` pierwszego pola
-  spoza tej dwójki. Tak samo poprawiana jest plansza startowa (pole 1 = `10 − pole 0`). Liczy to `take` (ta sama funkcja na ekranie i w testach),
-  bo plansza gracza zależy od tego, które pary wybrał.
+- Od 2026-12-23 na planszy jest zawsze od 4 do 8 par (`MIN_PAIRS`, `MAX_PAIRS`) i najwyżej cztery takie same liczby (`MAX_SAME`, `isFair`).
+  Plansza startowa jest losowana do skutku. Dostawa, która by to zepsuła, zmienia się na najbliższą pasującą: najpierw rośnie druga liczba (po 9 jest 1), potem pierwsza;
+  obie dalej nie dają razem 10. Test sprawdza wszystkie dozwolone plansze: zawsze da się tak dobrać. Liczy to `take` (ta sama funkcja na ekranie i w testach),
+  bo plansza gracza zależy od tego, które pary wybrał. Wcześniej wystarczała jedna para, więc partie średnio miały od 5 do 13 par naraz.
+  Stare rekordy zostają bez przeliczania; te z bardzo łatwych plansz może być trudniej pobić.
 - Pierwsze dotknięcie zaznacza pole, dotknięcie zaznaczonego pola je odznacza (bez kary). Drugie pole, które nie daje 10, to pomyłka:
-  blokada 1 s, zaznaczenie znika, plansza zostaje.
+  blokada 1 s, zaznaczenie znika, plansza zostaje, a pod nią stoi rachunek („7 + 4 = 11, o 1 za dużo”).
+- Ekran: po trafieniu nowe liczby są na planszy od razu, bez animacji, żeby nic nie rozpraszało przy szukaniu następnej pary.
+  Od 5, 10 i 15 par z rzędu ramka planszy ma coraz mocniejszy kolor gracza, a pomyłka ją gasi; seria nie wpływa na wynik.
+  Przez ostatnie 5 s pod planszą stoi odliczanie. Po czasie wynik idzie od razu na serwer, a plansza przechodzi falą w ekran wyniku.
+  Koniec: solo duży wynik, a w każdej partii wykres czasu moich par i zdanie o tempie (`dziesiatkiShow.ts`).
 - Czas pary liczy się od poprzedniej pary (albo startu) do drugiego dotknięcia; zachowujemy cały czas szukania, także ponad 5 s.
 - Wynik liczy klient (jak w Kolorze liter), serwer odrzuca tylko nierealne wartości. Limit czasu: zero par.
 
@@ -781,6 +811,9 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Losowanie na serwerze w `setup`: pełna poprawna siatka (wzorzec bazowy z potasowanymi cyframi, wierszami w pasach, kolumnami w pasach
   i samymi pasami), potem usuwanie pól w wylosowanej kolejności, dopóki rozwiązanie zostaje jedno. Gdy usuwanie utknie powyżej 6 danych,
   losujemy od nowa.
+- Równa trudność (od 2026-12-23): na starcie 3 albo 4 pola mają tylko jedną możliwą cyfrę, a wpisywanie wszystkich takich pól naraz
+  zapełnia planszę dokładnie w 3 krokach. Inną planszę losujemy od nowa (zostaje około 40% losowań). To miara układu, nie pomiar czasu ludzi.
+  Stare rekordy zostają bez przeliczania; te z łatwiejszych plansz może być trudniej pobić.
 - Stan (= widok, nic nie jest ukryte): `puzzle` (16 pól wiersz po wierszu, 0 = puste), `solution` (16 cyfr) i `nonce` (losowany po planszy).
   Plansz jest mało, więc rewanż może wylosować tę samą; ekran montuje się od nowa po `nonce`, a dawne partie bez niego po planszy.
 - Przebieg: gracz dotyka pustego pola, potem jednej z cyfr 1-4. Dobra cyfra zostaje w polu, zła nie zostaje i liczy się jako pomyłka.
@@ -804,8 +837,12 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Limit przez `turn()` ze stałym kluczem: ruch `progress` nie odnawia 120 s, nawet gdy gra już tylko jedna osoba.
 - Bez trybów (jedna wielkość planszy), bez notatek w polach.
 - Ekran: siatka 4×4 z grubszą linią między blokami, wybrane pole ma obwódkę w kolorze gracza, pod siatką 4 przyciski cyfr.
-  Dobra cyfra błyska na zielono, zła na czerwono z potrząśnięciem i wibracją 60; lokalny zegar ma etykietę „Twój czas”.
-- Ekran końcowy: tabela wyników z czasem i karą („23,4 s (+5 s kary)”) i wiersz z przewagą zwycięzcy (tylko gdy jest zwycięzca), bez wykresu.
+  Wybór pola rozjaśnia jego wiersz, kolumnę i blok. Dobra cyfra błyska na zielono, a gdy domyka wiersz, kolumnę lub blok, te pola błyskają kolorem gracza.
+  Zła cyfra przez 0,9 s stoi w polu w kolorze ostrzeżenia razem z tymi samymi cyframi, z którymi się kłóci (gdy są widoczne), z potrząśnięciem i wibracją 60.
+  Lokalny zegar „Twój czas” zawiera już kary.
+- Po ostatniej cyfrze wynik idzie od razu na serwer, a ekran gry stoi jeszcze na czas rozbłysku blok po bloku i przechodzi płynnie w wynik
+  (0,95 s, dotknięcie skraca, przy ograniczonym ruchu od razu wynik).
+- Ekran końcowy: solo jedna duża liczba i rozbicie kary („18,4 s + 1 pomyłka (5 s)”), w pokoju tabela wyników, rozbicie kar przy osobach z pomyłkami i wiersz z przewagą zwycięzcy (tylko gdy jest zwycięzca), bez wykresu.
 
 ## 2. Gomoku (`piec-w-rzedzie`)
 
