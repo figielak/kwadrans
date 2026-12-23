@@ -9,7 +9,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
     date: "2026-12-23",
     changes: [
       "Nowa gra Na ryby dla jednej osoby, z ekranu głównego: wybierasz cień w wodzie, zarzucasz i holujesz. Trzymasz palec, żeby zwijać żyłkę, a gdy ryba szarpie, puszczasz",
-      "W albumie czekają 24 gatunki z trzech łowisk, od płoci po legendarne ryby. Zapisuje się twoja najdłuższa ryba każdego gatunku, a za długie są medale",
+      "W albumie czekają 24 gatunki z trzech łowisk, od płoci po legendarne ryby. Zapisuje się twoja najdłuższa ryba każdego gatunku, a za długie są medale. Nowy gatunek i pierwszy medal dają dodatkowe monety",
       "Za ryby dostajesz monety, a w sklepie kupujesz za nie wędki, spławiki, łodzie i echosondę. Nowy sprzęt widać przy łowieniu",
       "Postęp zapisuje się sam. Na inny telefon przeniesiesz go kodem z przycisku „Postęp”. Zapisz ten kod, bo uratuje postęp także po wyczyszczeniu przeglądarki",
       "Losowa gra na ekranie głównym to teraz mały przycisk obok „Wszystkie mini-gry”",

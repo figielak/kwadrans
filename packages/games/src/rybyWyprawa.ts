@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Rng } from "./core.ts";
 import { between, type HaulFish, type HaulStatus, isHaulInput, MAX_TICKS, replayHaul, type Size, SIZES, type Temperament, TICKS_PER_SECOND } from "./ryby.ts";
-import { coins, drawCast, GEAR, type Gear, type GearItem, hasSonar, haulFish, type HiddenFish, isOpen, type SpeciesId, speciesOf, type Water, WATERS } from "./rybyGatunki.ts";
+import { type Bonus, bonuses, coins, drawCast, GEAR, type Gear, type GearItem, hasSonar, haulFish, type HiddenFish, isOpen, type SpeciesId, speciesOf, type Water, WATERS } from "./rybyGatunki.ts";
 
 // Wyprawa, sklep i zapis postępu w „Na ryby” jako czyste funkcje. Zasady: ZASADY-GIER.md §19.
 // Zapis trzyma serwer; gracz dostaje tylko `publicSave`.
@@ -17,7 +17,8 @@ export type Catch = { species: SpeciesId; mm: number; coins: number };
 /** Gatunek w albumie: ile sztuk, najdłuższa i kiedy pierwsza. */
 export type AlbumEntry = { species: SpeciesId; count: number; mm: number; firstAt: number };
 export type Event =
-  | ({ type: "caught" } & Catch)
+  /** `coins` to sama ryba; `bonuses` tylko wtedy, gdy jakieś są. */
+  | ({ type: "caught"; bonuses?: Bonus[] } & Catch)
   | { type: "lost"; reason: Exclude<HaulStatus, "fighting" | "landed"> }
   | { type: "bought"; item: GearItem; level: number };
 
@@ -29,6 +30,7 @@ export type Run = {
   landed: number;
   /** Ryby wyciągnięte z rzędu. */
   row: number;
+  /** Zarobek razem z premiami. */
   coins: number;
   /** Najcenniejsza ryba. */
   best: Catch | null;
@@ -111,7 +113,7 @@ function pick(save: Save, size: Size, rng: Rng, now: number): Result {
   return { save: { ...save, hauls: id, trip: { ...save.trip, hooked: { id, size, at: now, waitMs: between(WAIT_MS, rng) } } }, events: [] };
 }
 
-function finish(save: Save, haul: number, ticks: number[], rng: Rng, now: number): Result {
+function finish(save: Save, haul: number, ticks: number[], rng: Rng, now: number, album: ReadonlyMap<SpeciesId, number>): Result {
   if (save.last?.haul === haul) return { save, events: save.last.events };
   const { trip } = save;
   if (!trip?.hooked || trip.hooked.id !== haul) return refuse("phase");
@@ -119,21 +121,24 @@ function finish(save: Save, haul: number, ticks: number[], rng: Rng, now: number
   const hidden = hookedFish(trip, trip.hooked);
   const { status, tick } = replayHaul(haulFish(hidden), ticks, save.gear.rod);
   let caught: Catch | null = null;
+  let earned = 0;
   const events: Event[] = [];
   if (status === "landed") {
     // Strata nie czeka na zegar: nic nie płaci, a po odświeżeniu strony klient oddaje hol od razu.
     if (now < trip.hooked.at + trip.hooked.waitMs + (tick / TICKS_PER_SECOND) * 1000 - EARLY_MS) return refuse("early");
     caught = { species: hidden.species, mm: hidden.mm, coins: coins(hidden.species, hidden.mm) };
-    events.push({ type: "caught", ...caught });
+    const extra = bonuses(hidden.species, hidden.mm, album.get(hidden.species));
+    earned = extra.reduce((sum, bonus) => sum + bonus.coins, caught.coins);
+    events.push({ type: "caught", ...caught, ...(extra.length && { bonuses: extra }) });
   } else if (status !== "fighting") events.push({ type: "lost", reason: status });
   const casts = trip.casts + 1;
   const run: Run = caught
-    ? { casts, landed: trip.landed + 1, row: trip.row + 1, coins: trip.coins + caught.coins, best: trip.best && trip.best.coins >= caught.coins ? trip.best : caught }
+    ? { casts, landed: trip.landed + 1, row: trip.row + 1, coins: trip.coins + earned, best: trip.best && trip.best.coins >= caught.coins ? trip.best : caught }
     : { ...runOf(trip), casts, row: 0 };
   return {
     save: {
       ...save,
-      coins: save.coins + (caught?.coins ?? 0),
+      coins: save.coins + earned,
       trip: { ...trip, ...run, shadows: nextCast(trip.water, save.gear, trip.lessons, casts, rng), hooked: null },
       last: { haul, events },
     },
@@ -150,15 +155,15 @@ function buy(save: Save, item: GearItem, level: number): Result {
   return { save: { ...save, coins: save.coins - price, gear: { ...save.gear, [item]: level } }, events: [{ type: "bought", item, level }] };
 }
 
-/** Jedyne wejście do zmiany zapisu. Zwraca nowy zapis ze zdarzeniami albo powód odmowy. `now` w ms. */
-export function act(save: Save, action: Action, rng: Rng, now: number): Result {
+/** Jedyne wejście do zmiany zapisu. Zwraca nowy zapis ze zdarzeniami albo powód odmowy. `now` w ms, `album`: najdłuższa złowiona ryba każdego gatunku, do premii. */
+export function act(save: Save, action: Action, rng: Rng, now: number, album: ReadonlyMap<SpeciesId, number>): Result {
   switch (action.type) {
     case "startTrip":
       return startTrip(save, action.water, rng);
     case "pick":
       return pick(save, action.size, rng, now);
     case "finish":
-      return finish(save, action.haul, action.ticks, rng, now);
+      return finish(save, action.haul, action.ticks, rng, now, album);
     case "buy":
       return buy(save, action.item, action.level);
     case "leaveTrip":

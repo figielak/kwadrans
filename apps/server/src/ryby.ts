@@ -46,6 +46,7 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
     if (!row) throw new Error(`Brak profilu Na ryby: ${id}`);
     return row;
   };
+  const albumOf = (id: number) => selectAlbum.all(id) as RybyAlbumEntry[];
   const loadSave = (id: number) => readRybySave(JSON.parse(profile(id).save));
   const newCode = () => {
     let code = randomCode();
@@ -114,7 +115,7 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
     },
 
     state(id: number): RybyPlayerState {
-      const album = selectAlbum.all(id) as RybyAlbumEntry[];
+      const album = albumOf(id);
       return { nick: profile(id).nick, save: rybyPublicSave(loadSave(id), new Set(album.map((entry) => entry.species))), album };
     },
 
@@ -123,7 +124,7 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
       let answer: { events: RybyEvent[] } | { refusal: RybyRefusal } = { events: [] };
       transaction(() => {
         const before = loadSave(id);
-        const result = rybyAct(before, action, rng, now);
+        const result = rybyAct(before, action, rng, now, new Map(action.type === "finish" ? albumOf(id).map((entry) => [entry.species, entry.mm]) : []));
         if ("refusal" in result) {
           answer = { refusal: result.refusal };
           return;

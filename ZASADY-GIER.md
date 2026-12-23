@@ -1834,7 +1834,7 @@ Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmien
 | Płoć | `ploc` | Staw | pospolita | mały | nerwowa | 1 | 12-35 | 6-18 |
 | Karaś | `karas` | Staw | pospolita | średni | spokojna | 1 | 15-45 | 14-34 |
 | Lin | `lin` | Staw | pospolita | średni | nurkująca | 1 | 20-60 | 16-36 |
-| Karp | `karp` | Staw | pospolita | duży | uparta | 2 | 35-110 | 26-60 |
+| Karp | `karp` | Staw | pospolita | duży | uparta | 2 | 35-110 | 40-90 |
 | Wzdręga | `wzdrega` | Staw | niepospolita | mały | spokojna | 1 | 15-38 | 14-40 |
 | Amur | `amur` | Staw | niepospolita | duży | spokojna | 2 | 50-120 | 55-130 |
 | Węgorz | `wegorz` | Staw | rzadka | średni | uparta | 2 | 40-120 | 90-220 |
@@ -1842,22 +1842,30 @@ Głębina to otwarte morze. `id` gatunku to klucz w bazie i nigdy się nie zmien
 | Okoń | `okon` | Jezioro | pospolita | mały | nerwowa | 2 | 15-50 | 12-36 |
 | Leszcz | `leszcz` | Jezioro | pospolita | średni | spokojna | 2 | 25-75 | 28-68 |
 | Sandacz | `sandacz` | Jezioro | pospolita | średni | uparta | 2 | 35-100 | 32-72 |
-| Szczupak | `szczupak` | Jezioro | pospolita | duży | nurkująca | 3 | 45-130 | 52-120 |
+| Szczupak | `szczupak` | Jezioro | pospolita | duży | nurkująca | 3 | 45-130 | 95-215 |
 | Sielawa | `sielawa` | Jezioro | niepospolita | mały | spokojna | 2 | 14-32 | 28-80 |
 | Boleń | `bolen` | Jezioro | niepospolita | średni | nerwowa | 3 | 40-90 | 70-170 |
 | Sum | `sum` | Jezioro | rzadka | duży | uparta | 4 | 90-250 | 260-620 |
 | Szczupak Widmo | `szczupak-widmo` | Jezioro | legendarna | duży | nurkująca | 4 | 100-160 | 1200-2800 |
 | Śledź | `sledz` | Głębina | pospolita | mały | spokojna | 3 | 15-40 | 22-64 |
-| Makrela | `makrela` | Głębina | pospolita | średni | nerwowa | 3 | 25-60 | 50-120 |
-| Flądra | `fladra` | Głębina | pospolita | średni | uparta | 3 | 20-50 | 52-124 |
-| Dorsz | `dorsz` | Głębina | pospolita | duży | nurkująca | 4 | 40-150 | 95-215 |
+| Makrela | `makrela` | Głębina | pospolita | średni | nerwowa | 3 | 25-60 | 60-145 |
+| Flądra | `fladra` | Głębina | pospolita | średni | uparta | 3 | 20-50 | 60-145 |
+| Dorsz | `dorsz` | Głębina | pospolita | duży | nurkująca | 4 | 40-150 | 180-410 |
 | Belona | `belona` | Głębina | niepospolita | mały | nerwowa | 3 | 45-95 | 50-140 |
-| Halibut | `halibut` | Głębina | niepospolita | duży | uparta | 4 | 70-250 | 200-460 |
-| Miecznik | `miecznik` | Głębina | rzadka | duży | nerwowa | 4 | 150-450 | 480-1150 |
+| Halibut | `halibut` | Głębina | niepospolita | duży | uparta | 4 | 70-250 | 290-670 |
+| Miecznik | `miecznik` | Głębina | rzadka | duży | nerwowa | 4 | 150-450 | 700-1650 |
 | Latimeria | `latimeria` | Głębina | legendarna | średni | uparta | 4 | 120-200 | 2200-5000 |
 
 - **Długość** losuje się w milimetrach, tak samo przy każdym sprzęcie: ułamek zakresu to kwadrat losowej liczby z [0, 1), więc długie ryby są rzadkie.
 - **Monety** rosną równo z długością, od najmniejszej do największej liczby gatunku.
+- **Premie** są jednorazowe i doliczają się do ryby: za nowy gatunek i za pierwszy medal danego koloru w gatunku (od razu lepszy medal płaci też za pominięte). Liczy je album sprzed połowu, więc ryby złowione wcześniej premii nie dają.
+
+  | Łowisko | Nowy gatunek | Brąz | Srebro | Złoto |
+  |---|---|---|---|---|
+  | Staw | 20 | 10 | 20 | 50 |
+  | Jezioro | 100 | 50 | 100 | 250 |
+  | Głębina | 300 | 150 | 300 | 750 |
+
 - **Album** pokazuje 24 gatunki według łowisk: najdłuższą rybę, medal i liczbę złowionych. Brakujący gatunek ma sylwetkę i łowisko, bez nazwy i bez podpowiedzi, jak go złowić.
 - **Medal** zależy od miejsca w zakresie długości gatunku: brązowy od 60%, srebrny od 80%, złoty od 95%. Złoto trafia się mniej więcej raz na 40 ryb.
 
@@ -1868,11 +1876,11 @@ Sprzęt otwiera, a nie wygrywa: nie zmienia losowania długości ani nie ułatwi
 | Poziom | Wędka | Cena | Spławik | Cena | Łódka | Cena | Echosonda | Cena |
 |---|---|---|---|---|---|---|---|---|
 | 1 | klasa 1 | na start | pospolite | na start | brzeg: Staw | na start | brak | na start |
-| 2 | klasa 2 | 450 | i niepospolite | 400 | wiosłowa: i Jezioro | 1200 | Staw | 2100 |
-| 3 | klasa 3 | 3800 | częściej niepospolite | 1300 | motorowa: i Głębina | 8500 | i Jezioro | 5000 |
-| 4 | klasa 4 | 11 500 | i rzadkie | 2900 | | | i Głębina | 13 000 |
-| 5 | | | częściej niepospolite i rzadkie | 6600 | | | | |
-| 6 | | | i legendarne | 14 500 | | | | |
+| 2 | klasa 2 | 450 | i niepospolite | 400 | wiosłowa: i Jezioro | 1000 | Staw | 1600 |
+| 3 | klasa 3 | 2600 | częściej niepospolite | 1300 | motorowa: i Głębina | 4800 | i Jezioro | 3600 |
+| 4 | klasa 4 | 7500 | i rzadkie | 2100 | | | i Głębina | 8500 |
+| 5 | | | częściej niepospolite i rzadkie | 4500 | | | | |
+| 6 | | | i legendarne | 9500 | | | | |
 
 **Echosonda** zaznacza na swoich łowiskach cienie gatunków, których gracz nie ma jeszcze w albumie. Nie mówi, co to za gatunek, jak rzadki i jak długi.
 To jedyny sposób, żeby przed holem podejrzewać legendarną rybę.
@@ -1890,6 +1898,6 @@ Szansa, że w rzucie wśród cieni danej wielkości pływa konkretny gatunek (re
 
 ### Balans
 
-Symulacja botów (faza 27, świeże ziarna; wyprawa to tutaj 10 rzutów): przeciętny gracz kupuje pierwszy sprzęt po 2-3 wyprawach, a cały (13 zakupów) po około 130, czyli po około 10 godzinach
-przy 10 s przerwy między rzutami. Między zakupami mija najwyżej około 18 wypraw. Dobry gracz ma cały sprzęt po około 90 wyprawach, a album po około 130.
-Znajomość cieni legendarnych ryb nie przyspiesza albumu, bo to samo daje echosonda. Słabemu graczowi zawsze największy cień nigdzie nie opłaca się najbardziej.
+Symulacja botów na prawdziwych zasadach (faza 27, 30 graczy, około 8 s między holami, zawsze najtańszy następny sprzęt): przeciętny gracz kupuje pierwszy sprzęt po około 18 rybach (9 minut),
+a między zakupami łowi najwyżej około 90 ryb (54 minuty). Cały sprzęt (13 zakupów) ma po około 6 godzinach, dobry po 5, słaby po 11. Album trwa dłużej.
+Ryba odblokowana nową wędką płaci przeciętnemu graczowi za minutę mniej więcej tyle, co średnie ryby z tego łowiska, a dobremu wyraźnie więcej. Wyższa stawka kazałaby przeciętnemu tracić prawie połowę holi.

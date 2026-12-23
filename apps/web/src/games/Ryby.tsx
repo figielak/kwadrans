@@ -24,7 +24,7 @@ import { Awaria, Strata } from "./RybyStrata.tsx";
 import { money } from "./rybySklep.ts";
 import { type Answer, isUnlinked, readPending, rybyNet, writePending } from "./rybyNet.ts";
 import { Odslona } from "./RybyOdslona.tsx";
-import { albumNews, cm, lookOf, praise } from "./rybyShow.ts";
+import { albumNews, bonusText, cm, lookOf, praise } from "./rybyShow.ts";
 import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 
 // „Na ryby” na zapisie z serwera (faza 27), otwierane kaflem z ekranu głównego, bez pokoju. Ekran tylko pokazuje stan i wysyła akcje.
@@ -41,6 +41,9 @@ function Outcome({ before, fish, event, distance, reloaded, album, water, gear, 
   /** Monety wpadają dopiero po pokazie, żeby nie zdradzić rzadkiej ryby. */
   const [paid, setPaid] = useState(false);
   const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance));
+  const bonuses = (event?.type === "caught" && event.bonuses) || [];
+  /** Ryba razem z premiami: tyle dolicza pasek u góry. */
+  const earned = bonuses.reduce((sum, bonus) => sum + bonus.coins, fish?.coins ?? 0);
   const badge = extra && <p className={`mt-2 animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg px-4 py-2 font-bold ${fish ? "text-success" : ""}`}>{extra}</p>;
   if (!fish) {
     const size = before.fish?.size ?? "medium";
@@ -55,19 +58,20 @@ function Outcome({ before, fish, event, distance, reloaded, album, water, gear, 
   }
   return (
     <>
-      <Pasek landed={landed} coins={paid ? coins : coins - fish.coins} earned={paid ? fish.coins : 0} />
+      <Pasek landed={landed} coins={paid ? coins : coins - earned} earned={paid ? earned : 0} />
       <Odslona fish={fish} gear={gear}>
         <Shown onShow={setPaid} />
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
           <span className="font-mono text-lg font-bold tabular-nums">{cm(fish.mm)}</span>
           <RybyMedal species={fish.species} mm={fish.mm} />
         </p>
-        <p className="mt-1 text-lg font-bold" aria-label={`Monety: ${money(fish.coins)}`} role="img">
+        <p className="mt-1 text-lg font-bold" aria-label={`Monety: ${money(earned)}`} role="img">
           <span className="font-mono text-4xl whitespace-nowrap tabular-nums [word-spacing:-0.35em]">
-            +<CountUp to={fish.coins} show={money} />
+            +<CountUp to={earned} show={money} />
           </span>{" "}
-          {coinWord(fish.coins)}
+          {coinWord(earned)}
         </p>
+        {bonuses.length > 0 && <p className="text-sm font-semibold text-balance">{bonusText(bonuses)}</p>}
         {badge}
       </Odslona>
       <Action onClick={onNext}>Dalej</Action>

@@ -1,4 +1,5 @@
-import { RYBY_SPECIES, type RybyAlbumEntry, type RybyCatch, rybyMedal, type RybyRun, type RybySize, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
+import { RYBY_SPECIES, type RybyAlbumEntry, type RybyBonus, type RybyCatch, rybyMedal, type RybyRun, type RybySize, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
+import { money } from "./rybySklep.ts";
 
 export const WATER_NAME: Record<RybyWater, string> = { staw: "Staw", jezioro: "Jezioro", glebina: "Głębina" };
 /** Długość w centymetrach, po polsku. */
@@ -32,6 +33,10 @@ export function albumNews({ species, mm }: RybyCatch, album: readonly RybyAlbumE
   const { name, rarity } = rybySpecies(species);
   return `${FEMININE.has(species) ? "Twoja największa" : "Twój największy"} ${rarity === "legendary" ? name : name.toLowerCase()}`;
 }
+
+const BONUS_NAME: Record<RybyBonus["kind"], string> = { species: "nowy gatunek", bronze: "brązowy medal", silver: "srebrny medal", gold: "złoty medal" };
+/** Za co są premie doliczone do ryby; null, gdy ich nie ma. */
+export const bonusText = (bonuses: readonly RybyBonus[]) => (bonuses.length ? `w tym ${bonuses.map(({ kind, coins }) => `${BONUS_NAME[kind]} +${money(coins)}`).join(", ")}` : null);
 
 /** Czego się spodziewać po cieniu tej wielkości. Liczone tylko z pospolitych, żeby nie zdradzać rzadszych gatunków. */
 export function lookOf(water: RybyWater, size: RybySize, rod: number) {

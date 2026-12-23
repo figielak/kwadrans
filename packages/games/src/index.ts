@@ -275,7 +275,7 @@ export {
   type Temperament as RybyTemperament,
   TICKS_PER_SECOND as RYBY_TICKS_PER_SECOND,
 } from "./ryby.ts";
-export { GEAR as RYBY_GEAR, type Gear as RybyGear, type GearItem as RybyGearItem, isOpen as isRybyWaterOpen, medal as rybyMedal, ODDS as RYBY_ODDS, SPECIES as RYBY_SPECIES, type SpeciesId as RybySpeciesId, speciesOf as rybySpecies, type Water as RybyWater, WATERS as RYBY_WATERS } from "./rybyGatunki.ts";
+export { type Bonus as RybyBonus, GEAR as RYBY_GEAR, type Gear as RybyGear, type GearItem as RybyGearItem, isOpen as isRybyWaterOpen, medal as rybyMedal, ODDS as RYBY_ODDS, SPECIES as RYBY_SPECIES, type SpeciesId as RybySpeciesId, speciesOf as rybySpecies, type Water as RybyWater, WATERS as RYBY_WATERS } from "./rybyGatunki.ts";
 export {
   act as rybyAct,
   type Action as RybyAction,
