@@ -116,31 +116,35 @@ apps/web/src/         frontend: screens/ (platforma), games/ (interfejs każdej 
 
 ## Deploy (Raspberry Pi)
 
-Push na `master` uruchamia CI, które buduje obraz `linux/arm64` i publikuje go jako `ghcr.io/figielak/kwadrans:latest`.
+Push na `master` uruchamia CI, które buduje obraz `linux/arm64` i publikuje go w GHCR jako `ghcr.io/figielak/kwadrans:<sha>`.
+Sam push nie zmienia produkcji: wersję przypina repo `homelab` (katalog `stacks/kwadrans/`, na Pi `/opt/homelab`).
 Jeden kontener serwuje frontend i WebSockety, a Cloudflare Tunnel wystawia go pod `games.figielak.dev` bez otwierania portów.
 
-Jednorazowo:
-
-1. **Cloudflare** (bez Zero Trust): domena `figielak.dev` dodana do konta Cloudflare (darmowy plan, nameservery u rejestratora
-   wskazują na Cloudflare). Na dowolnej maszynie z [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/):
-
-   ```sh
-   cloudflared tunnel login                              # w przeglądarce wybierz figielak.dev
-   cloudflared tunnel create games                       # tworzy ~/.cloudflared/<UUID>.json
-   cloudflared tunnel route dns games games.figielak.dev # rekord CNAME na tunel
-   ```
-
-2. **GHCR**: ustaw pakiet jako publiczny albo na Pi `docker login ghcr.io` (PAT z `read:packages`).
-3. **Pi**: skopiuj `docker-compose.yml` i katalog `cloudflared/`, a plik `<UUID>.json` z kroku 1 wrzuć jako
-   `cloudflared/credentials.json` (`chmod 644`, bo kontener cloudflared działa jako inny użytkownik).
-   Tunel łączy się z Pi na zewnątrz, więc działa za CGNAT i bez przekierowania portów.
-
-Aktualizacja:
+Nowa wersja, gdy CI skończy budować:
 
 ```sh
-docker compose pull && docker compose up -d
+cd ~/Documents/Projects/homelab
+scripts/kwadrans-version.sh && git push   # przypina najnowszy zbudowany commit
+ssh castle 'cd /opt/homelab && git pull --ff-only && cd stacks/kwadrans && docker compose up -d'
 ```
 
-Aktualizacja nie kończy partii: przed zamknięciem serwer zapisuje pokoje do SQLite (ten sam wolumen co ranking), po starcie je odtwarza,
+Konkretna wersja albo powrót do starszej: `scripts/kwadrans-version.sh <sha>`, dalej tak samo. Ustawienia produkcji zmienia się tylko przez repo `homelab`,
+nie ręcznie na Pi; `docker-compose.yml` i `cloudflared/` z tego repo nie są już przez nią używane.
+Baza, kopie i odtwarzanie od zera: `docs/services/kwadrans.md` w `homelab`.
+
+Kontener ma system plików tylko do odczytu: serwer może pisać tylko w `/app/data` (baza) i `/tmp` (znika przy restarcie).
+
+Utworzenie tunelu od nowa, gdy nie ma kopii `credentials.json` (bez Zero Trust; domena `figielak.dev` jest na koncie Cloudflare),
+z [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) na dowolnej maszynie:
+
+```sh
+cloudflared tunnel login                              # w przeglądarce wybierz figielak.dev
+cloudflared tunnel create games                       # tworzy ~/.cloudflared/<UUID>.json, czyli credentials.json
+cloudflared tunnel route dns games games.figielak.dev # rekord CNAME na tunel
+```
+
+Tunel łączy się z Pi na zewnątrz, więc działa za CGNAT i bez przekierowania portów.
+
+Aktualizacja nie kończy partii: przed zamknięciem serwer zapisuje pokoje do SQLite (ta sama baza co ranking), po starcie je odtwarza,
 a otwarte strony same wracają na swoje miejsca. Przerwa trwa tyle, ile wymiana kontenera. Tak samo działa restart i awaria (traci najwyżej ostatnie 5 s).
 Zapis starszy niż godzina przepada. W dev to samo dzieje się przy każdym restarcie `node --watch`.
