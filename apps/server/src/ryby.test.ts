@@ -248,3 +248,146 @@ describe("trwałość", () => {
     expect(raw().prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
   });
 });
+
+// 28-05: rekord gatunku to najdłuższa ryba, przy równej długości wcześniejsza; pobicie cudzego rekordu daje jedną wiadomość.
+describe("rekordy gatunków i wiadomości", () => {
+  /** Wyciąga płoć tej długości. */
+  function catchRoach(ryby: Ryby, id: number, mm: number, now = T) {
+    if (!ryby.state(id).save.trip) ok(ryby, id, { type: "startTrip", water: "staw" }, now);
+    ok(ryby, id, { type: "pick", size: "small" }, now);
+    const save = saveOf(id);
+    save.trip.shadows[0] = { species: "ploc", mm, jerks: [] };
+    setSave(id, save);
+    const action: RybyAction = { type: "finish", haul: save.trip.hooked.id, ticks: [0, 200, 225, 425, 450] };
+    const result = ryby.act(id, action, now + 60_000);
+    if ("refusal" in result || result.events[0].type !== "caught") throw new Error("Ryba uciekła");
+    return { action, record: result.record };
+  }
+  const news = (ryby: Ryby, id: number) => ryby.news(id).map(({ id: _, ...rest }) => rest);
+
+  it("rekord ma najdłuższa ryba każdego gatunku, a przy równej długości wcześniejsza", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    expect(ryby.records()).toEqual([]);
+    catchRoach(ryby, ala, 200);
+    catchRoach(ryby, ola, 250);
+    catchRoach(ryby, ala, 250);
+    catchRoach(ryby, ola, 130);
+    raw().prepare("INSERT INTO ryby_fish (species, mm, water, caught_at, catcher, owner) VALUES ('karp', 700, 'staw', ?, ?, ?)").run(T, ala, ala);
+    expect(ryby.records()).toHaveLength(2);
+    expect(ryby.records()).toEqual(expect.arrayContaining([
+      { species: "ploc", mm: 250, profile: ola, nick: "Ola" },
+      { species: "karp", mm: 700, profile: ala, nick: "Ala" },
+    ]));
+  });
+
+  it("rekord należy do łowcy, a nie do właściciela, i pokazuje obecny nick", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    catchRoach(ryby, ala, 200);
+    raw().prepare("UPDATE ryby_fish SET owner = ?").run(ola);
+    ryby.rename(ala, "Alicja");
+    expect(ryby.records()).toEqual([{ species: "ploc", mm: 200, profile: ala, nick: "Alicja" }]);
+  });
+
+  it("pobicie cudzego rekordu daje wiadomość i mówi łowcy, kogo pobił", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    expect(catchRoach(ryby, ola, 200).record).toBeUndefined();
+    expect(catchRoach(ryby, ala, 201).record).toEqual({ nick: "Ola", mm: 200 });
+    const entry = { species: "ploc", mm: 201, previous: 200, winner: ala, winnerNick: "Ala", loser: ola, loserNick: "Ola", at: T + 60_000 };
+    expect(news(ryby, ola)).toEqual([{ ...entry, unread: true }]);
+    expect(news(ryby, ala)).toEqual([{ ...entry, unread: false }]);
+    ryby.rename(ala, "Alicja");
+    expect(news(ryby, ola)[0].winnerNick).toBe("Alicja");
+  });
+
+  it("pierwsza ryba gatunku, pobicie siebie, wyrównanie i krótsza ryba wiadomości nie dają", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    catchRoach(ryby, ala, 200);
+    catchRoach(ryby, ala, 220);
+    catchRoach(ryby, ola, 220);
+    catchRoach(ryby, ola, 150);
+    expect(rows("ryby_news")).toEqual([]);
+  });
+
+  it("powtórzony wynik oddaje ten sam rekord i nie dodaje drugiej wiadomości, także gdy rekord już przepadł", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    catchRoach(ryby, ola, 200);
+    const { action } = catchRoach(ryby, ala, 210);
+    catchRoach(ryby, ola, 230);
+    expect(ryby.act(ala, action, T + 120_000)).toMatchObject({ record: { nick: "Ola", mm: 200 } });
+    expect(rows("ryby_news")).toHaveLength(2);
+    expect(rows("ryby_fish")).toHaveLength(3);
+  });
+
+  it("wiadomość i ryba powstają razem albo wcale", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    catchRoach(ryby, ola, 200);
+    raw().exec("CREATE TRIGGER broken BEFORE INSERT ON ryby_news BEGIN SELECT RAISE(ABORT, 'awaria'); END");
+    expect(() => catchRoach(ryby, ala, 210)).toThrow("awaria");
+    expect(rows("ryby_fish")).toHaveLength(1);
+    expect(saveOf(ala)).toMatchObject({ coins: 0, last: null });
+  });
+
+  it("wszyscy widzą 10 ostatnich, od najnowszej, a przeczytane pamięta każdy osobno", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola, ela] = [veteran(ryby).id, veteran(ryby, "Ola").id, veteran(ryby, "Ela").id];
+    for (let i = 0; i <= 12; i++) catchRoach(ryby, i % 2 ? ala : ola, 200 + i);
+    const list = ryby.news(ela);
+    expect(list.map(({ mm }) => mm)).toEqual([212, 211, 210, 209, 208, 207, 206, 205, 204, 203]);
+    expect(list.every(({ unread }) => unread)).toBe(true);
+    // Lista pokazana przed nową wiadomością nie oznacza jej jako przeczytanej, a starszy numer nie cofa.
+    catchRoach(ryby, ala, 213);
+    ryby.readNews(ela, list[0].id);
+    ryby.readNews(ela, 1);
+    expect(ryby.news(ela).map(({ unread }) => unread)).toEqual([true, ...Array(9).fill(false)]);
+    expect(ryby.news(ola)[0].unread).toBe(true);
+    ryby.readNews(ela, 1_000_000);
+    catchRoach(ryby, ola, 214);
+    expect(ryby.news(ela)[0]).toMatchObject({ mm: 214, unread: true });
+  });
+
+  it("nowa karta nie ma nieprzeczytanych wiadomości sprzed jej założenia", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    catchRoach(ryby, ola, 200);
+    catchRoach(ryby, ala, 210);
+    const { id } = ryby.create("Ela", T);
+    expect(ryby.news(id).map(({ unread }) => unread)).toEqual([false]);
+  });
+
+  it("ryby z zawodów nie dają rekordu ani wiadomości", () => {
+    const { ryby } = openStats(path);
+    const [ala, ola] = [veteran(ryby).id, veteran(ryby, "Ola").id];
+    catchRoach(ryby, ola, 130);
+    ok(ryby, ala, { type: "startTrip", water: "staw" });
+    ok(ryby, ala, { type: "leaveTrip" });
+    const { week } = ryby.contest.state(ala, T);
+    ryby.contest.act(ala, { type: "start", week, attempt: 1 }, T);
+    ryby.contest.act(ala, { type: "pick", size: "small", week, attempt: 1 }, T);
+    const state = JSON.parse((raw().prepare("SELECT state FROM ryby_attempts").get() as { state: string }).state);
+    state.trip.shadows[0] = { species: "ploc", mm: 340, jerks: [] };
+    raw().prepare("UPDATE ryby_attempts SET state = ?").run(JSON.stringify(state));
+    const result = ryby.contest.act(ala, { type: "finish", haul: state.trip.hooked.id, ticks: [0, 200, 225, 425, 450], week, attempt: 1 }, T + 60_000);
+    expect(result).toMatchObject({ events: [{ type: "caught", mm: 340 }] });
+    expect(ryby.records()).toEqual([{ species: "ploc", mm: 130, profile: ola, nick: "Ola" }]);
+    expect(rows("ryby_news")).toEqual([]);
+  });
+
+  it("baza sprzed rekordów dostaje kolumnę, a jej ryby od razu mają rekordy bez wiadomości", () => {
+    const old = raw();
+    openStats(path);
+    old.exec("DROP TABLE ryby_news");
+    old.exec("ALTER TABLE ryby_profiles DROP COLUMN news_seen");
+    old.exec("INSERT INTO ryby_profiles (id, nick, code, save, created, seen) VALUES (7, 'Ala', 'ABCDEF', '{}', 1, 1)");
+    old.exec("INSERT INTO ryby_fish (species, mm, water, caught_at, catcher, owner) VALUES ('ploc', 300, 'staw', 1, 7, 7)");
+    const { ryby } = openStats(path);
+    expect(ryby.records()).toEqual([{ species: "ploc", mm: 300, profile: 7, nick: "Ala" }]);
+    expect(ryby.news(7)).toEqual([]);
+    openStats(path);
+  });
+});
