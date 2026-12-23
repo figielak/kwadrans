@@ -1,17 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
 import {
-  CASTS,
   createHaul,
-  createTrip,
-  type Fish,
   type Haul,
   type HaulFish,
   haulPhase,
   isHaulInput,
+  jerkPlan,
   JERK_WARNING,
   MAX_TICKS,
-  POINTS,
   replayHaul,
   SIZES,
   SLACK_TICKS,
@@ -20,9 +17,7 @@ import {
   TEMPERAMENTS,
 } from "./ryby.ts";
 
-// Testy napisane przed implementacją. Ustalają zasady prototypu „Na ryby”:
-// - wyprawa to 10 rzutów, w każdym trzy cienie: mały, średni i duży; każdy ma temperament, punkty i gotowy plan szarpnięć,
-// - punkty zależą od wielkości: mały 10-40, średni 35-70, duży 65-100,
+// Testy napisane przed implementacją. Ustalają zasady holu w „Na ryby”:
 // - trzymanie napina żyłkę i przyciąga rybę, puszczenie luzuje i pozwala jej odpłynąć,
 // - napięcie 100 przez 36 ticków z rzędu zrywa żyłkę, napięcie 0 przez 120 ticków z rzędu uwalnia rybę, po 60 s ryba ucieka,
 // - każde szarpnięcie jest zapowiedziane 24 ticki wcześniej,
@@ -31,10 +26,14 @@ import {
 
 const RODS = [1, 2, 3, 4];
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
-const trip = (seed: number) => createTrip(createRng(seed));
-const allFish = (seeds = SEEDS) => seeds.flatMap((seed) => trip(seed).flat());
+/** Po jednej rybie każdej wielkości i temperamentu z każdego ziarna. */
+const allFish = (seeds = SEEDS): HaulFish[] =>
+  seeds.flatMap((seed) => {
+    const rng = createRng(seed);
+    return SIZES.flatMap((size) => TEMPERAMENTS.map((temperament) => ({ size, temperament, jerks: jerkPlan(temperament, rng) })));
+  });
 /** Ryba bez szarpnięć, do sprawdzania samych progów. */
-const quiet = (over: Partial<Fish> = {}): Fish => ({ size: "medium", temperament: "calm", points: 50, jerks: [], ...over });
+const quiet = (over: Partial<HaulFish> = {}): HaulFish => ({ size: "medium", temperament: "calm", jerks: [], ...over });
 
 /** Hol na żywo: `decide` mówi co tick, czy trzymać. Zwraca stan i zapis zmian. */
 function play(fish: HaulFish, decide: (haul: Haul) => boolean, rod?: number) {
@@ -52,42 +51,13 @@ function play(fish: HaulFish, decide: (haul: Haul) => boolean, rod?: number) {
 /** Uważny gracz: puszcza od zapowiedzi do końca szarpnięcia i pilnuje napięcia. */
 const careful = (haul: Haul) => haulPhase(haul.fish, haul.tick) === "calm" && haul.tension < 60;
 
-describe("wyprawa", () => {
-  test("ma 10 rzutów po trzy cienie, po jednym każdej wielkości", () => {
-    expect(CASTS).toBe(10);
-    for (const seed of SEEDS) {
-      const casts = trip(seed);
-      expect(casts).toHaveLength(CASTS);
-      for (const cast of casts) expect(cast.map((fish) => fish.size)).toEqual([...SIZES]);
-    }
-  });
-
-  test("punkty są całkowite i mieszczą się w zakresie wielkości", () => {
-    expect(POINTS).toEqual({ small: [10, 40], medium: [35, 70], big: [65, 100] });
-    const seen = { small: new Set<number>(), medium: new Set<number>(), big: new Set<number>() };
-    for (const { size, points } of allFish()) {
-      const [min, max] = POINTS[size];
-      expect(Number.isInteger(points)).toBe(true);
-      expect(points).toBeGreaterThanOrEqual(min);
-      expect(points).toBeLessThanOrEqual(max);
-      seen[size].add(points);
-    }
-    for (const size of SIZES) for (const edge of POINTS[size]) expect(seen[size].has(edge), `${size} ${edge}`).toBe(true);
-  });
-
-  test("w każdej wyprawie są wszystkie cztery temperamenty", () => {
-    expect([...TEMPERAMENTS].sort()).toEqual(["calm", "diver", "jerky", "stubborn"]);
-    for (const seed of SEEDS) expect(new Set(trip(seed).flat().map((fish) => fish.temperament)).size).toBe(4);
-  });
-
-  test("to samo ziarno daje tę samą wyprawę, inne inną, a całość to zwykły JSON", () => {
-    expect(trip(7)).toEqual(trip(7));
-    expect(trip(7)).not.toEqual(trip(8));
-    expect(JSON.parse(JSON.stringify(trip(7)))).toEqual(trip(7));
-  });
-});
-
 describe("szarpnięcia", () => {
+  test("to samo ziarno daje ten sam plan, inne inny", () => {
+    const plan = (seed: number) => jerkPlan("jerky", createRng(seed));
+    expect(plan(7)).toEqual(plan(7));
+    expect(plan(7)).not.toEqual(plan(8));
+  });
+
   test("nie nachodzą na siebie, a każde ma miejsce na pełną zapowiedź", () => {
     expect(JERK_WARNING).toBe(24);
     for (const { jerks } of allFish()) {
@@ -110,7 +80,7 @@ describe("szarpnięcia", () => {
   });
 
   test("trzymanie przy szarpnięciu napina żyłkę mocniej niż trzymanie w spokoju", () => {
-    const hold = (fish: Fish) => stepHaul(createHaul(fish), true).tension;
+    const hold = (fish: HaulFish) => stepHaul(createHaul(fish), true).tension;
     for (const temperament of TEMPERAMENTS) {
       const fish = quiet({ temperament });
       expect(hold({ ...fish, jerks: [{ at: 0, ticks: 30 }] })).toBeGreaterThan(hold(fish));
@@ -210,7 +180,7 @@ describe("hol", () => {
 
 describe("wędka i ciężka ryba", () => {
   // Ryba bez klasy pasuje do każdej wędki; klasa ponad wędkę szybciej napina żyłkę.
-  const heavy = (weight: number, over: Partial<Fish> = {}) => ({ ...quiet(over), weight });
+  const heavy = (weight: number, over: Partial<HaulFish> = {}) => ({ ...quiet(over), weight });
   /** Zwykły gracz: na zapowiedź i koniec szarpnięcia reaguje po 0,3 s. Bezbłędny refleks wyciąga prawie wszystko, więc nie mierzy trudności. */
   const human = (haul: Haul) => haulPhase(haul.fish, haul.tick - 18) === "calm" && haul.tension < 72;
   const landed = (over: number) => {
@@ -273,8 +243,8 @@ describe("wędka i ciężka ryba", () => {
 
 describe("zapis holu", () => {
   test("odtworzenie daje ten sam stan co gra na żywo", () => {
-    for (const fish of allFish(SEEDS.slice(0, 20))) {
-      const rng = createRng(fish.points);
+    for (const [i, fish] of allFish(SEEDS.slice(0, 20)).entries()) {
+      const rng = createRng(i + 1);
       let holding = false;
       for (const decide of [careful, () => true, () => false, () => (holding = rng() < 0.05 ? !holding : holding)]) {
         const { haul, input } = play(fish, decide);
@@ -285,7 +255,7 @@ describe("zapis holu", () => {
   });
 
   test("zmiany po końcu holu nic nie dają", () => {
-    const fish = trip(1)[0][2];
+    const fish = quiet({ size: "big" });
     const { haul, input } = play(fish, () => true);
     expect(replayHaul(fish, [...input, haul.tick, haul.tick + 5])).toEqual(haul);
   });

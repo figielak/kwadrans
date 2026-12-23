@@ -36,3 +36,10 @@ describe("21-06: podpowiedzi raz", () => {
     expect(home).toMatch(/setNamed\(hintOnce\("nick"\)\)/);
   });
 });
+
+test("27-13: „Na ryby” stoi w „Sam” na ekranie głównym, a prototypowego adresu już nie ma", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = text(renderToStaticMarkup(<Home onRoom={() => {}} />));
+  expect(html.indexOf("Na ryby")).toBeGreaterThan(html.indexOf("Sam"));
+  expect(readFileSync(new URL("../../../server/src/index.ts", import.meta.url), "utf8")).not.toContain("/dev/ryby");
+});
