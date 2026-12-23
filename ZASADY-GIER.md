@@ -120,15 +120,17 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   nie odtwarzamy utraconych serii dawnych timeoutów.
 
 ### Stoper (`stoper`)
-- Po „Start” odliczanie 3, 2, 1 (dotknięcia ignorowane), potem licznik biegnie od 0, po 3 s znika, gracz dotyka przy celu. Klient sam kończy po dwukrotności celu.
-- Cel (`target`, `TARGET_MS`) jest stały: 10 s w każdej partii, żeby wyniki dało się porównać. Dawne partie miały losowy cel
-  6-14 s; ich stan i rekordy zostają bez przeliczania, a walidacja, timeout i ekran zawsze czytają cel ze stanu. Historia rekordów
-  łączy więc partie o różnych celach (ZG4-v1 §3.2).
-- Grający nie widzi limitu tury po starcie (tykający pasek zdradzałby czas); po dotknięciu: odkryty czas i odchyłka ze znakiem.
-- Wynik: `deviation` = odchyłka w ms (int, od 0 do celu), mniej lepiej. Limit czasu: odchyłka równa celowi.
-- Ruch może też zawierać `stopped`: czas zatrzymania w pełnych ms, 0 do dwukrotności celu, zgodny z `deviation = abs(stopped − target)`.
-  Serwer zachowuje go w mapie `stops` na potrzeby kafla czasu i odchyłki ze znakiem po odświeżeniu oraz w rekordowej partii.
-  Dawne ruchy bez `stopped` i timeout pozostają dozwolone; dawny detail bez `stops` pokazuje samą bezwzględną odchyłkę, bez odtwarzania czasu ani znaku. Punktacja i rekordy nie zmieniają się.
+- Trzy próby z celami 5, 10 i 7 s (`TARGETS_MS`), te same w każdej partii, żeby wyniki dało się porównać. Przed każdą odliczanie 3, 2, 1 (dotknięcia ignorowane);
+  w pokoju pierwszą próbę odlicza już platforma, więc rusza od razu. Licznik biegnie od 0, po 3 s znika, gracz dotyka przy celu.
+  Próba bez dotknięcia kończy się sama po 1,5 celu (`giveUp`) i liczy się jak zatrzymana w tej chwili.
+- Po próbie odsłona: licznik dobiega do zatrzymanego czasu, potem werdykt i odchyłka ze znakiem. Pomiar jest wtedy już zamknięty; dotknięcie pomija pokaz.
+  Po trzeciej próbie wynik idzie na serwer dopiero po odsłonie (do 2,5 s), żeby ekran wyniku jej nie wyprzedził.
+- Grający nie widzi limitu tury po starcie (tykający pasek zdradzałby czas), a przy liczeniu w głowie nic się na ekranie nie rusza.
+- Wynik: `deviation` = średnia odchyłka bez znaku, zaokrąglona do ms (int, od 0 do `WORST_MS` = 7333), mniej lepiej. Limit czasu: `WORST_MS`.
+- Ruch może też zawierać `tries`: trzy czasy zatrzymania w pełnych ms, każdy od 0 do 1,5 celu, zgodne z `deviation`.
+  Serwer zachowuje je w mapie `tries` na potrzeby wyników i rekordowej partii. Ruch bez `tries` i timeout pozostają dozwolone.
+- Dawniej (do 2026-12-23) była jedna próba na 10 s, a jeszcze wcześniej losowy cel 6-14 s. Te rekordy zostają bez przeliczania, choć jedna szczęśliwa próba
+  jest łatwiejsza niż średnia z trzech; zapisana rekordowa partia dalej się otwiera (`target`, `stops`). `stateVersion` 1: trwająca dawna partia wraca do lobby.
 
 ### Tabela Schultego (`schulte`)
 - Siatka 5×5 z liczbami 1-25 w losowym układzie, dotykasz po kolei od 1.
@@ -561,7 +563,7 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   Bez `nonce`: pięć losowych ms praktycznie się nie powtarza, więc rewanż montuje ekran od nowa po samych celach.
 - Jeden ruch z `holds`: czasy trzymania w ms (int) w kolejnych rundach, mierzone na kliencie między dotknięciem a puszczeniem.
 - Wynik liczy serwer: odchyłka rundy (`deviation`) = |czas trzymania − cel|, ucięta do celu; wynik = suma z 5 rund w ms (int), mniej lepiej,
-  równe to remis. Ucięcie sprawia, że puszczenie od razu i trzymanie bez końca kosztują tyle samo (jak w Stoperze).
+  równe to remis. Ucięcie sprawia, że puszczenie od razu i trzymanie bez końca kosztują tyle samo.
 - Walidacja: lista pusta albo dokładnie 5 czasów, każdy całkowity od 0 do 10 000 (`2 × MAX_MS`). Pusta lista = limit czasu = suma celów,
   czyli najgorszy możliwy wynik.
 - Ekran sam kończy trzymanie po dwukrotności celu (dalej odchyłka i tak jest ucięta). Grający nie widzi limitu tury ani żadnego licznika

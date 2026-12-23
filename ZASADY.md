@@ -160,7 +160,7 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   Solo bohatera nie ma. Po ostatniej grze Turnieju i Igrzysk bohaterem jest tabela całej serii (`seriesHero`: punkty i wygrane gry), a wynik ostatniej gry stoi zwinięty pod „Ostatnia gra: …”; panel rekordu zostaje na wierzchu tylko, gdy jest co świętować.
   Między grami serii pod bohaterem jedna linia o zmianie w tabeli (`seriesLine`: „Turniej: +2 pkt, awans na 1. miejsce”). Kropek graczy po partii nie ma.
   Własny ekran końcowy gry trafia pod „Szczegóły” (`ResultDetails`, zwinięte), gra pozostaje zamontowana od początku partii. Kampus Tour: własny tytuł, pod nim powód końca (`kampusReason`) i same wiersze, bez odsłony; majątek w wierszach tylko, gdy to on rozstrzygnął, a akcje stoją w kolumnie z boku.
-- Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, czas stopu albo tempo to mała linia szczegółu;
+- Wynik mini-gry pokazuje każdą liczbę raz i w jednej jednostce, tej z rekordu (`FORMAT` w `screens/format.ts`): Stoper i Rytm mają w kaflu odchyłkę w ms, a próby albo tempo to mała linia szczegółu;
   tabela rund nie powtarza wyniku z `Scores`, a w solo znika własny wiersz pod kaflem. Kolejność ekranu: bohater (w solo ekran końcowy gry pod jej nazwą zamiast „Koniec”),
   panel rekordu z `resultModel` (jedna linia celu i najwyżej trzy wiersze: ja, osoba tuż wyżej, lider; lider widzi siebie i osobę tuż za sobą), rekord stołu z pojedynkiem w jednym wierszu (podpis „Pojedynki w tej grze”; przy 3+ osobach pojedynki są w „Szczegółach”), karta wieczoru, taca.
   Rekord oznacza się raz: `BADGE_TEXT` „Rekord gry!” tylko dla najlepszego wyniku wszystkich, „Twój rekord” dla własnego, „Pierwszy wynik”; w pokoju przy moim wierszu bohatera, w solo w panelu. `ScoreTable` z jednym graczem to jedna duża liczba bez miejsca, a wykres i objaśnienie są zwinięte.
@@ -252,6 +252,7 @@ animacja tylko go dogania na ekranie.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
+  Odsłona czasu w Stoperze (`stoperShow.ts`, czasy na górze `Stoper.tsx`) idzie z `requestAnimationFrame`, bo licznik i wskazówka mają stanąć na zmierzonym czasie: 1,1 s, dotknięcie ją kończy, a przy `prefers-reduced-motion` czas stoi od razu.
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
   tak samo podbicie kafla wylosowanego przez „Losuj” (0,32 s), lot scenki z lobby na ekran gry (`carry` i `arrive`) i zwycięska karta głosowania nad nową grą (`showWinner`);
   bez lotu przy `prefers-reduced-motion`, także włączonym w trakcie; kopia znika razem z celem. Pokaz, który dotknięcie kończy bez wybierania tego, co było pod palcem, to `useShow` z tego samego pliku:
@@ -307,7 +308,8 @@ animacja tylko go dogania na ekranie.
   | `line-draw` | linia rysuje się od początku do końca (zwycięska piątka; pętla w podglądzie koła) | `0.5s` Gomoku; `2.5s` podgląd Narysuj koło |
   | `record-pop` | chwila nagrody po mini-grze (nowy rekord, awans, pierwszy wynik obok innych): linia celu w panelu rekordów i mój wynik (wiersz bohatera w pokoju, kafel gry w solo) podbijają się z poświatą w moim kolorze, raz; wygrana gry głównej: wynik zwycięzcy w jego wierszu bohatera, po odsłonie, tak samo punkty mistrza Turnieju i Igrzysk (Kampus Tour w wierszach podsumowania); przy `prefers-reduced-motion` bez ruchu | `0.6s` |
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
-  | `refleks-wave` | Refleks: po trafieniu fala w kolorze gracza rozchodzi się spod palca, większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
+  | `stoper-gone` | Stoper: licznik rozpływa się po 3 s, gdy trzeba zacząć liczyć w głowie | `0.5s` |
+  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu: fala w kolorze gracza rozchodzi się spod palca, w Refleksie większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |

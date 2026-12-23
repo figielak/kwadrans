@@ -839,7 +839,17 @@ html {
   }
 }
 
-/* Refleks: fala spod palca po trafieniu, większa przy szybszej reakcji (0,5 s, po pomiarze; następny bodziec najwcześniej po 1 s). */
+/* Stoper: ostatnia cyfra licznika rozpływa się, gdy trzeba zacząć liczyć w głowie; potem nic się nie rusza, żeby nie podpowiadać rytmu. */
+@keyframes stoper-gone {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+  }
+}
+
+/* Refleks i Stoper: fala spod palca (0,5 s, po pomiarze), w Refleksie większa przy szybszej reakcji, a następny bodziec przychodzi najwcześniej po 1 s. */
 @keyframes refleks-wave {
   from {
     transform: scale(0.15);
