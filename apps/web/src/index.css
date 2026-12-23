@@ -625,6 +625,13 @@ html {
   }
 }
 
+/* Zakupy: przy kasie dobry przedmiot podskakuje, gdy jest podliczany. */
+@keyframes zakupy-scan {
+  35% {
+    transform: translateY(-12%) scale(1.18);
+  }
+}
+
 /* Klocki: napis nagrody („Podwójna!”) wyskakuje, stoi i odpływa. */
 @keyframes klocki-shout {
   0% {

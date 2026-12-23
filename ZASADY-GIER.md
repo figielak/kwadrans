@@ -653,11 +653,13 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Ekran końcowy: jedna tabela, torty 1-5 w kolumnach (z liczbą kawałków), gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
 
 ### Zakupy (`zakupy`)
-- Jedna runda. Przez 10 s (`SHOW_MS`) widać listę zakupów: 10 przedmiotów (`LIST`, emoji). Potem lista znika i pojawia się półka
+- Jedna runda. Przez 10 s (`SHOW_MS`) widać listę zakupów: 10 przedmiotów (`LIST`, emoji). „Mam!” kończy pokaz wcześniej, bez premii: czas liczy się dopiero od półki. Potem lista znika i pojawia się półka
   z 20 przedmiotami (`SHELF`): 10 z listy i 10 innych, wymieszane. Gracz zaznacza te, które były na liście, i zatwierdza „Gotowe”.
 - Serwer losuje to samo dla wszystkich: `items` to 20 różnych przedmiotów z puli `ITEMS` w kolejności na półce, `listed` to 10 różnych
-  indeksów półki w kolejności na liście (inna niż na półce, żeby miejsce niczego nie podpowiadało). Przedmioty spoza listy są losowe
-  z tej samej puli, bez dobierania podobnych.
+  indeksów półki w kolejności na liście (inna niż na półce, żeby miejsce niczego nie podpowiadało).
+- **Bliźniaki**: 6 z 10 przedmiotów spoza listy (`TWINS`) jest podobnych do czegoś z listy. Serwer losuje 6 różnych grup podobnych (`SIMILAR`, np. 🍋 🍌 🌽), z każdej jeden przedmiot trafia
+  na listę, a drugi tylko na półkę, na przemian losowo, więc sam widok pary nie zdradza odpowiedzi. Pozostałe 4 na liście i 4 obok są losowe.
+  Do 2026-12-23 wszystkie przedmioty spoza listy były losowe; rekordy z tamtej, łatwiejszej wersji zostają w tym samym rankingu.
 - Zaznaczyć można dowolnie wiele przedmiotów, od 0 do 20. Pustą półkę też można zatwierdzić (0 punktów z prawdziwym czasem).
 - Jeden ruch z `picked` (zaznaczone indeksy półki, różne, int 0-19, kolejność bez znaczenia) i `ms` (czas od pokazania półki do dotknięcia „Gotowe”,
   int 0-50 000, `MAX_MS`). Wynik liczy serwer (`score`): `hits` = zaznaczone z listy, `wrong` = zaznaczone spoza listy,
@@ -676,10 +678,12 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Dotychczasowe rekordy i detail pozostają bez przeliczania lub resetu. Historia obejmuje dotychczasowy pomiar click
   i nowy pointerdown; pełna porównywalność dawnych czasów nie jest gwarantowana.
 - Bez ruchu `progress` (jedna runda).
-- Ekran: lista w siatce 5×2 z paskiem upływającego czasu, potem półka 5×4; dotknięcie kafla zaznacza i odznacza (obwódka w kolorze gracza),
-  pod spodem „Gotowe”. W pasku statystyk liczba zaznaczonych i czas.
-- Ekran końcowy: wyniki w jednym krótkim wierszu („8 pkt · 12,3 s”; trafienia i błędy widać na półce) i jedna półka z odpowiedzią: przedmioty z listy podświetlone,
-  przy każdym kropki w kolorach graczy, którzy go zaznaczyli.
+- Ekran: lista w siatce 5×2 z paskiem upływającego czasu i „Mam!”, potem półka 5×4; dotknięcie kafla zaznacza i odznacza (obwódka w kolorze gracza),
+  pod spodem „Gotowe”. W pasku statystyk liczba zaznaczonych z 10 i czas.
+- Kasa: „Gotowe” zatrzymuje czas i od razu podlicza zaznaczone po kolei na tej samej półce („+1”, „−1”, przy pierwszym złym wibracja 60), najwyżej około 1,6 s;
+  na końcu widać zapomniane, a komplet bez błędu świeci. Potem idzie wynik z czasem z chwili „Gotowe”. Dotknięcie kończy pokaz od razu, a przy `prefers-reduced-motion` całość stoi 0,6 s.
+- Ekran końcowy: wyniki w jednym krótkim wierszu („8 pkt · 12,3 s”) i jedna półka z odpowiedzią. U grającego nad nią stoi „8 trafionych, 1 zły, 2 zapomniane”,
+  trafienie ma fajkę, zły przedmiot krzyżyk, zapomniany przerywaną ramkę. W solo widać tylko listę i złe zaznaczenia (7 w rzędzie), żeby wynik mieścił się bez przewijania; w pokoju przy przedmiotach są kropki z inicjałami tych, którzy je zaznaczyli.
 
 ### Za zasłoną (`zaslona`)
 - 8 rund (`ROUNDS`). W każdej po 1 s przerwy kulka rusza z lewej i toczy się w prawo ze stałą prędkością, po chwili znika za zasłoną.

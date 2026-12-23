@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
+import { type GameDefinition, type PlayerId, ranked, type Rng, shuffle } from "./core.ts";
 
 /** Przedmioty na liście i na półce. */
 export const LIST = 10;
@@ -17,6 +17,15 @@ export const ITEMS = [
   "🧴", "🧻", "🧼", "🪥", "🧽", "🕯️", "🔋", "💡", "🧦", "🧤",
   "🍝", "🍜", "🍚", "🥫", "🥜", "🌰", "🥭", "🍐", "🥑", "🫐",
 ];
+
+/** Podobne do siebie przedmioty: z sześciu grup jeden trafia na listę, a drugi, „bliźniak”, tylko na półkę. Reszta puli jest bez pary. */
+export const SIMILAR = [
+  ["🍎", "🍅", "🍒", "🍓"], ["🍑", "🥭", "🍍"], ["🍋", "🍌", "🌽"], ["🍐", "🥑", "🥝"], ["🥦", "🥒"],
+  ["🍇", "🫐"], ["🥕", "🌶️"], ["🥔", "🥐", "🍞"], ["🧅", "🧄"], ["🥓", "🥩", "🍗"],
+  ["🍕", "🌭", "🍔"], ["🥛", "🧃"], ["☕", "🍵"], ["🍫", "🍪", "🌰", "🥜"], ["🍩", "🍰"],
+  ["🧴", "🧼", "🧽", "🪥"], ["🕯️", "🔋", "💡"], ["🧦", "🧤"], ["🍝", "🍜", "🍚"],
+];
+export const TWINS = 6;
 
 /** `hits` zaznaczeń z listy, `wrong` spoza niej, `ms` czas zaznaczania. */
 export type Result = { score: number; hits: number; wrong: number; ms: number };
@@ -44,6 +53,18 @@ export function score(listed: number[], picked: number[]): Omit<Result, "ms"> {
   return { score: Math.max(0, hits - wrong), hits, wrong };
 }
 
+/** Dziesięć na listę i dziesięć obok: sześć par podobnych rozdzielonych między nie, reszta losowo z pozostałej puli. */
+function stock(rng: Rng): { wanted: string[]; decoys: string[] } {
+  const pairs = shuffle(SIMILAR, rng).slice(0, TWINS).map((group) => shuffle(group, rng));
+  const used = new Set(pairs.flatMap(([a, b]) => [a, b]));
+  const rest = shuffle(ITEMS.filter((item) => !used.has(item)), rng);
+  const extra = LIST - TWINS;
+  return {
+    wanted: [...pairs.map(([a]) => a), ...rest.slice(0, extra)],
+    decoys: [...pairs.map(([, b]) => b), ...rest.slice(extra, extra + SHELF - LIST - TWINS)],
+  };
+}
+
 // ponytail: lista jest w widoku od startu (partia toczy się na kliencie), da się ją podejrzeć w WebSockecie; między znajomymi wystarczy.
 // Uczciwa wersja to `playerView` bez `listed` do czasu wyniku.
 export const zakupy: GameDefinition<State, Move> = {
@@ -55,13 +76,11 @@ export const zakupy: GameDefinition<State, Move> = {
   turnSeconds: TURN_SECONDS,
   moveSchema: z.object({ type: z.literal("result"), picked: z.array(z.number().int()).max(SHELF), ms: z.number().int() }),
 
-  setup: (players, rng) => ({
-    players,
-    items: shuffle(ITEMS, rng).slice(0, SHELF),
-    listed: shuffle(Array.from({ length: SHELF }, (_, i) => i), rng).slice(0, LIST),
-    results: {},
-    picked: {},
-  }),
+  setup: (players, rng) => {
+    const { wanted, decoys } = stock(rng);
+    const items = shuffle([...wanted, ...decoys], rng);
+    return { players, items, listed: shuffle(wanted, rng).map((item) => items.indexOf(item)), results: {}, picked: {} };
+  },
 
   validateMove: (state, player, move) =>
     state.players.includes(player) &&
