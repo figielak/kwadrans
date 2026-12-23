@@ -58,10 +58,12 @@ describe("tabela wibracji", () => {
 });
 
 describe("zignorowany ruch: shake i powód, bez wibracji", () => {
-  test.each(["Srodek"])("%s", (game) => {
-    const code = read(`games/${game}.tsx`);
-    expect(code).not.toContain("vibrate");
+  test("Srodek: wibruje tylko trafienie, dotknięcie poza strefą wychodzi wcześniej", () => {
+    const code = read("games/Srodek.tsx");
     expect(code).toContain("animate-[shake_0.3s_ease-out]");
+    expect(code.match(/navigator\.vibrate/g)).toHaveLength(1);
+    expect(code).toMatch(/<= PERFECT\) navigator\.vibrate\?\.\(VIBRATE\.line\)/);
+    expect(code.indexOf("return setMiss(miss + 1)")).toBeLessThan(code.indexOf("navigator.vibrate"));
   });
 
   test("Kolo: wibruje tylko nowa najlepsza próba, odrzucony rysunek nie", () => {

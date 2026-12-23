@@ -263,29 +263,31 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Ekran końcowy: tabela rund (`RoundTable`) z wierszem prawdziwych lat i pomyłką ze znakiem u każdego gracza (w trakcie tylko własne, po końcu wszystkich), pod nią lista 10 wydarzeń z numerami kolumn.
 
 ### Środek (`srodek`)
-- 10 rund, w każdej odcinek pod losowym kątem na kwadratowym polu; gracz dotyka jego środka.
-- Odcinki losowane: kąt dowolny, długość 0,5-0,9 boku pola, oba końce co najmniej 0,05 od krawędzi, środek w losowym miejscu,
-  na ile pozwala długość. Długie, bo niedokładność palca jest stała (kilka px), a pomyłka oka rośnie z długością:
-  na krótkim odcinku gra mierzyłaby palec, nie oko.
+- 10 rund, w każdej linia na kwadratowym polu; gracz dotyka jej połowy. Rodzaje (`KINDS`) idą zawsze w tej samej kolejności,
+  żeby każda partia była tak samo trudna: 4 proste, 3 łuki, 3 łamane. Losuje się ich wygląd i miejsce; cała linia leży co najmniej 0,05 od krawędzi.
+- Prosta: kąt dowolny, długość 0,5-0,9 boku pola. Łuk: skręca łącznie o 2-3,2 radiana, coraz mocniej ku jednemu końcowi, więc nie ma osi symetrii, która zdradzałaby połowę.
+  Łamana: trzy różne ramiona (18-25%, 30-35% i reszta, w losowej kolejności) i dwa zagięcia po 46-109° w przeciwne strony, więc nigdy się nie przecina.
+  Dłuższy bok ramki łuku i łamanej ma 0,65-0,85 boku pola. Linie są długie, bo niedokładność palca jest stała (kilka px), a pomyłka oka rośnie z długością.
 - Jeden ruch z 10 punktami dotknięcia (`x`, `y` w ułamkach pola). Wynik liczy serwer, więc nie zależy od rozmiaru telefonu.
-- Dotknięcie jest rzutowane prostopadle na prostą odcinka i błąd rundy to odległość rzutu od środka, mierzona wzdłuż odcinka,
-  w procentach jego długości (koniec odcinka = 50%). Każda runda waży więc tyle samo, niezależnie od długości.
-  Odchylenie w bok nic nie kosztuje: liczy się tylko to, czy gracz dobrze ocenił połowę.
-- Strefa akceptacji: dotknięcie dalej niż 60 umownych px od odcinka (pole ma bok 300 px; strefa jest w px, bo dotyczy palca) (od najbliższego punktu, także za końcami) nie jest odpowiedzią.
-  Strefa jest szeroka, żeby dało się celować obok odcinka i nie zasłaniać go palcem (lupa nad kaflem tego nie załatwiała).
-  Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim punktem. Dzięki temu przypadkowe stuknięcie w puste pole nie psuje rundy,
-  a rzutowania nie da się nadużyć, stukając daleko obok.
-- Wynik = suma błędów z 10 rund, zapisana w dziesiątych częściach procenta (int), mniej lepiej. Największy możliwy błąd rundy
-  to koniec odcinka plus strefa (50% + 40% na najkrótszym), więc jedna wpadka nie kosztuje więcej.
-- Pusta lista = limit czasu = 10 × 100% (więcej niż najgorsza uczciwa partia).
-- Ekran: kwadratowy kafel z odcinkiem (poprzeczne kreski na końcach). Liczy się miejsce podniesienia palca: punkt można przytrzymać
-  i przesunąć. W trakcie celowania pierścień pokazuje rzut na odcinek
-  (tylko w strefie akceptacji). Puszczenie poza strefą: potrząśnięcie odcinka i „Dotknij bliżej odcinka”, bez wibracji (to nie pomyłka), runda trwa dalej.
-  Po puszczeniu przez 1 s widać własny punkt na odcinku (kolor gracza), prawdziwy środek (pierścień), odcinek błędu między nimi
-  i błąd w %; kolor według celności: do 2% zielony z „Idealnie!”, do 8% zwykły, dalej ostrzegawczy.
-  Potem sama wskakuje następna runda; po dziesiątej wynik idzie na serwer.
-- Ekran końcowy: jedna tabela, rundy 1-10 w kolumnach, gracze w wierszach (kolejność rankingu). Liczby w kolorach celności,
-  najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+- Liczy się punkt linii najbliższy dotknięciu, a błąd rundy to jego odległość od połowy mierzona po linii, w procentach jej długości (koniec = 50%, więcej się nie da).
+  Każda runda waży więc tyle samo, niezależnie od długości. Odchylenie w bok nic nie kosztuje: liczy się tylko to, czy gracz dobrze ocenił połowę.
+- Strefa akceptacji: dotknięcie dalej niż 60 umownych px od linii (pole ma bok 300 px; strefa jest w px, bo dotyczy palca) nie jest odpowiedzią.
+  Strefa jest szeroka, żeby dało się celować obok linii i nie zasłaniać jej palcem (lupa nad kaflem tego nie załatwiała).
+  Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim punktem. Dzięki temu przypadkowe stuknięcie w puste pole nie psuje rundy.
+- Wynik = suma 9 najmniejszych błędów (`COUNTED`), zapisana w dziesiątych częściach procenta (int), mniej lepiej. Najgorsza runda odpada, więc jedna wpadka nie przekreśla partii.
+- Pusta lista = limit czasu = 9 × 100% (więcej niż najgorsza uczciwa partia).
+- Rekordy sprzed zmiany (10 prostych, suma wszystkich rund) zostają bez przeliczania, choć nie są porównywalne; stara rekordowa partia dalej się pokazuje.
+- Ekran: kwadratowy kafel z linią (poprzeczne kreski na końcach). Liczy się miejsce podniesienia palca: punkt można przytrzymać
+  i przesunąć. W trakcie celowania pierścień pokazuje najbliższy punkt linii
+  (tylko w strefie akceptacji). Puszczenie poza strefą: potrząśnięcie linii i „Dotknij bliżej linii”, bez wibracji (to nie pomyłka), runda trwa dalej.
+  Po puszczeniu przez 1 s widać własny punkt (kolor gracza), prawdziwą połowę (pierścień), błąd między nimi, a obok każdej z dwóch części linii jej udział
+  („47,5%” i „52,5%”). Pod kaflem stoi błąd w %.
+  Kolor według celności: do 2% zielony z „Idealnie!” (do 0,5% „W punkt!”), błyskiem od połowy do końców, wibracją 25 i serią od dwóch trafień z rzędu, do 8% zwykły, dalej ostrzegawczy;
+  taka pomyłka, gdy jest najgorsza w partii, ma dopisek „na razie odpada”.
+  Potem sama wskakuje następna runda (dotknięcie kafla po 0,3 s kończy odsłonę wcześniej); po dziesiątej wynik idzie na serwer.
+- Ekran końcowy: jedna tabela, rundy 1-10 w kolumnach, gracze w wierszach (kolejność rankingu). Liczby w kolorach celności, runda, która odpadła, przekreślona,
+  najlepszy w rundzie (bez remisu) ma tło w kolorze gracza. Pod tabelą wszystkie własne strzały na jednej linii i jedno zdanie (`habit` w `srodekShow.ts`):
+  stałe odchylenie w jedną stronę albo rodzaj linii, na którym gracz traci najwięcej.
 
 ### Stój! (`stoj`)
 - 30 s. Jedno duże pole zapala się na zielono (dotknij) albo czerwono (nie wolno), potem na chwilę gaśnie i przychodzi następny bodziec.
