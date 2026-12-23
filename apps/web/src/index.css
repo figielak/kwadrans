@@ -868,11 +868,44 @@ html {
   }
 }
 
-/* Wieża: ucięty kawałek klocka spada i gaśnie (0,5 s, po wyniku, nie wpływa na pomiar). */
+/* Wieża: ucięty kawałek albo klocek z pudła odpada na zewnątrz (`--out`: strona) i gaśnie; 0,5 s, po dotknięciu, nie wpływa na pomiar. */
 @keyframes piece-fall {
   to {
     opacity: 0;
-    transform: translateY(250%);
+    transform: translate(calc(var(--out) * 28px), 250%) rotate(calc(var(--out) * 35deg));
+  }
+}
+
+/* Wieża: położony klocek osiada od dołu (`--wide`: szerokość na starcie, przy poszerzeniu ta sprzed niego). */
+@keyframes wieza-land {
+  from {
+    transform: scale(var(--wide), 0.72);
+  }
+}
+
+/* Wieża: fala idealnego trafienia schodzi po piętrach serii. */
+@keyframes wieza-wave {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Wieża: ocena obok położonego piętra, wskakuje, stoi i gaśnie w miejscu (nie unosi się na tor następnego klocka). */
+@keyframes wieza-note {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -916,6 +949,11 @@ html {
 
   /* Klatka końcowa float-up ma opacity 0, więc skrócona animacja ukryłaby liczbę od razu. */
   [class*="animate-[float-up"] {
+    animation: float-still 1.6s ease-out forwards !important;
+  }
+
+  /* Ocena piętra w Wieży tak samo. */
+  [class*="animate-[wieza-note"] {
     animation: float-still 1.6s ease-out forwards !important;
   }
 

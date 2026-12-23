@@ -299,7 +299,7 @@ animacja tylko go dogania na ekranie.
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |
-  | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu i Wieży) | `1.6s` |
+  | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
   | `preview-half` | podgląd na ekranie instrukcji: element widać przez pół cyklu; kolejność z ujemnego `animation-delay` | `1s`, `2s`, `2.4s`, `3s` |
@@ -309,7 +309,10 @@ animacja tylko go dogania na ekranie.
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
-  | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
+  | `piece-fall` | Wieża: ucięty kawałek odpada na zewnątrz; klocek z pudła najpierw 0,35 s stoi obok wieży, żeby było widać lukę | `0.5s` |
+  | `wieza-land` | Wieża: położony klocek osiada, a poszerzony rozchodzi się z poprzedniej szerokości | `0.18s` |
+  | `wieza-wave` | Wieża: błysk idealnego trafienia schodzi po piętrach serii (40 ms na piętro, najwyżej 8) | `0.4s` |
+  | `wieza-note` | Wieża: ocena obok położonego piętra, nigdy na torze następnego klocka; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
@@ -408,6 +411,7 @@ animacja tylko go dogania na ekranie.
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
+  | Wieża: klocek siada na wieży, bo układanie jest całą grą (pudło to 60) | 8 |
   | Na ryby: zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: znak kodu wskakuje w swoje pole | 8 |
   | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta, kartka z nowym wynikiem na tablicy | 30 |
@@ -423,7 +427,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce i nagrody w Klockach, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce oraz Klocki i Wieża, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

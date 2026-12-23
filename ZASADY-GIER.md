@@ -352,10 +352,12 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Ekran końcowy: tabela wyników z liczbą rund („7 rund”).
 
 ### Wieża (`wieza`)
-- Do 30 pięter. Pole ma szerokość 1. Na dole leży podstawa o szerokości 0,4 na środku pola; każdy następny klocek ma szerokość
+- Do 60 pięter. Pole ma szerokość 1. Na dole leży podstawa o szerokości 0,4 na środku pola; każdy następny klocek ma szerokość
   poprzedniego i jeździ w poziomie od krawędzi do krawędzi pola, a gracz zatrzymuje go dotknięciem.
 - Odchyłka od poprzedniego klocka najwyżej 0,02 (`SNAP`) to trafienie idealne: klocek wyrównuje się i zachowuje szerokość.
   Większa odchyłka: zostaje tylko część wspólna z poprzednim klockiem, reszta jest ucinana.
+- Seria: trzecie idealne trafienie z rzędu (`GROW_FROM`) i każde następne w tej serii poszerza położony klocek o 0,03 (`GROW`),
+  po równo w obie strony, najwyżej do szerokości podstawy i bez wychodzenia poza pole. Ucięcie zeruje serię.
 - Część wspólna węższa niż 0,02 (`MIN_WIDTH`) to pudło i koniec partii. Pierwszy klocek zawsze trafia (przy podstawie 0,4 nie da się
   odjechać dalej niż o 0,3), pudło jest możliwe dopiero na zwężonej wieży.
 - Tempo rośnie: prędkość klocka to 0,5 pola na sekundę na pierwszym piętrze i o 0,03 więcej na każdym następnym.
@@ -365,16 +367,21 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Niedotknięty klocek spada sam po 5 s (`MAX_STOP_MS`) tam, gdzie akurat jest.
 - Jeden ruch ze `stops`: czasy zatrzymania kolejnych klocków w ms od ich startu (int 0-5000). Wynik liczy serwer (`build`):
   `height` = liczba położonych klocków, `width` = szerokość ostatniego położonego (przy 0 klocków szerokość podstawy).
-  Czasy po pudle są ignorowane.
+  Czasy po pudle są ignorowane. Stan trzyma też czasy każdego gracza (`stops`), z których ekran końcowy i rekordowa partia rysują wieżę.
+- Rekordy sprzed serii (limit 30 pięter, bez poszerzania) zostają bez przeliczania, choć dziś łatwiej o wyższą wieżę; ich rekordowa partia nie ma rysunku.
 - Ranking: wyższa wieża wyżej, przy równych szerszy ostatni klocek; równe oba to remis.
-- Walidacja: najwyżej 30 czasów, każdy całkowity 0-5000. Pusta lista = limit czasu = 0 pięter.
-- Ruch `progress` (`height` = wysokość wieży, int 1-29) po każdym położonym klocku poza trzydziestym: tylko do podglądu u rywali
-  (pierścień na kropkach graczy, po ich dotknięciu pasek i `10/30`), nie wpływa na wynik. Po oddaniu wyniku pierścień jest pełny, a pigułka pokazuje wysokość z wyniku.
+- Walidacja: najwyżej 60 czasów, każdy całkowity 0-5000. Pusta lista = limit czasu = 0 pięter.
+- Ruch `progress` (`height` = wysokość wieży, int 1-59) po każdym położonym klocku poza sześćdziesiątym: tylko do podglądu u rywali
+  (pierścień na kropkach graczy, po ich dotknięciu pasek i `10/60`), nie wpływa na wynik. Po oddaniu wyniku pierścień jest pełny, a pigułka pokazuje wysokość z wyniku.
   Limit przez `turn()` ze stałym kluczem: ruch `progress` nie odnawia 180 s, nawet gdy gra już tylko jedna osoba.
-- Ekran: kwadratowy kafel, widać 8 górnych pięter, klocki w kolorze gracza. Dotknięcie kafla zatrzymuje klocek. Trafienie idealne
-  błyska na zielono, ucięty kawałek robi się czerwony i spada. Nad wieżą na chwilę pojawia się ocena: „Idealnie!”, procent klocka,
-  który został, albo „Pudło”. Statystyki: wysokość, szerokość i seria (trafienia idealne z rzędu). Pod kaflem jedno zdanie podpowiedzi.
-  Pudło to wibracja 60 i po 1 s wynik.
+  Zapas (model, nie pomiar): przy jednym pełnym przejeździe klocka tam i z powrotem na każde piętro wszystkie 60 trwa około 71 s, a z końcem partii 72 s.
+- Ekran: kwadratowy kafel, widać 8 górnych pięter, klocki w kolorze gracza. Dotknięcie kafla zatrzymuje klocek, który krótko osiada (wibracja 8).
+  Ocena stoi obok położonego piętra, nigdy na torze następnego klocka: „Idealnie!”, w serii „Idealnie ×3” (i „+3%”, gdy klocek rośnie) albo strata „−8%” w procentach pola.
+  Błysk idealnego trafienia obejmuje tyle pięter, ile ma seria (najwyżej 8). Ucięty kawałek odpada na zewnątrz w stronę błędu.
+  Co 10 pięter jest linia z numerem, a niebo za wieżą zmienia się (zachód, zmierzch, noc, gwiazdy). Statystyki: wysokość, szerokość i seria.
+  Pudło to wibracja 60: klocek przez 0,35 s stoi obok wieży, luka jest zaznaczona, a napis mówi „Za wcześnie” albo „Za późno” i ile brakło (w procentach pola
+  do najwęższego klocka, który by się utrzymał); po 1 s wynik.
+- Ekran końcowy: pod wynikami całe wieże wszystkich graczy obok siebie w jednej skali, klocek z pudła jako obrys; w solo też piętro, na którym ucięto najwięcej.
   Ruch klocka jest treścią gry, więc działa także przy `prefers-reduced-motion`.
 
 ### Owocowy słoik (`sloik`)

@@ -1,13 +1,16 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
 
-export const LEVELS = 30;
+export const LEVELS = 60;
 /** Pole ma szerokość 1; podstawa leży na środku. */
 export const START_WIDTH = 0.4;
 /** Odchyłka do tej wartości to trafienie idealne: klocek wyrównuje się i nic nie jest ucinane. */
 export const SNAP = 0.02;
 /** Węższa część wspólna to pudło. */
 export const MIN_WIDTH = 0.02;
+/** Od tylu trafień idealnych z rzędu każde kolejne (to też) poszerza klocek o `GROW`, najwyżej do szerokości podstawy. */
+export const GROW_FROM = 3;
+export const GROW = 0.03;
 export const SPEED_START = 0.5;
 export const SPEED_STEP = 0.03;
 /** Niedotknięty klocek spada sam. */
@@ -24,7 +27,9 @@ export interface State {
   /** Z której strony startuje klocek na każdym piętrze (true = z lewej), to samo dla wszystkich. */
   sides: boolean[];
   results: Record<PlayerId, Result>;
-  /** Wysokość wieży w trakcie partii (1-29), zgłaszana przez klienta; tylko do podglądu u rywali. */
+  /** Czasy zatrzymania z oddanego wyniku: z nich ekran końcowy i rekordowa partia rysują wieżę. */
+  stops: Record<PlayerId, number[]>;
+  /** Wysokość wieży w trakcie partii (1-59), zgłaszana przez klienta; tylko do podglądu u rywali. */
   progress: Record<PlayerId, number>;
 }
 
@@ -43,9 +48,11 @@ export function left(fromLeft: boolean, level: number, width: number, t: number)
   return fromLeft ? x : span - x;
 }
 
-/** Wieża z czasów zatrzymania kolejnych klocków; pierwsze pudło kończy liczenie. */
-export function build(sides: boolean[], stops: number[]): { blocks: Block[] } & Result {
+/** Wieża z czasów zatrzymania kolejnych klocków; pierwsze pudło kończy liczenie. `streaks[i]`: który idealny z rzędu jest klocek `i` (0 = ucięty). */
+export function build(sides: boolean[], stops: number[]): { blocks: Block[]; streaks: number[] } & Result {
   const blocks: Block[] = [];
+  const streaks: number[] = [];
+  let streak = 0;
   let prev = BASE;
   for (const [level, t] of stops.slice(0, LEVELS).entries()) {
     const x = left(sides[level], level, prev.width, t);
@@ -54,10 +61,15 @@ export function build(sides: boolean[], stops: number[]): { blocks: Block[] } & 
       const width = prev.width - off;
       if (width < MIN_WIDTH) break;
       prev = { left: Math.max(x, prev.left), width };
+      streak = 0;
+    } else if (++streak >= GROW_FROM && prev.width < START_WIDTH) {
+      const width = Math.min(START_WIDTH, prev.width + GROW);
+      prev = { left: Math.min(1 - width, Math.max(0, prev.left - (width - prev.width) / 2)), width };
     }
     blocks.push(prev);
+    streaks.push(streak);
   }
-  return { blocks, height: blocks.length, width: prev.width };
+  return { blocks, streaks, height: blocks.length, width: prev.width };
 }
 
 // ponytail: czasy mierzy klient (opóźnienie Wi-Fi zjadłoby pomiar) i zna wzór, więc idealne czasy da się policzyć;
@@ -67,6 +79,8 @@ export const wieza: GameDefinition<State, Move> = {
   name: "Wieża",
   minPlayers: 1,
   maxPlayers: 6,
+  // 1: klocek rośnie po serii, 60 pięter i `stops` w stanie; partia według starych zasad nie toczy się dalej.
+  stateVersion: 1,
   live: { kind: "survival" },
   turnSeconds: TURN_SECONDS,
   // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
@@ -80,6 +94,7 @@ export const wieza: GameDefinition<State, Move> = {
     players,
     sides: Array.from({ length: LEVELS }, () => rng() < 0.5),
     results: {},
+    stops: {},
     progress: {},
   }),
 
@@ -91,7 +106,7 @@ export const wieza: GameDefinition<State, Move> = {
   applyMove: (state, player, move) => {
     if (move.type === "progress") return { ...state, progress: { ...state.progress, [player]: move.height } };
     const { height, width } = build(state.sides, move.stops);
-    return { ...state, results: { ...state.results, [player]: { height, width } } };
+    return { ...state, results: { ...state.results, [player]: { height, width } }, stops: { ...state.stops, [player]: move.stops } };
   },
 
   playerView: (state): View => state,
