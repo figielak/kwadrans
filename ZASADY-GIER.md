@@ -1787,7 +1787,7 @@ Każda jest zwykłą grą główną dla 2-6 osób z własnymi zasadami; Zawody t
 ## 19. Na ryby (`ryby`)
 
 Gra solo z zapisem postępu: łowisz, płacisz monetami za lepszy sprzęt i zapełniasz album 24 gatunków z trzech łowisk.
-To nie jest `GameDefinition` ani pokój: nie ma partii, rywali ani limitu tury. Zasady są w `ryby.ts` (hol), `rybyGatunki.ts` (gatunki, sprzęt, losowanie)
+Otwiera ją kafel na ekranie głównym. To nie jest `GameDefinition` ani pokój: nie ma partii, rywali ani limitu tury. Zasady są w `ryby.ts` (hol), `rybyGatunki.ts` (gatunki, sprzęt, losowanie)
 i `rybyWyprawa.ts` (wyprawa, sklep, zapis). Wszystko losuje serwer, a hol odtwarza z zapisu dotknięć.
 
 ### Wyprawa

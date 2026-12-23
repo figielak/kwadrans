@@ -162,7 +162,7 @@ export function Strata({ kind, water, gear, size, heavy, children, onAgain }: Pr
 const PLAIN: RybyGear = { rod: 1, float: 1, boat: 1, sonar: 1 };
 
 /** Gra się nie wczytała: ta sama zerwana żyłka, tylko bez winy gracza. */
-export const Awaria = () => (
+export const Awaria = ({ onExit }: { onExit: () => void }) => (
   <>
     <Water>
       <Scene kind="snapped" water="staw" gear={PLAIN} size="medium" label="Zerwana żyłka nad stawem" />
@@ -172,7 +172,10 @@ export const Awaria = () => (
       <p className="text-pretty text-fg-muted">Gra się nie wczytała. Twoja karta wędkarska jest bezpieczna na serwerze.</p>
     </div>
     <StickyBar className="mt-auto">
-      <button type="button" className="btn btn-primary w-full" onClick={() => location.reload()}>
+      <button type="button" className="btn btn-ghost shrink-0" onClick={onExit}>
+        Wróć
+      </button>
+      <button type="button" className="btn btn-primary min-w-0 flex-1" onClick={() => location.reload()}>
         Spróbuj ponownie
       </button>
     </StickyBar>

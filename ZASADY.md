@@ -407,7 +407,7 @@ animacja tylko go dogania na ekranie.
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
-  | Na ryby (prototyp): zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
+  | Na ryby: zapowiedź szarpnięcia; branie to 40, złowiona ryba i „Wypłyń” 30, strata 60 | 25 |
   | Na ryby: znak kodu wskakuje w swoje pole | 8 |
   | Na ryby: pieczątka na karcie wędkarskiej, wczytana karta | 30 |
   | Na ryby: koniec wyprawy, ryba wpada na żerdź; najcenniejsza | 12; 30 |

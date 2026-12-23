@@ -1,16 +1,12 @@
-import { type Rng, shuffle } from "./core.ts";
+import type { Rng } from "./core.ts";
 
-// Prototyp „Na ryby” (faza 26): same zasady holu, poza rejestrem `GAMES`.
-// Hol liczy się krokami 1/60 s tylko z `+ - * /`, żeby serwer mógł go później odtworzyć z zapisu dotknięć.
+// „Na ryby”: zasady holu, poza rejestrem `GAMES`. Gatunki i sprzęt są w `rybyGatunki.ts`, wyprawa i zapis w `rybyWyprawa.ts`.
+// Hol liczy się krokami 1/60 s tylko z `+ - * /`, żeby serwer odtworzył go z zapisu dotknięć co do bitu.
 
-export const CASTS = 10;
 export const SIZES = ["small", "medium", "big"] as const;
 export type Size = (typeof SIZES)[number];
 export const TEMPERAMENTS = ["calm", "jerky", "diver", "stubborn"] as const;
 export type Temperament = (typeof TEMPERAMENTS)[number];
-
-/** Punkty za wyciągniętą rybę: najmniej i najwięcej dla wielkości. */
-export const POINTS: Record<Size, readonly [min: number, max: number]> = { small: [10, 40], medium: [35, 70], big: [65, 100] };
 
 export const TICKS_PER_SECOND = 60;
 /** Po tylu tickach ryba ucieka. */
@@ -61,7 +57,6 @@ export type Jerk = { at: number; ticks: number };
  * `vigor`: mnożnik siły od długości, domyślnie 1.
  */
 export type HaulFish = { size: Size; temperament: Temperament; jerks: Jerk[]; weight?: number; vigor?: number };
-export type Fish = HaulFish & { points: number };
 export type HaulStatus = "fighting" | "landed" | "snapped" | "slack" | "timeout";
 export type HaulPhase = "calm" | "warning" | "jerk";
 export type Haul = {
@@ -89,17 +84,6 @@ export function jerkPlan(temperament: Temperament, rng: Rng): Jerk[] {
     at += jerk.ticks + between(gap, rng);
   }
   return jerks;
-}
-
-/** Rzuty wyprawy, w każdym po jednym cieniu każdej wielkości. Temperamenty są rozdane po równo z jednej talii. */
-export function createTrip(rng: Rng): Fish[][] {
-  const deck = shuffle(Array.from({ length: CASTS * SIZES.length }, (_, i) => TEMPERAMENTS[i % TEMPERAMENTS.length]), rng);
-  return Array.from({ length: CASTS }, (_, cast) =>
-    SIZES.map((size, i) => {
-      const temperament = deck[cast * SIZES.length + i];
-      return { size, temperament, points: between(POINTS[size], rng), jerks: jerkPlan(temperament, rng) };
-    }),
-  );
 }
 
 export function haulPhase(fish: HaulFish, tick: number): HaulPhase {

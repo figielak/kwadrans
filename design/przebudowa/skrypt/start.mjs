@@ -33,8 +33,19 @@ await Promise.all([
   world("uklad", async (w) => {
     const o = await w.bot("Ola"); await w.bot("Zuza", o.code);
     const fit = async (p) => p.evaluate(() => { const t = document.querySelector(".tray").getBoundingClientRect().top, b = [...document.querySelectorAll("button")].find((e) => e.textContent.includes("Klocki")).getBoundingClientRect(); return { over: Math.round(b.bottom - t), wide: document.documentElement.scrollWidth, small: [...document.querySelectorAll("button")].filter((e) => e.offsetWidth && Math.min(e.offsetWidth, e.offsetHeight) < 48).map((e) => e.textContent), cut: [...document.querySelectorAll("main button .truncate")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent) }; });
-    for (const nick of ["Bartek", "Maja", "Tomek"]) { const p = await w.phone(nick); await p.open(); await sleep(300); const f = await fit(p); ok(`${nick}: 360 px, 48 px, bez uciętych tekstów, dłuższe gry nad tacą`, f.wide === 360 && !f.small.length && !f.cut.length && f.over <= 0, JSON.stringify(f)); }
+    for (const nick of ["Bartek", "Maja", "Tomek"]) { const p = await w.phone(nick); await p.open(); await sleep(300); const f = await fit(p); await snap(p, `home-15-${nick}`); ok(`${nick}: 360 px, 48 px, bez uciętych tekstów, dłuższe gry nad tacą`, f.wide === 360 && !f.small.length && !f.cut.length && f.over <= 0, JSON.stringify(f)); }
     const p = await w.phone("Bartek", { "mg.rooms": JSON.stringify([{ code: o.code, gameId: "wyscig-kurczakow", players: 3, at: Date.now() - 720000 }]) }); await p.open(); await sleep(400); await snap(p, "home-12-powrot-dlugi"); const f = await fit(p); ok("powrót do pokoju bez uciętego tekstu", !f.cut.length && (await text(p)).includes("2 osoby w pokoju"), JSON.stringify(f.cut));
+  }),
+  world("ryby", async (w) => {
+    const spot = (p) => p.evaluate(() => document.activeElement.dataset.spot), hash = (p) => p.evaluate(() => location.hash);
+    const p = await w.phone(""); await p.open(); await p.tap2("Na ryby"); await sleep(300); ok("ryby bez nicku: pole nicku z nazwą gry", (await text(p)).includes("Wpisz nick, żeby zagrać: Na ryby"));
+    await p.fill("#nick", "Rybak"); await p.keyboard.press("Enter"); await p.getByRole("button", { name: "Zacznij łowić" }).waitFor(); await sleep(700); ok("po nicku od razu gra, bez pokoju", !(await token(p)) && (await hash(p)) === "#ryby"); await snap(p, "home-13-ryby-start");
+    await p.tap2("Wróć", true); await sleep(400); ok("„Wróć” z karty oddaje fokus kaflowi", (await spot(p)) === "ryby" && !(await hash(p)));
+    await p.tap2("Na ryby"); await p.tap2("Zacznij łowić"); await p.getByRole("button", { name: "Wypłyń" }).waitFor(); await sleep(700); await snap(p, "home-14-ryby-port"); await p.tap2("Wypłyń"); await p.getByRole("button", { name: "Zarzuć" }).waitFor(); await sleep(500);
+    await p.reload(); await p.getByRole("button", { name: "Kontynuuj" }).waitFor(); await sleep(500); ok("odświeżenie wraca do gry i trwającej wyprawy", (await text(p)).includes("Wyprawa trwa")); await p.tap2("Kontynuuj"); await p.tap2("Do portu"); await p.getByRole("button", { name: "Wypłyń" }).waitFor(); await sleep(400);
+    ok("port mieści się na 360×640", await p.evaluate(() => document.documentElement.scrollWidth === 360 && document.documentElement.scrollHeight <= 640)); await p.tap2("Wróć", true); await sleep(400); ok("„Wróć” z portu na ekran główny", (await text(p)).includes("Ze znajomymi"));
+    const q = await w.phone("Ala"); await q.route("**/assets/Ryby-*.js", (r) => r.abort()); await q.open(); await q.tap2("Na ryby"); await sleep(500); ok("gra się nie pobrała: komunikat na ekranie głównym", (await text(q)).includes("Nie udało się wczytać gry"));
+    await q.open("/dev/ryby"); ok("dawnego adresu nie ma", !(await text(q)).includes("Na ryby"));
   }),
 ]);
 if (failed.length) console.log("BŁĘDY:\n" + failed.join("\n"));

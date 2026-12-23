@@ -35,6 +35,7 @@
 | **Poprawka** | 2-6 | studencka karcianka: dokładasz kartę z tym samym przedmiotem albo symbolem, wygrywa pusta ręka |
 | **Państwa-miasta** | 2-6 | 5 rund, wszyscy piszą naraz, odpowiedzi ocenia głosowanie |
 | **Mini-gry** (30) | 1-6 | krótkie wyzwania na refleks, pamięć, oko i liczenie: Refleks, Sekwencja, Narysuj koło, Mapa, Wieża, Rytm, Sudoku i inne |
+| **Na ryby** | 1 | łowienie z zapisem postępu: album 24 gatunków, trzy łowiska, sprzęt za monety |
 | **Turniej** | 1-6 | seria mini-gier w jednym pokoju ze wspólną tabelą punktów |
 
 Dokładne zasady każdej gry: [ZASADY-GIER.md](ZASADY-GIER.md).

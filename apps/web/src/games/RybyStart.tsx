@@ -1,4 +1,5 @@
 import { RYBY_WATERS, type RybyPlayerState, rybySpecies } from "@kwadrans/games";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useShare } from "../screens/share.tsx";
 import { StickyBar } from "../screens/ui.tsx";
@@ -25,10 +26,12 @@ type Props = {
   /** Gracz odłożył kartę i zaczyna nową. */
   onFresh: () => void;
   onError: (error: unknown) => void;
+  /** Na ekran główny. */
+  onExit: () => void;
 };
 
 /** Ekran startowy: moja karta wędkarska nad wodą i trzy drogi, czyli dalej, od nowa albo kodem. */
-export function RybyStart({ state, loading, slow, gone, onGo, onCode, onFresh, onError }: Props) {
+export function RybyStart({ state, loading, slow, gone, onGo, onCode, onFresh, onError, onExit }: Props) {
   const [leaving, setLeaving] = useState(false);
   const [ask, setAsk] = useState(false);
   const { element, copy } = useShare();
@@ -51,7 +54,11 @@ export function RybyStart({ state, loading, slow, gone, onGo, onCode, onFresh, o
       {element}
       <section className="relative -mx-4 -mt-6 flex min-h-56 grow flex-col px-4 pt-6" aria-label={WATER_NAME[water]}>
         <Widok water={water} gear={gear} caught={caught} sailing={false} label={WATER_NAME[water]} />
-        <h1 className={`pointer-events-none relative pt-5 text-center text-6xl leading-none font-extrabold tracking-tighter ${PANEL_IN} ${leaving ? "opacity-0" : ""}`}>Na ryby</h1>
+        <h1 className={`pointer-events-none relative pt-14 text-center text-6xl leading-none font-extrabold tracking-tighter ${PANEL_IN} ${leaving ? "opacity-0" : ""}`}>Na ryby</h1>
+        <button type="button" className="press absolute top-3 left-4 flex min-h-12 items-center gap-1.5 rounded-btn bg-bg px-3.5 text-sm font-semibold" onClick={onExit}>
+          <ArrowLeft size={16} weight="bold" aria-hidden />
+          Wróć
+        </button>
       </section>
       {gone ? (
         <p className={`tile p-4 text-center text-pretty ${panel}`} role="status">

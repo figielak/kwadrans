@@ -1,6 +1,7 @@
 import {
   isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybyRun, type RybySize, rybySpecies, type RybyWater,
 } from "@kwadrans/games";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { savedNick } from "../net.ts";
 import { plural } from "../screens/format.ts";
@@ -26,7 +27,7 @@ import { Odslona } from "./RybyOdslona.tsx";
 import { albumNews, cm, lookOf, praise } from "./rybyShow.ts";
 import { Pool, SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 
-// „Na ryby” na zapisie z serwera (faza 27), na razie pod ukrytym adresem /dev/ryby. Ekran tylko pokazuje stan i wysyła akcje.
+// „Na ryby” na zapisie z serwera (faza 27), otwierane kaflem z ekranu głównego, bez pokoju. Ekran tylko pokazuje stan i wysyła akcje.
 
 const OFFLINE = "Brak połączenia, próbuję dalej…";
 
@@ -129,7 +130,7 @@ function resultOf({ events, refusal }: Answer, before: Trip, distance: number, r
 type View = "game" | "album" | "shop" | "move";
 const START: RybyGear = { rod: 1, float: 1, boat: 1, sonar: 1 };
 
-function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
+function Game({ view, onView, onExit }: { view: View; onView: (view: View) => void; onExit: () => void }) {
   const [state, setState] = useState<RybyPlayerState | null>(null);
   const [phase, setPhase] = useState<Phase>({ type: "loading" });
   const [busy, setBusy] = useState(false);
@@ -285,7 +286,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     );
   const gone = phase.type === "unlinked";
   const loading = phase.type === "loading";
-  if (phase.type === "broken") return <Awaria />;
+  if (phase.type === "broken") return <Awaria onExit={onExit} />;
   if (gone || loading || start)
     return (
       <RybyStart
@@ -297,6 +298,7 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
         onCode={() => onView("move")}
         onFresh={() => change(null)}
         onError={broken}
+        onExit={onExit}
       />
     );
   if (phase.type === "summary") {
@@ -391,7 +393,11 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
     const water = picked && isRybyWaterOpen(picked, gear) ? picked : RYBY_WATERS[gear.boat - 1];
     return (
       <>
-        <header className="flex min-h-12 items-center">
+        <header className="flex min-h-12 items-center gap-2">
+          <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 px-2 text-sm text-fg-muted" onClick={onExit}>
+            <ArrowLeft size={16} weight="bold" aria-hidden />
+            Wróć
+          </button>
           <h1 className="screen-title">Na ryby</h1>
         </header>
         <Port
@@ -416,7 +422,8 @@ function Game({ view, onView }: { view: View; onView: (view: View) => void }) {
   }
 }
 
-export function Ryby() {
+/** `onExit`: na ekran główny. */
+export function Ryby({ onExit }: { onExit: () => void }) {
   const [view, setView] = useState<View>("game");
   const { element, roll } = useRoleta();
   /** Do sklepu i ze sklepu przechodzi się pod roletą. */
@@ -424,7 +431,7 @@ export function Ryby() {
   return (
     <>
       <Screen name={view === "game" ? "ryby" : `ryby-${view}`} dropped={false}>
-        <Game view={view} onView={go} />
+        <Game view={view} onView={go} onExit={onExit} />
       </Screen>
       {element}
     </>

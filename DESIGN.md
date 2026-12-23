@@ -128,7 +128,7 @@ puste w `surface` z obrysem 1,5 px `fg-subtle` (granicę pola widać przed dotkn
 Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
 „Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), obok podpis z pigułką serii (`accent` na `accent-soft`), nazwa 20 px z trójkątem „Zagraj” w akcencie i jedna linia stanu.
 Cele pod kaflem: wiersz z ikoną gry, nazwą 600 i „ty 18 traf.” w pierwszej linii, zdaniem „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%” w drugiej (ucina się najwyżej nick), chevron. Bez strzałki między wynikami: przy obronie wyglądała jak pogorszenie.
-Pod nimi cztery małe kafle `surface` w dwóch kolumnach: „Losowa gra”, „Wszystkie mini-gry 30”, Owocowy słoik i Klocki. U stałego gracza całość mieści się nad tacą na 360×640.
+Pod nimi małe kafle `surface` w dwóch kolumnach i dwóch rzędach: „Na ryby” (karp na `bg`), obok „Wszystkie mini-gry 30” z wąskim „Losowa” (ikona nad napisem), niżej Owocowy słoik i Klocki. U stałego gracza całość mieści się nad tacą na 360×640.
 Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
 
 Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.

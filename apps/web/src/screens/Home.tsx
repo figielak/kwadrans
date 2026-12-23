@@ -1,6 +1,6 @@
-import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, GridFour, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
+import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
 import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
@@ -10,6 +10,7 @@ import { Screen, StickyBar, useFresh } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
 import { dailyStatus, goalText, homeGoals } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
+import { Ryba } from "../games/RybyRyba.tsx";
 import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
@@ -42,12 +43,16 @@ const Problem = ({ id, children }: { id?: string; children: string }) => (
   </p>
 );
 
-type Busy = "create" | "join" | "solo" | null;
+/** Adres otwartej gry „Na ryby”: odświeżenie wraca do niej, a nie na ekran główny. */
+const RYBY_HASH = "#ryby";
+
+type Busy = "create" | "join" | "solo" | "ryby" | null;
 type SoloFrom = Parameters<typeof createRoom>[2];
 /** Akcja wybrana bez nicku: czeka na jego wpisanie i rusza sama (L-51). */
 type Wanted = { action: Exclude<Busy, null>; arg: string; from?: SoloFrom };
 const WANTED: Record<Wanted["action"], { what: (arg: string) => string; button: string }> = {
   solo: { what: (id) => `zagrać: ${GAMES[id]?.name ?? "gra"}`, button: "Zagraj" },
+  ryby: { what: () => "zagrać: Na ryby", button: "Zagraj" },
   create: { what: () => "utworzyć pokój", button: "Utwórz" },
   join: { what: (code) => `dołączyć do ${code}`, button: "Dołącz" },
 };
@@ -73,7 +78,9 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   /** Cały kod zaznaczony: komórki to pokazują, bo prawdziwe pole jest przezroczyste. */
   const [picked, setPicked] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
-  const [screen, setScreen] = useState<"records" | "all" | "profile" | null>(null);
+  const [screen, setScreen] = useState<"records" | "all" | "profile" | "ryby" | null>(() => (location.hash === RYBY_HASH && savedNick() ? "ryby" : null));
+  /** „Na ryby” to osobny plik, pobierany dopiero przy wejściu do gry. */
+  const [Ryby, setRyby] = useState<ComponentType<{ onExit: () => void }> | null>(null);
   const [recent, setRecent] = useState(recentRooms);
   /** Które z ostatnich pokoi jeszcze istnieją (kod → liczba graczy); dopóki serwer nie odpowie, sekcji nie ma. */
   const [alive, setAlive] = useState<Record<string, number>>({});
@@ -89,6 +96,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     if (codes.length > 0) fetchRooms(codes).then(setAlive);
     // Wejście z linku od razu ustawia kursor w polach kodu.
     if (codeFromUrl()) document.getElementById("room-code")?.focus();
+    if (location.hash === RYBY_HASH) void go("ryby");
   }, []);
 
   useEffect(() => {
@@ -121,6 +129,18 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     setNick(clean);
     setEditing(false);
     setBusy(action);
+    if (action === "ryby") {
+      try {
+        const game = await import("../games/Ryby.tsx");
+        setRyby(() => game.Ryby);
+        setScreen("ryby");
+        history.replaceState(null, "", `/${RYBY_HASH}`);
+      } catch {
+        setSoloError("Nie udało się wczytać gry. Odśwież stronę i spróbuj jeszcze raz.");
+        setScreen(null);
+      }
+      return setBusy(null);
+    }
     try {
       onRoom(action === "join" ? await joinRoom(arg, clean) : await createRoom(clean, action === "solo" ? arg : undefined, from));
       history.replaceState(null, "", "/");
@@ -131,7 +151,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
         forgetRecent(arg);
         setRecent(recentRooms());
       }
-      ({ solo: setSoloError, join: setRoomError, create: setCreateError })[action](text);
+      ({ solo: setSoloError, ryby: setSoloError, join: setRoomError, create: setCreateError })[action](text);
       setScreen(null);
       setBusy(null);
     }
@@ -152,6 +172,13 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   const play = (gameId: string, from: SoloFrom = "list") => go("solo", gameId, from);
 
   const me = cleanNick(nick);
+  if (screen === "ryby") {
+    const exit = () => {
+      history.replaceState(null, "", "/");
+      setScreen(null);
+    };
+    return Ryby ? <Ryby onExit={exit} /> : <main className="min-h-[100dvh]" aria-busy />;
+  }
   if (screen === "records") return <Records nick={me} busy={!!busy} onBack={() => setScreen(null)} onPlay={(id) => play(id, "records")} />;
   if (screen === "profile" && me) {
     const editNick = () => {
@@ -249,18 +276,34 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           })}
         </ul>
       )}
-      {/* Reszta gier dla jednej osoby: cztery małe kafle, żeby dłuższe gry nie chowały się pod tacą. */}
+      {/* Reszta gier dla jednej osoby: dwa niskie rzędy, żeby dłuższe gry nie chowały się pod tacą. */}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={SMALL_TILE} disabled={!!busy} onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}>
-          <Shuffle size={22} className="mx-1 shrink-0" aria-hidden />
-          Losowa gra
-        </button>
-        <button type="button" data-spot="wszystkie" className={SMALL_TILE} disabled={!!busy} onClick={() => setScreen("all")}>
-          <GridFour size={22} className="mx-1 shrink-0" aria-hidden />
-          <span className="min-w-0">
-            Wszystkie mini-gry <span className="font-mono text-xs font-normal text-fg-muted tabular-nums">{MINI_GAME_IDS.length}</span>
+        <button type="button" data-spot="ryby" className={SMALL_TILE} disabled={!!busy} onClick={() => go("ryby")}>
+          <span className="grid aspect-[8/5] w-14 shrink-0 place-items-center overflow-hidden rounded-card bg-bg" aria-hidden>
+            <Ryba id="karp" length={44} />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            Na ryby
+            <span className="text-xs font-normal text-fg-muted">{busy === "ryby" ? "Wczytuję…" : "album 24 ryb"}</span>
           </span>
         </button>
+        <div className="flex gap-2">
+          <button type="button" data-spot="wszystkie" className={`${SMALL_TILE} flex-1`} disabled={!!busy} onClick={() => setScreen("all")}>
+            <span className="min-w-0">
+              Wszystkie mini-gry <span className="font-mono text-xs font-normal text-fg-muted tabular-nums">{MINI_GAME_IDS.length}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`${SMALL_TILE} w-14 shrink-0 flex-col justify-center gap-0.5 px-0 text-[11px]`}
+            aria-label="Losowa gra"
+            disabled={!!busy}
+            onClick={() => play(MINI_GAME_IDS[Math.floor(Math.random() * MINI_GAME_IDS.length)], "random")}
+          >
+            <Shuffle size={20} aria-hidden />
+            <span aria-hidden>Losowa</span>
+          </button>
+        </div>
         {/* Dłuższych gier solo nie ma na liście mini-gier ani w losowaniu. */}
         {SOLO_GAME_IDS.filter((id) => GAMES[id].long).map((id) => (
           <button key={id} type="button" className={SMALL_TILE} disabled={!!busy} onClick={() => play(id)}>

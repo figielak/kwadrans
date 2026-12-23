@@ -108,7 +108,7 @@ export const RYBY_SHOP = {
 export const RYBY_CARD = { paper: "#f0e5ca", edge: "#c3b58f", band: "#23505a", bandInk: "#f0e5ca", ink: "#1f2a2b", soft: "#4f5c58", photo: "#5a93ab", frame: "#ffffff", stamp: "#a8261f" } as const;
 /** Na ryby: medale za długość; obok zawsze stoi słowo. Nie `gold` z tokenów, bo ten ma tylko korona lidera. */
 export const RYBY_MEDALS = { bronze: "#d08a5a", silver: "#ccd6dc", gold: "#ffd24a" } as const;
-/** Na ryby (prototyp): cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
+/** Na ryby: cień głębi u góry, światło przy brzegu i fale, nakładane na token `water`. */
 export const RYBY_WATER = { deep: "rgb(0 0 0 / 0.38)", shore: "rgb(255 255 255 / 0.05)", wave: "rgb(255 255 255 / 0.09)" } as const;
 
 /** Wyścig kurczaków: dziób i grzebień, drewno i żelazo, trampolina, ziarno, przepaść. Kurczak ma kolor gracza. */
