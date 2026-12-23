@@ -40,6 +40,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
   and a new sonar has 4 (none, then one more water each). The sonar marks shadows of species missing from the album, nothing else: a deliberate exception to D-03.
   Replaces the gear counts and the 40-60 trips of 27-05. Rejected: higher prices alone, which left three gaps of about 30 trips in a row.
 
+- 27:D-13 (2026-12-23, the user's choice after 27-14) A faster middle: lower prices from the boat 2 on, more coins for the fish a better rod unlocks, one-time rewards for a new species and for the first medal of each colour.
+  All gear now takes about 6 hours instead of the 10 of D-10. Rejected: szczupak 110-250, because the average player then chased it and lost 45% of hauls.
+
 ## Tasks
 - [x] **27-01 Write down the rules and the catalogue**
   New section 19 „Na ryby (`ryby`)” in `ZASADY-GIER.md`: trip, haul (from `ryby.ts` and phase 26), three waters (Staw, Jezioro, Głębina),
@@ -181,6 +184,9 @@ all 24 species and meets the targets of 27-05; the game opens from the home scre
 - 27-12: `RybyKod.tsx`, new calls in `rybyNet.ts`. Three browser contexts against a real server: a guest joins by code, a switch and a disconnect show the current code first (fetched right before the question),
   a lost answer to `/link` is safe, the way back by code works. Found on the way: a disconnected device silently got an empty profile with the next trip. Now an unknown key gives 401 once and clears the cookie,
   and the game explains it. The reminder comes once, 1.2 s after a purchase, from any gear if the player has not seen it. Not checked on a phone.
+- After D-13, bots on the final code, 30 fresh seeds each, picks weighted by income: average 6.2 h and at most 88 fish between purchases, good 4.9 h, weak 11.1 h (up to 167 fish). A purchase, a new species or a paid medal
+  comes 4 times per 100 casts at casts 200-800, before 1-2. Still open: two species make up 45-75% of the catch, and the longest dry spell is about 100 casts; that needs content (for example orders), not numbers.
+  Rewards come from the album before the catch (`bonuses`), by owner. For 33: a species traded away and caught again would pay again, so base it on `catcher` then.
 - 27-14, evidence (browser at 360×640 against real servers, every step compared with SQLite): two trips, a purchase and a reload keep coins, gear and album; SIGTERM in the middle of a haul and SIGKILL
   during the result lose and double nothing, coins equal the sum of the fish rows; a second context joins by code (one profile, two keys) and sees the same album. For the purchase 1000 coins were added in the test database.
   Reduced motion: harbour, choice, reveal, end of trip, album and shop stand still. Code per frame at 4x CPU throttling, p95: 2.4-7.0 ms (album highest); painting on a phone GPU not measured. Not checked on a phone.
