@@ -588,13 +588,14 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 
 ### W pamięci (`w-pamieci`)
 - Do 12 rund (`ROUNDS`). W każdej na ekranie pojawia się liczba startowa, a po niej kolejne działania („+7”, „−3”, „×2”), każda pozycja
-  przez 1,5 s (`SHOW_MS`); wyniku pośredniego nie widać. Na końcu gracz wpisuje, ile wyszło.
+  przez 1 s w rundach 1-3 i 1,5 s dalej (`showMs`, `SHOW_MS`); wyniku pośredniego nie widać. Na końcu gracz wpisuje, ile wyszło.
+  Do 2026-12-23 każda pozycja stała 1,5 s; rekordy z tamtej wersji zostają.
 - Ciąg się wydłuża: runda `i` (od 0) ma `i + 2` działań (`START_OPS`), ostatnia 13. Każda runda to nowy ciąg, nie przedłużenie poprzedniego.
 - Pierwsza zła odpowiedź kończy partię (jak w Sekwencji i Śledzeniu).
 - Serwer losuje `rounds` (`{ start, ops: { op, n }[] }`), te same dla wszystkich: start 1-9, działanie to +1..9, −1..9, ×2 albo ×3,
   losowane tak, żeby wartość po każdym kroku była w 1-99 (`MAX_VALUE`). Działania liczy się po kolei od lewej (`value(round)`).
 - Runda z `n` działaniami ma zawsze `floor(n / 3)` mnożeń (od 0 w pierwszej do 4 w ostatniej) na potasowanych miejscach,
-  pozostałe to + albo − po równo. Gdy przed mnożeniem wartość przekracza 49, ciąg losuje się od nowa (te same miejsca mnożeń).
+  pozostałe to + albo −. Działanie nie cofa poprzedniego (po „+2” nie przyjdzie od razu „−2”, ani odwrotnie). Gdy przed mnożeniem wartość przekracza 49, ciąg losuje się od nowa (te same miejsca mnożeń).
   Dawne partie miały rodzaj każdego działania losowany osobno; ich rekordy zostają bez przeliczania.
 - Jeden ruch z `answers`: odpowiedzi w kolejnych rozegranych rundach (int 0-999, `MAX_ANSWER`). Wynik liczy serwer:
   `rounds` = liczba poprawnych odpowiedzi od początku, `diff` = odchyłka odpowiedzi od wyniku w pierwszej rundzie niezaliczonej
@@ -602,11 +603,11 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Ranking: więcej rund wyżej, przy równych mniejsza odchyłka („prawie dobrze” wygrywa ze strzałem na oślep); równe oba to remis.
 - Walidacja: najwyżej 12 liczb całkowitych 0-999. Pusta lista = limit czasu = 0 rund i odchyłka 999.
 - Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Śledzeniu).
-- Ekran: kwadratowy kafel, pozycje ciągu wskakują jedna po drugiej (dwa takie same działania z rzędu widać jako dwa), nad nim numer rundy
-  i działania. Po dobrej odpowiedzi kafel krótko błyska na zielono („Dobrze”, bez wibracji) i od razu następna runda; po złej wibracja 60 i cały ciąg z prawdziwym wynikiem.
-  Pomyłka albo komplet wysyła wynik natychmiast, bez dodatkowego potwierdzenia. Odsłona po pomyłce pozostaje
-  do obejrzenia również po odpowiedzi serwera; „Wyniki” tylko ją zamyka i nie wysyła kolejnego ruchu.
-  Odświeżenie po odsłonie pokazuje zapisany wynik. Odpowiedzi, punktacja, tie i limit pozostają bez zmian.
+- Ekran: kafel, pozycje ciągu wskakują jedna po drugiej (dwa takie same działania z rzędu widać jako dwa), nad nim numer rundy
+  i działania, pod nim pasek 12 rund i własna klawiatura cyfr, zawsze w tym samym miejscu (działa też klawiatura komputera). Po dobrej odpowiedzi liczba z fajką zostaje
+  na kaflu, który krótko błyska na zielono (bez wibracji), i od razu następna runda. Po złej wibracja 60: odpowiedź drży, zaraz po niej widać prawdziwy wynik.
+  Po 1 s plansza gaśnie (180 ms) i wynik idzie sam, bez potwierdzenia; w ostatnich sekundach limitu idzie od razu, bo limit oddaje pustą listę. Komplet rund wysyła wynik natychmiast.
+  Pod wynikiem gracz ma cały ciąg z wartością po każdym działaniu (tylko lokalnie). Odświeżenie pokazuje zapisany wynik.
 
 ### Dziesiątki (`dziesiatki`)
 Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Results` z `Quiz.tsx`); inny jest przebieg planszy.

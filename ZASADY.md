@@ -273,6 +273,7 @@ animacja tylko go dogania na ekranie.
   | `simon-tap` | Sekwencja: znak na dotkniętym polu odbija się pod palcem, od nowa przy każdym dotknięciu | `0.2s` |
   | `simon-wave` | Sekwencja: po powtórzonej serii pola jaśnieją falą od ostatnio dotkniętego (co 80 ms), mocniej co 5 kroków; mieści się w przerwie przed pokazem | `0.4s` |
   | `simon-badge` | Sekwencja: co 5 kroków długość serii wskakuje na środek planszy i gaśnie przed następnym pokazem; przy `prefers-reduced-motion` jej nie ma, liczba stoi w „Serii” | `0.9s` |
+  | `pamiec-lock` | W pamięci: moja dobra odpowiedź z fajką rośnie na kaflu i rozbłyska, mocniej od 5. rundy; mieści się w przerwie przed następnym ciągiem | `0.5s` |
   | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
   | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
