@@ -66,6 +66,9 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   `Home.tsx`: the small line of the tile „Na ryby” from `GET /tile`, first match wins: „Pobity rekord”, „Nowy połów” (no attempt this week), „2. miejsce”, „album 7/24”, and „album 24 ryb” without a profile or an answer. A dot for the first two.
   There is room for about 14 characters and Home has 5 px to spare, so the full sentence stands on the start screen (`RybyStart.tsx`). The request goes in parallel with the others and never delays Home.
   Accept: `design/przebudowa/skrypt/start.mjs` with the five states: nothing cut, tiles above the tray at 360×640.
+- [ ] **28-11 The contest gets its own place** (2026-12-23, the user's choice from three mock-ups)
+  A notice board on the water of the week instead of plain tiles: the notice, borrowed gear, a slip per attempt, the ranking on planks. After an attempt a harbour scale: every fish moves the needle past the rivals.
+  Accept: at 360×640 the empty week, the middle of the week and the summary fit without sideways scrolling; close results never cover each other; reduced motion shows the final picture at once.
 - [ ] **28-10 Acceptance**
   `CHANGELOG` 2.2.0 in the player's language, `ZASADY.md` (new vibration or animation only if one was added), `DESIGN.md` for the new screens.
   Two contexts at 360×640 against a real server with a movable clock: three attempts, ranking, Monday, last podium, a beaten record, the tile, a restart in the middle; compare each with the database. Reduced motion stands still; p95 of code per frame under 8 ms at 4x CPU throttling.
