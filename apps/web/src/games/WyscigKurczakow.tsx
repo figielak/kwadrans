@@ -500,7 +500,7 @@ function Reveal({ view, me, players, waitingFor, dropped, onMove }: Props) {
     <>
       <div className="flex flex-col gap-2" aria-live="polite">
         <HeatLabel view={view} />
-        <h2 className="animate-[stone-pop_0.35s_ease-out] text-xl leading-tight font-extrabold" style={{ color }}>{title}</h2>
+        <h2 className="origin-left animate-[stone-pop_0.35s_ease-out] text-xl leading-tight font-extrabold" style={{ color }}>{title}</h2>
         <ol className="tile flex flex-col gap-0.5 p-2">
           {rows.map((r) => (
             <li key={r.id} className={`flex min-h-10 items-center gap-2 rounded-chip px-2.5 ${r.id === me ? "bg-raised font-bold" : ""}`}>
