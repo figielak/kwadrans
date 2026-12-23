@@ -1125,8 +1125,6 @@ html {
   }
 }
 
-/* Wieża: ucięty kawałek klocka spada i gaśnie (0,5 s, po wyniku, nie wpływa na pomiar). */
-
 /* Wieża: ucięty kawałek albo klocek z pudła odpada na zewnątrz (`--out`: strona) i gaśnie; 0,5 s, po dotknięciu, nie wpływa na pomiar. */
 @keyframes piece-fall {
   to {
