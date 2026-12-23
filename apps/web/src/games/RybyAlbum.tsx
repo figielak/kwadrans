@@ -1,4 +1,4 @@
-import { RYBY_SPECIES, type RybyAlbumEntry, type RybyGear, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
+import { RYBY_SPECIES, type RybyAlbumEntry, type RybyGear, type RybyRecordsView, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { VIBRATE } from "../vibrate.ts";
@@ -19,10 +19,10 @@ export type AlbumProps = {
   onShop: () => void;
 };
 
-type Props = Pick<AlbumProps, "gear" | "onSail" | "onShop"> & { album: readonly RybyAlbumEntry[]; onBack: () => void };
+type Props = Pick<AlbumProps, "gear" | "onSail" | "onShop"> & { album: readonly RybyAlbumEntry[]; records: RybyRecordsView["records"]; onBack: () => void };
 
 /** 24 gatunki według łowisk. Brakujące mają tylko cień i miejsce; jak je złowić, gracz odkrywa sam. */
-export function RybyAlbum({ album, gear, onBack, onSail, onShop }: Props) {
+export function RybyAlbum({ album, records, gear, onBack, onSail, onShop }: Props) {
   const [fresh] = useState(() => freshIn(album, readSeen()));
   useEffect(() => writeSeen(album), [album]);
   const [hidden, setHidden] = useState<ReadonlySet<RybySpeciesId>>(() => new Set(reducedMotion ? [] : fresh));
@@ -69,7 +69,7 @@ export function RybyAlbum({ album, gear, onBack, onSail, onShop }: Props) {
           </>
         }
       />
-      {open && <RybyPodglad id={open} mine={mine} gear={gear} onGo={setOpen} onClose={() => setOpen(null)} onSail={onSail} onShop={onShop} />}
+      {open && <RybyPodglad id={open} mine={mine} record={records.find(({ species }) => species === open)} gear={gear} onGo={setOpen} onClose={() => setOpen(null)} onSail={onSail} onShop={onShop} />}
     </>
   );
 }

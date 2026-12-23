@@ -1,5 +1,5 @@
 import {
-  type RybyAlbumEntry, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybySize, type RybyWater,
+  type RybyAlbumEntry, type RybyBeatenRecord, type RybyCatch, type RybyEvent, type RybyGear, type RybyHaulFish, type RybyPlayerState, type RybySize, type RybyWater,
 } from "@kwadrans/games";
 import { useEffect, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
@@ -11,6 +11,7 @@ import { RybyMedal } from "./RybyMedal.tsx";
 import { LESSON_PICK } from "./rybyNauka.ts";
 import { Odslona } from "./RybyOdslona.tsx";
 import { Pasek } from "./RybyPasek.tsx";
+import { beatenText } from "./rybyRekordy.ts";
 import { money } from "./rybySklep.ts";
 import { albumNews, bonusText, cm, lookOf, praise } from "./rybyShow.ts";
 import { Strata } from "./RybyStrata.tsx";
@@ -21,8 +22,8 @@ import { SHADOW_NAME, SWIM_NAME } from "./RybyWoda.tsx";
 export const OFFLINE = "Brak połączenia, próbuję dalej…";
 
 export type Trip = NonNullable<RybyPlayerState["save"]["trip"]>;
-/** Wynik rzutu; `before`: wyprawa sprzed niego. */
-export type Result = { before: Trip; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
+/** Wynik rzutu; `before`: wyprawa sprzed niego, `record`: cudzy rekord, który pobiła ryba. */
+export type Result = { record?: RybyBeatenRecord; before: Trip; fish: RybyCatch | null; event: RybyEvent | null; distance: number; reloaded: boolean };
 export type Fight = { water: RybyWater; id: number; fish: RybyHaulFish; gear: RybyGear; waitMs: number; lesson: number | null; before: Trip };
 
 /** Hol ryby, która właśnie wzięła; null, gdy na haczyku nic nie ma. */
@@ -30,18 +31,18 @@ export const fightOf = (trip: Trip, gear: RybyGear): Fight | null =>
   trip.hooked && trip.fish && { water: trip.water, id: trip.hooked.id, fish: trip.fish, gear, waitMs: trip.hooked.waitMs, lesson: trip.lessons ? trip.casts : null, before: trip };
 
 /** Wynik holu z odpowiedzi serwera; null, gdy ten hol rozliczyło już inne urządzenie albo skończył się tydzień. */
-export function resultOf({ events, refusal }: { events: RybyEvent[]; refusal: string | null }, before: Trip, distance: number, reloaded: boolean): Result | null {
+export function resultOf({ events, refusal, record }: { events: RybyEvent[]; refusal: string | null; record?: RybyBeatenRecord }, before: Trip, distance: number, reloaded: boolean): Result | null {
   if (refusal) return null;
   const event = events[0] ?? null;
   const fish = event?.type === "caught" ? { species: event.species, mm: event.mm, coins: event.coins } : null;
-  return { before, fish, event, distance, reloaded: reloaded && !fish };
+  return { record, before, fish, event, distance, reloaded: reloaded && !fish };
 }
 
 /** Samo słowo, bo liczba obok dobiega osobno. */
 const word = (n: number, contest: boolean) => (contest ? plural(n, "punkt", "punkty", "punktów") : plural(n, "moneta", "monety", "monet")).split(" ")[1];
 
 type OutcomeProps = Result & { contest?: boolean; album?: readonly RybyAlbumEntry[]; water: RybyWater; gear: RybyGear; landed: number; coins: number; onNext: () => void };
-export function Outcome({ before, fish, event, distance, reloaded, contest = false, album = [], water, gear, landed, coins, onNext }: OutcomeProps) {
+export function Outcome({ record, before, fish, event, distance, reloaded, contest = false, album = [], water, gear, landed, coins, onNext }: OutcomeProps) {
   /** Monety wpadają dopiero po pokazie, żeby nie zdradzić rzadkiej ryby. */
   const [paid, setPaid] = useState(false);
   const extra = reloaded ? null : ((fish && albumNews(fish, album)) ?? praise(before, fish, distance, contest));
@@ -86,6 +87,7 @@ export function Outcome({ before, fish, event, distance, reloaded, contest = fal
           {word(earned, contest)}
         </p>
         {bonuses.length > 0 && <p className="text-sm font-semibold text-balance">{bonusText(bonuses)}</p>}
+        {record && <p className="mt-2 animate-[stone-pop_0.35s_ease-out] rounded-3xl bg-bg px-4 py-2 font-bold text-balance text-success">{beatenText(record)}</p>}
         {badge}
       </Odslona>
       <StickyBar className="mt-auto">

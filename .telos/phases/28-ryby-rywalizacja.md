@@ -58,7 +58,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   the bar shows points and „Rzut 4 z 10” instead of coins. After 10 casts: points, best attempt, place, who is just above and by how much.
   `rybyNet.ts`: the same endless retry. `mg.ryby.pending` must say whether the haul belongs to the contest, because haul numbers repeat. Split `Game` in `Ryby.tsx` only as far as both modes need it.
   Accept: at 360×640 a bot plays one attempt; a reload between casts and in a haul, 5 s offline at the result and a server restart lose no points beyond D-06.
-- [ ] **28-08 Records and news on screen**
+- [x] **28-08 Records and news on screen**
   Record holder and length on the fish card of the album (`RybyPodglad.tsx`), also for missing species without the name; a crown when it is mine. A list of news in the harbour, unread ones marked; opening it marks them read.
   The reveal gets a line when my catch takes a record („Rekord! Kuba miał 118 cm”), above the album line of `albumNews`. No inflected nicks.
   Accept: two browser contexts: Ala beats Ola's record, Ola sees the news once and the new holder; album and reveal still fit 360×640.
@@ -109,3 +109,5 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
 - 28-07, checked in Chromium at 360×640 against a real server with a fresh database: whole attempts of two players with ranking and summary (138 and 181 points), a reload between casts (points kept) and in a haul (only that fish lost), 5 s offline at the result,
   a server restart in a haul, a page closed before sending (counted from the harbour), the end of the week and an unlinked device (both with a faked answer). The normal save stayed untouched and a normal trip works as before. No page errors.
   The scene of the harbour is 48 px lower to make room for the tile. The tile line holds about 37 characters at 360 px.
+- 28-08: the harbour has no free height, so the news open from a bell in its header (`RybyWiesci.tsx`, a sheet with its own scroll); without any news there is no bell. The reveal says „Rekord! Poprzedni: Kuba, 118 cm”, because „miał” would guess the gender.
+  Checked in Chromium at 360×640 with two contexts: Ala beats Ola's record, Ola sees „nowe: 1” once and the new holder in the album, also after a reload; a missing species shows holder and length without a name; ten news with long texts fit. No page errors.

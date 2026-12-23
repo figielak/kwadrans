@@ -1,5 +1,5 @@
 import {
-  isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyContestView, type RybyGear, type RybyPlayerState, type RybySize, type RybyWater,
+  isRybyWaterOpen, RYBY_WATERS, type RybyAction, type RybyContestView, type RybyGear, type RybyPlayerState, type RybyRecordsView, type RybySize, type RybyWater,
 } from "@kwadrans/games";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +19,7 @@ import { Awaria } from "./RybyStrata.tsx";
 import { type Answer, isUnlinked, readPending, rybyNet, writeContestPending, writePending } from "./rybyNet.ts";
 import { Cast, type Fight, fightOf, OFFLINE, Outcome, type Result, resultOf, type Trip, Walka } from "./RybyRzut.tsx";
 import { Pool } from "./RybyWoda.tsx";
+import { Wiesci } from "./RybyWiesci.tsx";
 import { type ContestResult, loadContest, Zawody } from "./RybyZawody.tsx";
 
 // „Na ryby” na zapisie z serwera (faza 27), otwierane kaflem z ekranu głównego, bez pokoju. Ekran tylko pokazuje stan i wysyła akcje.
@@ -50,6 +51,9 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
 
   const [contest, setContest] = useState<RybyContestView | null>(null);
   const [late, setLate] = useState<ContestResult | null>(null);
+  const [records, setRecords] = useState<RybyRecordsView | null>(null);
+  /** Numer karty na tym ekranie: odpowiedź dla poprzedniej przepada. */
+  const card = useRef(0);
   /** Trwające pobieranie połowu tygodnia, żeby port i jego ekran nie rozliczyły zaległego holu osobno; zmiana karty je unieważnia. */
   const asked = useRef<Promise<void> | null>(null);
 
@@ -65,6 +69,13 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
     asked.current = null;
     setContest(null);
     setLate(null);
+    setRecords(null);
+    card.current++;
+  };
+  const askRecords = async () => {
+    const now = card.current;
+    const got = await rybyNet.records();
+    if (now === card.current) setRecords(got);
   };
   const askContest = () => {
     if (asked.current) return asked.current;
@@ -162,11 +173,21 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
     setKept([]);
     open(next).catch(broken);
   };
+  const quiet = (error: unknown) => void (isUnlinked(error) && broken(error));
   const inPort = view === "game" && phase.type === "idle" && !start && !!state && !trip;
   useEffect(() => {
-    // Kafel w porcie; błąd inny niż odłączenie nie psuje reszty gry.
-    if (inPort) askContest().catch((error) => isUnlinked(error) && broken(error));
+    // Kafel i wiadomości w porcie; błąd inny niż odłączenie nie psuje reszty gry.
+    if (inPort) for (const ask of [askContest, askRecords]) ask().catch(quiet);
   }, [inPort]);
+  const inAlbum = view === "album" && !!state;
+  useEffect(() => {
+    if (inAlbum) askRecords().catch(quiet);
+  }, [inAlbum]);
+  /** Znika od razu: gdy żądanie przepadnie, wiadomości będą nowe przy następnym wejściu. */
+  const readNews = (last: number) => {
+    setRecords((now) => now && { ...now, news: now.news.map((entry) => ({ ...entry, unread: false })) });
+    rybyNet.readNews(last).catch(quiet);
+  };
   /** Wyprawa prosto z albumu albo sklepu. */
   const sailTo = (water: RybyWater) => {
     setPicked(water);
@@ -178,6 +199,7 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
     return (
       <RybyAlbum
         album={album}
+        records={records?.records ?? []}
         gear={gear}
         onBack={() => onView("game")}
         onShop={() => onView("shop")}
@@ -342,6 +364,7 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
             Wróć
           </button>
           <h1 className="screen-title">Na ryby</h1>
+          <Wiesci news={records?.news ?? []} known={new Set(album.map(({ species }) => species))} onRead={readNews} />
         </header>
         <Port
           coins={coins}

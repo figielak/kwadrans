@@ -1,4 +1,4 @@
-import type { RybyAction, RybyContestAction, RybyContestRefusal, RybyContestView, RybyEvent, RybyPlayerState, RybyRefusal } from "@kwadrans/games";
+import type { RybyAction, RybyBeatenRecord, RybyContestAction, RybyContestRefusal, RybyContestView, RybyEvent, RybyPlayerState, RybyRecordsView, RybyRefusal } from "@kwadrans/games";
 
 // Rozmowa „Na ryby” z serwerem przez HTTP. Adres jest względny, bo gracza rozpoznaje ciasteczko tej strony (w dev pośredniczy Vite).
 
@@ -11,7 +11,8 @@ const PENDING = "mg.ryby.pending";
 /** Osobno, bo numery holów powtarzają się między wyprawą i połowem tygodnia. */
 const CONTEST_PENDING = "mg.ryby.pending.contest";
 
-export type Answer = { events: RybyEvent[]; refusal: RybyRefusal | null; state: RybyPlayerState };
+/** `record`: cudzy rekord, który pobiła ta ryba. */
+export type Answer = { events: RybyEvent[]; refusal: RybyRefusal | null; record?: RybyBeatenRecord; state: RybyPlayerState };
 export type ContestAnswer = { events: RybyEvent[]; refusal: RybyContestRefusal | null; view: RybyContestView };
 /** Kod przenosin: nieznany albo za dużo złych prób z tego adresu. */
 export type LinkRefusal = "wrong" | "limit";
@@ -52,8 +53,8 @@ export function createRybyNet(request: Request, wait: (ms: number) => Promise<un
     /** Stan gracza albo null, gdy jeszcze nie łowił. */
     load: (onSlow?: () => void): Promise<RybyPlayerState | null> => call("", undefined, onSlow),
     async send(action: RybyAction, nick: string, onSlow?: () => void): Promise<Answer> {
-      const { events = [], refusal = null, ...state } = await call("/action", post({ nick, action }), onSlow);
-      return { events, refusal, state };
+      const { events = [], refusal = null, record, ...state } = await call("/action", post({ nick, action }), onSlow);
+      return { events, refusal, record, state };
     },
     /** Połów tygodnia; tylko dla gracza, który ma już kartę. */
     contest: (onSlow?: () => void): Promise<RybyContestView> => call("/contest", undefined, onSlow),
@@ -61,6 +62,9 @@ export function createRybyNet(request: Request, wait: (ms: number) => Promise<un
       const { events = [], refusal = null, ...view } = await call("/contest/action", post({ nick, action }), onSlow);
       return { events, refusal, view };
     },
+    records: (onSlow?: () => void): Promise<RybyRecordsView> => call("/records", undefined, onSlow),
+    /** `last`: numer najnowszej pokazanej wiadomości. */
+    readNews: (last: number): Promise<null> => call("/news/seen", post({ last })),
     /** Mój kod. Działa jak hasło: tylko na ekran, nigdy do adresu ani do pamięci przeglądarki. */
     code: async (onSlow?: () => void): Promise<string> => (await call("/code", undefined, onSlow)).code,
     /** Powtórka po zgubionej odpowiedzi zmienia kod jeszcze raz, ale gracz widzi zawsze ten ostatni. */

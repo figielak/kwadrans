@@ -1,5 +1,5 @@
-import { RYBY_SPECIES, type RybyAlbumEntry, type RybyGear, rybyMedal, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
-import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
+import { RYBY_SPECIES, type RybyAlbumEntry, type RybyGear, rybyMedal, type RybyRecordsView, rybySpecies, type RybySpeciesId, type RybyWater } from "@kwadrans/games";
+import { CaretLeft, CaretRight, Crown, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef } from "react";
 import { LIVES, medalGoal, medalShares, TO_MEDAL } from "./rybyAlbum.ts";
 import { GoFishing } from "./RybyAlbumStopka.tsx";
@@ -9,6 +9,7 @@ import { Film, type Frame } from "./RybyFilm.tsx";
 import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { drawUnder } from "./rybyGlebia.ts";
 import { RybyMedal } from "./RybyMedal.tsx";
+import { holderText } from "./rybyRekordy.ts";
 import { cm } from "./rybyShow.ts";
 
 const RARITY = { common: "Pospolita", uncommon: "Niepospolita", rare: "Rzadka", legendary: "Legendarna" } as const;
@@ -44,9 +45,22 @@ function Scale({ id, mm }: { id: RybySpeciesId; mm: number }) {
   );
 }
 
+/** Czyj jest rekord gatunku; mój ma koronę. */
+const Holder = ({ record }: { record: Props["record"] }) =>
+  record && (
+    <p className="flex items-center justify-center gap-1.5 text-sm">
+      {record.me && <Crown size={18} weight="fill" className="shrink-0 text-gold" aria-hidden />}
+      <span className="[overflow-wrap:anywhere]">
+        <span className="text-fg-muted">Rekord gatunku:</span> <b className="tabular-nums">{holderText(record)}</b>
+      </span>
+    </p>
+  );
+
 type Props = {
   id: RybySpeciesId;
   mine: ReadonlyMap<RybySpeciesId, RybyAlbumEntry>;
+  /** Rekord gatunku wśród wszystkich graczy, gdy ktoś go już złowił. */
+  record?: RybyRecordsView["records"][number];
   gear: RybyGear;
   onGo: (id: RybySpeciesId) => void;
   onClose: () => void;
@@ -55,7 +69,7 @@ type Props = {
 };
 
 /** Jedna ryba na cały ekran: płynie za palcem, przesunięcie zmienia gatunek, dotknięcie ją płoszy. */
-export function RybyPodglad({ id, mine, gear, onGo, onClose, onSail, onShop }: Props) {
+export function RybyPodglad({ id, mine, record, gear, onGo, onClose, onSail, onShop }: Props) {
   const dialog = useRef<HTMLDialogElement | null>(null);
   const { name, water, rarity } = rybySpecies(id);
   const entry = mine.get(id);
@@ -179,11 +193,15 @@ export function RybyPodglad({ id, mine, gear, onGo, onClose, onSail, onShop }: P
                 </span>
                 <span>Pierwsza: {day(entry.firstAt)}</span>
               </p>
+              <Holder record={record} />
             </>
           ) : (
-            <div className="text-center">
-              <h2 className="text-2xl font-extrabold">Nieznana ryba</h2>
-              <p className="text-fg-muted">{LIVES[water]}</p>
+            <div className="grid justify-items-center gap-3 text-center">
+              <div>
+                <h2 className="text-2xl font-extrabold">Nieznana ryba</h2>
+                <p className="text-fg-muted">{LIVES[water]}</p>
+              </div>
+              <Holder record={record} />
             </div>
           )}
         </div>
