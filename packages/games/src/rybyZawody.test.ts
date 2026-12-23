@@ -3,12 +3,12 @@ import { createRng } from "./core.ts";
 import { createHaul, haulPhase, type Size, SIZES, stepHaul, TICKS_PER_SECOND } from "./ryby.ts";
 import { coins, haulFish, isOpen, SPECIES, speciesOf, WATERS } from "./rybyGatunki.ts";
 import type { Action } from "./rybyWyprawa.ts";
-import { actAttempt, type Attempt, CONTEST, contestActionSchema, contestTable, contestWater, publicAttempt, startAttempt } from "./rybyZawody.ts";
+import { actAttempt, type Attempt, CONTEST, contestActionSchema, contestPoints, contestTable, contestWater, publicAttempt, startAttempt } from "./rybyZawody.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady z ZASADY-GIER.md §19, „Zawody tygodnia”:
 // - łowiska zmieniają się co tydzień po kolei, a sprzęt jest pożyczony i zależy tylko od łowiska,
 // - podejście to 10 rzutów; ryby rzutu zależą tylko od jego losowości, a nie od wcześniejszych wyborów,
-// - punkty to same monety za ryby, bez premii; strata daje 0 i zużywa rzut,
+// - punkty to monety za rybę, a za dużą połowa, bez premii; strata daje 0 i zużywa rzut,
 // - w podejściu nie ma sklepu, nauki ani echosondy, a gatunek i długość są tajne jak na wyprawie,
 // - liczy się najlepsze podejście, a równe punkty to to samo miejsce.
 
@@ -76,14 +76,62 @@ describe("tydzień i pożyczony sprzęt", () => {
     for (const n of [0, 1, 2]) expect(WATERS.indexOf(waters[n + 1])).toBe((WATERS.indexOf(waters[n]) + 1) % 3);
   });
 
-  test("sprzęt otwiera swoje łowisko, udźwignie na nim każdą rybę pospolitą i nie ma echosondy", () => {
+  test("sprzęt otwiera swoje łowisko, udźwignie na nim każdą małą i średnią rybę pospolitą i nie ma echosondy", () => {
     for (const water of WATERS) {
       const loan = CONTEST.loan[water];
       expect(isOpen(water, loan)).toBe(true);
       expect(loan.sonar).toBe(1);
       expect(start(water).gear).toEqual(loan);
-      for (const s of SPECIES) if (s.water === water && s.rarity === "common") expect(s.weight, s.name).toBeLessThanOrEqual(loan.rod);
+      for (const s of SPECIES) if (s.water === water && s.rarity === "common" && s.size !== "big") expect(s.weight, s.name).toBeLessThanOrEqual(loan.rod);
     }
+  });
+});
+
+describe("punkty", () => {
+  test("wędka i spławik są dostrojone symulacją", () => {
+    expect(WATERS.map((water) => [CONTEST.loan[water].rod, CONTEST.loan[water].float])).toEqual([[2, 4], [3, 4], [3, 4]]);
+  });
+
+  test("mała i średnia ryba daje tyle punktów, ile monet, a duża połowę", () => {
+    for (const { id, size, mm: [min, max] } of SPECIES) {
+      for (const mm of [min, Math.round((min + max) / 2), max]) {
+        expect(contestPoints(id, mm), id).toBe(size === "big" ? Math.round(coins(id, mm) / 2) : coins(id, mm));
+      }
+    }
+    expect(contestPoints("karp", 1100)).toBe(45);
+  });
+
+  test("duża ryba ma te same punkty w odpowiedzi, w powtórzonej odpowiedzi, w sumie i jako najlepsza ryba", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 30 && checked < 3; seed++) {
+      const attempt = pick(startAttempt("staw", createRng(seed)), "big");
+      const played = haul(attempt);
+      if (!played.landed) continue;
+      checked++;
+      const { species, mm } = hidden(attempt);
+      const caught = { species, mm, coins: contestPoints(species, mm) };
+      const first = ok(attempt, played.action);
+      expect(first.events).toEqual([{ type: "caught", ...caught }]);
+      expect(ok(first.attempt, played.action).events).toEqual(first.events);
+      expect(first.attempt.trip).toMatchObject({ coins: caught.coins, best: caught });
+    }
+    expect(checked).toBe(3);
+  });
+
+  test("najlepsza ryba to ta z największą liczbą punktów, a nie monet", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 200 && !checked; seed++) {
+      const attempt = pick(startAttempt("staw", createRng(seed)), "big");
+      const played = haul(attempt);
+      const { species, mm } = hidden(attempt);
+      const points = contestPoints(species, mm);
+      if (!played.landed || coins(species, mm) <= points + 1) continue;
+      const best = { species: "wegorz", mm: 400, coins: points + 1 } as const;
+      const next = ok({ ...attempt, trip: { ...attempt.trip, coins: best.coins, best } }, played.action).attempt;
+      expect(next.trip).toMatchObject({ best, coins: best.coins + points });
+      checked++;
+    }
+    expect(checked).toBe(1);
   });
 });
 

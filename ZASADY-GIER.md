@@ -1903,18 +1903,18 @@ Nie mylić z grupą gier „Zawody” z §18: to osobny ranking wewnątrz „Na 
 - **Tydzień** trwa od poniedziałku 00:00 do niedzieli 24:00 czasu polskiego, także przy zmianie czasu. Każdy tydzień to jedne zawody na jednym łowisku, a łowiska zmieniają się po kolei: Staw, Jezioro, Głębina i od nowa.
 - **Dostęp:** zawody otwierają się po powrocie z pierwszej zwykłej wyprawy, w której był choć jeden hol, bo ta wyprawa uczy holu. Łódka gracza nie ma znaczenia: w zawodach łowi też na łowisku, którego jeszcze nie otworzył.
 - **Podejście** to 10 rzutów. Gracz ma 3 podejścia w tygodniu, a liczy się najlepsze. Rozpoczęcie od razu zużywa podejście, a następne można zacząć dopiero po skończeniu poprzedniego.
-- **Pożyczony sprzęt** jest taki sam dla wszystkich i zależy tylko od łowiska; własnego się nie używa, a sklepu w podejściu nie ma. Liczby są wstępne, dostroi je zadanie 28-03:
+- **Pożyczony sprzęt** jest taki sam dla wszystkich i zależy tylko od łowiska; własnego się nie używa, a sklepu w podejściu nie ma.:
 
   | Łowisko | Wędka | Spławik | Echosonda |
   |---|---|---|---|
   | Staw | 2 | 4 | brak |
-  | Jezioro | 4 | 4 | brak |
-  | Głębina | 4 | 4 | brak |
+  | Jezioro | 3 | 4 | brak |
+  | Głębina | 3 | 4 | brak |
 
 - **Te same ryby:** w danym podejściu i rzucie wszyscy mają te same trzy cienie, z tymi samymi gatunkami, długościami i szarpnięciami, bez względu na to, co wybrali i złowili wcześniej. Podejścia 1, 2 i 3 mają różne ryby.
   Losuje je serwer z tajnej liczby tygodnia, osobno dla każdego rzutu, więc z ryb już widzianych nie da się wyliczyć następnych.
 - **Hol** ma te same zasady co na wyprawie, razem ze sprawdzaniem czasu i powtórzonym wynikiem, ale bez rzutów uczących.
-- **Punkty:** wyciągnięta ryba daje tyle punktów, ile normalnie monet, bez premii za gatunek i medal (przelicznik też sprawdzi 28-03). Stracona ryba daje 0 i zużywa rzut.
+- **Punkty:** wyciągnięta mała albo średnia ryba daje tyle punktów, ile normalnie monet, a duża połowę (zaokrągloną do pełnych punktów, pół w górę). Premii za gatunek i medal nie ma. Stracona ryba daje 0 i zużywa rzut.
 - **Ryby wracają do wody:** nie dają monet, wpisu w albumie, medali ani rekordów gatunków. Ekran mówi o tym przed pierwszym rzutem. Zawody nie zmieniają niczego w zwykłym postępie.
 - **Przerwa:** wyjście zostawia podejście otwarte do końca tygodnia, a odświeżenie strony i restart serwera go nie kasują. Odświeżenie w trakcie holu to strata tej ryby i rzutu, jak na wyprawie;
   hol skończony bez zasięgu czeka na urządzeniu i liczy się, jeśli dotrze przed końcem tygodnia.
