@@ -30,14 +30,16 @@ export function freeze(board: HTMLElement, { tiles, tileClass, texts, color }: {
 /**
  * Pokaz po ostatnim ruchu mini-gry: wynik jest już wysłany, a ekran wyniku gotowy pod spodem, więc układ nie skacze.
  * Kopia łapie dotyk, żeby rozpędzony palec nie trafił w niewidoczne przyciski; dotknięcie od razu ją wygasza.
+ * `holdMs`: tyle na początku dotknięcia nie skracają pokazu (gra na czas, w której gracz jeszcze stuka).
  */
-export function Finale({ copy, onEnd }: { copy: HTMLElement; onEnd: () => void }) {
+export function Finale({ copy, onEnd, holdMs = 0 }: { copy: HTMLElement; onEnd: () => void; holdMs?: number }) {
   const [skip, setSkip] = useState(false);
+  const [from] = useState(() => performance.now());
   return (
     <div
       ref={(el) => void el?.append(copy)}
       className={`fixed inset-0 z-20 touch-none overflow-hidden bg-bg ${skip ? "animate-[schulte-veil_0.2s_linear_both]" : "animate-[schulte-veil_0.95s_linear_both]"}`}
-      onPointerDown={() => setSkip(true)}
+      onPointerDown={() => performance.now() - from >= holdMs && setSkip(true)}
       onAnimationEnd={(e) => e.target === e.currentTarget && onEnd()}
       aria-hidden
     />

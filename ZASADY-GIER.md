@@ -632,11 +632,17 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Serwer losuje to samo dla wszystkich: planszę startową `board` (16 liczb) i dostawy `refills` (400 liczb w zapętlanej puli dostaw).
   Para nr `n` (liczona od 0) dostaje `refills[2n]` w pierwszym dotkniętym polu i `refills[2n + 1]` w drugim.
   Dwie liczby jednej dostawy nigdy nie dają razem 10 (inaczej opłacałoby się klepać w te same dwa pola).
-- Na planszy zawsze jest co najmniej jedna para. Jeśli po dostawie żadnej nie ma, drugie nowe pole dostaje `10 − wartość` pierwszego pola
-  spoza tej dwójki. Tak samo poprawiana jest plansza startowa (pole 1 = `10 − pole 0`). Liczy to `take` (ta sama funkcja na ekranie i w testach),
-  bo plansza gracza zależy od tego, które pary wybrał.
+- Od 2026-12-23 na planszy jest zawsze od 4 do 8 par (`MIN_PAIRS`, `MAX_PAIRS`) i najwyżej cztery takie same liczby (`MAX_SAME`, `isFair`).
+  Plansza startowa jest losowana do skutku. Dostawa, która by to zepsuła, zmienia się na najbliższą pasującą: najpierw rośnie druga liczba (po 9 jest 1), potem pierwsza;
+  obie dalej nie dają razem 10. Test sprawdza wszystkie dozwolone plansze: zawsze da się tak dobrać. Liczy to `take` (ta sama funkcja na ekranie i w testach),
+  bo plansza gracza zależy od tego, które pary wybrał. Wcześniej wystarczała jedna para, więc partie średnio miały od 5 do 13 par naraz.
+  Stare rekordy zostają bez przeliczania; te z bardzo łatwych plansz może być trudniej pobić.
 - Pierwsze dotknięcie zaznacza pole, dotknięcie zaznaczonego pola je odznacza (bez kary). Drugie pole, które nie daje 10, to pomyłka:
-  blokada 1 s, zaznaczenie znika, plansza zostaje.
+  blokada 1 s, zaznaczenie znika, plansza zostaje, a pod nią stoi rachunek („7 + 4 = 11, o 1 za dużo”).
+- Ekran: po trafieniu nowe liczby są na planszy od razu, bez animacji, żeby nic nie rozpraszało przy szukaniu następnej pary.
+  Od 5, 10 i 15 par z rzędu ramka planszy ma coraz mocniejszy kolor gracza, a pomyłka ją gasi; seria nie wpływa na wynik.
+  Przez ostatnie 5 s pod planszą stoi odliczanie. Po czasie wynik idzie od razu na serwer, a plansza przechodzi falą w ekran wyniku.
+  Koniec: solo duży wynik, a w każdej partii wykres czasu moich par i zdanie o tempie (`dziesiatkiShow.ts`).
 - Czas pary liczy się od poprzedniej pary (albo startu) do drugiego dotknięcia; zachowujemy cały czas szukania, także ponad 5 s.
 - Wynik liczy klient (jak w Kolorze liter), serwer odrzuca tylko nierealne wartości. Limit czasu: zero par.
 
