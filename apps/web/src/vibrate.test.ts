@@ -58,10 +58,17 @@ describe("tabela wibracji", () => {
 });
 
 describe("zignorowany ruch: shake i powód, bez wibracji", () => {
-  test.each(["Srodek", "Nozyczki", "Kolo"])("%s", (game) => {
+  test.each(["Srodek", "Kolo"])("%s", (game) => {
     const code = read(`games/${game}.tsx`);
     expect(code).not.toContain("vibrate");
     expect(code).toContain("animate-[shake_0.3s_ease-out]");
+  });
+
+  test("Nozyczki: wibruje tylko przyjęte cięcie, zignorowany ruch wychodzi wcześniej", () => {
+    const code = read("games/Nozyczki.tsx");
+    expect(code).toContain("animate-[shake_0.3s_ease-out]");
+    expect(code.match(/navigator\.vibrate/g)).toHaveLength(1);
+    expect(code.indexOf("navigator.vibrate?.(VIBRATE.line)")).toBeGreaterThan(code.indexOf("return setMiss(miss + 1)"));
   });
 
   test("Za zasłoną ignoruje dotknięcie przed zniknięciem kulki bez efektu, opisane w ZASADY §5", () => {

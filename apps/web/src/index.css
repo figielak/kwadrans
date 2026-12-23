@@ -909,20 +909,30 @@ html {
   }
 }
 
-/* Tort: po „Pokrój” kawałki rozsuwają się od środka na swoje miejsca (stoją tam z `transform`); ocena widoczna od razu. */
+/* Tort i Nożyczki: po cięciu kawałki rozsuwają się na swoje miejsca (stoją tam z `transform`); ocena widoczna od razu. */
 @keyframes tort-apart {
   from {
     transform: none;
   }
 }
 
-/* Tort: idealnie pokrojony tort raz rozbłyska. */
+/* Tort i Nożyczki: idealne cięcie raz rozbłyska. */
 @keyframes tort-shine {
   from {
     opacity: 0.7;
   }
   to {
     opacity: 0;
+  }
+}
+
+/* Nożyczki: iskra przebiega wzdłuż cięcia w kierunku ruchu palca i znika za końcem linii. */
+@keyframes nozyczki-spark {
+  from {
+    stroke-dashoffset: 0.35;
+  }
+  to {
+    stroke-dashoffset: -1.05;
   }
 }
 

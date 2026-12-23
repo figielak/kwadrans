@@ -121,3 +121,6 @@ export const WYSCIG = {
 
 /** Tort: ciasto pięciu kolejnych tortów (czekolada, malina, pistacja, borówka, karmel), krem na brzegu i talerz. Ciemne, żeby cięcie w każdym kolorze gracza było widać. */
 export const TORT = { cakes: ["#4d2c1d", "#5e2338", "#37482a", "#322f5c", "#69431d"], cream: "#f0e2c8", plate: "#3b322b" } as const;
+
+/** Nożyczki: papier pięciu kolejnych wycinanek (morski, różany, ochra, śliwka, dżins). Przygaszony, żeby linię w kolorze gracza było widać. */
+export const NOZYCZKI_PAPER = ["#4a736c", "#8a4d5d", "#846a35", "#63528a", "#446689"] as const;

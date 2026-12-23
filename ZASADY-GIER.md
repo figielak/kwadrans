@@ -711,11 +711,13 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ### Nożyczki (`nozyczki`)
 - 5 kształtów (`SHAPES`), te same dla wszystkich; gracz jednym ruchem palca przecina każdy prostą tak, żeby obie części miały równe pole.
-- Kształt to gęsty wielokąt (64 wierzchołki, współrzędne 0-1 w ułamkach pola, zaokrąglone do 3 miejsc). Promień jest funkcją kąta:
-  losowa baza (0,20-0,26 boku pola, więc rozmiar też się zmienia) razy (1 + suma czterech fal o losowej amplitudzie i fazie),
-  więc kształt jest gładki, nie przecina sam siebie i nie ma symetrii.
-  Całość jest losowo przesunięta w polu (margines 0,05 od krawędzi), żeby środek kafla niczego nie podpowiadał.
-  Ekran rysuje ten sam wielokąt, więc pole na ekranie i na serwerze jest to samo.
+- Rodzaje (`KINDS`) idą zawsze w tej samej kolejności, żeby każda partia była tak samo trudna, a losuje się ich wygląd: dwie plamy, plama z dziurą,
+  dwie osobne wyspy (druga ma promień 0,60-0,72 pierwszej, więc sama linia między nimi nie dzieli po równo), na końcu długi i powyginany.
+- Dłuższy bok kształtu ma 0,68-0,80 boku pola: przesunięcie linii o 10 px kosztuje zwykle 5-7 punktów, więc liczy się oko, a nie grubość palca (dawniej około 9).
+  Kształt jest losowo przesunięty w polu (margines 0,05 od krawędzi), żeby środek kafla niczego nie podpowiadał.
+- Każdy kształt to jeden gęsty wielokąt (współrzędne 0-1 w ułamkach pola, zaokrąglone do 3 miejsc). Dziura i druga wyspa są dołączone mostkiem o zerowej szerokości,
+  który nie ma pola. Dziury się nie liczy, a obie wyspy liczą się razem. Ekran rysuje ten sam wielokąt, bez obrysu, więc pole na ekranie i na serwerze jest to samo.
+- Rekordy sprzed zmiany kształtów (pięć mniejszych plam) zostają bez przeliczania, choć nie są w pełni porównywalne; stara rekordowa partia dalej się rysuje.
 - Cięcie to prosta przez punkt dotknięcia i punkt puszczenia palca (`a`, `b`), przedłużona w obie strony; jak długi był ruch, nie ma znaczenia.
 - Wynik liczy serwer: `split` obcina wielokąt do obu stron prostej, `share` to udział jednej strony w polu kształtu.
   Gdy prosta tnie kształt na więcej niż dwa kawałki, liczą się strony prostej (kawałki po tej samej stronie się sumują).
@@ -726,11 +728,12 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 - Jeden ruch z 5 cięciami. Wynik = suma błędów, zapisana w dziesiątych częściach punktu procentowego (int), mniej lepiej.
 - Pusta lista = limit czasu = 5 × 50% (`MAX_ERROR`, tyle co cięcie obok kształtu; każda uczciwa runda kosztuje mniej).
 - Bez ruchu `progress` (5 krótkich rund).
-- Ekran: kwadratowy kafel z kształtem. Przeciąganie pokazuje prostą przez cały kafel w kolorze gracza, puszczenie tnie.
-  Cięcie, które nie jest odpowiedzią: potrząśnięcie i „Przetnij kształt”, bez wibracji (to nie pomyłka), runda trwa dalej.
-  Po cięciu przez 1,5 s obie części mają kolor gracza o różnym kryciu, pod kaflem ich udziały („53,0% | 47,0%”); kolor według celności:
-  do 1 zielony z „Idealnie!”, do 5 zwykły, dalej ostrzegawczy. Potem sam wskakuje następny kształt; po piątym wynik idzie na serwer.
-- Ekran końcowy: jedna tabela, kształty 1-5 w kolumnach, gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza.
+- Ekran: kwadratowy kafel z wycinanką z papieru, w każdej rundzie w innym kolorze. Przeciąganie pokazuje prostą przez cały kafel w kolorze gracza i kropkę tam, gdzie zaczął się ruch; puszczenie tnie.
+  Ruch, który nie jest cięciem: potrząśnięcie i powód („Za krótki ruch…” albo „Linia minęła kształt”), bez wibracji (to nie pomyłka), runda trwa dalej.
+  Po cięciu (wibracja 25) biegnie iskra, a przez 1,5 s części stoją rozsunięte, każda ze swoim udziałem („53,0%”). Na większej w kolorze ostrzeżenia zaznaczony jest nadmiar,
+  aż do równoległej prostej, przy której byłoby po równo (`half`). Pod kaflem błąd: do 1 zielony z „Idealnie!” i błyskiem, bez nadmiaru, do 5 zwykły, dalej ostrzegawczy.
+  Potem sam wskakuje następny kształt; po piątym wynik idzie na serwer.
+- Ekran końcowy: jedna tabela, kształty 1-5 w kolumnach, gracze w wierszach. Najlepszy w rundzie (bez remisu) ma tło w kolorze gracza. Pod liczbami pocięte kształty każdego gracza.
 
 ### Sudoku (`sudoku`)
 - Plansza 4×4 (`SIZE`), bloki 2×2, cyfry 1-4: w każdym wierszu, kolumnie i bloku każda cyfra dokładnie raz.
