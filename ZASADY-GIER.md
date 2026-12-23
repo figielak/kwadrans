@@ -202,15 +202,21 @@ Wspólne zasady w `quiz.ts`, wspólny ekran `Quiz.tsx` (dzielą je też Inny ele
 
 ### Odcień (`kolor`)
 - 5 kolorów HSB; każdy widać 2 s, potem gracz odtwarza go suwakami barwy (0-359), nasycenia i jasności (0-100).
-- Cele losowane bez prawie szarych i prawie czarnych: nasycenie 25-100, jasność 30-100.
-- Jeden ruch z 5 kolorami (wszystkie składowe int). Wynik liczy serwer: suma ΔE (CIE76 w Lab), każda ucięta do 100,
-  zapisana w dziesiątych częściach (int). Mniej lepiej.
+- W dwóch ostatnich rundach (`PAIR_FROM`) przez te same 2 s widać dwa kolory obok siebie, a dopiero po ich zniknięciu wiadomo, który odtworzyć: jego miejsce zajmuje podgląd, drugie zostaje puste.
+  Drugi kolor (`decoys`) jest odległy od celu o 30-70 punktów (`DECOY_RANGE`), a strona celu jest losowa.
+- Kolory losowane bez prawie szarych i prawie czarnych: nasycenie 25-100, jasność 30-100.
+- Jeden ruch z 5 kolorami (wszystkie składowe int). Wynik liczy serwer: suma odległości, czyli podwojonych ΔE (CIEDE2000), każda ucięta do 100,
+  zapisana w dziesiątych częściach (int). Mniej lepiej. CIEDE2000 jest bliższe temu, co widzi oko: dawne CIE76 za tę samą widoczną różnicę odejmowało od 9 do 25 punktów.
+  Podwojenie trzyma typowy wynik z pamięci tam, gdzie był (około 85%), a losowy strzał daje około 30%.
 - Pusta lista = limit czasu = 5 × 100.
-- Ekran: licznik „Kolor 1/5” w pasku `Stats`, wzór i podgląd mają ten sam rozmiar (duże pole wydaje się jaśniejsze i bardziej nasycone), suwaki startują losowo,
-  przycisk „Zatwierdź kolor” w kolorze gracza. Po zatwierdzeniu porównanie: wzór i odpowiedź obok siebie, zgodność w % (100 − ΔE)
-  i podpowiedzi z `hints` („za ciemny”, „za mało nasycony”, „za bardzo w stronę żółci”; progi: jasność 8, nasycenie 10, barwa 10°).
-  Po ostatnim kolorze nie ma porównania, od razu ekran wyników (pary wszystkich kolorów są tam).
-- Tabela wyników pokazuje średnią zgodność w % (100 − suma ΔE / 5); kolejność ta sama co po sumie ΔE. Pod tabelą notka „więcej znaczy lepiej”,
+- Rekordy sprzed zmiany (pięć pojedynczych kolorów, CIE76) zostają bez przeliczania, choć nie są porównywalne; stara rekordowa partia pokazuje pary kolorów bez procentów.
+- Ekran: pasek `Stats` z licznikiem „Kolor 1/5” i średnią dotychczasowych, wzór i podgląd mają ten sam rozmiar (duże pole wydaje się jaśniejsze i bardziej nasycone), suwaki startują losowo,
+  przycisk „Zatwierdź kolor” w kolorze gracza; wszystko mieści się na 360×640. Po zatwierdzeniu, także ostatniego koloru, wzór i odpowiedź stoją obok siebie, a suwaki zostają na miejscu:
+  na każdym jest znak wzoru, pasek pomyłki od gałki gracza (0,4 s; na barwie krótszą drogą, także przez brzeg) i podpowiedź z `hints`
+  („za ciemny”, „za mało nasycony”, „za bardzo w stronę żółci”; progi: jasność 8, nasycenie 10, barwa 10°) albo „blisko”.
+  Zgodność w % (100 − odległość) dobiega przez 0,5 s; od 96% „Nie do odróżnienia!” z błyskiem i wibracją 25, od 90% „Bardzo blisko”,
+  a gdy odpowiedź jest bliżej drugiego koloru niż celu, „Bliżej drugiego koloru”. Po ostatnim kolorze wynik idzie na serwer po 2,5 s albo po „Zobacz wynik”.
+- Tabela wyników pokazuje średnią zgodność w %; kolejność ta sama co po sumie odległości. Pod tabelą notka „więcej znaczy lepiej”,
   nad parami legenda „wzór | odpowiedź”; wszystkie procenty z jednym miejscem po przecinku.
 
 ### Policz kropki (`kropki`)

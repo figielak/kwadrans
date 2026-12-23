@@ -936,6 +936,13 @@ html {
   }
 }
 
+/* Odcień: po zatwierdzeniu na każdym suwaku pasek pomyłki rośnie od gałki gracza do znaku wzoru. */
+@keyframes kolor-gap {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* Ruch zignorowany bez kary: delikatne potrząśnięcie bez błysku koloru i bez wibracji (Środek poza strefą, Nożyczki za krótkie cięcie, Koło niedokończone). */
 @keyframes shake {
   20% {
