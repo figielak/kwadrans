@@ -112,7 +112,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
 - **Losowanie nie zmienia sufitu wyniku.** Rekordy porównują różne partie, więc każda musi dawać tyle samo do zdobycia:
   cele, od których zależy wynik, mają stałą sumę (`withSum` z `core.ts`), a gra na reakcję ma stałą liczbę bodźców (Refleks), nie stały czas z losowymi przerwami.
   Rodzaje plansz o różnej trudności idą potasowanymi kompletami, nie osobnym losowaniem na planszę (Kolor liter, Inny element, Liczenie, Obrót).
-  Gdy gracz decyduje, kiedy przestać i zachować zdobycz (decyzja stop), obowiązuje stały komplet celów tasowany między partiami (Balon: 11-20);
+  Gdy gracz decyduje, kiedy przestać i zachować zdobycz (decyzja stop), obowiązuje stały komplet celów tasowany między partiami (Balon: 4, 7, …, 31);
   równa suma różnych rozkładów nie zapewnia tego samego ryzyka. Sama stała suma wystarcza dopiero po uzasadnieniu
   w zasadach gry wpływu rozkładu na decyzje i wynik, nie jako dowód jednakowej trudności dla ludzi.
   Przytrzymaj i Za zasłoną zachowują losowe cele o stałej sumie: odtwarzanie różnych czasów jest treścią zadania,
@@ -270,7 +270,9 @@ animacja tylko go dogania na ekranie.
   | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
-  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
+  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; strzępy pękniętego Balonu, do 20, więcej z większego; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
+  | `balon-tap` | Balon: ugięcie i drżenie po stuknięciu, tym mocniejsze, im więcej stuknięć; zależy tylko od ich liczby, więc nie zdradza wytrzymałości | `0.2s` |
+  | `balon-away` | Balon: zgarnięty balon odlatuje w górę i gaśnie | `0.5s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
   | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
   | `ring-pulse` | to można wybrać (pionek, karta, „Jeszcze raz” po prośbie innych), w pętli | `1.2s` |
@@ -293,9 +295,9 @@ animacja tylko go dogania na ekranie.
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
   | `golf-shout` | Minigolf: słowo o moim uderzeniu przy dołku („W dołku!”, „O włos!”, „Za mocno!”) | `1.2s` |
   | `golf-flag` | Minigolf: chorągiewka podskakuje, gdy piłka wpada do dołka | `0.5s` |
-  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos | `0.35s` |
+  | `kapsle-hit` | pierścień w miejscu zderzenia kapsli (większy przy mocniejszym) i wokół kapsla za 5 pkt; w Minigolfie odbicie od ściany, wpadnięcie do dołka i minięcie go o włos; huk pękniętego Balonu | `0.35s` |
   | `kapsle-squash` | kapsel ściska się wzdłuż linii uderzenia, tylko przy swoim najmocniejszym w rundzie; piłka Minigolfa przy uderzeniu | `0.2s` |
-  | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy | `0.18s` |
+  | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy; pole Balonu, gdy balon pęka | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
   | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania | `0.35s` |

@@ -558,6 +558,33 @@ html {
   }
 }
 
+/* Balon: ugięcie po stuknięciu i drżenie; `--strain` (0-1) rośnie z liczbą stuknięć, nigdy z wytrzymałości. */
+@keyframes balon-tap {
+  from {
+    transform: scale(1.07, 0.92);
+  }
+  30% {
+    transform: scale(0.98, 1.03) rotate(calc(var(--strain) * -5deg));
+  }
+  55% {
+    transform: rotate(calc(var(--strain) * 4deg));
+  }
+  80% {
+    transform: rotate(calc(var(--strain) * -2deg));
+  }
+}
+
+/* Balon: zgarnięty balon odlatuje w górę i gaśnie. */
+@keyframes balon-away {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-110%) rotate(8deg);
+    opacity: 0;
+  }
+}
+
 /* Klocki: podniesiony klocek rośnie z rozmiaru na tacy. */
 @keyframes klocki-lift {
   from {
@@ -1102,7 +1129,7 @@ html {
 @keyframes kapsle-squash {
   from { transform: scale(0.72, 1.18); }
 }
-/* Kapsle: stół drga w kierunku uderzenia i od razu się uspokaja. */
+/* Kapsle: stół drga w kierunku uderzenia i od razu się uspokaja; tak samo pole Balonu, gdy balon pęka. */
 @keyframes kapsle-jolt {
   25% { transform: translate(var(--jolt-x), var(--jolt-y)); }
   60% { transform: translate(calc(var(--jolt-x) * -0.4), calc(var(--jolt-y) * -0.4)); }
