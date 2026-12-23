@@ -293,18 +293,22 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Tempo rośnie: odstęp między bodźcami maleje liniowo z czasem partii od 1000 ms do 500 ms. Bodziec widać przez 0,6 odstępu,
   ale dotknięcie liczy się aż do pojawienia się następnego. Harmonogram (`SCHEDULE`) wynika ze stałych, jest ten sam w każdej partii.
 - Losowe jest tylko to, które bodźce są czerwone: dokładnie co trzeci (`round(N / 3)`), w kolejności potasowanej na serwerze.
-- Jedno dotknięcie na bodziec. Zielony = trafienie, czerwony = błąd. Dotknięcie szybciej niż 100 ms od pojawienia się to zgadywanie:
-  ekran je ignoruje. Przepuszczony zielony nic nie kosztuje (brak punktu).
+- Jedno dotknięcie na bodziec. Zielony = trafienie, czerwony = błąd. Dotknięcie szybciej niż 200 ms od pojawienia się (`MIN_REACTION_MS`)
+  to spóźniony palec z poprzedniego bodźca albo zgadywanie: ekran je ignoruje, a bodziec dalej czeka. Przepuszczony zielony nic nie kosztuje (brak punktu).
 - Czas reakcji liczy ekran od pierwszej klatki z bodźcem do znacznika dotyku, jak w Refleksie; starsze rekordy zostają bez przeliczania.
 - Jeden ruch z `taps`: czas reakcji na każdy bodziec w ms (int) albo `null`, gdy nie było dotknięcia. Wynik liczy serwer:
   `times` (reakcje na zielone) i `errors` (dotknięte czerwone).
-- Wynik = trafienia − 2 × błędy, nie mniej niż 0, więcej lepiej. Przy remisie niższa średnia reakcji; dwa wyniki bez trafień to remis,
+- Trafienie do 400 ms (`FAST_MS`) to 2 punkty, wolniejsze 1, błąd zabiera 4, nie mniej niż 0, więcej lepiej (najwięcej 54). Przy remisie niższa średnia reakcji; dwa wyniki bez trafień to remis,
   a zero punktów z trafieniami jest wyżej niż zero bez trafień.
-- Kara jest punktowa, nie blokadą 1 s jak w innych grach na czas: blokada zjadałaby kolejne bodźce, a −2 przy 1/3 czerwonych
-  i tak zeruje klepanie na oślep (N − 3 × czerwone ≈ 0).
-- Walidacja: najwyżej tyle czasów, ile bodźców, każdy od 100 ms do odstępu swojego bodźca. Pusta lista = limit czasu = 0 pkt.
-- Ekran: zielony z napisem „Dotknij”, czerwony z dłonią i „Stój!” (kolor nie jest jedynym sygnałem), bez przejścia. Trafienie gasi pole,
-  błąd to czerwony błysk z potrząśnięciem i wibracja 60. Ekran końcowy: tabela z punktami, średnim czasem i błędami (wspólna z `Quiz.tsx`).
+- Kara jest punktowa, nie blokadą 1 s jak w innych grach na czas: blokada zjadałaby kolejne bodźce, a −4 przy 1/3 czerwonych
+  i tak zeruje nawet szybkie klepanie na oślep (2 × 27 − 4 × 14 < 0).
+- Stan trzyma też `taps` każdego gracza, `stateVersion` 1. Dawne partie (trafienie 1 punkt, błąd −2, dotknięcia od 100 ms) nie mają `taps`:
+  ich rekordy zostają bez przeliczania, a ekran rekordowej partii liczy je po staremu (`oldScore`), bez przebiegu.
+- Walidacja: najwyżej tyle czasów, ile bodźców, każdy od 200 ms do odstępu swojego bodźca. Pusta lista = limit czasu = 0 pkt.
+- Ekran: zielony z napisem „Dotknij”, czerwony z dłonią i „Stój!” (kolor nie jest jedynym sygnałem), bez przejścia. Trafienie gasi pole, pokazuje „+2” albo „+1”
+  z czasem i puszcza falę spod palca, większą przy szybszej reakcji (znika najpóźniej z następnym bodźcem). Błąd to „−4”, czerwony błysk z potrząśnięciem i wibracja 60.
+  Czerwone zostawione w spokoju: „Dobrze!” po zgaśnięciu. Przegapione zielone: „Poprzednie: za późno” u góry następnego bodźca, bo do niego dotknięcie jeszcze się liczyło.
+- Ekran końcowy: tabela z punktami, średnim czasem i błędami (wspólna z `Quiz.tsx`), a pod nią przebieg partii: słupek na każdy bodziec i jedno zdanie o tym, co zabrało najwięcej punktów.
 
 ### Śledzenie (`sledzenie`)
 - Do 20 rund. W każdej 8 identycznych kulek na kwadratowym polu, 3 z nich (cele) są podświetlone przez 1,5 s, potem wszystkie

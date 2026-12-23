@@ -310,7 +310,7 @@ animacja tylko go dogania na ekranie.
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `rytm-swing` | Rytm: wahadło metronomu, skrajne położenie to chwila uderzenia; gaśnie w 0,3 s, gdy gracz przejmuje tempo (czas w grze to odstęp metronomu, ze stylu); przy `prefers-reduced-motion` stoi, a uderzenie widać po błysku i cyfrze | `0.6s` podgląd i takt bazowy |
   | `stoper-gone` | Stoper: licznik rozpływa się po 3 s, gdy trzeba zacząć liczyć w głowie | `0.5s` |
-  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu, Za zasłoną po dotknięciu, Rytm przy każdym stuknięciu (mała, gdy dotknięcie się nie liczy): fala w kolorze gracza rozchodzi się spod palca, w Refleksie większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
+  | `refleks-wave` | Refleks po trafieniu, Stoper po dotknięciu, Przytrzymaj przy złapaniu i puszczeniu, Za zasłoną po dotknięciu, Rytm przy każdym stuknięciu (mała, gdy dotknięcie się nie liczy), Stój! po trafieniu: fala w kolorze gracza rozchodzi się spod palca, w Refleksie i Stój! większa przy szybszej reakcji; gaśnie przed następnym bodźcem, przy `prefers-reduced-motion` jej nie ma | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |

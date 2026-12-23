@@ -316,7 +316,7 @@ export { BASE as WIEZA_BASE, build as wiezaBuild, left as wiezaLeft, LEVELS as W
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, error as srodekError, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
 export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
 export { OUTLINE as MAPA_OUTLINE } from "./mapa-dane.ts";
-export { DURATION_MS as STOJ_DURATION_MS, SCHEDULE as STOJ_SCHEDULE, score as stojScore, VISIBLE as STOJ_VISIBLE, type View as StojView } from "./stoj.ts";
+export { DURATION_MS as STOJ_DURATION_MS, ERROR_COST as STOJ_ERROR_COST, FAST_MS as STOJ_FAST_MS, MIN_REACTION_MS as STOJ_MIN_REACTION_MS, oldScore as stojOldScore, points as stojPoints, SCHEDULE as STOJ_SCHEDULE, score as stojScore, VISIBLE as STOJ_VISIBLE, type View as StojView } from "./stoj.ts";
 export { BEATS as RYTM_BEATS, deviation as rytmDeviation, GUARD_MS as RYTM_GUARD_MS, TAPS as RYTM_TAPS, type View as RytmView, windowOf as rytmWindow } from "./rytm.ts";
 export { deviation as przytrzymajDeviation, ROUNDS as PRZYTRZYMAJ_ROUNDS, type View as PrzytrzymajView } from "./przytrzymaj.ts";
 export { LIST as ZAKUPY_LIST, MAX_MS as ZAKUPY_MAX_MS, score as zakupyScore, SHELF as ZAKUPY_SHELF, SHOW_MS as ZAKUPY_SHOW_MS, type View as ZakupyView } from "./zakupy.ts";
