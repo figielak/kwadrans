@@ -1,4 +1,4 @@
-import type { RybyAction, RybyPlayerState } from "@kwadrans/games";
+import type { RybyAction, RybyContestAction, RybyContestView, RybyPlayerState } from "@kwadrans/games";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createRybyNet, isUnlinked } from "./rybyNet.ts";
 
@@ -81,4 +81,16 @@ test("odłączone urządzenie poznaje się po 401", async () => {
   const error = await net([401]).send(FINISH, "Ala").catch((e: unknown) => e);
   expect(isUnlinked(error)).toBe(true);
   expect(isUnlinked(await net([403]).send(FINISH, "Ala").catch((e: unknown) => e))).toBe(false);
+});
+
+const VIEW: RybyContestView = { week: 7, end: 1, water: "staw", locked: false, attempts: [], open: null, table: [], podium: [] };
+
+test("połów tygodnia ponawia wynik tak samo i oddaje widok razem z odmową", async () => {
+  const action: RybyContestAction = { type: "finish", haul: 3, ticks: [], week: 7, attempt: 1 };
+  const first = net("offline", [409, { refusal: "early", ...VIEW }], [200, { events: [], ...VIEW }]);
+  expect(await first.sendContest(action, "Ala")).toEqual({ events: [], refusal: null, view: VIEW });
+  expect(new Set(first.calls.map((c) => c.init?.body))).toEqual(new Set([JSON.stringify({ nick: "Ala", action })]));
+  expect(first.calls.every((c) => c.url === "/api/ryby/contest/action")).toBe(true);
+  expect(await net([409, { refusal: "week", ...VIEW }]).sendContest(action, "Ala")).toEqual({ events: [], refusal: "week", view: VIEW });
+  expect(await net("offline", [200, VIEW]).contest()).toEqual(VIEW);
 });
