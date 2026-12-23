@@ -62,7 +62,7 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   Record holder and length on the fish card of the album (`RybyPodglad.tsx`), also for missing species without the name; a crown when it is mine. A list of news in the harbour, unread ones marked; opening it marks them read.
   The reveal gets a line when my catch takes a record („Rekord! Kuba miał 118 cm”), above the album line of `albumNews`. No inflected nicks.
   Accept: two browser contexts: Ala beats Ola's record, Ola sees the news once and the new holder; album and reveal still fit 360×640.
-- [ ] **28-09 The live tile**
+- [x] **28-09 The live tile**
   `Home.tsx`: the small line of the tile „Na ryby” from `GET /tile`, first match wins: „Pobity rekord”, „Nowy połów” (no attempt this week), „2. miejsce”, „album 7/24”, and „album 24 ryb” without a profile or an answer. A dot for the first two.
   There is room for about 14 characters and Home has 5 px to spare, so the full sentence stands on the start screen (`RybyStart.tsx`). The request goes in parallel with the others and never delays Home.
   Accept: `design/przebudowa/skrypt/start.mjs` with the five states: nothing cut, tiles above the tray at 360×640.
@@ -111,3 +111,5 @@ the week changes on Monday at 00:00 Polish time; the home tile shows the news; a
   The scene of the harbour is 48 px lower to make room for the tile. The tile line holds about 37 characters at 360 px.
 - 28-08: the harbour has no free height, so the news open from a bell in its header (`RybyWiesci.tsx`, a sheet with its own scroll); without any news there is no bell. The reveal says „Rekord! Poprzedni: Kuba, 118 cm”, because „miał” would guess the gender.
   Checked in Chromium at 360×640 with two contexts: Ala beats Ola's record, Ola sees „nowe: 1” once and the new holder in the album, also after a reload; a missing species shows holder and length without a name; ten news with long texts fit. No page errors.
+- 28-09: `rybyTile` and `rybyNews` in `screens/home.ts` hold the order of the messages; Home asks again after coming back from the game, so a read message is gone at once. The start screen shows the sentence in the place of „Wyprawa trwa”, which goes first.
+  `start.mjs` has the new world `ryby-kafel`: five states and a tile request that never answers; nothing cut, 5 px above the tray as before. A real server showed all changes in a row: guest, new contest, place, beaten record, read.

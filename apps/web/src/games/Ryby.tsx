@@ -3,7 +3,8 @@ import {
 } from "@kwadrans/games";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { savedNick } from "../net.ts";
+import { fetchRybyTile, savedNick } from "../net.ts";
+import { rybyNews } from "../screens/home.ts";
 import { Screen } from "../screens/ui.tsx";
 import { PANEL_IN } from "./rybyKamera.ts";
 import { RybyAlbum } from "./RybyAlbum.tsx";
@@ -51,6 +52,9 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
 
   const [contest, setContest] = useState<RybyContestView | null>(null);
   const [late, setLate] = useState<ContestResult | null>(null);
+  /** Zdanie na ekran startowy; bez odpowiedzi po prostu go nie ma. */
+  const [news, setNews] = useState<string | null>(null);
+  useEffect(() => void fetchRybyTile().then((tile) => setNews(rybyNews(tile))), []);
   const [records, setRecords] = useState<RybyRecordsView | null>(null);
   /** Numer karty na tym ekranie: odpowiedź dla poprzedniej przepada. */
   const card = useRef(0);
@@ -266,6 +270,7 @@ function Game({ view, onView, onExit }: { view: View; onView: (view: View) => vo
         loading={loading}
         slow={slow}
         gone={gone}
+        news={news}
         onGo={() => (gone ? change(null) : setStart(false))}
         onCode={() => onView("move")}
         onFresh={() => change(null)}

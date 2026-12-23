@@ -1,5 +1,5 @@
 import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
-import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
+import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
@@ -8,10 +8,10 @@ import { Profile } from "./Profile.tsx";
 import { formatBest, plural, Records } from "./Records.tsx";
 import { Screen, StickyBar, useFresh } from "./ui.tsx";
 import { dailyStreakText } from "./profile.ts";
-import { dailyStatus, goalText, homeGoals } from "./home.ts";
+import { dailyStatus, goalText, homeGoals, rybyTile } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { Ryba } from "../games/RybyRyba.tsx";
-import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
+import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
 const onlyCodeChars = (s: string) =>
@@ -98,6 +98,15 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     if (codeFromUrl()) document.getElementById("room-code")?.focus();
     if (location.hash === RYBY_HASH) void go("ryby");
   }, []);
+
+  const [tile, setTile] = useState<RybyTileView | null>(null);
+  // Także po powrocie z gry: wiadomość mogła być już przeczytana, a podejście zaczęte.
+  useEffect(() => {
+    if (screen !== null) return;
+    let alive = true;
+    fetchRybyTile().then((got) => alive && setTile(got));
+    return () => void (alive = false);
+  }, [screen]);
 
   useEffect(() => {
     if (wanted) nickField.current?.focus();
@@ -215,6 +224,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   // Pigułka serii: od 2 dni seria, po przerwie łączna liczba dni (`dailyStreakText`), bez komunikatów o stracie.
   const streak = daily ? dailyStreakText(daily.me).replace(" · ", "") : "";
 
+  const fishing = rybyTile(tile);
+
   const solo = (
     <section key="solo" aria-labelledby="solo" className="flex flex-col gap-2">
       <h2 id="solo" className="section-title">
@@ -283,8 +294,11 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
             <Ryba id="karp" length={44} />
           </span>
           <span className="flex min-w-0 flex-col">
-            Na ryby
-            <span className="text-xs font-normal text-fg-muted">{busy === "ryby" ? "Wczytuję…" : "album 24 ryb"}</span>
+            <span className="flex items-center gap-1.5">
+              Na ryby
+              {fishing.dot && <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
+            </span>
+            <span className="text-xs font-normal whitespace-nowrap text-fg-muted">{busy === "ryby" ? "Wczytuję…" : fishing.text}</span>
           </span>
         </button>
         <div className="flex gap-2">

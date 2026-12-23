@@ -21,6 +21,8 @@ type Props = {
   slow: boolean;
   /** Inne urządzenie odłączyło to: karta istnieje, ale nie tutaj. */
   gone: boolean;
+  /** Co nowego od ostatniej wizyty. */
+  news: string | null;
   onGo: () => void;
   onCode: () => void;
   /** Gracz odłożył kartę i zaczyna nową. */
@@ -31,7 +33,7 @@ type Props = {
 };
 
 /** Ekran startowy: moja karta wędkarska nad wodą i trzy drogi, czyli dalej, od nowa albo kodem. */
-export function RybyStart({ state, loading, slow, gone, onGo, onCode, onFresh, onError, onExit }: Props) {
+export function RybyStart({ state, loading, slow, gone, news, onGo, onCode, onFresh, onError, onExit }: Props) {
   const [leaving, setLeaving] = useState(false);
   const [ask, setAsk] = useState(false);
   const { element, copy } = useShare();
@@ -69,7 +71,7 @@ export function RybyStart({ state, loading, slow, gone, onGo, onCode, onFresh, o
           {loading ? <PustaKarta /> : <Karta state={state} />}
         </div>
       )}
-      {trip && !gone && <p className={`text-center text-sm font-semibold ${panel}`}>Wyprawa trwa: {WATER_NAME[trip.water]}</p>}
+      {state && !gone && (trip || news) && <p className={`text-center text-sm font-semibold text-balance ${panel}`}>{trip ? `Wyprawa trwa: ${WATER_NAME[trip.water]}` : news}</p>}
       <StickyBar className={`mt-auto flex-col ${panel}`}>
         {loading ? (
           <p className="grid min-h-29 w-full place-items-center text-center font-semibold" role="status">

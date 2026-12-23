@@ -135,7 +135,7 @@ Zasady: `ZASADY-GIER.md` §18.
 Gra solo z zapisem postępu na miesiące (`ryby`): łowisz, zapełniasz album 24 gatunków z trzech łowisk i kupujesz lepszy sprzęt. Zasady: `ZASADY-GIER.md` §19.
 
 To **gra bez pokoju**: nie jest `GameDefinition`, nie ma jej w `GAMES`, lobby, turnieju, wyzwaniu dnia, rekordach, historii partii ani raporcie.
-Otwiera ją kafel „Na ryby” na ekranie głównym (bez nicku najpierw o niego prosi), a „Wróć” z karty wędkarskiej i z portu prowadzi z powrotem.
+Otwiera ją kafel „Na ryby” na ekranie głównym (bez nicku najpierw o niego prosi; jego mała linia mówi, co nowego: pobity mój rekord, nowy połów tygodnia, moje miejsce w nim, a bez tego stan albumu), a „Wróć” z karty wędkarskiej i z portu prowadzi z powrotem.
 Otwarta gra ma w adresie `/#ryby`, więc odświeżenie wraca do niej. Jej ekrany to osobny plik, pobierany dopiero przy wejściu.
 
 **Co widzą inni:** nick, punkty z połowu tygodnia i rekordy gatunków (długość ryby, kto ją złowił i czyj rekord pobił). Monety, sprzęt, album i kod postępu widzi tylko właściciel.
