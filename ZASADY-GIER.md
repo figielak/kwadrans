@@ -303,9 +303,9 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 
 ### Śledzenie (`sledzenie`)
 - Do 20 rund. W każdej 8 identycznych kulek na kwadratowym polu, 3 z nich (cele) są podświetlone przez 1,5 s, potem wszystkie
-  ruszają się przez 5 s i stają; gracz wskazuje 3 kulki.
-- Limit serwera: 360 s. Model pełnej partii: 20 × (0,7 s oczekiwania + 1,5 s podświetlenia + 5 s ruchu
-  + 3 × 2 s wskazywania + 1 s odsłony) + 3 s na dostarczenie wyniku = 287 s. Zapas wynosi 73 s (około 25,4%),
+  ruszają się i stają (`moveMs`: 3 s w pierwszej rundzie, o 0,5 s dłużej w każdej następnej, 5 s od piątej); gracz wskazuje 3 kulki.
+- Limit serwera: 360 s. Model pełnej partii: 20 × (0,7 s oczekiwania + 1,5 s podświetlenia
+  + 3 × 2 s wskazywania + 1 s odsłony) + 95 s ruchu + 3 s na dostarczenie wyniku = 282 s. Zapas wynosi 78 s (około 27,7%),
   co spełnia co najmniej 20% i 10 s. Czas wskazywania i budżet sieci są założeniami, nie pomiarem człowieka;
   instrukcja poprzedza start limitu, a trzecie wskazanie zatwierdza bez dodatkowego kliknięcia.
 - Limit zwiększono z 300 do 360 s; liczba rund i punktacja pozostają takie same. Stare rekordy, `tie` i zapisane partie
@@ -319,17 +319,21 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   na serwerze i w ekranie, więc u wszystkich ruch jest identyczny.
 - Serwer losuje dla każdej rundy 8 kulek: start (`x`, `y`) i kierunek (`angle`). Celami są kulki o indeksach 0-2 (pozycje są losowe,
   więc osobne losowanie indeksów nic by nie dało). Na starcie i po zatrzymaniu kulki się nie nakładają
-  (promień 0,06 boku, odstęp środków co najmniej 0,14), w trakcie ruchu mogą.
+  (promień 0,06 boku, odstęp środków co najmniej 0,14 na starcie i 0,15 po zatrzymaniu, czyli 49 px na polu 328 px), w trakcie ruchu mogą.
+- Równe rundy: trudna mijanka (`passes`) to zbliżenie celu i innej kulki na mniej niż promień. Serwer losuje układ, aż runda ma ich `passesAim(round)` = round(2 + 0,9 × runda od 0) ±1,
+  czyli 2 w pierwszej i 19 w dwudziestej. To średnia zwykłego losowania, więc wyzwanie zostaje takie samo, a znika szczęście (dawniej w pierwszej rundzie zwykle 1-6).
+- Stare rekordy zostają bez przeliczania: tempo kulek i punktacja są te same, a od piątej rundy także czas ruchu. Krótszy ruch w rundach 1-4 i czytelniejsze mijanki trochę ułatwiają początek.
 - Jeden ruch z `picks`: wskazania z kolejnych rozegranych rund, w każdej dokładnie 3 różne indeksy kulek (int 0-7), kolejność bez znaczenia.
   Wynik liczy serwer: `rounds` = liczba rund od początku z kompletem celów, `hits` = trafione cele (0-2) w pierwszej rundzie z błędem.
   Wszystko po pierwszym błędzie jest ignorowane.
 - Ranking: więcej rund wyżej, przy równych więcej `hits` („prawie się udało” wygrywa z pudłem); równe oba to remis.
 - Walidacja: najwyżej 20 rund, każda to 3 różne liczby całkowite 0-7. Pusta lista = limit czasu = 0 rund i 0 trafionych.
 - Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Sekwencji).
-- Ekran: kwadratowy kafel z kulkami; cele podświetlone kolorem gracza, w ruchu wszystkie jednakowe. Po zatrzymaniu kulki dostają numery 1-8
-  według końcowej pozycji (od góry, przy równym y od lewej; numer nie zależy od tego, która kulka jest celem), w ruchu numerów nie ma.
-  Wybór tylko panelem 8 przycisków 48 px pod planszą (dwa rzędy po cztery, działa też klawiatura); plansza jest podglądem.
-  Przycisk zaznacza kulkę (ponowny odznacza), trzeci wybór zatwierdza. Potem przez 1 s widać prawdziwe cele; pomyłka to wibracja 60.
+- Ekran: kwadratowy kafel na całą szerokość; cele podświetlone kolorem gracza, w ruchu wszystkie jednakowe, z obrysem i połyskiem, żeby przy mijaniu było widać dwie kulki.
+  Która jest na wierzchu, zależy od pozycji startowej, nie od tego, czy jest celem. Po zatrzymaniu gracz dotyka kulek: wybiera się najbliższa dotknięciu (do 0,12 boku), ponowne dotknięcie odznacza,
+  trzeci wybór zatwierdza. Dla klawiatury i czytnika kulki to przyciski „Kulka 1” do „Kulka 8” według końcowej pozycji (od góry, przy równym y od lewej).
+  Potem przez 1 s widać prawdziwe cele: trafione dostają kolejno ptaszki, a przed następną rundą widać „Runda 5, Szybciej!”. Pomyłka to wibracja 60 i powtórka zgubienia:
+  2 s ruchu wokół chwili, gdy przeoczony cel był najbliżej wskazanej zamiast niego kulki (`lost` w `sledzenieShow.ts`), w tempie 0,75, ze śladami obu. Dotknięcie ją kończy; wynik idzie na serwer po niej.
   Ruch kulek jest treścią gry, więc działa także przy `prefers-reduced-motion`.
 
 ### Trzy kubki (`kubki`)

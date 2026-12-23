@@ -218,7 +218,7 @@ export { BALLOONS as BALON_BALLOONS, MAX_SAFE as BALON_MAX_SAFE, MIN_SAFE as BAL
 export { MAX_ANSWER as W_PAMIECI_MAX_ANSWER, ROUNDS as W_PAMIECI_ROUNDS, type Round as WPamieciRound, SHOW_MS as W_PAMIECI_SHOW_MS, value as wPamieciValue, type View as WPamieciView } from "./w-pamieci.ts";
 export { ROUNDS as KROPKI_ROUNDS, SHOW_MS as KROPKI_SHOW_MS, type View as KropkiView } from "./kropki.ts";
 export { MAX_YEAR as ROK_MAX_YEAR, MIN_YEAR as ROK_MIN_YEAR, REVEAL_MS as ROK_REVEAL_MS, ROUND_MS as ROK_ROUND_MS, ROUNDS as ROK_ROUNDS, type Event as RokEvent, type View as RokView } from "./rok.ts";
-export { BALLS as SLEDZENIE_BALLS, MOVE_MS as SLEDZENIE_MOVE_MS, RADIUS as SLEDZENIE_RADIUS, ROUNDS as SLEDZENIE_ROUNDS, SHOW_MS as SLEDZENIE_SHOW_MS, SPEED_START as SLEDZENIE_SPEED_START, SPEED_STEP as SLEDZENIE_SPEED_STEP, TARGETS as SLEDZENIE_TARGETS, position as sledzeniePosition, type Ball as SledzenieBall, type Move as SledzenieMove, type Result as SledzenieResult, type State as SledzenieState, type View as SledzenieView } from "./sledzenie.ts";
+export { BALLS as SLEDZENIE_BALLS, MOVE_MS as SLEDZENIE_MOVE_MS, moveMs as sledzenieMoveMs, RADIUS as SLEDZENIE_RADIUS, ROUNDS as SLEDZENIE_ROUNDS, SHOW_MS as SLEDZENIE_SHOW_MS, SPEED_START as SLEDZENIE_SPEED_START, SPEED_STEP as SLEDZENIE_SPEED_STEP, TARGETS as SLEDZENIE_TARGETS, position as sledzeniePosition, type Ball as SledzenieBall, type Move as SledzenieMove, type Result as SledzenieResult, type State as SledzenieState, type View as SledzenieView } from "./sledzenie.ts";
 export {
   type Body as SloikBody,
   clearHeight as sloikClearHeight,
