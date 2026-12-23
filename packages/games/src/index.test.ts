@@ -269,7 +269,7 @@ const RECORDS: Record<string, { lower: boolean; good: unknown; bad: unknown; fie
   dziesiatki: { lower: false, good: quiz(2), bad: quiz(1), tied: [timed(2, 400), timed(2, 600)] },
   obrot: { lower: false, good: quiz(3), bad: quiz(3, 2), tied: [timed(3, 400), timed(3, 600)] },
   literowka: { lower: false, good: quiz(3), bad: quiz(3, 2), tied: [timed(3, 400), timed(3, 600)] },
-  stoj: { lower: false, good: quiz(4), bad: quiz(4, 1), tied: [timed(4, 400), timed(4, 600)] },
+  stoj: { lower: false, good: quiz(4), bad: quiz(4, 1), tied: [timed(4, 450), timed(4, 600)] },
   sledzenie: { lower: false, good: { rounds: 5, hits: 0 }, bad: { rounds: 3, hits: 2 }, tied: [{ rounds: 4, hits: 2 }, { rounds: 4, hits: 1 }] },
   wieza: { lower: false, good: { height: 10, width: 0.2 }, bad: { height: 5, width: 0.5 }, tied: [{ height: 7, width: 0.5 }, { height: 7, width: 0.25 }] },
   sloik: { lower: false, good: { score: 900, top: 7, used: 120, bodies: [] }, bad: { score: 500, top: 9, used: 80, bodies: [] }, tied: [{ score: 700, top: 8, used: 90, bodies: [] }, { score: 700, top: 7, used: 120, bodies: [] }] },
@@ -277,7 +277,7 @@ const RECORDS: Record<string, { lower: boolean; good: unknown; bad: unknown; fie
   "w-pamieci": { lower: false, good: { rounds: 5, diff: 9 }, bad: { rounds: 3, diff: 1 }, tied: [{ rounds: 4, diff: 1 }, { rounds: 4, diff: 6 }] },
   balon: { lower: false, good: { score: 90, popped: 3 }, bad: { score: 40, popped: 0 }, tied: [{ score: 60, popped: 1 }, { score: 60, popped: 4 }] },
   zakupy: { lower: false, good: { score: 9, hits: 9, wrong: 0, ms: 30_000 }, bad: { score: 6, hits: 8, wrong: 2, ms: 5000 }, tied: [{ score: 7, hits: 7, wrong: 0, ms: 8000 }, { score: 7, hits: 8, wrong: 1, ms: 12_000 }] },
-  kolo: { lower: false, good: { score: 900, points: [] }, bad: { score: 500, points: [] }, field: "best" },
+  kolo: { lower: false, good: [{ score: 900, points: [] }, { score: 800, points: [] }], bad: [{ score: 950, points: [] }], field: "top" },
   refleks: { lower: true, good: 10, bad: 200 },
   stoper: { lower: true, good: 10, bad: 200 },
   rytm: { lower: true, good: 10, bad: 200 },
@@ -386,7 +386,7 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
     expect(JSON.stringify(view)).not.toContain("sesja-");
     expect(game.record!.score(solo, "1")).toBe(game.record!.score(state, player));
     expect(game.isOver(solo)).toEqual({ ranking: ["1"] });
-    const fields = id === "kolo" ? ["attempts", "best", "worst"] : ["progress", "results", ...({ schulte: [], sudoku: [], kropki: ["answers"], kat: ["answers"], rok: ["answers"], wieza: [], balon: ["pumps"] }[id] ?? [])];
+    const fields = id === "kolo" ? ["attempts", "top", "scores"] : ["progress", "results", ...({ schulte: [], sudoku: [], kropki: ["answers"], kat: ["answers"], rok: ["answers"], wieza: ["stops"], balon: ["pumps"] }[id] ?? [])];
     for (const field of fields) {
       expect(state[field][player], field).toBeDefined();
       expect(solo[field], field).toEqual({ "1": state[field][player] });

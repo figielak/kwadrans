@@ -558,6 +558,33 @@ html {
   }
 }
 
+/* Balon: ugięcie po stuknięciu i drżenie; `--strain` (0-1) rośnie z liczbą stuknięć, nigdy z wytrzymałości. */
+@keyframes balon-tap {
+  from {
+    transform: scale(1.07, 0.92);
+  }
+  30% {
+    transform: scale(0.98, 1.03) rotate(calc(var(--strain) * -5deg));
+  }
+  55% {
+    transform: rotate(calc(var(--strain) * 4deg));
+  }
+  80% {
+    transform: rotate(calc(var(--strain) * -2deg));
+  }
+}
+
+/* Balon: zgarnięty balon odlatuje w górę i gaśnie. */
+@keyframes balon-away {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-110%) rotate(8deg);
+    opacity: 0;
+  }
+}
+
 /* Klocki: podniesiony klocek rośnie z rozmiaru na tacy. */
 @keyframes klocki-lift {
   from {
@@ -565,6 +592,115 @@ html {
   }
   70% {
     transform: scale(1.06);
+  }
+}
+
+/* Sekwencja: znak na dotkniętym polu odbija się pod palcem; pole w pokazie zamiast tego rośnie i ma poświatę. */
+@keyframes simon-tap {
+  from {
+    transform: scale(0.72);
+  }
+}
+
+/* Sekwencja: po powtórzonej serii pola jaśnieją falą od ostatniego dotknięcia. `--wave` to siła, większa co 5 kroków. */
+@keyframes simon-wave {
+  40% {
+    transform: scale(calc(1 + 0.05 * var(--wave)));
+    filter: brightness(calc(1 + 0.9 * var(--wave)));
+  }
+}
+
+/* Sekwencja: co 5 kroków długość serii wskakuje na środek planszy i gaśnie, zanim ruszy następny pokaz. */
+@keyframes simon-badge {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  40%,
+  75% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* W pamięci: dobra odpowiedź rośnie na kaflu, rozbłyska i osiada. `--lock` to siła, większa od 5. rundy. */
+@keyframes pamiec-lock {
+  30% {
+    transform: scale(calc(1 + 0.18 * var(--lock)));
+    filter: drop-shadow(0 0 calc(12px * var(--lock)) var(--color-success));
+  }
+}
+
+/* Trzy kubki: odkryta kulka wyskakuje spod trafionego kubka i ląduje. `--pop` to siła, większa co 5 rund. */
+@keyframes kubki-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  35% {
+    transform: translateY(calc(-50% * var(--pop))) scale(calc(1 + 0.2 * var(--pop)));
+  }
+  70% {
+    transform: scale(1.2, 0.8);
+  }
+}
+
+/* Zakupy: przy kasie dobry przedmiot podskakuje, gdy jest podliczany. */
+@keyframes zakupy-scan {
+  35% {
+    transform: translateY(-12%) scale(1.18);
+  }
+}
+
+/* Mapa: nagroda za bliski strzał, fala rozchodzi się od prawdziwego miejsca miasta. */
+@keyframes mapa-ping {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Który rok?: liczba, którą licznik pokazuje w czasie odsłony; jako liczba całkowita daje się animować. */
+@property --rok {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.rok-count::after {
+  counter-reset: rok var(--rok);
+  content: counter(rok);
+}
+
+/* Który rok?: pierścień jedzie od ustawionego roku (`--from`, w procentach toru) do prawdziwego. */
+@keyframes rok-travel {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* Który rok?: ślad pomyłki rośnie od ustawionego roku razem z pierścieniem. */
+@keyframes rok-trail {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Który rok?: duży rok przewija się od ustawionego (`--guess`) do prawdziwego razem z pierścieniem. */
+@keyframes rok-count {
+  from {
+    --rok: var(--guess);
   }
 }
 
@@ -839,11 +975,87 @@ html {
   }
 }
 
+/* Rytm: wahadło metronomu idzie od skraju do skraju w jednym odstępie; skraj to chwila uderzenia. */
+@keyframes rytm-swing {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+/* Stoper: ostatnia cyfra licznika rozpływa się, gdy trzeba zacząć liczyć w głowie; potem nic się nie rusza, żeby nie podpowiadać rytmu. */
+@keyframes stoper-gone {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+  }
+}
+
+/* Refleks i Stoper: fala spod palca (0,5 s, po pomiarze), w Refleksie większa przy szybszej reakcji, a następny bodziec przychodzi najwcześniej po 1 s. */
+@keyframes refleks-wave {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+}
+
 /* Reakcja kafelka na odpowiedź: zielony błysk trafienia, ostrzeżenie z potrząśnięciem przy pomyłce (quizy, Dziesiątki, Sudoku, Schulte, Wieża, Stój!). */
 @keyframes tile-hit {
   from {
     background-color: var(--color-success);
     color: var(--color-bg);
+  }
+}
+
+/* Quizy: „+1” po trafieniu leci od górnej krawędzi pytania do licznika trafień nad nią. */
+@keyframes quiz-point {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-44px) scale(0.7);
+    opacity: 0;
+  }
+}
+
+/* Literówka po pomyłce: błędna pisownia stoi chwilę i gaśnie, a poprawna wskakuje na jej miejsce. */
+@keyframes spell-out {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Literówka po pomyłce: poprawna pisownia pojawia się, gdy błędna gaśnie (para do spell-out). */
+@keyframes spell-in {
+  0%,
+  60% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+/* Podgląd Obrotu: druga figura obraca się i nakłada na pierwszą (`--fit`), a po dojściu zmienia kolor (`--fit-color`). */
+@keyframes fit-over {
+  0%,
+  8% {
+    transform: none;
+    animation-timing-function: var(--ease-travel);
+  }
+  22% {
+    color: var(--color-fg);
+  }
+  24%,
+  100% {
+    transform: var(--fit);
+    color: var(--fit-color);
   }
 }
 
@@ -868,11 +1080,123 @@ html {
   }
 }
 
-/* Wieża: ucięty kawałek klocka spada i gaśnie (0,5 s, po wyniku, nie wpływa na pomiar). */
+/* Tabela Schultego: pole planszy po ostatniej liczbie zapala się kolorem gracza (`--wave`) i odsłania wynik; opóźnienie rośnie z odległością. */
+@keyframes schulte-wave {
+  0% {
+    background-color: var(--color-raised);
+  }
+  40% {
+    background-color: var(--wave);
+    color: var(--color-bg);
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    background-color: var(--wave);
+    color: var(--color-bg);
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+
+/* Tabela Schultego: ekran gry stoi na czas fali i płynnie przechodzi w wynik (stary ekran 0,65 s, tło 0,95 s; po dotknięciu 0,2 s). */
+@keyframes schulte-veil {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sudoku: domknięty wiersz, kolumna lub blok błyska kolorem gracza (`--line`), a cyfry zostają czytelne. */
+@keyframes sudoku-line {
+  from {
+    background-color: color-mix(in srgb, var(--line) 55%, var(--color-raised));
+    color: var(--color-fg);
+  }
+}
+
+/* Policz kropki: policzona kropka na chwilę rośnie (kolor gracza ma już na stałe). */
+@keyframes kropki-count {
+  from {
+    transform: scale(1.9);
+  }
+}
+
+/* Wieża: ucięty kawałek albo klocek z pudła odpada na zewnątrz (`--out`: strona) i gaśnie; 0,5 s, po dotknięciu, nie wpływa na pomiar. */
 @keyframes piece-fall {
   to {
     opacity: 0;
-    transform: translateY(250%);
+    transform: translate(calc(var(--out) * 28px), 250%) rotate(calc(var(--out) * 35deg));
+  }
+}
+
+/* Wieża: położony klocek osiada od dołu (`--wide`: szerokość na starcie, przy poszerzeniu ta sprzed niego). */
+@keyframes wieza-land {
+  from {
+    transform: scale(var(--wide), 0.72);
+  }
+}
+
+/* Wieża: fala idealnego trafienia schodzi po piętrach serii. */
+@keyframes wieza-wave {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Wieża: ocena obok położonego piętra, wskakuje, stoi i gaśnie w miejscu (nie unosi się na tor następnego klocka). */
+@keyframes wieza-note {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Tort i Nożyczki: po cięciu kawałki rozsuwają się na swoje miejsca (stoją tam z `transform`); ocena widoczna od razu. */
+@keyframes tort-apart {
+  from {
+    transform: none;
+  }
+}
+
+/* Tort i Nożyczki: idealne cięcie raz rozbłyska. */
+@keyframes tort-shine {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Nożyczki: iskra przebiega wzdłuż cięcia w kierunku ruchu palca i znika za końcem linii. */
+@keyframes nozyczki-spark {
+  from {
+    stroke-dashoffset: 0.35;
+  }
+  to {
+    stroke-dashoffset: -1.05;
+  }
+}
+
+/* Odcień: po zatwierdzeniu na każdym suwaku pasek pomyłki rośnie od gałki gracza do znaku wzoru. */
+@keyframes kolor-gap {
+  from {
+    transform: scaleX(0);
   }
 }
 
@@ -916,6 +1240,11 @@ html {
 
   /* Klatka końcowa float-up ma opacity 0, więc skrócona animacja ukryłaby liczbę od razu. */
   [class*="animate-[float-up"] {
+    animation: float-still 1.6s ease-out forwards !important;
+  }
+
+  /* Ocena piętra w Wieży tak samo. */
+  [class*="animate-[wieza-note"] {
     animation: float-still 1.6s ease-out forwards !important;
   }
 
@@ -1102,7 +1431,7 @@ html {
 @keyframes kapsle-squash {
   from { transform: scale(0.72, 1.18); }
 }
-/* Kapsle: stół drga w kierunku uderzenia i od razu się uspokaja. */
+/* Kapsle: stół drga w kierunku uderzenia i od razu się uspokaja; tak samo pole Balonu, gdy balon pęka. */
 @keyframes kapsle-jolt {
   25% { transform: translate(var(--jolt-x), var(--jolt-y)); }
   60% { transform: translate(calc(var(--jolt-x) * -0.4), calc(var(--jolt-y) * -0.4)); }

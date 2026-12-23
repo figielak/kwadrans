@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { BALLS, MOVE_MS, type Move, position, RADIUS, ROUNDS, SHOW_MS, sledzenie as game, type State, TARGETS, type View } from "./sledzenie.ts";
+import { BALLS, MOVE_MS, type Move, moveMs, passes, passesAim, position, RADIUS, ROUNDS, SHOW_MS, sledzenie as game, type State, TARGETS, type View } from "./sledzenie.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie te same rundy: 8 kulek, cele to kulki o indeksach 0-2, najwyżej 20 rund,
 // - kulki lecą po prostej i odbijają się od krawędzi pola; pozycja to wzór od czasu (position), tempo rośnie z każdą rundą,
-//   na starcie i po zatrzymaniu kulki się nie nakładają,
+//   na starcie i po zatrzymaniu kulki się nie nakładają, a po zatrzymaniu środki są co najmniej 0,15 boku od siebie (48 px na polu 328 px),
+// - ruch trwa 3 s w pierwszej rundzie, o 0,5 s dłużej w każdej następnej i 5 s od piątej,
+// - rundy są podobnie trudne u wszystkich i w każdej partii: liczba trudnych mijanek celu z inną kulką to cel rundy ±1,
 // - klient oddaje jeden wynik: wskazania z kolejnych rund (po 3 różne indeksy 0-7),
 // - serwer liczy rundy z kompletem celów do pierwszej pomyłki i trafione cele w rundzie z pomyłką,
 // - limit 360 s mieści 20 rund z pokazami, wskazywaniem i siecią oraz zapasem co najmniej 20% i 10 s,
@@ -54,23 +56,24 @@ describe("definicja", () => {
     expect(game.isOver(fresh())).toBeNull();
   });
 
-  test("8 kulek, 3 cele, najwyżej 20 rund, ruch trwa 5 s", () => {
+  test("8 kulek, 3 cele, najwyżej 20 rund, ruch trwa najwyżej 5 s", () => {
     expect([BALLS, TARGETS, ROUNDS, MOVE_MS]).toEqual([8, 3, 20, 5000]);
   });
 
   test("20 rund z odsłonami i wskazywaniem mieści się z zapasem co najmniej 20% i 10 s", () => {
     // Model z audytu 03-08 i ZASADY §3, nie pomiar człowieka.
     // Sledzenie.tsx: TIMED.wait = 700 ms i TIMED.reveal = 1000 ms w każdej rundzie.
+    // Po pomyłce dochodzi powtórka, ale wtedy partia i tak jest krótsza niż 20 rund.
     // Założenia: 2 s na każde z 3 wskazań, 3 s łącznie na dostarczenie wyniku.
     // Intro poprzedza start limitu; trzecie wskazanie zatwierdza, bez dodatkowego kliknięcia.
     const waitMs = 700;
     const revealMs = 1000;
     const pickMs = 2000;
     const networkMs = 3000;
-    const fullGameMs = ROUNDS * (waitMs + SHOW_MS + MOVE_MS + TARGETS * pickMs + revealMs) + networkMs;
+    const fullGameMs = ROUNDS * (waitMs + SHOW_MS + TARGETS * pickMs + revealMs) + Array.from({ length: ROUNDS }, (_, r) => moveMs(r)).reduce((a, b) => a + b) + networkMs;
     const limitMs = game.turnSeconds! * 1000;
 
-    expect(fullGameMs).toBe(287000);
+    expect(fullGameMs).toBe(282000);
     expect(limitMs).toBeGreaterThanOrEqual(fullGameMs * 1.2);
     expect(limitMs - fullGameMs).toBeGreaterThanOrEqual(10000);
   });
@@ -136,6 +139,43 @@ describe("ruch kulek", () => {
   test("każda kulka się rusza", () => {
     const s = fresh();
     view(s).rounds.forEach((balls, r) => balls.forEach((ball) => expect(distance(position(ball, r, 0), position(ball, r, 10))).toBeGreaterThan(0)));
+  });
+
+  test("ruch trwa 3 s w pierwszej rundzie i dochodzi do 5 s w piątej", () => {
+    expect(Array.from({ length: 7 }, (_, r) => moveMs(r))).toEqual([3000, 3500, 4000, 4500, 5000, 5000, 5000]);
+    expect(moveMs(ROUNDS - 1)).toBe(MOVE_MS);
+  });
+
+  test("po czasie rundy kulka stoi", () => {
+    for (const rounds of games) {
+      rounds.forEach((balls, r) => balls.forEach((ball) => expect(position(ball, r, moveMs(r) + 700)).toEqual(position(ball, r, moveMs(r)))));
+    }
+  });
+
+  test("po zatrzymaniu środki kulek są co najmniej 0,15 boku od siebie", () => {
+    for (const rounds of games) {
+      rounds.forEach((balls, r) => {
+        const at = balls.map((ball) => position(ball, r, moveMs(r)));
+        at.forEach((a, i) => at.slice(i + 1).forEach((b) => expect(distance(a, b)).toBeGreaterThanOrEqual(0.15)));
+      });
+    }
+  });
+
+  test("mijanki: liczy wejścia celu i innej kulki na odległość promienia, bez mijanek między celami", () => {
+    const still = (x: number, y: number) => ({ x, y, angle: Math.PI / 2 });
+    // Cel leci w prawo po linii y = 0,5, jedna kulka leci mu naprzeciw, reszta daleko i równolegle w pionie.
+    const target = { x: 0.2, y: 0.5, angle: 0 };
+    const facing = { x: 0.8, y: 0.5, angle: Math.PI };
+    const far = [still(0.94, 0.06), still(0.94, 0.06), still(0.94, 0.06), still(0.94, 0.06)];
+    expect(passes([target, target, target, facing, ...far], 0)).toBe(3);
+    expect(passes([target, facing, target, ...far, still(0.94, 0.06)], 0)).toBe(0);
+  });
+
+  test("cel mijanek rośnie z rundą, a każda runda trafia w niego z dokładnością do 1", () => {
+    expect([0, 4, 9, 19].map(passesAim)).toEqual([2, 6, 10, 19]);
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      fresh([A], seed).rounds.forEach((balls, r) => expect(Math.abs(passes(balls, r) - passesAim(r)), `seed ${seed}, runda ${r + 1}`).toBeLessThanOrEqual(1));
+    }
   });
 
   test("z każdą rundą ruch jest szybszy", () => {

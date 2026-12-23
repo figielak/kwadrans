@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { DURATION_MS, type Move, SCHEDULE, score, type State, stoj as game, VISIBLE, type View } from "./stoj.ts";
+import { DURATION_MS, FAST_MS, MIN_REACTION_MS, type Move, SCHEDULE, score, type State, stoj as game, VISIBLE, type View } from "./stoj.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie; harmonogram bodźców jest stały (odstęp maleje z 1000 do 500 ms, razem najwyżej 30 s),
 //   losowe jest tylko to, które bodźce są czerwone (dokładnie co trzeci, ta sama kolejność dla wszystkich),
-// - klient oddaje jeden wynik: czas reakcji na każdy bodziec (100 ms do odstępu bodźca) albo null,
-// - serwer liczy trafienia (dotknięte zielone) i błędy (dotknięte czerwone); wynik = trafienia − 2 × błędy, nie mniej niż 0,
+// - klient oddaje jeden wynik: czas reakcji na każdy bodziec (200 ms do odstępu bodźca) albo null; szybsze dotknięcie należało jeszcze do poprzedniego bodźca,
+// - serwer liczy trafienia (dotknięte zielone) i błędy (dotknięte czerwone); trafienie do 400 ms to 2 punkty, wolniejsze 1, błąd zabiera 4, nie mniej niż 0,
 // - ranking: więcej punktów wyżej, przy równych niższa średnia reakcji; zwycięzca tylko przy 2+ graczach i bez remisu.
 
 const A = "ania";
@@ -39,8 +39,9 @@ function send(s: State, player: string, move: Move): State {
 }
 
 describe("definicja", () => {
-  test("1-6 graczy, limit 60 s, świeża gra trwa", () => {
-    expect([game.id, game.minPlayers, game.maxPlayers, game.turnSeconds]).toEqual(["stoj", 1, 6, 60]);
+  test("1-6 graczy, limit 60 s, nowy kształt stanu, świeża gra trwa", () => {
+    expect([game.id, game.minPlayers, game.maxPlayers, game.turnSeconds, game.stateVersion]).toEqual(["stoj", 1, 6, 60, 1]);
+    expect([MIN_REACTION_MS, FAST_MS]).toEqual([200, 400]);
     expect(game.isOver(fresh())).toBeNull();
   });
 });
@@ -98,9 +99,9 @@ describe("walidacja", () => {
     expect(accepts(over, A, play(s, 5))).toBe(false);
   });
 
-  test("reakcja od 100 ms, szybsza to zgadywanie", () => {
-    expect(accepts(s, A, tap(0, 99))).toBe(false);
-    expect(accepts(s, A, tap(0, 100))).toBe(true);
+  test("reakcja od 200 ms, szybsza to spóźniony palec albo zgadywanie", () => {
+    expect(accepts(s, A, tap(0, 199))).toBe(false);
+    expect(accepts(s, A, tap(0, 200))).toBe(true);
   });
 
   test("reakcja najpóźniej do pojawienia się następnego bodźca", () => {
@@ -133,14 +134,20 @@ describe("wynik", () => {
   test("dotknięty zielony to trafienie z czasem reakcji", () => {
     const r = result(play(s, 5, 0, 250));
     expect(r).toEqual({ times: [250, 250, 250, 250, 250], errors: 0 });
-    expect(score(r)).toBe(5);
+    expect(score(r)).toBe(10);
   });
 
-  test("dotknięty czerwony to błąd i kosztuje 2 punkty", () => {
+  test("szybkie trafienie to 2 punkty, wolniejsze niż 400 ms to 1", () => {
+    expect(score(result(play(s, 5, 0, 400)))).toBe(10);
+    expect(score(result(play(s, 5, 0, 401)))).toBe(5);
+    expect(score({ times: [300, 500], errors: 0 })).toBe(3);
+  });
+
+  test("dotknięty czerwony to błąd i kosztuje 4 punkty", () => {
     const r = result(play(s, 10, 3));
     expect(r.errors).toBe(3);
     expect(r.times).toHaveLength(10);
-    expect(score(r)).toBe(4);
+    expect(score(r)).toBe(8);
   });
 
   test("wynik nie spada poniżej zera", () => {
@@ -149,11 +156,11 @@ describe("wynik", () => {
   });
 
   test("przepuszczony zielony nic nie kosztuje", () => {
-    expect(score(result(play(s, 7)))).toBe(7);
+    expect(score(result(play(s, 7)))).toBe(14);
   });
 
-  test("klepanie na oślep nie daje więcej niż 2 punkty", () => {
-    expect(score(result(play(s, N, N)))).toBeLessThanOrEqual(2);
+  test("klepanie na oślep nie daje nic, nawet gdy jest szybkie", () => {
+    expect(score(result(play(s, N, N, 200)))).toBe(0);
   });
 
   test("krótsza lista: brakujące bodźce to brak dotknięcia", () => {
@@ -173,8 +180,8 @@ describe("koniec", () => {
 
   test("więcej punktów wygrywa, przy równych niższa średnia reakcji", () => {
     let s = fresh([A, B, C]);
-    s = send(s, A, play(s, 6, 0, 400));
-    s = send(s, B, play(s, 10, 1, 500));
+    s = send(s, A, play(s, 6, 0, 390));
+    s = send(s, B, play(s, 17, 1, 500));
     s = send(s, C, play(s, 6, 0, 300));
     expect(game.isOver(s)).toEqual({ winner: B, ranking: [B, C, A] });
     expect(game.waitingFor(s)).toEqual([]);
@@ -189,7 +196,7 @@ describe("koniec", () => {
   test("te same punkty i średnia: remis bez zwycięzcy", () => {
     let s = fresh();
     s = send(s, A, play(s, 5));
-    s = send(s, B, play(s, 9, 2));
+    s = send(s, B, play(s, 9, 2)); // 18 − 8 = 10
     expect(game.isOver(s)).toEqual({ ranking: [A, B] });
   });
 
@@ -226,6 +233,7 @@ describe("stan", () => {
     const before = JSON.stringify(s);
     const next = send(s, A, play(s, 4, 1));
     expect(JSON.stringify(s)).toBe(before);
+    expect(next.taps[A]).toEqual((play(s, 4, 1) as Move).taps);
     const copy = JSON.parse(JSON.stringify(next)) as State;
     expect(copy).toEqual(next);
     expect(game.isOver(send(copy, B, play(copy, 3)))).toEqual({ winner: B, ranking: [B, A] });

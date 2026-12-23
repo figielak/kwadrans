@@ -1,10 +1,11 @@
-import { type LobbyPlayer, STOJ_DURATION_MS, STOJ_SCHEDULE, STOJ_VISIBLE, stojScore, type StojView } from "@kwadrans/games";
+import { type LobbyPlayer, STOJ_DURATION_MS, STOJ_ERROR_COST, STOJ_FAST_MS, STOJ_MIN_REACTION_MS, STOJ_SCHEDULE, STOJ_VISIBLE, stojOldScore, stojPoints, stojScore, type StojView } from "@kwadrans/games";
 import { HandPalm } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import * as clock from "../clock.ts";
 import { markFrame, reaction } from "../stimulus.ts";
 import { Intro, Stats } from "../screens/ui.tsx";
 import { Results } from "./Quiz.tsx";
+import { habit, outcomes, waveSize } from "./stojShow.ts";
 import { VIBRATE } from "../vibrate.ts";
 
 type Move = { type: "result"; taps: (number | null)[] };
@@ -20,8 +21,7 @@ interface Props {
 
 type Phase = "intro" | "play" | "sent";
 
-/** Reakcja szybsza niż 100 ms to zgadywanie: dotknięcie przepada (serwer i tak by je odrzucił). */
-const MIN_REACTION = 100;
+const FAST = (STOJ_FAST_MS / 1000).toString().replace(".", ",");
 
 /** Podgląd na ekranie instrukcji: pole na zmianę zielone i czerwone. */
 export function Preview() {
@@ -36,12 +36,38 @@ export function Preview() {
   );
 }
 
+/** Przebieg partii: słupek w górę to trafienie (wysoki: za 2 punkty), w dół dotknięte czerwone, pusty to przegapione zielone, kropka to czerwone zostawione w spokoju. */
+function Course({ taps, reds, color }: { taps: (number | null)[]; reds: boolean[]; color?: string }) {
+  return (
+    <section className="tile flex flex-col gap-1 px-4 py-2.5">
+      <p className="text-center">{habit(taps, reds)}</p>
+      <div className="flex h-10 gap-0.5" aria-hidden>
+        {outcomes(taps, reds).map((o, i) => (
+          <span key={i} className="flex flex-1 flex-col">
+            <span className="flex flex-2 flex-col justify-end">
+              {o === "fast" && <span className="h-full rounded-t-xs" style={{ backgroundColor: color }} />}
+              {o === "slow" && <span className="h-1/2 rounded-t-xs" style={{ backgroundColor: color }} />}
+              {o === "missed" && <span className="h-1/2 rounded-t-xs border border-b-0 border-fg-subtle" />}
+            </span>
+            <span className="h-0.5 bg-line-2" />
+            <span className="flex flex-1 flex-col items-center">
+              {o === "error" && <span className="h-full w-full rounded-b-xs bg-warning" />}
+              {o === "held" && <span className="mt-1 size-1 rounded-full bg-fg-subtle" />}
+            </span>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
   const playing = view.players.includes(me) && !(me in view.results);
   const [phase, setPhase] = useState<Phase>("intro");
   /** Bieżący bodziec: czy jeszcze świeci i czy gracz go już dotknął. */
   const [shown, setShown] = useState<{ i: number; lit: boolean; tapped: boolean } | null>(null);
-  const [last, setLast] = useState<number | null>(null);
+  /** Miejsce i siła fali przy ostatnim dotknięciu; gaśnie najpóźniej z następnym bodźcem. */
+  const [wave, setWave] = useState<{ x: number; y: number; size: number; id: number } | null>(null);
   const [now, setNow] = useState(0);
   const run = useRef({ start: 0, shownAt: 0, taps: [] as (number | null)[], timer: 0 });
 
@@ -57,34 +83,33 @@ export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
     markFrame((t) => (r.shownAt = t));
     clock.stimulus("stoj");
     setShown({ i, lit: true, tapped: false });
+    setWave(null);
     after(at + span * STOJ_VISIBLE, () => {
       setShown((s) => s && { ...s, lit: false });
       after(at + span, () => show(i + 1));
     });
   }
 
-  function start() {
-    run.current = { start: performance.now(), shownAt: 0, taps: STOJ_SCHEDULE.map(() => null), timer: 0 };
-    setNow(run.current.start);
-    setPhase("play");
-    show(0);
-  }
-
-  function tap(e: { timeStamp: number }) {
+  function tap(e: PointerEvent<HTMLElement>) {
     if (!shown || shown.tapped) return;
     const r = run.current;
     const took = reaction(r.shownAt, e);
-    if (took < MIN_REACTION) return;
+    if (took < STOJ_MIN_REACTION_MS) return;
     // Spóźniony timer następnego bodźca mógłby wydłużyć okno ponad to, co przyjmie serwer.
     r.taps[shown.i] = Math.min(took, STOJ_SCHEDULE[shown.i].window);
     setShown({ ...shown, tapped: true });
-    if (view.reds[shown.i]) navigator.vibrate?.(VIBRATE.mistake);
-    else setLast(took);
+    if (view.reds[shown.i]) return void navigator.vibrate?.(VIBRATE.mistake);
+    const box = e.currentTarget.getBoundingClientRect();
+    setWave({ x: e.clientX - box.left, y: e.clientY - box.top, size: waveSize(took), id: shown.i });
   }
 
-  // Zegar gry: odświeża licznik i kończy partię po 30 s.
+  // Partia rusza z efektu, nie z „Start”: przy starcie bez instrukcji StrictMode montuje grę dwa razy i skasowałby zegar bodźców.
+  // Zegar gry odświeża licznik i kończy partię po 30 s.
   useEffect(() => {
     if (phase !== "play") return;
+    run.current = { start: performance.now(), shownAt: 0, taps: STOJ_SCHEDULE.map(() => null), timer: 0 };
+    setNow(run.current.start);
+    show(0);
     const id = setInterval(() => {
       const r = run.current;
       setNow(performance.now());
@@ -93,22 +118,32 @@ export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
       setPhase("sent");
       onMove({ type: "result", taps: r.taps });
     }, 100);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      clearTimeout(run.current.timer);
+    };
   }, [phase]);
 
-  useEffect(() => () => clearTimeout(run.current.timer), []);
-
   if (!playing || phase === "sent") {
+    const mine = view.players.includes(me) ? me : view.players.length === 1 ? view.players[0] : undefined;
+    const taps = mine === undefined ? undefined : view.taps?.[mine];
     return (
-      <Results
-        view={view}
-        me={me}
-        players={players}
-        ranking={ranking}
-        winner={winner}
-        points={stojScore}
-        note="Punkty to trafienia minus 2 za każdy błąd. Przy remisie wygrywa niższy średni czas."
-      />
+      <>
+        <Results
+          view={view}
+          me={me}
+          players={players}
+          ranking={ranking}
+          winner={winner}
+          points={view.taps ? stojScore : stojOldScore}
+          note={
+            view.taps
+              ? `Trafienie do ${FAST} s to 2 punkty, wolniejsze 1, a każdy błąd zabiera ${STOJ_ERROR_COST}. Przy remisie wygrywa niższy średni czas. Na wykresie słupki w górę to trafienia, w dół dotknięte czerwone, a puste przegapione zielone.`
+              : "Punkty według dawnych zasad: trafienia minus 2 za każdy błąd."
+          }
+        />
+        {taps && <Course taps={taps} reds={view.reds} color={players.find((p) => p.id === mine)?.color} />}
+      </>
     );
   }
 
@@ -118,19 +153,23 @@ export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
         preview={<Preview />}
         time={`${STOJ_DURATION_MS / 1000} sekund, tempo rośnie`}
         task="Dotykaj zielonych pól, czerwonych nie wolno"
-        score="Trafienie to punkt, dotknięcie czerwonego zabiera 2"
-        onStart={start}
+        score={`Trafienie do ${FAST} s to 2 punkty, wolniejsze 1, czerwone zabiera ${STOJ_ERROR_COST}`}
+        onStart={() => setPhase("play")}
       />
     );
   }
 
   const { taps } = run.current;
+  const color = players.find((p) => p.id === me)?.color;
   const errors = taps.filter((t, i) => t !== null && view.reds[i]).length;
   const times = taps.filter((t, i): t is number => t !== null && !view.reds[i]);
   const left = Math.max(0, Math.ceil((STOJ_DURATION_MS - (now - run.current.start)) / 1000));
   const red = shown !== null && view.reds[shown.i];
   const missed = red && shown.tapped;
   const lit = shown?.lit && !shown.tapped;
+  const took = shown?.tapped ? taps[shown.i]! : null;
+  // Zielone można jeszcze dotknąć po zgaśnięciu, więc o przegapionym wiadomo dopiero przy następnym bodźcu.
+  const late = lit && shown.i > 0 && !view.reds[shown.i - 1] && taps[shown.i - 1] === null;
   return (
     <div className="flex flex-1 flex-col gap-3">
       <Stats
@@ -148,7 +187,7 @@ export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
           clock.input("stoj", e);
           tap(e);
         }}
-        className={`flex min-h-80 flex-1 touch-none select-none items-center justify-center gap-3 rounded-tile border border-line text-2xl font-semibold ${
+        className={`relative flex min-h-80 flex-1 touch-none select-none items-center justify-center gap-3 overflow-hidden rounded-tile border border-line text-2xl font-semibold ${
           missed
             ? "animate-[tile-miss_0.35s_ease-out] bg-surface text-warning-text"
             : !lit
@@ -158,10 +197,25 @@ export function Stoj({ view, me, players, ranking, winner, onMove }: Props) {
                 : "bg-success text-bg"
         }`}
       >
+        {wave && (
+          <span
+            key={wave.id}
+            aria-hidden
+            className="pointer-events-none absolute animate-[refleks-wave_0.5s_var(--ease-settle)] rounded-full opacity-0"
+            style={{ width: wave.size, height: wave.size, left: wave.x - wave.size / 2, top: wave.y - wave.size / 2, border: `6px solid ${color}` }}
+          />
+        )}
+        {late && <span className="absolute inset-x-0 top-5 text-center text-lg">Poprzednie: za późno</span>}
         {missed ? (
-          "−2"
+          <span className="font-mono text-5xl tabular-nums">−{STOJ_ERROR_COST}</span>
+        ) : took !== null ? (
+          <span className="flex flex-col items-center text-fg">
+            <span className="font-mono text-5xl tabular-nums">+{stojPoints(took)}</span>
+            <span className="font-mono text-lg text-fg-muted tabular-nums">{took} ms</span>
+          </span>
         ) : !lit ? (
-          last !== null && <span className="font-mono tabular-nums">{last} ms</span>
+          // Powstrzymanie się to połowa gry; bez ruchu, bo pada kilkanaście razy na partię.
+          red && <span className="text-success">Dobrze!</span>
         ) : red ? (
           <>
             <HandPalm size={32} weight="fill" aria-hidden />

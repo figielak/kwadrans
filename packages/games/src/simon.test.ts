@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng, soloState } from "./core.ts";
-import { type Move, simon as game, type State, type View } from "./simon.ts";
+import { GAP_MS, litMs, type Move, simon as game, START, type State, type View } from "./simon.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie tę samą sekwencję 4 kolorów,
@@ -198,4 +198,39 @@ test("P4-032/F4-010: każdy typ ruchu bez mutacji zamrożonego wejścia i z JSON
 test("P4-032/F4-007: wynik 0 przechodzi", () => {
   const s = game.setup([A, B], createRng(1));
   expect(send(s, A, result(0)).results[A]).toBe(0);
+});
+
+// Zmiana zasad 2026-12-23: start od 3 kroków, najwyżej dwa takie same pola z rzędu, pokaz przyspiesza z długością serii.
+describe("start, układ i tempo pokazu", () => {
+  test("pierwsza seria ma 3 kroki", () => expect(START).toBe(3));
+
+  test("nigdy trzy takie same pola z rzędu, a dwa nadal się zdarzają", () => {
+    let pairs = 0;
+    const seen = new Set<number>();
+    for (let seed = 0; seed < 300; seed++) {
+      const { sequence } = game.setup([A], createRng(seed));
+      expect(sequence).toHaveLength(100);
+      sequence.forEach((c, i) => {
+        seen.add(c);
+        if (c === sequence[i - 1]) pairs++;
+        expect(c === sequence[i - 1] && c === sequence[i - 2], `seed ${seed}, krok ${i}`).toBe(false);
+      });
+    }
+    expect(pairs).toBeGreaterThan(0);
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  test("pole świeci 450 ms przy 3 krokach, co krok o 20 ms krócej, najmniej 220 ms", () => {
+    expect(litMs(START)).toBe(450);
+    expect(litMs(4)).toBe(430);
+    expect(litMs(10)).toBe(310);
+    expect(litMs(14)).toBe(230);
+    expect(litMs(15)).toBe(220);
+    expect(litMs(100)).toBe(220);
+  });
+
+  test("przerwa jest stała, więc dwa takie same pola z rzędu da się odróżnić, a błyski nie przekraczają 3 na sekundę", () => {
+    expect(GAP_MS).toBe(150);
+    for (let n = START; n <= 100; n++) expect(litMs(n) + GAP_MS).toBeGreaterThanOrEqual(1000 / 3);
+  });
 });

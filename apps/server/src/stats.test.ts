@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
-import { compareRecords } from "@kwadrans/games";
+import { compareRecords, MINI_GAME_IDS } from "@kwadrans/games";
 import { openStats } from "./stats.ts";
 
 describe("statystyki", () => {
@@ -136,7 +136,37 @@ describe("rekordy: ten sam porządek w SQL i core", () => {
 describe("migracja rekordów", () => {
   const GAMES = ["balon", "refleks", "przytrzymaj", "kropki", "stroop", "inny", "stoper"].map((id) => ({ id, lower: true }));
 
-  it("kasuje stare rekordy tylko Refleksu (inna jednostka wyniku), raz; reszta i ranking wygranych zostają", () => {
+  // Wersja 4 (2026-12-23): piętnaście mini-gier z nowymi zasadami zaczyna rekordy od zera.
+  const RESET = ["stoper", "przytrzymaj", "zaslona", "rytm", "stoj", "kolo", "srodek", "nozyczki", "kolor", "balon", "stroop", "obrot", "literowka", "simon", "kubki"];
+
+  it("wersja 4 kasuje raz rekordy gier z nowymi zasadami, a rekordy reszty, wygrane i historia partii zostają", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "stats-")), "stats.db");
+    openStats(path);
+    const all = MINI_GAME_IDS.map((id) => ({ id, lower: true }));
+    // Baza produkcyjna sprzed zmiany: wersja 3 z wynikami każdej mini-gry.
+    const old = new DatabaseSync(path);
+    for (const { id } of all) {
+      old.exec(`INSERT INTO scores (game_id, nick, score, tie, at, detail) VALUES ('${id}', 'Ala', 5, NULL, 1, '{"results":{}}')`);
+      old.exec(`INSERT INTO results VALUES ('${id}', 'Ala', 1, 1)`);
+      old.exec(`INSERT INTO matches (room_key, game_id, kind, source, started_at, ended_at, started, players, observers, outcome, reactions) VALUES ('A', '${id}', 'solo', 'list', 0, 1, 1, 1, 0, 'completed', 0)`);
+    }
+    old.exec("PRAGMA user_version = 3");
+    old.close();
+
+    const stats = openStats(path);
+    const records = stats.records(all);
+    expect(all.filter(({ id }) => !records[id].length).map(({ id }) => id).sort()).toEqual([...RESET].sort());
+    expect(stats.top({ id: "stoper", lower: true })).toBeNull();
+    expect(stats.top({ id: "refleks", lower: true })).toEqual({ results: {} });
+    expect(Object.keys(stats.ranking())).toHaveLength(all.length);
+    expect(new DatabaseSync(path).prepare("SELECT COUNT(*) AS n FROM matches").get()).toEqual({ n: all.length });
+
+    // Nowe rekordy przeżywają kolejny start serwera.
+    stats.recordScores("stoper", [{ nick: "Ola", score: 240, tie: null }]);
+    expect(openStats(path).records(all).stoper.map((r) => r.nick)).toEqual(["Ola"]);
+  });
+
+  it("wersja 1 kasuje stare rekordy Refleksu (inna jednostka wyniku), raz; niezmienione gry i ranking wygranych zostają", () => {
     const path = join(mkdtempSync(join(tmpdir(), "stats-")), "stats.db");
     // Baza sprzed zmiany: bez wersji schematu.
     const old = new DatabaseSync(path);
@@ -148,7 +178,7 @@ describe("migracja rekordów", () => {
 
     const stats = openStats(path);
     const kept = [{ nick: "Ala", best: 5, tie: null, played: 1 }];
-    expect(stats.records(GAMES)).toEqual({ balon: kept, refleks: [], przytrzymaj: kept, kropki: kept, stroop: kept, inny: kept, stoper: kept });
+    expect(stats.records(GAMES)).toEqual({ balon: [], refleks: [], przytrzymaj: [], kropki: kept, stroop: [], inny: kept, stoper: [] });
     expect(stats.ranking().balon).toEqual([{ nick: "Ala", wins: 1, played: 1 }]);
 
     // Wyniki zapisane po migracji przeżywają kolejny start serwera.
@@ -159,6 +189,7 @@ describe("migracja rekordów", () => {
 
 describe("rekordowa partia", () => {
   const STOPER = { id: "stoper", lower: true };
+  const REFLEKS = { id: "refleks", lower: true };
   const SIMON = { id: "simon", lower: false };
   const play = (stats: ReturnType<typeof openStats>, game: typeof STOPER, nick: string, score: number, detail?: unknown) =>
     stats.recordScores(game.id, [{ nick, score, tie: null, detail }], game);
@@ -195,18 +226,19 @@ describe("rekordowa partia", () => {
     // Baza w wersji 1: bez kolumny `detail`.
     const old = new DatabaseSync(path);
     old.exec("CREATE TABLE scores (game_id TEXT NOT NULL, nick TEXT NOT NULL, score REAL NOT NULL, tie REAL, at INTEGER NOT NULL)");
-    old.exec("INSERT INTO scores VALUES ('stoper', 'Ala', 30, NULL, 0)");
+    // Refleks, bo Stoper zaczyna rekordy od zera w wersji 4.
+    old.exec("INSERT INTO scores VALUES ('refleks', 'Ala', 30, NULL, 0)");
     old.exec("PRAGMA user_version = 1");
     old.close();
 
     const stats = openStats(path);
-    expect(stats.top(STOPER)).toBeNull();
-    play(stats, STOPER, "Ola", 40, { results: { 1: 40 } });
-    expect(stats.top(STOPER)).toBeNull();
+    expect(stats.top(REFLEKS)).toBeNull();
+    play(stats, REFLEKS, "Ola", 40, { results: { 1: 40 } });
+    expect(stats.top(REFLEKS)).toBeNull();
     expect(details(path).n).toBe(0);
-    play(stats, STOPER, "Ola", 10, { results: { 1: 10 } });
-    expect(openStats(path).top(STOPER)).toEqual({ results: { 1: 10 } });
-    expect(stats.records([STOPER]).stoper.map((r) => r.nick)).toEqual(["Ola", "Ala"]);
+    play(stats, REFLEKS, "Ola", 10, { results: { 1: 10 } });
+    expect(openStats(path).top(REFLEKS)).toEqual({ results: { 1: 10 } });
+    expect(stats.records([REFLEKS]).refleks.map((r) => r.nick)).toEqual(["Ola", "Ala"]);
   });
 
   it("ranking dnia: liczą się tylko wyniki od podanej chwili", () => {

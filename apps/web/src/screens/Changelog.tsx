@@ -4,6 +4,25 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.3.0",
+    title: "Wszystkie mini-gry od nowa",
+    date: "2026-12-23",
+    changes: [
+      "Odświeżyliśmy wszystkie 30 mini-gier: żywiej reagują na dotyk, po pomyłce pokazują, co poszło nie tak, a po partii widać, gdzie zyskujesz i gdzie tracisz",
+      "Refleks nie liczy najgorszej rundy. W Stój! szybkie trafienie daje 2 punkty, a błąd zabiera 4. Stoper ma trzy próby: na 5, 10 i 7 sekund",
+      "Przytrzymaj kończy się finałem z dwoma błyskami, Za zasłoną dwiema kulkami naraz, a Rytm ma trzy tempa",
+      "Sekwencja zaczyna się od 3 kroków i przyspiesza. W pamięci szybciej się rozkręca, a w Trzech kubkach od 5. rundy zdarza się, że ruszają wszystkie naraz",
+      "Na półce w Zakupach leżą przedmioty podobne do tych z listy. Mapa prowadzi od dużych miast do mniejszych, a Który rok? pokazuje drogę od twojej odpowiedzi do prawdziwej daty",
+      "Tabela Schultego dolicza za pomyłkę 2 sekundy zamiast 3. Sudoku pokazuje, z czym kłóci się zła cyfra, a Dziesiątki mają zawsze od 4 do 8 par na planszy",
+      "Policz kropki i Kąt mają własną klawiaturę i po każdej odpowiedzi pokazują pomyłkę na obrazku. Liczenie mówi, które działania idą ci najszybciej, a każda partia ma tyle samo trudnych",
+      "Trzy idealne trafienia z rzędu poszerzają klocek w Wieży. W dwóch tortach jedna porcja ma być podwójna, a w Nożyczkach są kształty z dziurą i z dwóch wysp",
+      "W Narysuj koło liczy się średnia z trzech najlepszych prób. Środek ma też łuki i łamane, a najgorsza runda odpada. W Odcieniu na koniec zapamiętujesz dwa kolory naraz",
+      "Kolor liter, Obrót i Literówka mają zwrot na ostatnie 10 sekund: wybierasz słowo zamiast koloru, figura staje na skos, a szukasz jedynego poprawnego słowa",
+      "W Balonie ryzyko bardziej się opłaca, bo balony wytrzymują od 4 do 31 stuknięć. W Śledzeniu dotykasz kulek, a powtórka pokazuje, gdzie zgubiła się twoja. Inny element co jakiś czas daje łatwą planszę",
+      "Piętnaście gier z nowymi zasadami zaczyna rekordy od zera, bo starych wyników nie dałoby się uczciwie porównać: Stoper, Przytrzymaj, Za zasłoną, Rytm, Stój!, Narysuj koło, Środek, Nożyczki, Odcień, Balon, Kolor liter, Obrót, Literówka, Sekwencja i Trzy kubki. Historia partii i wygrane zostają",
+    ],
+  },
+  {
     version: "2.2.1",
     title: "Poprawka wyników",
     date: "2026-12-23",

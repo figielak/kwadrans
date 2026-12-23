@@ -308,7 +308,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
   Klient wysyła wtedy `begin` raz i rozpoczyna partię. Odświeżenie przed `begin` zachowuje ten zamiar, a po `begin` nie uruchamia gry samo i nie odnawia jej limitu.
 - Każda mini-gra ma jeden typ ruchu `result` (Narysuj koło wysyła go po każdej próbie, Tabela Schultego, Sudoku, Policz kropki, Kąt, Który rok?, Wieża i Balon mają jeszcze `progress`); ranking liczy wspólne `rankResults` (core.ts), zwycięzca tylko przy 2+ graczach bez remisu;
   `places` podaje miejsca z remisami (oba z jednego komparatora przez `ranked`), z których turniej liczy punkty.
-  Kolor liter, Liczenie, Inny element, Obrót i Literówka dzielą `quiz.ts` i `Quiz.tsx` (Dziesiątki biorą z nich walidację i tabelę wyników), a Policz kropki i Kąt ekran `Szacowanie.tsx`. Pasek statystyk w trakcie partii to wspólne `Stats` (ui.tsx). Odświeżenie w trakcie = partia od nowa.
+  Kolor liter, Inny element, Obrót i Literówka dzielą `quiz.ts` i `Quiz.tsx` (Liczenie i Dziesiątki mają własny ekran, a biorą z nich walidację i tabelę wyników), a Policz kropki i Kąt ekran `Szacowanie.tsx`. Pasek statystyk w trakcie partii to wspólne `Stats` (ui.tsx). Odświeżenie w trakcie = partia od nowa.
 
 - **Podgląd rywali (`live`)**: mini-gra albo Wyścig kurczaków deklaruje rodzaj w `GameDefinition.live`; brak pola oznacza ciszę podczas pomiaru.
   Klient wysyła `live: { value }` (liczba całkowita 0–9999), a serwer osobnym kanałem przekazuje `live: { id, value }` wszystkim pozostałym w pokoju,

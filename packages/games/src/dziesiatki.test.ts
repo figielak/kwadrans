@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { dziesiatki as game, hasPair, type Move, SIDE, type State, take, TARGET, type View } from "./dziesiatki.ts";
+import { dziesiatki as game, hasPair, isFair, MAX_PAIRS, MAX_SAME, MIN_PAIRS, type Move, SIDE, type State, take, TARGET, type View } from "./dziesiatki.ts";
 import { DURATION_MS } from "./quiz.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - wszyscy dostają tę samą planszę 4×4 z liczbami 1-9 i te same dostawy nowych liczb,
 // - para to dwa pola dające razem 10; w ich miejsce wchodzą dwie kolejne liczby z dostaw,
 // - dwie liczby jednej dostawy nigdy nie dają razem 10,
-// - na planszy zawsze jest para: gdy dostawa jej nie daje, drugie nowe pole dopasowuje się do pierwszego pola spoza dwójki,
+// - na planszy jest zawsze 4-8 par i najwyżej cztery takie same liczby; dostawa, która by to zepsuła, zmienia się na najbliższą pasującą,
 // - klient oddaje czasy par (całkowite 0-30000 ms, razem max 30 s) i liczbę pomyłek,
 // - ranking: więcej par wyżej, remis rozstrzyga niższa średnia.
 
@@ -25,6 +25,14 @@ function send(s: State, player: string, move: Move): State {
 const viewOf = (seed: number) => game.playerView(game.setup([A, B], createRng(seed)), A) as View;
 const SEEDS = Array.from({ length: 200 }, (_, k) => k + 1);
 const digit = (n: number) => Number.isInteger(n) && n >= 1 && n <= 9;
+/** Liczba par liczona wprost, niezależnie od kodu gry. */
+const pairCount = (board: number[]) => board.reduce((n, x, i) => n + board.slice(i + 1).filter((y) => x + y === TARGET).length, 0);
+const same = (board: number[]) => Math.max(...board.map((x) => board.filter((y) => y === x).length));
+function expectFair(board: number[], note: string) {
+  expect(pairCount(board), `${note}: ${board}`).toBeGreaterThanOrEqual(4);
+  expect(pairCount(board), `${note}: ${board}`).toBeLessThanOrEqual(8);
+  expect(same(board), `${note}: ${board}`).toBeLessThanOrEqual(4);
+}
 /** Pierwsza para na planszy: [a, b]. */
 function findPair(board: number[]): [number, number] {
   for (let a = 0; a < board.length; a++) for (let b = a + 1; b < board.length; b++) if (board[a] + board[b] === TARGET) return [a, b];
@@ -55,8 +63,9 @@ describe("plansza i dostawy", () => {
     expect(viewOf(1).refills).not.toEqual(viewOf(2).refills);
   });
 
-  test("na planszy startowej zawsze jest para", () => {
-    for (const seed of SEEDS) expect(hasPair(viewOf(seed).board), `seed ${seed}`).toBe(true);
+  test("plansza startowa ma 4-8 par i najwyżej cztery takie same liczby", () => {
+    expect([MIN_PAIRS, MAX_PAIRS, MAX_SAME]).toEqual([4, 8, 4]);
+    for (const seed of SEEDS) expectFair(viewOf(seed).board, `seed ${seed}`);
   });
 
   test("dwie liczby jednej dostawy nigdy nie dają razem 10", () => {
@@ -77,44 +86,73 @@ describe("para", () => {
     expect(hasPair([1, 2, 3, 4, 1, 2, 3, 4])).toBe(false);
   });
 
-  test("w miejsce pary wchodzą dwie nowe liczby, reszta planszy zostaje", () => {
-    const board = [1, 9, 3, 7, 2, 2];
+  test("isFair: granice liczby par i powtórzeń", () => {
+    expect(isFair([1, 9, 2, 8, 3, 7, 4, 6, 1, 1, 2, 3, 4, 4, 5, 2])).toBe(false); // 11 par
+    expect(isFair([1, 1, 1, 9, 2, 2, 2, 8, 3, 3, 3, 3, 4, 4, 4, 5])).toBe(true); // 6 par
+    expect(isFair([1, 1, 1, 1, 9, 2, 2, 2, 2, 8, 3, 3, 3, 4, 4, 5])).toBe(true); // 8 par
+    expect(isFair([1, 1, 1, 9, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5])).toBe(false); // 3 pary
+    expect(isFair([1, 1, 1, 1, 1, 9, 2, 2, 2, 3, 3, 3, 4, 4, 5, 4])).toBe(false); // pięć jedynek
+  });
+
+  test("dobra dostawa wchodzi bez zmian, reszta planszy zostaje, wejście też", () => {
+    const board = [1, 1, 1, 9, 2, 2, 2, 8, 3, 3, 3, 3, 4, 4, 4, 5];
     const before = [...board];
-    expect(take(board, 0, 1, 4, 4)).toEqual([4, 4, 3, 7, 2, 2]);
-    expect(take(board, 3, 2, 8, 1)).toEqual([1, 9, 1, 8, 2, 2]);
-    expect(board, "wejście bez zmian").toEqual(before);
+    // Zostaje 2+8 (3 pary); 6 w pierwszym polu daje z trzema czwórkami jeszcze 3.
+    expect(take(board, 0, 3, 6, 5)).toEqual([6, 1, 1, 5, 2, 2, 2, 8, 3, 3, 3, 3, 4, 4, 4, 5]);
+    expect(take(board, 3, 0, 6, 5)).toEqual([5, 1, 1, 6, 2, 2, 2, 8, 3, 3, 3, 3, 4, 4, 4, 5]);
+    expect(board).toEqual(before);
   });
 
-  test("gdy dostawa nie daje żadnej pary, drugie nowe pole dopasowuje się do pierwszego pola spoza dwójki", () => {
-    expect(take([1, 9, 2, 3], 0, 1, 1, 1)).toEqual([1, 8, 2, 3]);
-    expect(take([4, 3, 7, 1], 1, 2, 2, 2)).toEqual([4, 2, 6, 1]);
-    // Pierwsze pole spoza dwójki to nie zawsze pole 0.
-    expect(take([3, 7, 1, 2], 1, 0, 1, 1)).toEqual([9, 1, 1, 2]);
+  test("dostawa, która psuje planszę, zmienia najpierw tylko drugą liczbę", () => {
+    const board = [1, 1, 1, 9, 2, 2, 2, 8, 3, 3, 3, 3, 4, 4, 4, 5];
+    // Z dwójką w drugim polu byłoby pięć dwójek, z trójką pięć trójek; czwórka jest pierwszą pasującą.
+    expect(take(board, 0, 3, 2, 2)).toEqual([2, 1, 1, 4, 2, 2, 2, 8, 3, 3, 3, 3, 4, 4, 4, 5]);
   });
 
-  test("na planszy zawsze jest para, jakkolwiek gracz wybiera", () => {
-    for (const seed of SEEDS) {
+  test("każda dozwolona plansza po każdej parze zostaje dozwolona, bez wyjątków", () => {
+    const failed: string[] = [];
+    let checked = 0;
+    const visit = (board: number[], digit: number) => {
+      if (digit === 10) {
+        if (board.length !== 16 || !isFair(board)) return;
+        for (let x = 1; x <= 5; x++) {
+          const a = board.indexOf(x);
+          const b = board.lastIndexOf(TARGET - x);
+          if (a < 0 || b < 0 || a === b) continue;
+          checked++;
+          const next = take(board, a, b, 1 + (checked % 9), 1 + (checked % 9));
+          if (!isFair(next) || next[a] + next[b] === TARGET) failed.push(`${board} po ${x}`);
+        }
+        return;
+      }
+      for (let k = 0; k <= 4 && board.length + k <= 16; k++) visit([...board, ...Array<number>(k).fill(digit)], digit + 1);
+    };
+    visit([], 1);
+    expect(checked).toBeGreaterThan(30_000);
+    expect(failed).toEqual([]);
+  });
+
+  test("cała partia: 4-8 par, jakkolwiek gracz wybiera", () => {
+    for (const seed of SEEDS.slice(0, 60)) {
       const { board: start, refills } = viewOf(seed);
       const rng = createRng(seed);
       let board = start;
-      for (let n = 0; n < refills.length / 2; n++) {
-        // Losowa z dostępnych par, w losowej kolejności dotknięć.
+      for (let n = 0; n < 100; n++) {
         const pairs: [number, number][] = [];
         for (let a = 0; a < board.length; a++) for (let b = 0; b < board.length; b++) if (a !== b && board[a] + board[b] === TARGET) pairs.push([a, b]);
-        expect(pairs.length, `seed ${seed}, para ${n}`).toBeGreaterThan(0);
         const [a, b] = pairs[Math.floor(rng() * pairs.length)];
         board = take(board, a, b, refills[2 * n], refills[2 * n + 1]);
         expect(board.every(digit)).toBe(true);
+        expect(board[a] + board[b]).not.toBe(TARGET);
+        expectFair(board, `seed ${seed}, para ${n}`);
       }
     }
   });
 
-  test("zwykła dostawa wchodzi bez zmian: pierwsza liczba w pierwsze dotknięte pole, druga w drugie", () => {
-    const { board, refills } = viewOf(1);
-    const [a, b] = findPair(board);
-    const next = take(board, b, a, refills[0], refills[1]);
-    expect(next[b]).toBe(refills[0]);
-    if (hasPair(Object.assign([...board], { [b]: refills[0], [a]: refills[1] }))) expect(next[a]).toBe(refills[1]);
+  test("plansza sprzed zmiany zasad dalej ma parę po każdym ruchu", () => {
+    // Partia odtworzona po wdrożeniu: jedenaście jedynek nie da się od razu doprowadzić do normy.
+    const old = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 9, 2, 2, 3, 3];
+    expect(hasPair(take(old, 0, 11, 1, 1))).toBe(true);
   });
 });
 

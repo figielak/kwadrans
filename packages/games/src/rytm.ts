@@ -1,66 +1,67 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
+import { average, type GameDefinition, type PlayerId, ranked } from "./core.ts";
 
-/** Tyle uderzeń gra metronom, zanim ucichnie (2 takty po 4). */
-export const BEATS = 8;
-/** Tyle trwa stukanie, licząc od ostatniego uderzenia metronomu. */
-export const TAP_MS = 10_000;
-/** Tempo metronomu, to samo w każdej partii, żeby wyniki dało się porównać (dawne partie mają w stanie swój odstęp z 70-130 BPM). */
-const BPM = 100;
-export const MAX_TAPS = 60;
+/** Tyle uderzeń gra metronom w rundzie, zanim ucichnie. */
+export const BEATS = 4;
+/** Tyle stuknięć oddaje gracz w rundzie. */
+export const TAPS = 6;
+/** Odstępy metronomu kolejnych rund w ms (80, 120 i 100 BPM), te same w każdej partii, żeby wyniki dało się porównać. */
+export const INTERVALS = [750, 500, 600];
+/** Dotknięcie wcześniej po ostatnim uderzeniu to jeszcze stukanie razem z metronomem, a nie pierwsze własne stuknięcie. */
+export const GUARD_MS = 300;
+/** Tyle najdłużej trwa stukanie w rundzie: dwa odstępy zapasu dla grających za wolno. */
+export const windowOf = (interval: number) => (TAPS + 2) * interval;
 
-/** Czasy stuknięć w ms od ostatniego uderzenia metronomu. */
-export type Move = { type: "result"; taps: number[] };
+/** Dla każdej rundy czasy stuknięć w ms od ostatniego uderzenia metronomu; pusta lista to limit czasu. */
+export type Move = { type: "result"; taps: number[][] };
 
 export interface State {
   players: PlayerId[];
-  /** Odstęp między uderzeniami metronomu w ms: 600 (100 BPM), w dawnych zapisach 462-857. Wynik i ekran zawsze czytają go ze stanu. */
-  interval: number;
-  /** Nic nie losuje, tylko odróżnia partie (tempo w rewanżu jest to samo). */
+  intervals: number[];
+  /** Nic nie losuje, tylko odróżnia partie (tempa w rewanżu są te same). */
   nonce: number;
-  /** Średnia odchyłka odstępów w ms. */
+  /** Średnia odchyłka stuknięcia w ms. */
   results: Record<PlayerId, number>;
-  /** Surowe stuknięcia do kafla tempa; brak mapy w dawnych zapisach. */
-  taps?: Record<PlayerId, number[]>;
+  taps: Record<PlayerId, number[][]>;
 }
 
-export type View = State;
+/** Rekordowe partie sprzed trzech temp mają jeden odstęp i płaską listę stuknięć (albo żadnej); ekran wyniku dalej je pokazuje. */
+export type View = State | (Omit<State, "intervals" | "taps"> & { intervals?: undefined; interval: number; taps?: Record<PlayerId, number[]> });
 
-/** Ile odstępów powinien oddać gracz: jedno uderzenie zapasu, żeby grający odrobinę za wolno nie tracił ostatniego o włos. */
-export const expected = (interval: number) => Math.floor(TAP_MS / interval) - 1;
-
-/** Średnia odchyłka odstępów od odstępu metronomu; błąd odstępu ucięty do `interval`, brakujące odstępy liczą się jak najgorsze. */
+/** Średni błąd stuknięcia w rundzie. Błąd odstępu jest ucięty do jego połowy, a brakujące stuknięcie liczy się jak najgorsze. */
 export function deviation(interval: number, taps: number[]): number {
-  const count = Math.max(expected(interval), taps.length);
-  const sum = taps.reduce((acc, t, i) => acc + Math.min(interval, Math.abs(t - (taps[i - 1] ?? 0) - interval)), 0);
-  return Math.round((sum + (count - taps.length) * interval) / count);
+  const worst = interval / 2;
+  return average(Array.from({ length: TAPS }, (_, i) => (i < taps.length ? Math.min(worst, Math.abs(taps[i] - (taps[i - 1] ?? 0) - interval)) : worst)));
 }
+
+/** Wynik partii: średnia z rund w pełnych ms (każda runda ma tyle samo stuknięć). */
+export const total = (intervals: number[], taps: number[][]) => Math.round(average(intervals.map((interval, i) => deviation(interval, taps[i] ?? []))));
 
 // ponytail: stuknięcia mierzy klient (opóźnienie Wi-Fi zjadłoby pomiar), da się je podrobić;
-// serwer zna tempo, więc sam liczy odchyłkę z surowych czasów.
+// serwer zna tempa, więc sam liczy odchyłkę z surowych czasów.
 export const rytm: GameDefinition<State, Move> = {
   id: "rytm",
   name: "Rytm",
   minPlayers: 1,
   maxPlayers: 6,
+  // 1: trzy tempa (`intervals`, stuknięcia w rundach) zamiast jednego.
+  stateVersion: 1,
   turnSeconds: 60,
-  moveSchema: z.object({ type: z.literal("result"), taps: z.array(z.number().int()).max(MAX_TAPS) }),
+  moveSchema: z.object({ type: z.literal("result"), taps: z.array(z.array(z.number().int()).max(TAPS)).max(INTERVALS.length) }),
 
-  setup: (players, rng) => ({
-    players,
-    interval: Math.round(60_000 / BPM),
-    nonce: Math.floor(rng() * 2 ** 32),
-    results: {},
-    taps: {},
-  }),
+  setup: (players, rng) => ({ players, intervals: INTERVALS, nonce: Math.floor(rng() * 2 ** 32), results: {}, taps: {} }),
 
   validateMove: (state, player, { taps }) =>
     state.players.includes(player) &&
     !(player in state.results) &&
-    taps.length <= MAX_TAPS &&
-    taps.every((t, i) => Number.isInteger(t) && t > (taps[i - 1] ?? 0) && t <= TAP_MS),
+    (taps.length === 0 || taps.length === state.intervals.length) &&
+    taps.every((round, r) => round.every((t, i) => t >= GUARD_MS && t > (round[i - 1] ?? 0) && t <= windowOf(state.intervals[r]))),
 
-  applyMove: (state, player, { taps }) => ({ ...state, results: { ...state.results, [player]: deviation(state.interval, taps) }, taps: { ...state.taps, [player]: [...taps] } }),
+  applyMove: (state, player, { taps }) => ({
+    ...state,
+    results: { ...state.results, [player]: total(state.intervals, taps) },
+    taps: { ...state.taps, [player]: taps.map((round) => [...round]) },
+  }),
 
   playerView: (state): View => state,
 

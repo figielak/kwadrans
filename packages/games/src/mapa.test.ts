@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { ASPECT, BOUNDS, type City, distance, locate, mapa as game, MAX_ERROR, type Move, place, type Point, ROUNDS, type State } from "./mapa.ts";
+import { ASPECT, BOUNDS, type City, distance, locate, mapa as game, MAX_ERROR, type Move, place, type Point, ROUNDS, type State, TIERS } from "./mapa.ts";
 import { CITIES, OUTLINE } from "./mapa-dane.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
@@ -232,5 +232,35 @@ describe("koniec", () => {
     const far = send(s, B, result(s.cities.map((c) => corners.reduce((a, b) => (distance(c, locate(a)) > distance(c, locate(b)) ? a : b)))));
     expect(send(far, A, move).results[A]).toBe(ROUNDS * MAX_ERROR);
     expect(far.results[B]).toBeLessThan(ROUNDS * MAX_ERROR);
+  });
+});
+
+// Zmiana zasad 2026-12-23: partia idzie od dużych miast do mniejszych, więc każda jest podobnie trudna.
+describe("od łatwych do trudnych", () => {
+  const pool = (tier: number) => {
+    const from = TIERS.slice(0, tier).reduce((n, t) => n + t.pool, 0);
+    return CITIES.slice(from, from + TIERS[tier].pool).map(([name]) => name);
+  };
+
+  test("3 duże, 4 średnie i 3 mniejsze; progi dzielą całą pulę", () => {
+    expect(TIERS.map((t) => t.rounds)).toEqual([3, 4, 3]);
+    expect(TIERS.reduce((n, t) => n + t.rounds, 0)).toBe(ROUNDS);
+    expect(TIERS.reduce((n, t) => n + t.pool, 0)).toBe(CITIES.length);
+  });
+
+  test("w każdej partii rundy biorą miasta ze swojego progu", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const names = game.setup([A], createRng(seed)).cities.map((c) => c.name);
+      let from = 0;
+      TIERS.forEach((t, i) => {
+        for (const name of names.slice(from, from + t.rounds)) expect(pool(i), `seed ${seed}`).toContain(name);
+        from += t.rounds;
+      });
+    }
+  });
+
+  test("każde miasto z puli może wypaść", () => {
+    const drawn = new Set(Array.from({ length: 600 }, (_, seed) => game.setup([A], createRng(seed + 1)).cities.map((c) => c.name)).flat());
+    expect(drawn.size).toBe(CITIES.length);
   });
 });

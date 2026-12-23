@@ -259,7 +259,7 @@ describe("linia najlepszej rundy w grach", () => {
     expect(game("Mapa")).toMatch(/labels=\{view\.cities\.map\(\(c\) => c\.name\)\}/);
   });
 
-  test.each([["Tort", "%"], ["Nozyczki", "%"], ["Srodek", "%"], ["Zaslona", "s"], ["Rok", "l."], ["Szacowanie", ""]])("%s ma `shortUnit` „%s”", (name, unit) => {
+  test.each([["Tort", "%"], ["Nozyczki", "%"], ["Srodek", "%"], ["Zaslona", "ms"], ["Szacowanie", ""]])("%s ma `shortUnit` „%s”", (name, unit) => {
     expect(game(name)).toContain(`shortUnit="${unit}"`);
   });
 
@@ -354,7 +354,16 @@ describe("gry na wspólnych wzorcach", () => {
     expect(game("Refleks")).toMatch(/me: id === me/);
   });
 
-  test.each(["Przytrzymaj", "Balon", "Szacowanie", "Rok"])("%s: rundy przez RoundTable", (name) => {
+  // Czterocyfrowe lata nie mieszczą się w kolumnach rund na 360 px, a liczba bez wydarzenia nic nie mówi.
+  test("Który rok?: lista wydarzeń zamiast tabeli rund, linia najlepszej rundy zostaje", () => {
+    const code = game("Rok");
+    expect(code).not.toContain("<RoundTable");
+    expect(code).toContain("bestRoundLine(");
+    expect(code).toContain('shortUnit: "l."');
+    expect(rules).toMatch(/Który rok\?[^\n]*lista wydarzeń/);
+  });
+
+  test.each(["Przytrzymaj", "Balon", "Szacowanie"])("%s: rundy przez RoundTable", (name) => {
     const code = game(name);
     expect(code).toContain("<RoundTable");
     expect(code).not.toMatch(/grid-cols-(10|5|\[auto_repeat)/);

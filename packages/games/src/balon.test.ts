@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { BALLOONS, balon as game, MAX_SAFE, MIN_SAFE, type Move, score, type State, TOTAL, type View } from "./balon.ts";
+import { BALLOONS, balon as game, LIMITS, MAX_SAFE, MIN_SAFE, type Move, score, spare, type State, TOTAL, type View } from "./balon.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie; 10 balonów, każde stuknięcie to punkt w balonie,
-// - wytrzymałości balonów to zawsze komplet 11-20 stuknięć w potasowanej kolejności, ten sam dla wszystkich; następne stuknięcie rozrywa,
-// - suma wytrzymałości to zawsze 155, a ryzyko w każdej partii takie samo (P4-060: dawniej 1-30 o stałej sumie),
-// - klient oddaje jeden wynik: liczbę stuknięć w każdym z 10 balonów (int 0-21),
+// - wytrzymałości balonów to zawsze komplet 4, 7, 10, …, 31 w potasowanej kolejności, ten sam dla wszystkich; następne stuknięcie rozrywa,
+// - suma wytrzymałości to zawsze 175, a ryzyko w każdej partii takie samo,
+// - ryzyko się opłaca: najlepszy stały stop daje ponad dwa razy więcej niż gra bez ryzyka (dawny komplet 11-20 dawał 110 pkt za stop na 11),
+// - po zgarnięciu gracz dowiaduje się, ile stuknięć balon by jeszcze wytrzymał,
+// - klient oddaje jeden wynik: liczbę stuknięć w każdym z 10 balonów (int 0-32),
 // - serwer liczy: balon z większą liczbą stuknięć niż wytrzymałość pękł i daje 0, inaczej daje tyle punktów, ile stuknięć,
 // - więcej punktów wyżej, przy równych mniej pękniętych balonów; zwycięzca tylko przy 2+ graczach i bez remisu,
 // - po limicie czasu pusta lista, czyli najgorszy wynik: 0 punktów i 10 pękniętych,
@@ -43,8 +45,8 @@ describe("definicja", () => {
 });
 
 describe("setup", () => {
-  test("10 balonów, każdy wytrzymuje od 11 do 20 stuknięć (liczba całkowita)", () => {
-    expect([BALLOONS, MIN_SAFE, MAX_SAFE]).toEqual([10, 11, 20]);
+  test("10 balonów, każdy wytrzymuje od 4 do 31 stuknięć (liczba całkowita)", () => {
+    expect([BALLOONS, MIN_SAFE, MAX_SAFE]).toEqual([10, 4, 31]);
     for (let seed = 1; seed <= 50; seed++) {
       const { limits } = fresh([A], seed);
       expect(limits).toHaveLength(BALLOONS);
@@ -56,9 +58,9 @@ describe("setup", () => {
     }
   });
 
-  test("P4-060: każda partia to ten sam komplet 11-20 w innej kolejności, dla 1000 seedów", () => {
+  test("P4-060: każda partia to ten sam komplet 4, 7, …, 31 w innej kolejności, dla 1000 seedów", () => {
     const all = Array.from({ length: 1000 }, (_, seed) => fresh([A], seed + 1).limits);
-    for (const limits of all) expect([...limits].sort((a, b) => a - b)).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+    for (const limits of all) expect([...limits].sort((a, b) => a - b)).toEqual([4, 7, 10, 13, 16, 19, 22, 25, 28, 31]);
     expect(new Set(all.map(String)).size).toBeGreaterThan(900);
   });
 
@@ -66,14 +68,23 @@ describe("setup", () => {
     const stop = (s: State, at: number) => s.limits.map(() => at);
     for (let seed = 1; seed <= 1000; seed++) {
       const s = fresh([A], seed);
-      // Stop po 10: żaden balon nie pęka. Stop po 15: pękają balony 11-14, zostaje 6 × 15.
-      expect(score(s.limits, stop(s, 10)), `seed ${seed}`).toEqual({ score: 100, popped: 0 });
-      expect(score(s.limits, stop(s, 15)), `seed ${seed}`).toEqual({ score: 90, popped: 4 });
+      // Stop po 4: żaden balon nie pęka. Stop po 16: pękają balony 4, 7, 10 i 13, zostaje 6 × 16.
+      expect(score(s.limits, stop(s, 4)), `seed ${seed}`).toEqual({ score: 40, popped: 0 });
+      expect(score(s.limits, stop(s, 16)), `seed ${seed}`).toEqual({ score: 96, popped: 4 });
     }
   });
 
-  test("suma wytrzymałości to zawsze 155: każda partia ma tyle samo do zgarnięcia", () => {
-    expect(TOTAL).toBe(155);
+  test("ryzyko się opłaca: gra bez pęknięć na stałym stopie daje mniej niż połowę najlepszego stałego stopu", () => {
+    const at = (n: number) => score(LIMITS, LIMITS.map(() => n));
+    const best = Math.max(...Array.from({ length: MAX_SAFE }, (_, i) => at(i + 1).score));
+    expect(best).toBe(96);
+    expect(at(MIN_SAFE)).toEqual({ score: 40, popped: 0 });
+    expect(at(MIN_SAFE + 1).popped).toBe(1);
+    expect(at(MIN_SAFE).score).toBeLessThan(best / 2);
+  });
+
+  test("suma wytrzymałości to zawsze 175: każda partia ma tyle samo do zgarnięcia", () => {
+    expect(TOTAL).toBe(175);
     for (let seed = 1; seed <= 200; seed++) expect(sum(fresh([A], seed).limits)).toBe(TOTAL);
   });
 
@@ -114,6 +125,13 @@ describe("liczenie wyniku", () => {
     expect(score(limits, limits)).toEqual({ score: sum(limits), popped: 0 });
   });
 
+  test("po zgarnięciu: ile stuknięć balon by jeszcze wytrzymał; pęknięty nie ma zapasu", () => {
+    expect(spare(16, 13)).toBe(3);
+    expect(spare(16, 0)).toBe(16);
+    expect(spare(16, 16)).toBe(0);
+    expect(spare(16, 17)).toBeNull();
+  });
+
   test("pusta lista (limit czasu) to 0 punktów i wszystkie balony pęknięte", () => {
     expect(score(limits, [])).toEqual({ score: 0, popped: BALLOONS });
   });
@@ -136,7 +154,7 @@ describe("walidacja", () => {
     expect(accepts(s, A, result(ok.slice(0, BALLOONS - 1)))).toBe(false);
     expect(accepts(s, A, result([...ok, 1]))).toBe(false);
   });
-  test("wartości brzegowe: 0 i 21 przechodzą, −1 i 22 nie", () => {
+  test("wartości brzegowe: 0 i 32 przechodzą, −1 i 33 nie", () => {
     expect(accepts(s, A, last(0))).toBe(true);
     expect(accepts(s, A, last(MAX_SAFE + 1))).toBe(true);
     expect(accepts(s, A, last(-1))).toBe(false);

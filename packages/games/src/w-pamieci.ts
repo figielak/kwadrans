@@ -6,6 +6,8 @@ export const ROUNDS = 12;
 export const START_OPS = 2;
 /** Tyle ms widać liczbę startową i każde działanie. */
 export const SHOW_MS = 1500;
+/** Trzy pierwsze rundy są łatwe, więc idą szybciej. */
+export const showMs = (round: number) => (round < 3 ? 1000 : SHOW_MS);
 /** Wartość po każdym kroku ciągu jest w 1-MAX_VALUE. */
 export const MAX_VALUE = 99;
 export const MAX_ANSWER = 999;
@@ -34,7 +36,8 @@ export const value = (round: Round) => round.ops.reduce(apply, round.start);
 
 /**
  * Ciąg `length` działań z dokładnie floor(length / 3) mnożeniami na potasowanych miejscach, reszta to + i −.
- * Z każdej wartości 1-99 da się zrobić krok + albo − (+1 albo −1), więc te losowania z odrzucaniem zawsze się kończą.
+ * Działanie nie może cofać poprzedniego (+2 −2), bo wtedy oba nic nie znaczą.
+ * Z każdej wartości 1-99 da się zrobić krok + albo − inny niż cofnięcie, więc te losowania z odrzucaniem zawsze się kończą.
  * Mnożenie wymaga wartości do 49; gdy jej nie ma, cały ciąg losuje się od nowa (średnio około dwóch podejść na ciąg, 10 000 partii bez zawieszenia).
  */
 function chain(rng: Rng, length: number): Round {
@@ -51,7 +54,9 @@ function chain(rng: Rng, length: number): Round {
       } else {
         const op: Op = rng() < 0.5 ? { op: "+", n: int(rng, 1, 9) } : { op: "−", n: int(rng, 1, 9) };
         const next = apply(v, op);
-        if (next < 1 || next > MAX_VALUE) continue;
+        const last = ops.at(-1);
+        const undoes = last && last.op !== "×" && last.op !== op.op && last.n === op.n;
+        if (undoes || next < 1 || next > MAX_VALUE) continue;
         ops.push(op);
       }
       v = apply(v, ops[ops.length - 1]);

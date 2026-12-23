@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { type Move, PENALTY_MS, refleks as game, ROUNDS, type State, type View } from "./refleks.ts";
+import { type Move, PENALTY_MS, refleks as game, ROUNDS, score, type State, type View } from "./refleks.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie, 12 rund, ta sama lista opóźnień (1-3 s) dla wszystkich,
 // - klient oddaje jeden wynik: 12 czasów reakcji (int 100-1000 ms); falstart i reakcja ponad 1 s to 1000 ms,
-// - serwer liczy zaokrągloną średnią, mniej lepiej; zwycięzca tylko przy 2+ graczach i bez remisu,
+// - serwer liczy zaokrągloną średnią z 11 najlepszych rund (jedna najgorsza odpada), mniej lepiej; zwycięzca tylko przy 2+ graczach i bez remisu,
 // - po limicie czasu pusta lista, czyli najgorszy wynik: 1000 ms.
 
 const A = "ania";
@@ -74,9 +74,23 @@ describe("koniec", () => {
     expect(view.times[A]).toEqual(Array(ROUNDS).fill(300));
   });
 
-  test("wynik to zaokrąglona średnia, kara liczy się jak 1000 ms", () => {
-    const s = send(fresh(), A, result([...Array(ROUNDS - 1).fill(200), PENALTY_MS]));
-    expect(s.results[A]).toBe(Math.round((200 * (ROUNDS - 1) + PENALTY_MS) / ROUNDS));
+  test("najgorsza runda odpada: jedna kara nie zmienia wyniku, druga już tak", () => {
+    const clean = Array(ROUNDS).fill(200);
+    const withPenalties = (n: number) => result([...clean.slice(n), ...Array(n).fill(PENALTY_MS)]);
+    expect(send(fresh(), A, withPenalties(1)).results[A]).toBe(200);
+    expect(send(fresh(), A, withPenalties(2)).results[A]).toBe(Math.round((200 * (ROUNDS - 2) + PENALTY_MS) / (ROUNDS - 1)));
+  });
+
+  test("bez kar odpada najwolniejsza reakcja, tylko jedna z równych, wynik jest zaokrąglony", () => {
+    expect(score([...Array(ROUNDS - 1).fill(250), 600])).toBe(250);
+    expect(score([300, 200, 300])).toBe(250);
+    expect(score([200, 201, 202, 900])).toBe(201);
+    expect(score([200, 201, 900])).toBe(201);
+  });
+
+  test("wynik w trakcie partii: jedna runda liczy się sama, brak rund to kara", () => {
+    expect(score([240])).toBe(240);
+    expect(score([])).toBe(PENALTY_MS);
   });
 
   test("niższa średnia wygrywa, niezależnie od kolejności miejsc", () => {

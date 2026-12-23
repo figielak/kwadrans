@@ -58,10 +58,26 @@ describe("tabela wibracji", () => {
 });
 
 describe("zignorowany ruch: shake i powód, bez wibracji", () => {
-  test.each(["Srodek", "Nozyczki", "Kolo"])("%s", (game) => {
-    const code = read(`games/${game}.tsx`);
-    expect(code).not.toContain("vibrate");
+  test("Srodek: wibruje tylko trafienie, dotknięcie poza strefą wychodzi wcześniej", () => {
+    const code = read("games/Srodek.tsx");
     expect(code).toContain("animate-[shake_0.3s_ease-out]");
+    expect(code.match(/navigator\.vibrate/g)).toHaveLength(1);
+    expect(code).toMatch(/<= PERFECT\) navigator\.vibrate\?\.\(VIBRATE\.line\)/);
+    expect(code.indexOf("return setMiss(miss + 1)")).toBeLessThan(code.indexOf("navigator.vibrate"));
+  });
+
+  test("Kolo: wibruje tylko nowa najlepsza próba, odrzucony rysunek nie", () => {
+    const code = read("games/Kolo.tsx");
+    expect(code).toContain("animate-[shake_0.3s_ease-out]");
+    expect(code.match(/navigator\.vibrate/g)).toHaveLength(1);
+    expect(code).toMatch(/if \(record\) navigator\.vibrate\?\.\(VIBRATE\.line\)/);
+  });
+
+  test("Nozyczki: wibruje tylko przyjęte cięcie, zignorowany ruch wychodzi wcześniej", () => {
+    const code = read("games/Nozyczki.tsx");
+    expect(code).toContain("animate-[shake_0.3s_ease-out]");
+    expect(code.match(/navigator\.vibrate/g)).toHaveLength(1);
+    expect(code.indexOf("navigator.vibrate?.(VIBRATE.line)")).toBeGreaterThan(code.indexOf("return setMiss(miss + 1)"));
   });
 
   test("Za zasłoną ignoruje dotknięcie przed zniknięciem kulki bez efektu, opisane w ZASADY §5", () => {
@@ -77,7 +93,7 @@ describe("pomyłka: 60", () => {
     expect(code).toContain("animate-[tile-miss_0.35s_ease-out]");
   });
 
-  test("błąd Sekwencji wibruje i przez 1 s pokazuje złe i właściwe pole, wynik idzie od razu", () => {
+  test("błąd Sekwencji wibruje i przez 1 s pokazuje złe i właściwe pole, wynik idzie po odsłonie", () => {
     const code = read("games/Simon.tsx");
     expect(code).toContain("navigator.vibrate?.(VIBRATE.mistake)");
     expect(code).toMatch(/REVEAL_MS = 1000/);

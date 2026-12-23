@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { ballAt, kubki as game, type Move, ROUNDS, SHOW_MS, type State, swapCount, swapMs, type View } from "./kubki.ts";
+import { ballAt, carousels, kubki as game, type Move, ROUNDS, SHOW_MS, showMs, type State, swapCount, swapMs, type View } from "./kubki.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie te same rundy: trzy kubki (miejsca 0-2), pod jednym kulka, najwyżej 20 rund,
@@ -88,9 +88,9 @@ describe("tempo", () => {
 describe("zamiany", () => {
   const games = [1, 2, 3].map((seed) => view(fresh([A], seed)).rounds);
 
-  test("zamiana to dwa różne miejsca 0-2", () => {
+  test("w rundach 1-4 zamiana to dwa różne miejsca 0-2", () => {
     for (const rounds of games) {
-      for (const { swaps } of rounds) {
+      for (const { swaps } of rounds.slice(0, 4)) {
         for (const swap of swaps) {
           expect(swap).toHaveLength(2);
           for (const place of swap) expect([0, 1, 2]).toContain(place);
@@ -256,5 +256,42 @@ test("P4-035/F4-019: zamiany z ustalonych seedów takie same jak przed zmianą n
   const hash = (t: string) => [...t].reduce((x, c) => (Math.imul(x, 31) + c.charCodeAt(0)) | 0, 7);
   const rounds = (seed: number) => game.setup([A], createRng(seed)).rounds;
   expect(rounds(1)[0]).toEqual({ ball: 1, swaps: [[2, 1], [1, 0], [2, 1], [0, 1]] });
-  expect([1, 2, 3].map((seed) => hash(JSON.stringify(rounds(seed))))).toEqual([2087188642, -879307560, -1565113317]);
+  // Od rundy 5 układ zmieniła karuzela (2026-12-23), pierwsze cztery są te same co dawniej.
+  expect([1, 2, 3].map((seed) => hash(JSON.stringify(rounds(seed).slice(0, 4))))).toEqual([-239801827, 563390457, 879639959]);
+});
+
+// Zmiana zasad 2026-12-23: od rundy 5 karuzela (wszystkie trzy kubki naraz), od rundy 2 krótszy pokaz kulki.
+describe("karuzela i krótszy pokaz", () => {
+  const all = Array.from({ length: 300 }, (_, seed) => fresh([A], seed + 1).rounds);
+
+  test("liczba karuzel: żadnej w rundach 1-4, 1 od piątej, 2 od dziesiątej, 3 od piętnastej", () => {
+    expect(Array.from({ length: ROUNDS }, (_, r) => carousels(r))).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3]);
+  });
+
+  test("każda runda ma dokładnie tyle karuzel, nie na początku i nie jedna po drugiej; reszta to pary", () => {
+    for (const rounds of all) {
+      rounds.forEach(({ swaps }, r) => {
+        const at = swaps.flatMap((step, i) => (step.length === 3 ? [i] : []));
+        expect(swaps).toHaveLength(swapCount(r));
+        expect(at).toHaveLength(carousels(r));
+        expect(at.every((i, k) => i > 0 && (k === 0 || i - at[k - 1] > 1)), `runda ${r}: ${at}`).toBe(true);
+        expect(swaps.every((step) => (step.length === 2 || step.length === 3) && new Set(step).size === step.length && step.every((p) => p >= 0 && p <= 2))).toBe(true);
+      });
+    }
+  });
+
+  test("karuzela kręci się w obie strony", () => {
+    const turns = new Set(all.flat().flatMap(({ swaps }) => swaps.filter((s) => s.length === 3).map((s) => (s[(s.indexOf(0) + 1) % 3]))));
+    expect(turns).toEqual(new Set([1, 2]));
+  });
+
+  test("ballAt: w karuzeli każdy kubek idzie na następne miejsce z listy", () => {
+    expect([0, 1, 2].map((ball) => ballAt({ ball, swaps: [[0, 1, 2]] }))).toEqual([1, 2, 0]);
+    expect([0, 1, 2].map((ball) => ballAt({ ball, swaps: [[2, 1, 0]] }))).toEqual([2, 0, 1]);
+    expect(ballAt({ ball: 0, swaps: [[0, 1], [0, 1, 2], [2, 0]] })).toBe(0);
+  });
+
+  test("kulkę widać 1 s w pierwszej rundzie, 0,6 s w dalszych", () => {
+    expect([showMs(0), showMs(1), showMs(19)]).toEqual([SHOW_MS, 600, 600]);
+  });
 });

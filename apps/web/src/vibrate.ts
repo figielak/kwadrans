@@ -24,7 +24,7 @@ export const VIBRATE = {
   record: [30, 50, 30],
   /** Moja piłka w dołku Minigolfa, czyste lądowanie w Wyścigu kurczaków. */
   cup: 30,
-  /** Klocki: klocek siada na planszy, znika linia, znika kilka linii naraz, nowa gwiazdka. */
+  /** Klocki: klocek siada na planszy (`place`, też na Wieży), znika linia (`line`, też cięcie w Torcie i Nożyczkach oraz celna próba w Kole, Środku i Odcieniu), znika kilka linii naraz, nowa gwiazdka. */
   place: 8,
   line: 25,
   lines: [30, 40, 60],

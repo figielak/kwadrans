@@ -109,6 +109,15 @@ export function openStats(path: string) {
   };
   // Po migracjach `scores`: wersja 3 importuje z nich historię.
   const history = openHistory(db, transaction);
+  // Wersja 4 (2026-12-23): gry, w których nowe zasady zmieniły wynik, zaczynają rekordy od zera. Dopiero po imporcie historii,
+  // żeby stare wyniki z niej nie wypadły; `results` i `matches` zostają.
+  if ((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version < 4) {
+    transaction(() => {
+      db.exec(`DELETE FROM scores WHERE game_id IN ('stoper', 'przytrzymaj', 'zaslona', 'rytm', 'stoj', 'kolo', 'srodek', 'nozyczki',
+        'kolor', 'balon', 'stroop', 'obrot', 'literowka', 'simon', 'kubki')`);
+      db.exec("PRAGMA user_version = 4");
+    });
+  }
 
   return {
     ...history,

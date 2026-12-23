@@ -1,7 +1,9 @@
-import { GAMES, type LobbyPlayer, nozyczkiAccepts, type NozyczkiCut, nozyczkiError, type NozyczkiPoint, NOZYCZKI_SHAPES, nozyczkiShare, nozyczkiSplit, type NozyczkiView } from "@kwadrans/games";
-import { type PointerEvent, useEffect, useState } from "react";
+import { GAMES, initials, type LobbyPlayer, NOZYCZKI_MIN_CUT, nozyczkiAccepts, type NozyczkiCut, nozyczkiError, nozyczkiHalf, type NozyczkiPoint, NOZYCZKI_SHAPES, nozyczkiShare, nozyczkiSplit, type NozyczkiView } from "@kwadrans/games";
+import { Fragment, type PointerEvent, useEffect, useState } from "react";
 import { grade, Intro, RoundTable, Scores, Stats, tenth, upTo } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
+import { VIBRATE } from "../vibrate.ts";
+import { NOZYCZKI_PAPER } from "./colors.ts";
 
 interface Props {
   view: NozyczkiView;
@@ -11,11 +13,18 @@ interface Props {
   onMove: (move: { type: "result"; cuts: NozyczkiCut[] }) => void;
 }
 
-/** Tyle ms widać obie części i błąd, zanim wskoczy następny kształt. */
+/** Tyle ms widać rozsunięte części i błąd, zanim wskoczy następny kształt. */
 const REVEAL_MS = 1500;
 /** Progi celności w punktach procentowych: do PERFECT „Idealnie!” na zielono, powyżej CLOSE kolor ostrzeżenia. */
 const PERFECT = 1;
 const CLOSE = 5;
+/** O tyle każda część odsuwa się od cięcia, w jednostkach viewBox (100 = bok kafla). */
+const APART = 2;
+/** Liczba na części stoi co najmniej tak daleko od cięcia i od krawędzi kafla, żeby dwie liczby na siebie nie weszły. */
+const LABEL_OFF = 13;
+
+/** Podpowiedź przy kolejnych kształtach: nowy rodzaj jest nazwany, zanim się go utnie. */
+const HINTS = ["Przetnij kształt na pół jednym ruchem", "Przetnij kształt na pół jednym ruchem", "Dziura się nie liczy, tylko papier", "Dwie wyspy to jeden kształt, liczą się razem", "Ostatni: długi i powyginany"];
 
 const percent = (n: number) => `${tenth(n)}%`;
 const path = (shape: NozyczkiPoint[]) => shape.map((p) => `${p.x * 100},${p.y * 100}`).join(" ");
@@ -26,11 +35,65 @@ function line({ a, b }: NozyczkiCut) {
   return { x1: a.x * 100 - dx, y1: a.y * 100 - dy, x2: a.x * 100 + dx, y2: a.y * 100 + dy };
 }
 
+/** Odcinek cięcia na kaflu, w kierunku ruchu palca: po nim biegnie iskra. */
+function spark({ a, b }: NozyczkiCut) {
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const [dx, dy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+  const t = (0.5 - a.x) * dx + (0.5 - a.y) * dy;
+  const [x, y] = [(a.x + t * dx) * 100, (a.y + t * dy) * 100];
+  return { x1: x - dx * 60, y1: y - dy * 60, x2: x + dx * 60, y2: y + dy * 60 };
+}
+/** Środek ciężkości części; mostki i dziury mają zerowe albo ujemne pole, więc same się rozliczają. */
+function center(shape: NozyczkiPoint[]) {
+  let [sum, x, y] = [0, 0, 0];
+  shape.forEach((p, i) => {
+    const q = shape[(i + 1) % shape.length];
+    const c = p.x * q.y - q.x * p.y;
+    sum += c;
+    x += (p.x + q.x) * c;
+    y += (p.y + q.y) * c;
+  });
+  return { x: (x / (3 * sum)) * 100, y: (y / (3 * sum)) * 100 };
+}
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** Rozcięty kształt: części rozsunięte, na większej nadmiar aż do linii, przy której byłoby po równo. Liczby i ruch tylko na dużym. */
+function Snipped({ shape, cut, index, big = false }: { shape: NozyczkiPoint[]; cut: NozyczkiCut; index: number; big?: boolean }) {
+  const halves = nozyczkiSplit(shape, cut);
+  const share = nozyczkiShare(shape, cut);
+  const perfect = nozyczkiError(shape, cut) <= PERFECT;
+  const ideal = nozyczkiHalf(shape, cut);
+  const length = Math.hypot(cut.b.x - cut.a.x, cut.b.y - cut.a.y) || 1;
+  const [nx, ny] = [-(cut.b.y - cut.a.y) / length, (cut.b.x - cut.a.x) / length];
+  return halves.map((half, i) => {
+    // Część 0 leży po stronie normalnej, część 1 po przeciwnej.
+    const side = i ? -1 : 1;
+    const part = i ? 1 - share : share;
+    // Nadmiar: pas większej części między cięciem a linią równego podziału.
+    const extra = !perfect && part > 0.5 ? nozyczkiSplit(half, ideal)[i ? 0 : 1] : null;
+    const mid = center(half);
+    const away = Math.max(0, LABEL_OFF - side * ((mid.x - cut.a.x * 100) * nx + (mid.y - cut.a.y * 100) * ny));
+    const label = { x: clamp(mid.x + side * nx * away, 14, 86), y: clamp(mid.y + side * ny * away, 6, 94) };
+    return (
+      <g key={i} className={big ? "animate-[tort-apart_0.3s_var(--ease-settle)]" : undefined} style={{ transform: `translate(${side * nx * APART}px, ${side * ny * APART}px)` }}>
+        <polygon points={path(half)} fill={NOZYCZKI_PAPER[index]} />
+        {extra && <polygon points={path(extra)} fill="var(--color-warning)" className="opacity-70" />}
+        {big && perfect && <polygon points={path(half)} className="animate-[tort-shine_0.5s_ease-out_both] fill-success" />}
+        {big && (
+          <text x={label.x} y={label.y} dy="0.36em" textAnchor="middle" className="fill-fg stroke-bg font-mono text-[6px] font-bold tabular-nums" strokeWidth={1.6} paintOrder="stroke" strokeLinejoin="round">
+            {percent(part * 100)}
+          </text>
+        )}
+      </g>
+    );
+  });
+}
+
 /** Podgląd na ekranie instrukcji: kształt, przez który miga linia cięcia. */
 export function Preview() {
   return (
     <svg viewBox="0 0 100 100" className="h-28">
-      <path d="M22 48 C20 24 44 14 60 22 S88 40 78 62 S44 90 30 76 S23 60 22 48Z" className="fill-surface stroke-fg" strokeWidth={2} />
+      <path d="M22 48 C20 24 44 14 60 22 S88 40 78 62 S44 90 30 76 S23 60 22 48Z" fill={NOZYCZKI_PAPER[0]} />
       <line x1={10} y1={72} x2={92} y2={26} className="animate-[preview-half_2s_linear_infinite] stroke-success opacity-0 [animation-delay:-1s]" strokeWidth={2} strokeDasharray="5 4" />
     </svg>
   );
@@ -45,8 +108,9 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
   useLive(cuts.length);
   /** Prosta pod palcem: od miejsca dotknięcia do palca; liczy się dopiero puszczenie. */
   const [aim, setAim] = useState<NozyczkiCut | null>(null);
-  /** Ile razy z rzędu ruch nie był cięciem; klucz potrząśnięcia i podpowiedzi. */
+  /** Ile razy z rzędu ruch nie był cięciem (klucz potrząśnięcia) i dlaczego ostatni nim nie był. */
   const [miss, setMiss] = useState(0);
+  const [reason, setReason] = useState("");
   const index = phase === "reveal" ? cuts.length - 1 : cuts.length;
   const color = players.find((p) => p.id === me)?.color;
   const errors = (list: NozyczkiCut[]) => list.map((c, i) => nozyczkiError(view.shapes[i], c));
@@ -79,8 +143,10 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
     setAim(null);
     // Za krótki ruch albo prosta obok kształtu to nie odpowiedź (serwer też by ją odrzucił): runda trwa dalej, bez kary.
     if (!nozyczkiAccepts(view.shapes[index], cut)) {
+      setReason(Math.hypot(cut.b.x - cut.a.x, cut.b.y - cut.a.y) < NOZYCZKI_MIN_CUT ? "Za krótki ruch, przeciągnij przez kształt" : "Linia minęła kształt");
       return setMiss(miss + 1);
     }
+    navigator.vibrate?.(VIBRATE.line);
     setMiss(0);
     setCuts([...cuts, cut]);
     setPhase("reveal");
@@ -95,11 +161,30 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
   if (!playing || phase === "sent") {
     // Na koniec cięcia wszystkich w jednej tabeli; w trakcie tylko własne.
     const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: errors(view.cuts[r.id]) }));
+    const built = shown.filter((r) => r.errors.length > 0);
+    const labels = initials(built.map((r) => r.nick));
     return (
       <>
         <Scores rows={rows} />
-        <p className="text-sm text-fg-muted">Suma błędów z {NOZYCZKI_SHAPES} kształtów, mniej znaczy lepiej.</p>
-        {shown.length > 0 && <RoundTable heads={view.shapes.map((_, i) => i + 1)} rows={shown} perfect={PERFECT} close={CLOSE} unit="o ile % części odbiegają od połowy" shortUnit="%" />}
+        {rows.length > 1 && <p className="text-sm text-fg-muted">Suma błędów z {NOZYCZKI_SHAPES} kształtów, mniej znaczy lepiej.</p>}
+        {shown.length > 0 && (
+          <RoundTable heads={view.shapes.map((_, i) => i + 1)} rows={shown} perfect={PERFECT} close={CLOSE} unit="o ile % części odbiegają od połowy" shortUnit="%">
+            {built.map((r, n) => (
+              <div key={r.id} className="flex items-center gap-1" role="img" aria-label={`Kształty: ${r.nick}`}>
+                {built.length > 1 && (
+                  <span className="w-6 shrink-0 text-sm font-semibold" style={{ color: r.color }}>
+                    {labels[n]}
+                  </span>
+                )}
+                {view.shapes.map((sh, i) => (
+                  <svg key={i} viewBox="0 0 100 100" className="h-12 min-w-0 flex-1">
+                    <Snipped shape={sh} cut={view.cuts[r.id][i]} index={i} />
+                  </svg>
+                ))}
+              </div>
+            ))}
+          </RoundTable>
+        )}
       </>
     );
   }
@@ -109,7 +194,7 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
       <Intro
         preview={<Preview />}
         time={`${NOZYCZKI_SHAPES} kształtów po jednym cięciu, razem ${upTo(GAMES.nozyczki.turnSeconds!)}`}
-        task="Przeciągnij palcem przez kształt tak, żeby obie części były równe. Liczy się prosta w chwili puszczenia"
+        task="Przeciągnij palcem przez kształt, żeby papieru po obu stronach było tyle samo. Tnie puszczenie palca"
         score="Liczy się, o ile części odbiegają od połowy. Mniej znaczy lepiej"
         onStart={() => setPhase("play")}
       />
@@ -119,10 +204,9 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
   const shape = view.shapes[index];
   const done = phase === "reveal" ? cuts[index] : null;
   const error = done ? nozyczkiError(shape, done) : 0;
-  const part = done ? nozyczkiShare(shape, done) * 100 : 0;
   const tone = grade(error, PERFECT, CLOSE);
   // Prostą widać dopiero, gdy ruch ma kierunek (dwa różne punkty).
-  const drawn = done ?? (aim && (aim.a.x !== aim.b.x || aim.a.y !== aim.b.y) ? aim : null);
+  const drawn = !done && aim && (aim.a.x !== aim.b.x || aim.a.y !== aim.b.y) ? aim : null;
 
   // Na niskim ekranie kafel maleje, żeby wiersz pod nim mieścił się bez przewijania (21rem = nagłówek gry + wiersze nad i pod kaflem).
   return (
@@ -141,27 +225,36 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
         onPointerCancel={() => setAim(null)}
       >
         <svg key={miss} viewBox="0 0 100 100" className={`absolute inset-0 size-full ${miss ? "animate-[shake_0.3s_ease-out]" : ""}`} aria-hidden>
+          {/* Papier bez obrysu: mostki do dziury i do drugiej wyspy mają zerową szerokość, a obrys by je pokazał. */}
           {done ? (
-            // Obie części w kolorze gracza, różne krycie; bez obrysu, bo kawałki jednej strony łączą odcinki o zerowej szerokości.
-            nozyczkiSplit(shape, done).map((half, i) => <polygon key={i} points={path(half)} fill={color} fillOpacity={i ? 0.35 : 0.8} />)
+            <Fragment key={index}>
+              <Snipped shape={shape} cut={done} index={index} big />
+              <line {...spark(done)} pathLength={1} className="animate-[nozyczki-spark_0.25s_ease-out_both] stroke-fg" strokeWidth={2} strokeLinecap="round" strokeDasharray="0.35 3" />
+            </Fragment>
           ) : (
-            <polygon points={path(shape)} className="fill-surface stroke-fg" strokeWidth={0.8} strokeLinejoin="round" />
+            <polygon points={path(shape)} fill={NOZYCZKI_PAPER[index]} />
           )}
-          {drawn && <line {...line(drawn)} stroke={done ? "var(--color-fg)" : color} strokeWidth={done ? 0.6 : 0.8} strokeDasharray={done ? undefined : "2 1.5"} />}
+          {/* Ciemny ślad pod linią: kolor gracza czyta się na każdym papierze. Kropka: tu zaczął się ruch, wokół niej linia się obraca. */}
+          {drawn && (
+            <>
+              <line {...line(drawn)} className="stroke-bg" strokeWidth={2.2} />
+              <line {...line(drawn)} stroke={color} strokeWidth={1} strokeDasharray="2.5 1.5" />
+              <circle cx={drawn.a.x * 100} cy={drawn.a.y * 100} r={1.8} fill={color} className="stroke-bg" strokeWidth={0.8} />
+            </>
+          )}
         </svg>
       </div>
       <p className="flex h-10 items-center justify-center gap-3" role="status">
         {done ? (
           <>
             {error <= PERFECT && <span className="text-lg font-semibold text-success">Idealnie!</span>}
-            <span className={`font-mono text-2xl font-semibold tabular-nums ${tone.text}`}>
-              {percent(part)} | {percent(100 - part)}
-            </span>
+            {error > PERFECT && <span className="text-sm text-fg-muted">Od połowy o</span>}
+            <span className={`font-mono text-3xl font-semibold tabular-nums ${tone.text}`}>{percent(error)}</span>
           </>
         ) : miss ? (
-          <span className="text-sm text-warning-text">Przetnij kształt</span>
+          <span className="text-sm text-warning-text">{reason}</span>
         ) : (
-          <span className="text-sm text-fg-muted">Przetnij kształt na pół jednym ruchem</span>
+          <span className="text-sm text-fg-muted">{HINTS[index]}</span>
         )}
       </p>
     </section>

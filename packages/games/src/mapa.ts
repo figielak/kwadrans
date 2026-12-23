@@ -1,8 +1,14 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
+import { type GameDefinition, type PlayerId, ranked, type Rng, shuffle } from "./core.ts";
 import { CITIES } from "./mapa-dane.ts";
 
 export const ROUNDS = 10;
+/** Partia idzie od łatwych do trudnych: ile rund i z ilu kolejnych miast puli (od największego). */
+export const TIERS = [
+  { rounds: 3, pool: 15 },
+  { rounds: 4, pool: 20 },
+  { rounds: 3, pool: CITIES.length - 35 },
+];
 /** Pole gry: prostokąt geograficzny w stopniach, kontur Polski z marginesem. */
 export const BOUNDS = { west: 13.9, east: 24.3, south: 48.9, north: 54.95 };
 /** Kara za rundę po limicie czasu w km; więcej niż przekątna pola, czyli niż najgorsza uczciwa runda. */
@@ -56,6 +62,16 @@ export const error = (city: Place, tap: Point): number => Math.round(distance(ci
 // NaN i nieskończoność też tu odpadają: porównanie z NaN jest fałszywe.
 const inField = (v: number) => v >= 0 && v <= 1;
 
+/** Miasta partii: z każdego progu losowe, progi po kolei. */
+function draw(rng: Rng): City[] {
+  let from = 0;
+  return TIERS.flatMap(({ rounds, pool }) => {
+    const tier = CITIES.slice(from, from + pool);
+    from += pool;
+    return shuffle(tier, rng).slice(0, rounds).map(([name, lat, lon]) => ({ name, lat, lon }));
+  });
+}
+
 // ponytail: miasta ze współrzędnymi są w widoku od startu (ekran pokazuje je w odsłonie), da się podejrzeć; między znajomymi wystarczy.
 export const mapa: GameDefinition<State, Move> = {
   id: "mapa",
@@ -71,7 +87,7 @@ export const mapa: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    cities: shuffle(CITIES, rng).slice(0, ROUNDS).map(([name, lat, lon]) => ({ name, lat, lon })),
+    cities: draw(rng),
     results: {},
     taps: {},
   }),

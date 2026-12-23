@@ -1,12 +1,19 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
+import { type GameDefinition, type PlayerId, ranked, type Rng, shuffle } from "./core.ts";
 
 export const ROUNDS = 10;
 export const MIN_YEAR = 1900;
 export const MAX_YEAR = 2025;
+/** Ile wydarzeń partii pochodzi z której epoki (`to`: ostatni rok); proporcje jak w puli, więc trudność prawie nie zależy od losowania. */
+export const EPOCHS = [
+  { to: 1949, rounds: 3 },
+  { to: 1979, rounds: 2 },
+  { to: 1999, rounds: 2 },
+  { to: MAX_YEAR, rounds: 3 },
+];
 /** Limit rundy na kliencie: po nim zatwierdza się rok ustawiony na suwaku. */
 export const ROUND_MS = 20000;
-/** Tyle ms widać prawdziwy rok, potem sama wskakuje następna runda. */
+/** Najwyżej tyle ms widać prawdziwy rok, potem sama wskakuje następna runda; dotknięcie skraca odsłonę. */
 export const REVEAL_MS = 2500;
 
 export type Event = { text: string; year: number };
@@ -207,6 +214,17 @@ export const EVENTS: Event[] = [
   { text: "Igrzyska olimpijskie w Paryżu", year: 2024 },
 ];
 
+/** Wydarzenia partii: z każdej epoki jej liczba, kolejność losowa. */
+function draw(rng: Rng): Event[] {
+  let from = MIN_YEAR;
+  const events = EPOCHS.flatMap(({ to, rounds }) => {
+    const epoch = EVENTS.filter((e) => e.year >= from && e.year <= to);
+    from = to + 1;
+    return shuffle(epoch, rng).slice(0, rounds);
+  });
+  return shuffle(events, rng);
+}
+
 // ponytail: lata są w widoku od startu (jak kropki i cele w Kolorze), da się podejrzeć; między znajomymi wystarczy.
 export const rok: GameDefinition<State, Move> = {
   id: "rok",
@@ -224,7 +242,7 @@ export const rok: GameDefinition<State, Move> = {
 
   setup: (players, rng) => ({
     players,
-    events: shuffle(EVENTS, rng).slice(0, ROUNDS),
+    events: draw(rng),
     results: {},
     answers: {},
     progress: {},

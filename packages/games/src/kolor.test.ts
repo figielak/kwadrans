@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { createRng } from "./core.ts";
-import { COUNT, distance, type Hsb, hints, kolor as game, type Move, type State } from "./kolor.ts";
+import { COUNT, DECOY_RANGE, deltaE, distance, type Hsb, hints, kolor as game, type Move, PAIR_FROM, type State } from "./kolor.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy naraz, każdy odtwarza te same 5 kolorów (HSB, całkowite: H 0-359, S i B 0-100),
-// - odległość koloru to ΔE (CIE76) w Lab, ucięta do 100; wynik = suma w dziesiątych częściach,
+// - w dwóch ostatnich rundach widać dwa kolory naraz, a gracz odtwarza ten, który gra wskaże po ich zniknięciu,
+// - odległość koloru to podwojone ΔE (CIEDE2000), ucięta do 100; wynik = suma w dziesiątych częściach,
 // - mniejsza suma wyżej; pusta odpowiedź (limit czasu) = 100 za każdy kolor.
 
 const A = "ania";
@@ -38,7 +39,45 @@ test("5 kolorów w zakresach, rewanż ma inne wyzwanie", () => {
   expect(game.setup([A, B], createRng(2)).targets).not.toEqual(s.targets);
 });
 
+describe("dwa kolory naraz", () => {
+  const games = Array.from({ length: 200 }, (_, i) => game.setup([A, B], createRng(i + 1)));
+  test("tylko w dwóch ostatnich rundach", () => {
+    expect(PAIR_FROM).toBe(3);
+    for (const s of games) expect(s.decoys.map((d) => d !== null)).toEqual([false, false, false, true, true]);
+  });
+  test("drugi kolor jest wyraźnie inny, ale nie skrajnie, i mieści się w zakresach celów", () => {
+    expect(DECOY_RANGE).toEqual([30, 70]);
+    for (const s of games) s.decoys.forEach((d, i) => {
+      if (!d) return;
+      const gap = distance(s.targets[i], d.color);
+      expect(gap).toBeGreaterThanOrEqual(DECOY_RANGE[0]);
+      expect(gap).toBeLessThanOrEqual(DECOY_RANGE[1]);
+      expect([d.color.h, d.color.s, d.color.b].every(Number.isInteger)).toBe(true);
+      expect(d.color.s).toBeGreaterThanOrEqual(25);
+      expect(d.color.b).toBeGreaterThanOrEqual(30);
+    });
+  });
+  test("wskazany kolor stoi raz z lewej, raz z prawej", () => {
+    const left = games.flatMap((s) => s.decoys).filter((d) => d?.left).length;
+    expect(left).toBeGreaterThan(140);
+    expect(left).toBeLessThan(260);
+  });
+  test("zmiana kształtu stanu podbija wersję", () => expect(game.stateVersion).toBe(1));
+});
+
 describe("odległość", () => {
+  // Pary wzorcowe z pracy Sharmy, Wu i Dalala o CIEDE2000.
+  test.each([
+    [[50, 2.6772, -79.7751], [50, 0, -82.7485], 2.0425],
+    [[50, 0, 0], [50, -1, 2], 2.3669],
+    [[50, 2.49, -0.001], [50, -2.49, 0.0009], 7.1792],
+    [[50, 2.5, 0], [73, 25, -18], 27.1492],
+    [[60.2574, -34.0099, 36.2677], [60.4626, -34.1751, 39.4387], 1.2644],
+    [[2.0776, 0.0795, -1.135], [0.9033, -0.0636, -0.5514], 0.9082],
+  ])("ΔE %j %j", (a, b, expected) => {
+    expect(deltaE(a, b)).toBeCloseTo(expected, 4);
+    expect(deltaE(b, a)).toBeCloseTo(expected, 4);
+  });
   test("ten sam kolor = 0", () => expect(distance({ h: 120, s: 60, b: 70 }, { h: 120, s: 60, b: 70 })).toBe(0));
   test("czarny i biały = 100", () => expect(distance(BLACK, WHITE)).toBeCloseTo(100, 0));
   test("barwa zawija się: 359 blisko 0", () =>
@@ -113,6 +152,11 @@ describe("Odcień: podpowiedzi po zatwierdzeniu", () => {
     expect(hints(t, { ...t, h: 10 })).toEqual(["za bardzo w stronę czerwieni"]);
     expect(hints({ ...t, h: 0 }, { ...t, h: 340 })).toEqual(["za bardzo w stronę magenty"]);
     expect(hints({ ...t, h: 350 }, { ...t, h: 20 })).toEqual(["za bardzo w stronę czerwieni"]);
+  });
+
+  test("odpowiedź, która minęła jedną barwę, nazywa tę, przy której stoi", () => {
+    expect(hints({ ...t, h: 141 }, { ...t, h: 81 })).toEqual(["za bardzo w stronę żółci"]);
+    expect(hints({ ...t, h: 100 }, { ...t, h: 170 })).toEqual(["za bardzo w stronę cyjanu"]);
   });
 });
 

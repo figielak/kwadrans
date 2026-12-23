@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng, soloState } from "./core.ts";
-import { ITEMS, LIST, MAX_MS, type Move, score, SHELF, SHOW_MS, type State, type View, zakupy as game } from "./zakupy.ts";
+import { ITEMS, LIST, MAX_MS, type Move, score, SHELF, SHOW_MS, SIMILAR, type State, TWINS, type View, zakupy as game } from "./zakupy.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
 // - 1-6 graczy grają naraz u siebie; jedna runda: 10 s widać listę 10 przedmiotów, potem półkę z 20,
@@ -299,5 +299,33 @@ describe("pełny czas wybierania", () => {
     expect(automatic.results[A]).toEqual({ score: 8, hits: 10, wrong: 2, ms: MAX_MS });
     expect(automatic.results[A]).not.toEqual(send(initial, A, game.timeoutMove!(initial, A, createRng(1))).results[A]);
     expect(JSON.stringify(initial)).toBe(before);
+  });
+});
+
+// Zmiana zasad 2026-12-23: część przedmiotów spoza listy to podobne „bliźniaki” tych z listy.
+describe("podobne przedmioty na półce", () => {
+  const group = (item: string) => SIMILAR.findIndex((g) => g.includes(item));
+
+  test("grupy podobnych są rozłączne, z puli, po co najmniej dwa, i jest ich więcej niż bliźniaków w partii", () => {
+    const all = SIMILAR.flat();
+    expect(new Set(all).size).toBe(all.length);
+    for (const item of all) expect(ITEMS).toContain(item);
+    for (const g of SIMILAR) expect(g.length).toBeGreaterThanOrEqual(2);
+    expect(TWINS).toBe(6);
+    expect(SIMILAR.length).toBeGreaterThan(TWINS);
+  });
+
+  test("co najmniej 6 przedmiotów spoza listy ma na liście podobny z własnej pary", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = fresh([A], seed);
+      const groups = (at: number[]) => new Set(at.map((i) => group(s.items[i])).filter((g) => g >= 0));
+      const on = groups(s.listed);
+      expect([...groups(others(s))].filter((g) => on.has(g)).length, `seed ${seed}`).toBeGreaterThanOrEqual(TWINS);
+    }
+  });
+
+  test("bliźniak nie zdradza odpowiedzi: na liście bywa każdy przedmiot z grupy", () => {
+    const listed = new Set(Array.from({ length: 400 }, (_, seed) => fresh([A], seed + 1)).flatMap((s) => s.listed.map((i) => s.items[i])));
+    for (const item of ITEMS) expect(listed, item).toContain(item);
   });
 });
