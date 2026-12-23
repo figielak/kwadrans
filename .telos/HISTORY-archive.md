@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-18 phase 07: closed 07-atrakcyjnosc: etapy 0-3 (pomiar, wyniki, wspólny start, live, chwile i reakcje, głosowanie, tabela wieczoru, Szybka seria, podsumowanie wieczoru), 23/23 zadań; etapy 4-5 przeniesione do osobnej fazy
 - 2026-11-10 phase 16: closed 16-kropki-i-kreski: gra główna Kropki i kreski (2-4 osoby, plansze 3×3, 5×5, 7×7) z testami zasad, ekranem, lobby, kartą Jak grać i odbiorem technicznym
 - 2026-11-10 decision 16: D-04: id gry to kropki-i-kreski (klucz rankingu w SQLite, nie zmienia się), limit tury 60 s, po limicie losowa wolna kreska, remis na szczycie bez zwycięzcy, nazwa w UI „Kropki i kreski”
 - 2026-11-09 phase 15: closed 15-jak-grac: 11 gier głównych ma kartę Jak grać (sekcja w Setup i okienko w partii), test pilnuje kompletu, odbiór 360×640 przy 2 i 6 graczach; znana wada: Kampus Tour bez ikony w partii
