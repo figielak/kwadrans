@@ -885,6 +885,26 @@ html {
   }
 }
 
+/* Literówka po pomyłce: błędna pisownia stoi chwilę i gaśnie, a poprawna wskakuje na jej miejsce. */
+@keyframes spell-out {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Literówka po pomyłce: poprawna pisownia pojawia się, gdy błędna gaśnie (para do spell-out). */
+@keyframes spell-in {
+  0%,
+  60% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
 /* Podgląd Obrotu: druga figura obraca się i nakłada na pierwszą (`--fit`), a po dojściu zmienia kolor (`--fit-color`). */
 @keyframes fit-over {
   0%,

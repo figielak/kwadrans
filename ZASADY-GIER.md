@@ -543,15 +543,23 @@ Przebieg, walidacja i ekran końcowy jak w Kolorze liter (`quiz.ts`, `Quiz.tsx`)
 Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.tsx`); inne są plansze.
 - 30 s. Plansza to 4 słowa w siatce 2×2 (`WORDS`): trzy napisane poprawnie, jedno z błędem ortograficznym. Gracz dotyka błędnego.
 - Błędy są tylko trzech rodzajów: ó/u, rz/ż, ch/h („żeka”, „chałas”). Lista par `[poprawne, błędne]` jest w `literowka-dane.ts` (`PAIRS`):
-  co najmniej 100 par, małe litery, 4-12 liter. Błędna forma nie może być prawdziwym słowem (odpadają pary typu morze/może, lód/lud).
+  co najmniej 300 par, po około jednej trzeciej na rodzaj błędu, małe litery, 4-12 liter. Błędna forma nie może być prawdziwym słowem (odpadają pary typu morze/może, lód/lud).
 - Serwer losuje 200 plansz, te same dla wszystkich: tasuje listę par i rozdaje po 4 na planszę, a po wyczerpaniu listy tasuje od nowa,
-  więc w pierwszych 45 planszach (na tyle starcza lista 181 par) żadne słowo się nie powtarza. Jedna z czterech par pokazuje formę błędną, pozostałe poprawną.
+  więc w pierwszych 84 planszach (na tyle starcza lista 336 par) żadne słowo się nie powtarza. Jedna z czterech par pokazuje formę błędną, pozostałe poprawną.
   Plansza `{ words, wrong }`: `wrong` to pozycja błędnego słowa (0-3), losowana po równo.
-- Pomyłka blokuje na 1 s i zabiera punkt, potem przychodzi następna plansza (bez drugiej próby i bez pokazywania poprawnej pisowni).
+- **Finał na odwrót**: plansze pokazane od 20. sekundy (`FLIP_MS`, ostatnie 10 s) mają te same słowa w przeciwnej pisowni (`board`):
+  trzy z błędem i jedno poprawne, które trzeba znaleźć. Stoi ono na pozycji `wrong`, więc stan gry się nie zmienia.
+  Decyduje chwila pokazania, więc plansza, która już stoi, zostaje bez zmian. Zmianę widać na plakietce „Teraz znajdź poprawne!”
+  nad słowami i obrysie siatki w kolorze gracza, z wibracją nowej fazy 40; zegar się nie zatrzymuje.
+  Dawne partie były bez finału i z krótszą listą słów; ich rekordy zostają w tym samym rankingu bez przeliczania, więc nie są w pełni porównywalne.
+- Pomyłka blokuje na 1 s i zabiera punkt, potem przychodzi następna plansza (bez drugiej próby). Przez blokadę błędne słowo poprawia się na oczach gracza,
+  a nad siatką stoi „ogród, nie ogrud”: zwykle chodzi o słowo przeoczone, w finale o dotknięte. Dobra odpowiedź jest zaznaczona.
+- Po partii widać najdłuższą serię, najszybszą odpowiedź i „Do zapamiętania”: poprawną pisownię najwyżej trzech ostatnich słów z pomyłek
+  (tylko na tym telefonie, serwer ich nie zapisuje). Seria świeci od 5, 10 i 20 trafień.
 - Wynik = trafienia − pomyłki, nie mniej niż 0, więcej lepiej. Przy remisie niższa średnia czasu trafień; dwa wyniki bez trafień to remis.
   Liczy go klient jak w Obrocie (serwer zna `wrong`, więc mógłby liczyć sam z listy odpowiedzi, gdyby ktoś zaczął oszukiwać).
 - Limit czasu: zero trafień i zero pomyłek.
-- Ekran: cztery kafle ze słowami, pod nimi „Które słowo ma błąd?”; na końcu tabela z punktami, średnim czasem i błędami (jak w Obrocie).
+- Ekran: „Które słowo ma błąd?”, pod nim cztery kafle ze słowami; na końcu tabela z punktami, średnim czasem i błędami (jak w Obrocie).
 
 ### Mapa (`mapa`)
 - 10 rund, w każdej nazwa miasta; gracz wskazuje je na konturze Polski (sam kontur, bez rzek i województw).

@@ -311,7 +311,9 @@ animacja tylko go dogania na ekranie.
   | `title-pop` | „Wygrywasz!” w nagłówku gry (też Kampus Tour), tylko u zwycięzcy; przegrany i remis bez animacji, jedyny tytuł z animacją | `0.5s` |
   | `tile-hit` | trafienie: zielony błysk kafelka | `0.35s` |
   | `tile-miss` | pomyłka: potrząśnięcie z tłem `warning-soft`, obrysem `warning` i tekstem `warning-text` | `0.35s` |
-  | `quiz-point` | quizy z żywszymi reakcjami (Kolor liter, Inny element, Obrót): „+1”, w siatce razem ze znalezionym symbolem, leci po trafieniu od krawędzi pytania do licznika, nigdy przez pytanie | `0.3s` |
+  | `quiz-point` | quizy z żywszymi reakcjami (Kolor liter, Inny element, Obrót, Literówka): „+1”, w siatce razem ze znalezionym symbolem albo słowem w poprawnej pisowni, leci po trafieniu od krawędzi pytania do licznika, nigdy przez pytanie | `0.3s`; `0.6s` ze słowem |
+  | `spell-out` | Literówka po pomyłce: błędna pisownia stoi chwilę i gaśnie | `0.35s` |
+  | `spell-in` | Literówka po pomyłce: poprawna pisownia wskakuje na miejsce błędnej (para do `spell-out`) | `0.35s` |
   | `fit-over` | podgląd Obrotu na ekranie instrukcji: druga figura obraca się i nakłada na pierwszą, a po dojściu zmienia kolor (pasuje albo nie) | `4.8s` |
   | `piece-fall` | ucięty kawałek klocka Wieży spada po wyniku | `0.5s` |
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |

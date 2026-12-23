@@ -17,14 +17,22 @@ interface Props {
   preview: ReactNode;
   /**
    * Pytanie i cztery odpowiedzi dla pytania nr i; correct to indeks dobrej.
-   * `wrong`: trwa sekunda blokady po pomyłce (z `explain` pytanie wtedy stoi i może pokazać dowód).
-   * Z `cols` (Inny element) nie ma kafla z pytaniem, a odpowiedzi to siatka o tylu kolumnach z linią `status` pod spodem.
+   * `wrong`: trwa sekunda blokady po pomyłce (z `explain` pytanie wtedy stoi i może pokazać dowód), `tapped`: którą odpowiedź dotknięto.
+   * Z `cols` (Inny element) nie ma kafla z pytaniem, a odpowiedzi to siatka o tylu kolumnach z linią `status` pod spodem (`above`: nad siatką).
+   * `names`: nazwy odpowiedzi w siatce dla czytnika ekranu; `found`: co leci do licznika po trafieniu zamiast samej odpowiedzi.
    */
-  question: (i: number, twisted: boolean, wrong: boolean) => { prompt?: ReactNode; options: ReactNode[]; correct: number; cols?: number; status?: ReactNode };
+  question: (
+    i: number,
+    twisted: boolean,
+    wrong: boolean,
+    tapped?: number,
+  ) => { prompt?: ReactNode; options: ReactNode[]; correct: number; cols?: number; status?: ReactNode; above?: boolean; names?: string[]; found?: ReactNode };
   /** Żywsze reakcje: „+1” leci do licznika, seria zapala się od 5 trafień, a na końcu stoi najdłuższa seria i najszybsza odpowiedź. */
   lively?: boolean;
   /** Po pomyłce pytanie zostaje na ekranie z zaznaczoną dobrą odpowiedzią i tym zdaniem (nie łączyć z `retry`: zdradziłoby odpowiedź). */
   explain?: (i: number, option: number, twisted: boolean) => ReactNode;
+  /** Co warto zapamiętać z pomyłki: lista stoi po partii pod wynikiem. */
+  remember?: (i: number, option: number, twisted: boolean) => string;
   /** Siatka (`cols`): po pomyłce zostaje jasna, z krzyżykiem na dotkniętym polu i tym zdaniem, więc w czasie blokady można dalej szukać. */
   searchOn?: string;
   /** Po czasie ostatnie pytanie stoi jeszcze `LAST_MS` z zaznaczoną dobrą odpowiedzią i tym zdaniem; wynik jest już wtedy policzony. */
@@ -44,6 +52,9 @@ interface Props {
 
 /** Bez kary losowe klepanie byłoby szybsze niż myślenie. */
 export const BLOCK_MS = QUIZ_BLOCK_MS;
+
+/** Najwyżej tyle pozycji „Do zapamiętania”, od ostatniej pomyłki: jedna linia na 360 px, dłuższa lista wypchnęłaby rekordy pod tacę. */
+const REMEMBER = 3;
 
 /** Tyle stoi odsłona ostatniego pytania (`reveal`), zanim wynik pójdzie na serwer. */
 const LAST_MS = 1500;
@@ -150,7 +161,7 @@ export function QuizPreview({ prompt, options, correct, marks }: { prompt: React
   );
 }
 
-export function Quiz({ view, me, players, ranking, winner, task, preview, question, lively, explain, searchOn, reveal, twistAt, retry, points, note, score = "Liczą się trafienia, pomyłka blokuje na sekundę", onMove, onRound }: Props) {
+export function Quiz({ view, me, players, ranking, winner, task, preview, question, lively, explain, remember, searchOn, reveal, twistAt, retry, points, note, score = "Liczą się trafienia, pomyłka blokuje na sekundę", onMove, onRound }: Props) {
   const playing = view.players.includes(me) && !(me in view.results);
   const [phase, setPhase] = useState<Phase>("intro");
   const [index, setIndex] = useState(0);
@@ -160,7 +171,7 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
   const [flash, setFlash] = useState<{ i: number; ok: boolean; id: number } | null>(null);
   const [twisted, setTwisted] = useState(false);
   const color = players.find((p) => p.id === me)?.color;
-  const run = useRef({ start: 0, shownAt: 0, times: [] as number[], errors: 0, streak: 0, best: 0, timer: 0, accepting: false, blockedUntil: 0, sent: false });
+  const run = useRef({ start: 0, shownAt: 0, times: [] as number[], errors: 0, missed: [] as string[], streak: 0, best: 0, timer: 0, accepting: false, blockedUntil: 0, sent: false });
   // Rośnie przy trafieniu; gry z punktami pokazują rywalom to samo, co gracz widzi u siebie.
   useLive(points ? points(run.current) : run.current.times.length);
 
@@ -177,7 +188,7 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
 
   function start() {
     const t = Math.round(performance.now());
-    run.current = { start: t, shownAt: t, times: [], errors: 0, streak: 0, best: 0, timer: 0, accepting: false, blockedUntil: 0, sent: false };
+    run.current = { start: t, shownAt: t, times: [], errors: 0, missed: [], streak: 0, best: 0, timer: 0, accepting: false, blockedUntil: 0, sent: false };
     setPhase("play");
   }
 
@@ -214,13 +225,14 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
       r.streak++;
       r.best = Math.max(r.best, r.streak);
       r.times.push(took);
-      if (asked.cols) setFound(asked.options[option]);
+      if (asked.cols) setFound(asked.found ?? <span className="flex size-7 items-center justify-center">{asked.options[option]}</span>);
       next(now);
     } else {
       // Błysk pomyłki zostaje na dotkniętym przycisku (pytanie stoi przez blokadę); trafienie błyska licznikiem,
       // bo po nim od razu jest nowe pytanie i błysk trafiłby w przypadkową odpowiedź.
       setFlash((f) => ({ i: option, ok, id: (f?.id ?? 0) + 1 }));
       r.errors++;
+      if (remember) r.missed.unshift(remember(index, option, twisted));
       r.streak = 0;
       navigator.vibrate?.(VIBRATE.mistake);
       r.blockedUntil = now + BLOCK_MS;
@@ -250,7 +262,8 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
   useEffect(() => onRound?.(idle ? null : QUIZ_DURATION_MS), [idle]);
 
   if (!playing || phase === "sent") {
-    const { times, best } = run.current;
+    const { times, best, missed } = run.current;
+    const lessons = [...new Set(missed)].slice(0, REMEMBER);
     return (
       <>
         <Results view={view} me={me} players={players} ranking={ranking} winner={winner} points={points} note={note} />
@@ -258,6 +271,11 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
         {lively && times.length > 0 && (
           <p className="text-center text-sm text-fg-muted">
             Najdłuższa seria <b className="font-mono text-fg tabular-nums">{best}</b> · najszybciej <b className="font-mono text-fg tabular-nums">{duration(Math.min(...times))}</b>
+          </p>
+        )}
+        {lessons.length > 0 && (
+          <p className="-mt-3 text-center text-sm text-fg-muted">
+            Do zapamiętania: <b className="text-fg">{lessons.join(" · ")}</b>
           </p>
         )}
       </>
@@ -276,25 +294,32 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
     );
   }
 
-  const q = question(index, twisted, phase === "wrong");
+  const q = question(index, twisted, phase === "wrong", flash?.i);
   const hits = run.current.times.length;
   const counted = (value: ReactNode) => (
     <span key={hits} className={hits ? "inline-block animate-[tile-hit_0.35s_ease-out] rounded-card px-1" : "px-1"}>{value}</span>
   );
-  /** Start przy górnej krawędzi pytania i lot w górę, do licznika: nigdy nie przechodzi przez pytanie. */
+  /** Start przy górnej krawędzi pytania (z `above` tuż nad jego linią) i lot w górę, do licznika: nigdy nie przechodzi przez pytanie. */
   // Przy wyniku 0 (więcej pomyłek niż trafień) licznik punktów stoi, więc „+1” by kłamało.
   const point = lively && hits > 0 && (!points || points(run.current) > 0) && (
     <b
       key={hits}
-      className="pointer-events-none absolute -top-1 left-4 z-10 flex animate-[quiz-point_0.3s_var(--ease-settle)_forwards] items-center gap-1 font-mono text-lg tabular-nums"
+      // Słowo (`found`) leci dłużej niż symbol, bo trzeba je przeczytać.
+      className={`pointer-events-none absolute left-4 z-10 flex items-center gap-1 font-mono text-lg tabular-nums ${q.above ? "-top-7" : "-top-1"} ${q.found ? "animate-[quiz-point_0.6s_var(--ease-travel)_forwards]" : "animate-[quiz-point_0.3s_var(--ease-settle)_forwards]"}`}
       style={{ color }}
       aria-hidden
     >
       +1
-      {found && <span className="flex size-7 items-center justify-center">{found}</span>}
+      {found}
     </b>
   );
   const last = phase === "last";
+  const status = q.cols && (
+    <p role="status" className={`relative flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : last ? "font-semibold text-success" : "text-fg-muted"}`}>
+      {last && reveal ? reveal(index) : phase === "wrong" ? (searchOn ?? (explain && flash ? explain(index, flash.i, twisted) : "Źle!")) : q.status}
+      {q.above && point}
+    </p>
+  );
   return (
     <div className="flex flex-1 flex-col gap-3">
       <Stats
@@ -315,16 +340,20 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
           {point}
         </div>
       )}
-      <div className={q.cols ? "relative grid gap-2" : "grid grid-cols-2 gap-3"} style={q.cols ? { gridTemplateColumns: `repeat(${q.cols}, minmax(0, 1fr))` } : undefined}>
-        {q.cols && point}
+      {q.above && status}
+      <div
+        className={q.cols ? "relative grid gap-2" : "grid grid-cols-2 gap-3"}
+        style={q.cols ? { gridTemplateColumns: `repeat(${q.cols}, minmax(0, 1fr))`, ...(twisted && { outline: `3px solid ${color}`, outlineOffset: 3, borderRadius: "var(--radius-chip)" }) } : undefined}
+      >
+        {q.cols && !q.above && point}
         {q.options.map((option, i) => (
           <button
             // Klucz z błysku: przycisk montuje się od nowa i animacja startuje jeszcze raz.
             key={i === flash?.i ? `${i}-${flash.id}` : i}
             type="button"
             disabled={phase !== "play"}
-            // Siatka figur (Inny element) nie ma tekstu w przycisku: nazwa z pozycji, bez zdradzania odpowiedzi.
-            aria-label={q.cols ? `Figura ${i + 1} z ${q.options.length}` : undefined}
+            // Siatka figur (Inny element) nie ma tekstu w przycisku: nazwa z pozycji, bez zdradzania odpowiedzi. Słowa (Literówka) mają `names`.
+            aria-label={q.names ? q.names[i] : q.cols ? `Figura ${i + 1} z ${q.options.length}` : undefined}
             onPointerDown={() => answer(i)}
             className={`relative flex touch-none select-none items-center justify-center border ${q.cols ? "aspect-square rounded-chip" : "min-h-24 gap-2 rounded-tile text-xl font-semibold"} ${
               last
@@ -334,15 +363,11 @@ export function Quiz({ view, me, players, ranking, winner, task, preview, questi
           >
             {searchOn && phase === "wrong" && i === flash?.i ? <X size={24} weight="bold" className="text-warning-text" aria-hidden /> : option}
             {last && i === q.correct && <span className="pointer-events-none absolute -inset-5 z-10 animate-[kapsle-hit_0.35s_ease-out_forwards] rounded-full border-4 border-success" aria-hidden />}
-            {phase === "wrong" && explain && i === q.correct && <Check size={20} weight="bold" className="text-success" aria-hidden />}
+            {phase === "wrong" && explain && i === q.correct && <Check size={20} weight="bold" className={`text-success ${q.cols ? "absolute top-3 right-3" : ""}`} aria-hidden />}
           </button>
         ))}
       </div>
-      {q.cols && (
-        <p role="status" className={`flex h-6 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : last ? "font-semibold text-success" : "text-fg-muted"}`}>
-          {last && reveal ? reveal(index) : phase === "wrong" ? (searchOn ?? "Źle!") : q.status}
-        </p>
-      )}
+      {!q.above && status}
     </div>
   );
 }
