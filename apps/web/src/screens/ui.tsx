@@ -1127,7 +1127,8 @@ export const IntroContext = createContext<{
 export function Intro({ time, task, score, preview, onStart }: { time: ReactNode; task: ReactNode; score: ReactNode; preview: ReactNode; onStart: () => void }) {
   const room = useContext(IntroContext);
   const live = room?.game.intro ?? false;
-  const stage = introStage({ seated: room?.seated ?? true, solo: !room || room.others.length === 0, began: room?.game.began.includes(room.me) ?? false, countdown: room?.game.countdown ?? false, intro: live });
+  const [resumed] = useState(!!room && !live);
+  const stage = introStage({ seated: room?.seated ?? true, solo: !room || room.others.length === 0, began: room?.game.began.includes(room.me) ?? false, countdown: room?.game.countdown ?? false, intro: live, resumed });
   // Termin od chwili odebrania wiadomości, jak w liczniku tury.
   const { deadline, receivedAt } = useMemo(() => {
     const at = Date.now();
@@ -1161,7 +1162,7 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
     return () => clearInterval(id);
   }, [stage === "countdown"]);
 
-  // Po odświeżeniu w trakcie partii instrukcja jest już zamknięta: wtedy nic nie rusza samo, tyka zwykły limit.
+  // Po odświeżeniu w trakcie partii instrukcja jest już zamknięta: wtedy nic nie rusza samo (gracz ma „Start”), tyka zwykły limit.
   useEffect(() => {
     if (room && autoStart(room.game)) ready();
     if (live) seen.current = true;
@@ -1212,7 +1213,7 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
           ))}
         </ul>
         {room?.record && <p className={`text-sm text-fg-muted tabular-nums ${group ? "" : "text-center"}`}>{room.record}</p>}
-        {group && (
+        {group && stage !== "resume" && (
           <div className="flex flex-col gap-1 text-sm">
             <Readers label="Gotowi" people={people.filter((p) => p.began)} />
             <Readers label="Czytają" people={people.filter((p) => !p.began)} />
@@ -1224,9 +1225,9 @@ export function Intro({ time, task, score, preview, onStart }: { time: ReactNode
       </section>
       {/* Akcja i czekanie mają tę samą wysokość, a termin startu zostaje także po „Gotowy”. */}
       <StickyBar className="mt-auto flex-col">
-        {stage === "reads" ? (
-          <button type="button" className="btn btn-primary w-full" onClick={ready}>
-            {group ? "Gotowy" : "Start"}
+        {stage === "reads" || stage === "resume" ? (
+          <button type="button" className="btn btn-primary w-full" onClick={stage === "resume" ? startGame : ready}>
+            {group && stage === "reads" ? "Gotowy" : "Start"}
           </button>
         ) : (
           <TrayNote>{stage === "countdown" ? <>Start za <b className="tabular-nums">{seconds}</b></> : stage === "watching" ? "Gracze czytają zasady" : "Czekamy na pozostałych"}</TrayNote>
