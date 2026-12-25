@@ -22,6 +22,11 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(/\| legalne pudło[^|]*\| bez wibracji \|/);
   });
 
+  test("trafiona para w Dziesiątkach ma wiersz w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| Dziesiątki: trafiona para[^|]*\\| ${VIBRATE.place}; ${VIBRATE.line} \\|`));
+    expect(read("games/Dziesiatki.tsx")).toContain("VIBRATE[fx.big ? \"line\" : \"place\"]");
+  });
+
   test("szkoda od rywala ma w tabeli przykłady z każdej gry", () => {
     const row = rules.match(/\| coś złego dla mnie od innego gracza([^|]*)\|/)?.[1] ?? "";
     for (const example of ["zbity pionek", "trafienie mojej floty", "wykupienie mojego pola", "STOP"]) expect(row).toContain(example);
