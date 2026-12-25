@@ -1,11 +1,11 @@
 import { DZIESIATKI_SIDE, DZIESIATKI_TARGET, type DziesiatkiView, dziesiatkiTake, type LobbyPlayer, QUIZ_DURATION_MS, type QuizMove } from "@kwadrans/games";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLive } from "../live.ts";
 import { plural } from "../screens/format.ts";
 import { calm } from "../screens/motion.ts";
 import { decimal, Intro, Stats } from "../screens/ui.tsx";
-import { miscount, pace } from "./dziesiatkiShow.ts";
+import { celebrate, center, heat, miscount, pace } from "./dziesiatkiShow.ts";
 import { Finale, freeze } from "./finale.tsx";
 import { BLOCK_MS, Results } from "./Quiz.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -24,8 +24,14 @@ interface Props {
 
 /** Od tylu sekund do końca pod planszą stoi odliczanie. */
 const LAST_SECONDS = 5;
-/** Ramka planszy po 5, 10 i 15 parach z rzędu: grubość w px i udział koloru gracza w %. */
-const HEAT = [[0, 0], [2, 45], [3, 75], [4, 100]];
+/** Tyle ostatnich wybuchów naraz: szybka para nie ucina poprzedniego. */
+const MAX_BURSTS = 3;
+/** Fala po serii rusza ze środka pary; najdalsze pole po ok. 0,2 s. */
+const WAVE_MS = 2;
+/** Liczba par na końcu gry solo dobiega od zera. */
+const COUNT_MS = 700;
+
+type Burst = ReturnType<typeof celebrate> & { id: number };
 
 type Phase = "intro" | "play" | "wrong" | "sent";
 
@@ -63,7 +69,13 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
   /** Ostatnia pomyłka: te dwa pola drżą, a pod planszą stoi rachunek. */
   const [flash, setFlash] = useState<{ cells: number[]; text: string; id: number } | null>(null);
   const [last, setLast] = useState<number | null>(null);
+  /** Ostatnia para: na tych polach wskakują nowe liczby, a po serii przez resztę idzie fala. */
+  const [fresh, setFresh] = useState<{ cells: number[]; id: number; wave: Burst["mid"] | null } | null>(null);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const [shout, setShout] = useState<{ word: string; id: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  /** Ostatnie dotknięcie planszy: z tego pola rozchodzi się obwódka. */
+  const [touch, setTouch] = useState<{ cell: number; id: number } | null>(null);
   const [finale, setFinale] = useState<HTMLElement | null>(null);
   const run = useRef({ start: 0, shownAt: 0, pairs: 0, times: [] as number[], errors: 0, streak: 0, timer: 0, accepting: false, blockedUntil: 0, sent: false });
   useLive(run.current.times.length);
@@ -105,7 +117,11 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
     if (now - r.start >= QUIZ_DURATION_MS) return finish();
     if (now < r.blockedUntil) return;
     r.accepting = false;
-    if (selected === null) return setSelected(cell);
+    if (!calm()) setTouch((t) => ({ cell, id: (t?.id ?? 0) + 1 }));
+    if (selected === null) {
+      navigator.vibrate?.(VIBRATE.place);
+      return setSelected(cell);
+    }
     setSelected(null);
     if (selected === cell) return;
     const ok = board[selected] + board[cell] === DZIESIATKI_TARGET;
@@ -116,8 +132,16 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
       r.shownAt = now;
       const at = (2 * r.pairs++) % view.refills.length;
       setBoard(dziesiatkiTake(board, selected, cell, view.refills[at], view.refills[at + 1]));
+      const fx = celebrate(selected, cell, r.streak, took);
+      const id = r.pairs;
+      navigator.vibrate?.(VIBRATE[fx.big ? "lines" : "line"]);
+      setFresh({ cells: [selected, cell], id, wave: fx.big ? fx.mid : null });
+      if (fx.word) setShout({ word: fx.word, id });
+      if (!calm()) setBursts((list) => [...list, { ...fx, id }].slice(-MAX_BURSTS));
     } else {
       setFlash((f) => ({ cells: [selected, cell], text: miscount(board[selected], board[cell], DZIESIATKI_TARGET), id: (f?.id ?? 0) + 1 }));
+      setFresh(null);
+      setShout(null);
       r.errors++;
       r.streak = 0;
       navigator.vibrate?.(VIBRATE.mistake);
@@ -156,7 +180,7 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
       <Fragment key={finale ? "finale" : "result"}>
         {solo && mine ? (
           <section className="tile flex flex-col items-center gap-1 px-4 py-3">
-            <span className="font-mono text-4xl font-semibold tabular-nums">{plural(mine.times.length, "para", "pary", "par")}</span>
+            <span className="font-mono text-4xl font-semibold tabular-nums"><Pairs count={mine.times.length} run={run.current.sent} /></span>
             <span className="text-sm text-fg-muted">
               {mine.times.length > 0 && `Średnio ${decimal(average(mine.times) / 1000, 2)} s na parę · `}
               {mine.errors ? plural(mine.errors, "pomyłka", "pomyłki", "pomyłek") : "bez pomyłek"}
@@ -192,20 +216,33 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
   }
 
   const { times, errors, streak } = run.current;
-  const [width, share] = HEAT[Math.min(Math.floor(streak / 5), HEAT.length - 1)];
+  const frame = heat(streak);
+  // W ostatnich sekundach ramka jest zawsze, także bez serii.
+  const width = last ? Math.max(2, frame.width) : frame.width;
+  const tint = streak ? `color-mix(in srgb, ${color} ${frame.share}%, transparent)` : "var(--color-warning)";
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="-mx-4 flex flex-1 flex-col gap-3 overflow-x-clip px-4">
       <Stats
         items={[
-          { label: "Pary", value: times.length },
+          { label: "Pary", value: <span key={times.length} className={times.length ? "animate-[dziesiatki-count_0.4s_var(--ease-settle)]" : ""} style={{ "--glow": color } as CSSProperties}>{times.length}</span> },
           { label: "Błędy", value: errors, warn: errors > 0 },
           { label: "Seria", value: streak && streak % 5 === 0 ? <span key={streak} className="animate-[dot-hop_0.35s_ease-out]" style={{ color }}>{streak}</span> : streak },
         ]}
       />
-      <div ref={boardRef} className="rounded-chip" style={width ? { outline: `${width}px solid color-mix(in srgb, ${color} ${share}%, transparent)`, outlineOffset: 4 } : undefined}>
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${DZIESIATKI_SIDE}, minmax(0, 1fr))` }}>
+      <div ref={boardRef} className={`relative ${phase === "wrong" ? "animate-[shake_0.3s_ease-out]" : ""}`}>
+        {width > 0 && (
+          <span
+            key={last ?? "frame"}
+            className={`pointer-events-none absolute -inset-1 rounded-chip ${last ? "animate-[dziesiatki-pulse_0.6s_ease-out]" : ""}`}
+            style={{ boxShadow: `0 0 0 ${width}px ${tint}, 0 0 ${frame.glow}px ${tint}` }}
+            aria-hidden
+          />
+        )}
+        <div className="relative grid gap-2" style={{ gridTemplateColumns: `repeat(${DZIESIATKI_SIDE}, minmax(0, 1fr))` }}>
           {board.map((n, i) => {
             const flashed = flash?.cells.includes(i);
+            const isNew = fresh?.cells.includes(i);
+            const wave = !isNew && fresh?.wave && !calm() ? fresh.wave : null;
             return (
               <button
                 // Klucz z błysku: przycisk montuje się od nowa i animacja startuje jeszcze raz.
@@ -215,30 +252,87 @@ export function Dziesiatki({ view, me, players, ranking, winner, onMove, onRound
                 disabled={phase !== "play"}
                 onPointerDown={() => tap(i)}
                 className={`flex aspect-square touch-none select-none items-center justify-center rounded-chip border font-mono text-3xl font-semibold tabular-nums ${
-                  phase !== "wrong" ? "border-transparent bg-raised" : flashed ? "animate-[tile-miss_0.35s_ease-out] border-warning bg-warning-soft" : "border-transparent bg-raised opacity-40"
+                  phase !== "wrong" ? `border-transparent bg-raised ${i === selected ? "animate-[dziesiatki-tap_0.3s_var(--ease-settle)]" : ""}` : flashed ? "animate-[tile-miss_0.35s_ease-out] border-warning bg-warning-soft" : "border-transparent bg-raised opacity-40"
                 }`}
                 // Zaznaczenie jak w Sudoku i Zakupach: pierścień 2 px w kolorze gracza, od razu, bez przejścia.
-                style={i === selected ? { borderColor: color, boxShadow: `0 0 0 2px ${color}` } : undefined}
+                style={i === selected ? { borderColor: color, boxShadow: `0 0 0 2px ${color}`, backgroundColor: `color-mix(in srgb, ${color} 28%, var(--color-raised))` } : undefined}
               >
-                {n}
+                <span
+                  key={isNew || wave ? fresh!.id : 0}
+                  className={`flex size-full items-center justify-center rounded-chip ${isNew ? "animate-[dziesiatki-in_0.3s_var(--ease-spring)]" : wave ? "animate-[sudoku-line_0.45s_ease-out]" : ""}`}
+                  style={{ "--line": color, animationDelay: wave ? `${Math.round(Math.hypot(center(i).left - wave.left, center(i).top - wave.top) * WAVE_MS)}ms` : undefined } as CSSProperties}
+                >
+                  {n}
+                </span>
               </button>
             );
           })}
         </div>
+        {touch && (
+          <span key={`t${touch.id}`} className="pointer-events-none absolute z-10 -translate-1/2" style={{ left: `${center(touch.cell).left}%`, top: `${center(touch.cell).top}%`, width: "23%", height: "23%" }} aria-hidden>
+            <span className="block size-full animate-[dziesiatki-ring_0.4s_var(--ease-settle)_forwards] rounded-chip border-3 opacity-0" style={{ borderColor: color }} />
+          </span>
+        )}
+        {bursts.map((b) => (
+          <Sparks key={b.id} burst={b} color={color} />
+        ))}
       </div>
       <p role="status" className={`flex h-8 items-center justify-center ${phase === "wrong" ? "font-semibold text-warning-text" : last ? "gap-2 font-semibold text-warning-text" : "text-fg-muted"}`}>
         {phase === "wrong" ? (
           flash?.text
         ) : last ? (
           <>
+            {shout && <Shout key={shout.id} word={shout.word} color={color} onEnd={() => setShout(null)} />}
             Jeszcze <span key={last} className="animate-[dot-hop_0.35s_ease-out] font-mono text-2xl font-bold tabular-nums">{last}</span> s
           </>
+        ) : shout ? (
+          <Shout key={shout.id} word={shout.word} color={color} onEnd={() => setShout(null)} />
         ) : (
           "Dotknij dwóch liczb, które dają 10"
         )}
       </p>
     </div>
   );
+}
+
+/** Napis nagrody pod planszą, nigdy na liczbach. */
+function Shout({ word, color, onEnd }: { word: string; color?: string; onEnd: () => void }) {
+  return (
+    <span className="animate-[klocki-shout_1.2s_ease-out_forwards] text-xl font-extrabold whitespace-nowrap" style={{ color }} onAnimationEnd={onEnd}>
+      {word}
+    </span>
+  );
+}
+
+/** Odłamki trafionej pary nad planszą. Nie łapią dotyku. */
+function Sparks({ burst, color }: { burst: Burst; color?: string }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10" aria-hidden>
+      {burst.splinters.map((s, i) => (
+        <span
+          key={i}
+          className="absolute -mt-1.5 -ml-1.5 size-3 animate-[klocki-splinter_0.6s_ease-out_forwards] rounded-xs opacity-0"
+          style={{ left: `${s.left}%`, top: `${s.top}%`, backgroundColor: i % 3 ? color : "var(--color-fg)", "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, "--turn": `${s.turn}deg` } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Wynik solo dobiega od zera tylko po partii zagranej na tym ekranie; po odświeżeniu stoi od razu. */
+function Pairs({ count, run }: { count: number; run: boolean }) {
+  const [shown, setShown] = useState(run && !calm() ? 0 : count);
+  useEffect(() => {
+    if (shown === count) return;
+    const start = performance.now();
+    let raf = requestAnimationFrame(function frame(now) {
+      const t = Math.min(1, Math.max(0, now - start) / COUNT_MS);
+      setShown(Math.round(count * (1 - (1 - t) ** 3)));
+      if (t < 1) raf = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [count]);
+  return plural(shown, "para", "pary", "par");
 }
 
 const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / (list.length || 1);

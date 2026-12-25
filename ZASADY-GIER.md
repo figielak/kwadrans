@@ -736,10 +736,11 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Stare rekordy zostają bez przeliczania; te z bardzo łatwych plansz może być trudniej pobić.
 - Pierwsze dotknięcie zaznacza pole, dotknięcie zaznaczonego pola je odznacza (bez kary). Drugie pole, które nie daje 10, to pomyłka:
   blokada 1 s, zaznaczenie znika, plansza zostaje, a pod nią stoi rachunek („7 + 4 = 11, o 1 za dużo”).
-- Ekran: po trafieniu nowe liczby są na planszy od razu, bez animacji, żeby nic nie rozpraszało przy szukaniu następnej pary.
-  Od 5, 10 i 15 par z rzędu ramka planszy ma coraz mocniejszy kolor gracza, a pomyłka ją gasi; seria nie wpływa na wynik.
-  Przez ostatnie 5 s pod planszą stoi odliczanie. Po czasie wynik idzie od razu na serwer, a plansza przechodzi falą w ekran wyniku.
-  Koniec: solo duży wynik, a w każdej partii wykres czasu moich par i zdanie o tempie (`dziesiatkiShow.ts`).
+- Ekran: po trafieniu nowe liczby są na planszy od razu, czytelne i do dotknięcia; wskakują sprężyście, a z pól pary lecą odłamki. Każde dotknięcie ugina kafel, zapala go kolorem gracza i puszcza z niego obwódkę.
+  Efekty nie łapią dotyku i nie wstrzymują następnej pary. Ramka planszy rozgrzewa się z każdą parą z rzędu (najmocniej od 15), a pomyłka ją gasi.
+  Co 5 par z rzędu przez planszę idzie fala, a pod nią stoi „Seria 10!”; para szybsza niż 0,9 s (`FAST_MS`) to „Błyskawica!”. Nic z tego nie wpływa na wynik.
+  Przez ostatnie 5 s pod planszą stoi odliczanie, a ramka uderza co sekundę. Po czasie wynik idzie od razu na serwer, a plansza przechodzi falą w ekran wyniku.
+  Koniec: solo duży wynik, który dobiega od zera, a w każdej partii wykres czasu moich par i zdanie o tempie (`dziesiatkiShow.ts`).
 - Czas pary liczy się od poprzedniej pary (albo startu) do drugiego dotknięcia; zachowujemy cały czas szukania, także ponad 5 s.
 - Wynik liczy klient (jak w Kolorze liter), serwer odrzuca tylko nierealne wartości. Limit czasu: zero par.
 

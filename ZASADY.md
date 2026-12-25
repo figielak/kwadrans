@@ -283,11 +283,11 @@ animacja tylko go dogania na ekranie.
   | `rok-travel` | Który rok?: pierścień jedzie od ustawionego roku do prawdziwego; dalsza pomyłka trwa dłużej (0,25-0,7 s), potem ocena i suma | `0.7s` |
   | `rok-trail` | Który rok?: ślad pomyłki w kolorze gracza rośnie razem z pierścieniem | `0.7s` |
   | `rok-count` | Który rok?: duży rok przewija się od ustawionego do prawdziwego razem z pierścieniem | `0.7s` |
-  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; strzępy pękniętego Balonu, do 20, więcej z większego; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
+  | `klocki-splinter` | Klocki: odłamki zamkniętej linii, więcej przy kilku naraz, najwyżej 60; strzępy pękniętego Balonu, do 20, więcej z większego; odłamki trafionej pary w Dziesiątkach, do 20, więcej przy dłuższej serii; przy `prefers-reduced-motion` ich nie ma | `0.6s` |
   | `balon-tap` | Balon: ugięcie i drżenie po stuknięciu, tym mocniejsze, im więcej stuknięć; zależy tylko od ich liczby, więc nie zdradza wytrzymałości | `0.2s` |
   | `balon-away` | Balon: zgarnięty balon odlatuje w górę i gaśnie | `0.5s` |
   | `klocki-lift` | Klocki: podniesiony klocek rośnie z rozmiaru na tacy | `0.14s` |
-  | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
+  | `klocki-shout` | Klocki: napis nagrody („Podwójna!”, „Czysta plansza!”, „Seria 3!”, „Gwiazdka!”) z punktami; Dziesiątki: „Seria 10!” i „Błyskawica!”, pod planszą; przy `prefers-reduced-motion` stoi i gaśnie | `1.2s` |
   | `ring-pulse` | to można wybrać (pionek, karta, „Jeszcze raz” po prośbie innych), w pętli | `1.2s` |
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
@@ -333,7 +333,12 @@ animacja tylko go dogania na ekranie.
   | `fit-over` | podgląd Obrotu na ekranie instrukcji: druga figura obraca się i nakłada na pierwszą, a po dojściu zmienia kolor (pasuje albo nie) | `4.8s` |
   | `schulte-wave` | Tabela Schultego: po ostatniej liczbie pola zapalają się kolorem gracza i znikają, falą od ostatniego pola (do 0,24 s opóźnienia), w Sudoku blok po bloku, w Dziesiątkach i na odpowiedziach Liczenia po skosie; przy `prefers-reduced-motion` jej nie ma | `0.4s` |
   | `schulte-veil` | Tabela Schultego, Sudoku, Dziesiątki i Liczenie: nieruchomy ekran gry na czas fali przechodzi płynnie w gotowy pod spodem wynik; dotknięcie skraca pokaz | `0.95s` tło, `0.65s` stary ekran, `0.2s` po dotknięciu |
-  | `sudoku-line` | Sudoku: pola domkniętego wiersza, kolumny lub bloku błyskają kolorem gracza, od wpisanego pola na zewnątrz (do 0,12 s opóźnienia); cyfry cały czas czytelne | `0.45s` |
+  | `sudoku-line` | Sudoku: pola domkniętego wiersza, kolumny lub bloku błyskają kolorem gracza, od wpisanego pola na zewnątrz (do 0,12 s opóźnienia); cyfry cały czas czytelne; tak samo fala przez planszę Dziesiątek co 5 par z rzędu | `0.45s` |
+  | `dziesiatki-tap` | Dziesiątki: zaznaczony kafel podskakuje pod palcem, pierścień i tło w kolorze gracza są od razu | `0.3s` |
+  | `dziesiatki-in` | Dziesiątki: nowa liczba wskakuje w miejsce trafionej, czytelna od pierwszej klatki (skala bez przezroczystości) | `0.3s` |
+  | `dziesiatki-ring` | Dziesiątki: obwódka w kolorze gracza rozchodzi się z dotkniętego pola; przy `prefers-reduced-motion` jej nie ma | `0.4s` |
+  | `dziesiatki-count` | Dziesiątki: licznik par podskakuje po każdej parze | `0.4s` |
+  | `dziesiatki-pulse` | Dziesiątki: ramka planszy uderza raz na sekundę w ostatnich 5 s | `0.6s` |
   | `kropki-count` | Policz kropki: policzona kropka zapala się kolorem gracza, po kolei przez 0,6 s | `0.25s` |
   | `wieza-land` | Wieża: położony klocek osiada, a poszerzony rozchodzi się z poprzedniej szerokości | `0.18s` |
   | `wieza-wave` | Wieża: błysk idealnego trafienia schodzi po piętrach serii (40 ms na piętro, najwyżej 8) | `0.4s` |
@@ -347,7 +352,7 @@ animacja tylko go dogania na ekranie.
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
   | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość | `0.35s` |
-  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki, muśnięcie w Przytrzymaj); pola kodu pokoju i kodu karty wędkarskiej po błędzie | `0.3s` |
+  | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki, muśnięcie w Przytrzymaj); pola kodu pokoju i kodu karty wędkarskiej po błędzie; plansza Dziesiątek razem z `tile-miss` | `0.3s` |
   | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze i po Liczeniu działanie po działaniu; w Refleksie nowy słupek rundy po trafieniu; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
@@ -429,7 +434,7 @@ animacja tylko go dogania na ekranie.
   pierścień 2 px w kolorze gracza i `aria-pressed`.
 - **Okno otwierane dotknięciem** (szczegóły pola w Kampus Tour) pojawia się od razu; `card-in` jest tylko dla okna albo karty, które otwiera stan gry.
 - **Błysk trafienia** (`tile-hit`) w quizach błyska na liczniku trafień (albo punktów), bo po trafieniu od razu jest nowe pytanie
-  i błysk trafiłby w przypadkowy przycisk. Poza tym błysk dotyczy miejsca dokonanej odpowiedzi; błysk pomyłki zostaje na dotkniętym przycisku, bo pytanie stoi przez blokadę.
+  i błysk trafiłby w przypadkowy przycisk. W Dziesiątkach reszta planszy zostaje, więc reakcja jest na polach pary, a nowe liczby są czytelne od pierwszej klatki. Poza tym błysk dotyczy miejsca dokonanej odpowiedzi; błysk pomyłki zostaje na dotkniętym przycisku, bo pytanie stoi przez blokadę.
 - **Wibracje zamiast dźwięku**, zawsze `navigator.vibrate?.(...)`:
 
   | Zdarzenie | Wzór |
@@ -444,6 +449,7 @@ animacja tylko go dogania na ekranie.
   | moja karta z efektem trafia w rywala (Poprawka), bo uderzenie kogoś to najmocniejsza chwila tej gry | 25 |
   | moja piłka w dołku Minigolfa, bo dołek to finał kilku prób; czyste lądowanie w Wyścigu kurczaków, bo to ono buduje zryw | 30 |
   | Klocki: klocek siada na planszy, znika linia, kilka linii naraz, nowa gwiazdka | 8, 25, [30, 40, 60], [30, 50, 30, 50, 60] |
+  | Dziesiątki: dotknięcie liczby, trafiona para (szukanie par to cała gra) i co piąta z rzędu | 8; 25; [30, 40, 60] |
   | Tort: „Pokrój”, i Nożyczki: cięcie, bo to finał celowania (tak samo przy dobrym i złym) | 25 |
   | Narysuj koło: nowa najlepsza próba, po odsłonie oceny | 25 |
   | Środek: trafienie do 2% | 25 |
@@ -464,7 +470,7 @@ animacja tylko go dogania na ekranie.
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło, muśnięcie w Przytrzymaj): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki i Wieża, gdzie układanie jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki, Wieża i Dziesiątki, gdzie układanie albo szukanie par jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.
