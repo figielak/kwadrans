@@ -23,8 +23,8 @@ describe("tabela wibracji", () => {
   });
 
   test("trafiona para w Dziesiątkach ma wiersz w ZASADY §5", () => {
-    expect(rules).toMatch(new RegExp(`\\| Dziesiątki: trafiona para[^|]*\\| ${VIBRATE.place}; ${VIBRATE.line} \\|`));
-    expect(read("games/Dziesiatki.tsx")).toContain("VIBRATE[fx.big ? \"line\" : \"place\"]");
+    expect(rules).toMatch(new RegExp(`\\| Dziesiątki: dotknięcie liczby[^|]*\\| ${VIBRATE.place}; ${VIBRATE.line}; \\[${VIBRATE.lines.join(", ")}\\] \\|`));
+    expect(read("games/Dziesiatki.tsx")).toContain("VIBRATE[fx.big ? \"lines\" : \"line\"]");
   });
 
   test("szkoda od rywala ma w tabeli przykłady z każdej gry", () => {

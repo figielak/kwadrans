@@ -30,9 +30,7 @@ test("trafienie: odłamki z obu pól, więcej przy dłuższej serii, najwyżej 2
   expect(celebrate(0, 15, 90, 2000).splinters).toHaveLength(20);
 });
 
-test("trafienie: linia i środek leżą między polami", () => {
-  expect(celebrate(0, 3, 1, 2000).line).toEqual({ left: 12.5, top: 12.5, length: 75, angle: 0 });
-  expect(celebrate(0, 12, 1, 2000).line).toMatchObject({ length: 75, angle: 90 });
+test("trafienie: fala rusza ze środka pary", () => {
   expect(celebrate(0, 15, 1, 2000).mid).toEqual({ left: 50, top: 50 });
 });
 
