@@ -4,6 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.4.0",
+    title: "Dziesiątki z iskrą",
+    date: "2026-12-25",
+    changes: [
+      "W Dziesiątkach kafle sprężynują pod palcem, a każda para wybucha w twoim kolorze. Im dłuższa seria, tym mocniej świeci ramka, a co 5 par z rzędu przez planszę idzie fala",
+      "Bardzo szybka para to „Błyskawica!”, a w ostatnich 5 sekundach plansza bije razem z zegarem. Zasady i rekordy bez zmian",
+    ],
+  },
+  {
     version: "2.3.2",
     title: "Nowe obrazki mini-gier",
     date: "2026-12-23",

@@ -1118,6 +1118,54 @@ html {
   }
 }
 
+/* Dziesiątki: zaznaczony kafel ugina się i podskakuje pod palcem; pierścień stoi od pierwszej klatki. */
+@keyframes dziesiatki-tap {
+  from {
+    transform: scale(0.84);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+  75% {
+    transform: scale(0.98);
+  }
+}
+
+/* Dziesiątki: nowa liczba wskakuje w miejsce trafionej; czytelna od pierwszej klatki, bez przezroczystości. */
+@keyframes dziesiatki-in {
+  from {
+    transform: scale(0.75);
+    background-color: color-mix(in srgb, var(--line) 55%, var(--color-raised));
+  }
+}
+
+/* Dziesiątki: obwódka w kolorze gracza rozchodzi się z dotkniętego pola i gaśnie. */
+@keyframes dziesiatki-ring {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Dziesiątki: licznik par podskakuje w kolorze gracza (`--glow`), po każdej parze. */
+@keyframes dziesiatki-count {
+  40% {
+    transform: scale(1.5);
+    color: var(--glow);
+  }
+}
+
+/* Dziesiątki: ramka planszy uderza raz na sekundę w ostatnich 5 sekundach. */
+@keyframes dziesiatki-pulse {
+  from {
+    transform: scale(1.025);
+    opacity: 0.4;
+  }
+}
+
 /* Policz kropki: policzona kropka na chwilę rośnie (kolor gracza ma już na stałe). */
 @keyframes kropki-count {
   from {
