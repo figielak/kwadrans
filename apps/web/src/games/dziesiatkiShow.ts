@@ -25,6 +25,9 @@ const MILESTONE = 5;
 /** Para znaleziona szybciej to „Błyskawica!”. */
 export const FAST_MS = 900;
 
+/** Odłamki startują tyle px od środka pola, żeby nie zasłonić nowej liczby. */
+export const CLEAR = 32;
+
 /** Ramka planszy: grubość i poświata w px, udział koloru gracza w %. Rośnie z każdą parą z rzędu. */
 export function heat(streak: number) {
   const t = Math.min(streak, HOT) / HOT;
@@ -44,8 +47,8 @@ export function celebrate(a: number, b: number, streak: number, took: number) {
     Array.from({ length: each }, (_, k) => {
       // Równo dookoła; druga strona przesunięta o pół kroku, bez losowania.
       const angle = ((k + i / 2) / each) * Math.PI * 2;
-      const far = 44 + ((k * 7 + i * 3) % 4) * 8 + Math.min(streak, HOT);
-      return { ...at, dx: Math.round(Math.cos(angle) * far), dy: Math.round(Math.sin(angle) * far), turn: Math.round(angle * 57) };
+      const far = 22 + ((k * 7 + i * 3) % 4) * 8 + Math.min(streak, HOT);
+      return { ...at, x: Math.round(Math.cos(angle) * CLEAR), y: Math.round(Math.sin(angle) * CLEAR), dx: Math.round(Math.cos(angle) * far), dy: Math.round(Math.sin(angle) * far), turn: Math.round(angle * 57) };
     }),
   );
   return {

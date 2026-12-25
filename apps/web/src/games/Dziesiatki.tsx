@@ -312,7 +312,7 @@ function Sparks({ burst, color }: { burst: Burst; color?: string }) {
         <span
           key={i}
           className="absolute -mt-1.5 -ml-1.5 size-3 animate-[klocki-splinter_0.6s_ease-out_forwards] rounded-xs opacity-0"
-          style={{ left: `${s.left}%`, top: `${s.top}%`, backgroundColor: i % 3 ? color : "var(--color-fg)", "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, "--turn": `${s.turn}deg` } as CSSProperties}
+          style={{ left: `calc(${s.left}% + ${s.x}px)`, top: `calc(${s.top}% + ${s.y}px)`, backgroundColor: i % 3 ? color : "var(--color-fg)", "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, "--turn": `${s.turn}deg` } as CSSProperties}
         />
       ))}
     </div>

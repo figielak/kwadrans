@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { celebrate, FAST_MS, heat, miscount, pace } from "./dziesiatkiShow.ts";
+import { celebrate, CLEAR, FAST_MS, heat, miscount, pace } from "./dziesiatkiShow.ts";
 
 test("rachunek po pomyłce", () => {
   expect(miscount(7, 4, 10)).toBe("7 + 4 = 11, o 1 za dużo");
@@ -28,6 +28,10 @@ test("trafienie: odłamki z obu pól, więcej przy dłuższej serii, najwyżej 2
   expect(new Set(first.splinters.map((s) => `${s.left},${s.top}`))).toEqual(new Set(["12.5,12.5", "87.5,87.5"]));
   expect(celebrate(0, 15, 12, 2000).splinters.length).toBeGreaterThan(first.splinters.length);
   expect(celebrate(0, 15, 90, 2000).splinters).toHaveLength(20);
+});
+
+test("trafienie: odłamki startują obok nowej liczby, nie na niej", () => {
+  for (const s of celebrate(0, 15, 15, 2000).splinters) expect(Math.hypot(s.x, s.y)).toBeGreaterThan(CLEAR - 1);
 });
 
 test("trafienie: fala rusza ze środka pary", () => {
