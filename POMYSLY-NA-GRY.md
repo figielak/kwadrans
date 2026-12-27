@@ -31,14 +31,6 @@ W zawodach liczy się majątek na koniec sesji. Zmiany pogody i wspólne wydarze
 dają okazję do zmiany miejsca. Gdy ktoś wyciągnie wyjątkowo ciężki okaz, cały pokój widzi zdobycz.
 Drugim celem jest uzupełnianie albumu gatunków, w tym legendarnych ryb.
 
-### Owocowy słoik
-
-**1–6 graczy · 3–8 min**
-
-Wybierasz, gdzie upuścić owoc. Dwa identyczne owoce łączą się w większy i dają punkty. Czasem jedna wisienka
-uruchamia pięć kolejnych połączeń i uwalnia pół słoika. Gdy owoce wysypią się górą, kończysz próbę.
-W pokoju każdy dostaje tę samą kolejność owoców i widzi postępy pozostałych. Dobry kandydat do wyzwania dnia.
-
 ### Kulki
 
 **1–6 graczy · 2–5 min**
@@ -79,21 +71,6 @@ Zdobyte bilety wymieniasz na nagrody. Na koniec porównujecie wartość kolekcji
 
 ## Strzały, odbicia i wyścigi
 
-### Kapsle
-
-**2–6 graczy · 3–5 min**
-
-Przeciągnięciem palca ustawiasz kierunek i siłę. Po zatwierdzeniu wszystkich strzałów kapsle ruszają jednocześnie,
-odbijają się od band i wypychają rywali przez luki w obrzeżu. Im bliżej środka tarczy zatrzymasz kapsel, tym lepiej.
-Po ośmiu rundach liczy się suma punktów.
-
-[Zasady Kapsli](ZASADY-GIER.md#14-kapsle-kapsle) opisują jeden stół. Pomysły na kolejne plansze obejmują
-przeszkody, śliskie powierzchnie, dziury i sprężyste bandy.
-
-### Minigolf
-
-Zrobione: [zasady Minigolfa](ZASADY-GIER.md#15-minigolf-minigolf). Świadomie bez trybu Chaos (zderzenia piłek mają Kapsle), ulepszeń i turnieju na 18 dołków.
-
 ### Bombardowanie
 
 **2–6 graczy · 3–6 min**
@@ -112,14 +89,6 @@ deszcz meteorów, wielka kula lub wybuchający banan.
 Każdy wybiera kierunek i siłę ruchu krążka. Po wspólnym starcie próbujecie wypchnąć się z okrągłej platformy.
 Po każdym ruchu arena maleje, więc nawet ostrożna gra w końcu prowadzi do zderzenia.
 Urozmaicenia to lód, wirujące przeszkody, przyspieszenia, czarne dziury i krążki o różnej masie.
-
-### Wyścig kurczaków
-
-**2–6 graczy · 3–5 min**
-
-Przytrzymujesz palec, żeby biec, i puszczasz, żeby się zatrzymać. Na trasie są młoty, zamykające się bramki,
-taśmociągi, samochody i kałuże. Trafiony kurczak leci w tył, otrzepuje się i wraca do wyścigu.
-Najwięcej emocji daje ostatnia przeszkoda, przy której lider może przepuścić całą stawkę.
 
 ### Kręgle
 
@@ -140,10 +109,6 @@ Najwięcej zabawy daje dobór sprzętu. Ślimak ze sprężynami i spadochronem m
 na kółkach od deskorolki, w aerodynamicznej muszli z silnikiem odrzutowym.
 
 ## Przy rozmowie ze znajomymi
-
-### Poprawka
-
-Zrobione: [zasady Poprawki](ZASADY-GIER.md#16-poprawka-poprawka). Świadomie bez sumowania kar i okrzyku przy ostatniej karcie; Warunek dobiera jedną kartę, nie cztery.
 
 ### Ile kosztuje?
 
