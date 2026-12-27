@@ -118,6 +118,11 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  /* Telefon obrócony w poziom nie powiększa sam tekstu. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Pociągnięcie listy w dół nie odświeża strony: stan i tak przychodzi z serwera, a mini-gra zaczęłaby się od nowa. */
+  overscroll-behavior-y: none;
   /* Element z fokusem albo pole w edycji nie chowa się pod tacą; wysokość wpisuje `StickyBar`. */
   scroll-padding-bottom: calc(var(--tray, 0px) + 8px);
 }
@@ -129,6 +134,13 @@ html {
 }
 
 @layer base {
+  /* Przytrzymany przycisk nie zaznacza swojego napisu, a szybkie dotknięcia nie powiększają strony. Treść dalej da się zaznaczyć. */
+  :where(button, summary) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
   /* Jeden obrys klawiatury dla wszystkiego, co da się nacisnąć; własne klasy (`.btn`, `.field`) mają pierwszeństwo. */
   :where(button, a, summary):focus-visible {
     outline: 2px solid var(--color-accent);
@@ -410,6 +422,8 @@ html {
     width: 100%;
     max-width: 28rem;
     max-height: 85dvh;
+    /* Koniec przewijania okna nie rusza strony pod nim. */
+    overscroll-behavior: contain;
     margin: auto auto 0;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--color-surface);

@@ -83,7 +83,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
-    <Screen name="hall" dropped={silent}>
+    <Screen name="hall" notch dropped={silent}>
       <Toast text={toast} />
       {copied}
       <Header code={code} name={view?.name || "Impreza"} line={view?.matches ? hallLine(view.standings, view.me) : null} big={alone} onLeave={onLeave} />
@@ -271,7 +271,8 @@ function useCalmView(latest: PartyView | null) {
       clearTimeout(timer);
       timer = window.setTimeout(() => setHeld(false), 100);
     };
-    const events = [["pointerdown", hold], ["pointerup", release], ["pointercancel", release]] as const;
+    // Przewijanie kończy zdarzenia wskaźnika (`pointercancel`), choć palec dalej leży: jego koniec mówi dopiero `touchend`.
+    const events = [["pointerdown", hold], ["pointerup", release], ["touchend", release], ["touchcancel", release]] as const;
     for (const [type, act] of events) window.addEventListener(type, act);
     return () => {
       clearTimeout(timer);
