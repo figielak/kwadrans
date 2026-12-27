@@ -52,7 +52,8 @@ export function Podium({ standings, live, still, className = "" }: { standings: 
 
 const ICONS: Record<PartyTitle["kind"], Icon> = { wins: Medal, matches: HandFist, rivals: UsersThree, pair: Handshake, game: GameController };
 
-export function Titles({ titles, className = "" }: { titles: PartyTitle[]; className?: string }) {
+/** `wide`: liczba obok nazwy tytułu zamiast pod nickiem, żeby pięć tytułów zmieściło się na ekranie TV. */
+export function Titles({ titles, wide, className = "" }: { titles: PartyTitle[]; wide?: boolean; className?: string }) {
   if (!titles.length) return null;
   return (
     <ul className={`grid gap-2 ${className}`} aria-label="Tytuły">
@@ -65,9 +66,12 @@ export function Titles({ titles, className = "" }: { titles: PartyTitle[]; class
               <TitleIcon size={24} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col leading-tight">
-              <span className="label text-xs">{name}</span>
+              <span className="flex justify-between gap-3">
+                <span className="label text-xs">{name}</span>
+                {wide && <span className="text-sm text-fg-muted">{detail}</span>}
+              </span>
               <span className="font-bold wrap-anywhere">{who}</span>
-              <span className="text-sm text-fg-muted">{detail}</span>
+              {!wide && <span className="text-sm text-fg-muted">{detail}</span>}
             </span>
           </li>
         );

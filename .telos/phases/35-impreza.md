@@ -76,11 +76,11 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - [x] **35-13 Summary**
   `apps/web/src/screens/ImprezaSummary.tsx`, on phones and the TV after the end: podium, my result (points, wins, matches, whom I played most), full table, titles, totals, „Udostępnij”. Reuse the pieces of `Evening.tsx`, `evening.ts` and `share.tsx`. Opens again from Home for 24 h. Empty party: a plain sentence, no podium.
   Accept: shared first place, 2 and 30 people, 360×640 and 1280×720; `Evening` tests unchanged.
-- [ ] **35-14 Thirty people, restart and admin**
+- [x] **35-14 Thirty people, restart and admin**
   Test `apps/server/src/impreza.load.test.ts` on the socket harness: 30 people, 6 tables, matches of different games, people changing tables, the admin gone from the start. Restart in the middle through `saveRooms` and `restoreRooms` with a file database. Compare every person's points with an independent sum.
   Separately run the built server with 30 polling clients and 6 tables and record memory and response time in Notes; production has 256 MB.
   Accept: points agree, nobody is lost, memory stays under 200 MB, 95% of hall answers under 100 ms on this machine.
-- [ ] **35-15 Acceptance**
+- [x] **35-15 Acceptance**
   Full walk in the browser: create, 4 people by code, two tables at once, reload, sleep and return, dropped connection, admin leaves, server restart, end, summary, TV open all along. Repeat an ordinary room and a solo game. Changelog entry and version, `README.md` dev notes, area files.
   Accept: `pnpm typecheck && pnpm test`, `pnpm --filter web build`, screenshots of every new screen shown to the user.
 
@@ -112,3 +112,9 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - Done in 12-13: `Podium.tsx` and `partySummary.ts` serve the phone and the TV; `tv.ts` `showsAfter` decides what the TV announces. The TV scales by setting the root font size, so all sizes there are `rem`.
 - Design round (after 13, asked by the user): running tables stand out in the hall, the match gain is a big „+4” with the climb in places (`PartyMine.was`), the TV fills the screen at a small party and shows „Jak zagrać” when nobody plays.
 - Checks: do not run `impreza.mjs` together with the games suite, `obrot.test.ts` then hits its 60 s limit.
+- Done in 14: load on the production build of the server (plain node, not the image, cgroup limit 256 MB without swap, Ryzen 7 7735U, not the Pi): 30 sockets at 6 tables, 30 hall pollers and a TV every 3 s, 150 earlier results, 6 minutes. Peak RSS 128 MB (120 MB at start), hall p95 2.6 ms and p99 3.9 ms (3571 answers of about 6.7 KB, no errors), TV p95 3.6 ms, CPU 1.9% of one core, no dropped sockets.
+- `impreza.load.test.ts` found a bug in 2.5.0, ordinary rooms too: after a restart a return by code into a nearly full room left it locked. Fixed in `restore` of `LobbyRoom.ts`; mention it in the changelog entry of 15.
+- Known limit, not changed: Colyseus refuses a join by code to a room with 6 people before our code runs, so at a full table a person who lost the token waits until the seat is released.
+- Done in 15: one continuous evening in the browser with the TV open from start to end (4 people by code, two tables at once, reload, frozen page, dropped socket mid-match, admin gone after handing over the role, server restart mid-match, end, summary), an ordinary room and a solo game; `impreza.mjs`, `start.mjs` and `sciezka.mjs` pass. Points were 9, 4, 3 and 1 as counted by hand.
+- Found and fixed in 15: the TV summary overflowed with five titles; `impreza.mjs` had checked it only after one match, without titles.
+- After the acceptance, asked by the user: from 7 tables a TV tile shows only the game and nicks (two lines up to 9 tables, one up to 12); time and free places gave way, a running match has the accent colour.

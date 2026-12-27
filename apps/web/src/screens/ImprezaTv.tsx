@@ -204,7 +204,9 @@ function Qr({ code, className }: { code: string; className: string }) {
 function TvTable({ table, layout: { tile } }: { table: PartyRoom; layout: TvLayout }) {
   const { title, note } = tableState(table);
   const playing = table.phase === "playing";
-  const name = <span className={`truncate font-bold ${tile === "big" ? "text-3xl leading-tight" : "text-xl leading-snug"} ${table.gameId ? "" : "text-fg-muted"}`}>{title}</span>;
+  // Przy wielu stołach nicki są ważniejsze niż czas i wolne miejsca, a na wszystko nie ma miejsca; trwającą partię wyróżnia kolor.
+  const small = tile === "dense" || tile === "line";
+  const name = <span className={`truncate font-bold ${tile === "big" ? "text-3xl leading-tight" : "text-xl leading-snug"} ${!table.gameId ? "text-fg-muted" : small && playing ? "text-accent" : ""}`}>{title}</span>;
   const status = (text: string) => <span className={`shrink-0 leading-snug ${tile === "big" ? "text-xl" : "text-lg"} ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>{text}</span>;
   const scene = (width: string) =>
     table.gameId ? (
@@ -216,7 +218,7 @@ function TvTable({ table, layout: { tile } }: { table: PartyRoom; layout: TvLayo
     );
   const beside = tile === "big" || tile === "row";
   return (
-    <li data-row={table.code} className={`flex min-w-0 overflow-hidden rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${beside ? `items-center px-4 ${tile === "big" ? "gap-6 py-3" : "gap-4 py-2"}` : `flex-col justify-center px-4 ${tile === "dense" ? "py-1.5" : "gap-1 py-2.5"}`}`}>
+    <li data-row={table.code} className={`flex min-w-0 overflow-hidden rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${beside ? `items-center px-4 ${tile === "big" ? "gap-6 py-3" : "gap-4 py-2"}` : `flex-col justify-center px-4 ${small ? "py-1.5" : "gap-1 py-2.5"}`}`}>
       {beside && scene(tile === "big" ? "w-44" : "w-28")}
       {beside ? (
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -242,12 +244,7 @@ function TvTable({ table, layout: { tile } }: { table: PartyRoom; layout: TvLayo
           {status(note)}
         </>
       )}
-      {tile === "dense" && (
-        <span className="flex items-baseline justify-between gap-2">
-          <Players table={table} lines={1} />
-          {status(shortStatus(table))}
-        </span>
-      )}
+      {small && <Players table={table} lines={tile === "dense" ? 2 : 1} />}
     </li>
   );
 }
@@ -427,9 +424,9 @@ export function TvSummaryScreen({ summary }: { summary: PartySummary }) {
           {totals(summary)}
         </p>
       </header>
-      <div className={`grid min-h-0 flex-1 gap-8 ${summary.titles.length ? "grid-cols-[1.15fr_1fr]" : "mx-auto w-3/5"}`}>
+      <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-8 ${summary.titles.length ? "grid-cols-[1.15fr_1fr]" : "mx-auto w-3/5"}`}>
         <Podium standings={summary.standings} className="h-full [&_span]:text-2xl" />
-        <Titles titles={summary.titles} className="content-center text-2xl [&_.label]:text-xl [&_.text-sm]:text-xl" />
+        <Titles titles={summary.titles} wide className="content-center text-2xl [&_.label]:text-xl [&_.text-sm]:text-xl" />
       </div>
     </Frame>
   );

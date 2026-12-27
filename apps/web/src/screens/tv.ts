@@ -62,10 +62,10 @@ export function nextShow(state: TvState): TvState {
   return { ...state, queue, leaving: false, board: queue.length ? state.board : state.view };
 }
 
-/** `big` i `row`: obrazek obok opisu; `stack`: obrazek pod nazwą; `text`: bez obrazka, z dwiema liniami nicków; `dense`: dwie linie. */
+/** `big` i `row`: obrazek obok opisu; `stack`: obrazek pod nazwą; `text`: bez obrazka; `dense` i `line`: tylko gra i nicki, w dwóch liniach albo w jednej. */
 export interface TvLayout {
   cols: 1 | 2 | 3;
-  tile: "big" | "row" | "stack" | "text" | "dense";
+  tile: "big" | "row" | "stack" | "text" | "dense" | "line";
   /** Ile wierszy mają „Historia” i „Kto z kim”; przed pierwszą partią to samo miejsce zajmuje kod QR. */
   rows: number;
 }
@@ -76,7 +76,8 @@ export function tvLayout(tables: number): TvLayout {
   if (tables === 2) return { cols: 2, tile: "row", rows: 5 };
   if (tables === 3) return { cols: 3, tile: "stack", rows: 4 };
   if (tables === 4) return { cols: 2, tile: "row", rows: 3 };
-  return { cols: 3, tile: tables <= 6 ? "text" : "dense", rows: tables <= 9 ? 3 : 2 };
+  if (tables <= 6) return { cols: 3, tile: "text", rows: 3 };
+  return { cols: 3, tile: tables <= 9 ? "dense" : "line", rows: 2 };
 }
 
 const PAGE = 5;

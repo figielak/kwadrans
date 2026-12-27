@@ -1,4 +1,4 @@
-<!-- telos-area: commit c9acfacb7df8aa4a12e3afe995f0915aac084e15 · 2026-12-23 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit 37731dff79b2394166789877177d912b3887a4bc · 2026-12-27 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -6,7 +6,7 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 
 ## Entry points
 - `apps/web/src/games/MiniGame.tsx:49` — `MiniGame` picks the mini-game component by id; end screen also for the record match
-- `apps/web/src/games/Quiz.tsx` — Kolor liter, Liczenie, Inny element, Obrót, Literówka (Dziesiątki reuse its table)
+- `apps/web/src/games/Quiz.tsx` — Kolor liter, Liczenie, Inny element, Obrót, Literówka (also Dziesiątki)
 - `apps/web/src/games/Szacowanie.tsx` — Policz kropki and Kąt
 - `apps/web/src/games/KampusTour.tsx`, `apps/web/src/games/KampusSummary.tsx` — largest game screen and its summary
 - `apps/web/src/games/previews.tsx` — `PREVIEWS` registry (every mini game exports its `Preview`), `GamePreview` (`:57`), `STILL_AT` (`:42`); used by tiles, "Dla was teraz" and the selected-game card
@@ -21,14 +21,14 @@ Per-game UI: main boards, 32 solo games, shared quiz and estimation screens.
 - A mini-game end screen is drawn only from state (maps by player id), because the record match is shown with `me=""`.
 
 ## Decisions
-- Style G (20): a board is a `surface` tile without outline with `raised` fields (`line-2` grid); Chińczyk track is `line` because `raised` merged with the tile. Paper (`.paper-card`) only in Licytacja and Memory.
+- Style G (20): a board is a `surface` tile with `raised` fields; paper (`.paper-card`) only in Licytacja and Memory.
 - Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition.
-- End screen shows the record score once, in its `FORMAT` unit; Stoper/Rytm put stop time or tempo in a small line.
+- The end screen explains the mistake and shows the record score once, in its `FORMAT` unit (2.3.0).
 
-- Poprawka: the hand stays in the tray and pickers replace the button row; the table takes the free height (min 136 px). `poprawkaShow.ts` derives flights, marks and streak from the public event.
-- Minigolf (`minigolfShow.ts`) and Kapsle (`track`, CSS `linear()`) replay server samples.
+- Poprawka: the hand stays in the tray; `poprawkaShow.ts` derives the show from the public event.
+- Minigolf and Kapsle replay server samples.
 - Wyścig kurczaków (`wyscigShow.ts` pure, `wyscigDraw.ts` canvas): ticks follow the wall clock from `sessionStorage` `wyscig:<me>`; rivals come from `live` about 0.7 s late, places only from the server.
-- Kampus Tour `useStage` (`apps/web/src/games/KampusTour.tsx:243`) observes the document size: measured once, a one-frame wide window pushed the scene off the screen (31).
+- Kampus Tour `useStage` observes the document size, because one wide frame pushed the scene off the screen (31).
 
 ## Rejected
 - Hand-drawn SVG figures for Kampus Tour characters — unreadable at 25 px.

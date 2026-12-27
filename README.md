@@ -19,6 +19,7 @@
 
 - **Bez kont i instalacji.** Wpisujesz nick i czteroznakowy kod pokoju. Stronę można dodać do ekranu głównego jako PWA.
 - **Do 6 graczy w pokoju**, kilka pokoi równolegle; kto nie ma miejsca przy stole, ogląda.
+- **Impreza do 30 osób.** Jeden kod, wspólna sala, kilka stołów naraz i jedna tabela punktów, także na telewizorze.
 - **Tryb cichy.** Ciemny motyw, bez dźwięku, wibracje zamiast powiadomień, limit czasu na turę.
 - **Odporność na słabe Wi-Fi.** Stan gry żyje na serwerze, klient łączy się ponownie sam, a po odświeżeniu strony wracasz do partii.
 - **Także w pojedynkę.** Wyzwanie dnia (jedna mini-gra dziennie, ta sama dla wszystkich) i rekordy wszech czasów w każdej mini-grze.
@@ -97,6 +98,10 @@ Drugi katalog roboczy (`git worktree`) potrzebuje własnych portów: `PORT=2568 
 i `VITE_SERVER_PORT=2568 pnpm --filter web dev --port 5174 --strictPort`. Bazę każdy katalog ma własną.
 
 Tryb testowy `http://localhost:5173/dev?n=4` pokazuje kilku graczy obok siebie w jednym pokoju.
+`/dev?n=4&impreza` sadza ich na jednej imprezie, a ekran na telewizor to `/impreza/KOD`.
+
+Imprezę w przeglądarce sprawdza `node design/przebudowa/skrypt/impreza.mjs [folder na zrzuty]` (najpierw `pnpm --filter web build`),
+a 30 osób, sześć stołów i restart serwera: `pnpm --filter server exec vitest run src/impreza.load.test.ts`.
 
 ## Struktura
 

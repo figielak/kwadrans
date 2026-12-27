@@ -562,6 +562,22 @@ describe("restart poza partią", () => {
     await tick();
     expect((await matchMaker.query({ roomId }))[0].clients).toBe(1);
   });
+
+  test("powroty kodem zamiast tokenem nie blokują pokoju, choć na chwilę zajmują ostatnie miejsce", async () => {
+    const { roomId, seats } = await open(5);
+    await restart([roomId], seats);
+    for (const seat of seats.slice(0, 2)) await back(roomId, seat);
+    // Trzy osoby zgubiły token: każda przejmuje swoje miejsce, więc w pokoju dalej jest pięć osób i jedno wolne miejsce.
+    for (const nick of ["p3", "p4", "p5"]) {
+      const next = await matchMaker.joinById(roomId, { nick }, context);
+      await connect(roomId, next.sessionId);
+      await tick();
+    }
+    expect((await matchMaker.query({ roomId }))[0].clients).toBe(5);
+    const sixth = await matchMaker.joinById(roomId, { nick: "p6" }, context);
+    expect(view(await connect(roomId, sixth.sessionId)).players.map((p) => p.nick)).toEqual(["p1", "p2", "p3", "p4", "p5", "p6"]);
+    await expect(matchMaker.joinById(roomId, { nick: "p7" }, context)).rejects.toThrow();
+  });
 });
 
 describe("granice odtwarzania", () => {

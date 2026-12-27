@@ -675,13 +675,17 @@ export class LobbyRoom extends Room {
       roomsByIp.set(saved.creatorIp, (roomsByIp.get(saved.creatorIp) ?? 0) + 1);
     }
     // Colyseus liczy osoby przy wejściu; odtworzeni nie wchodzą, tylko wracają, więc licznik (ekran „Wróć do pokoju”) ustawiamy sami.
-    (this as unknown as { _listing: { clients: number } })._listing.clients = saved.players.length;
+    const listing = (this as unknown as { _listing: { clients: number } })._listing;
+    listing.clients = saved.players.length;
     for (const { id, nick, token } of saved.players) {
       // Zwykłe czekanie na powrót, tylko zamiast zerwanego połączenia jest sam token. Bez tokenu nikt nie wróci, więc losowy.
       const ghost = { sessionId: id, reconnectionToken: token ?? randomUUID(), auth: { nick } } as unknown as Client;
       void this.returned(ghost, this.players.get(id)!).then((back) => {
         if (back || this.closing) return;
         this.guarded("brak powrotu po restarcie", () => this.removePlayer(id));
+        // Zwolnione miejsce też liczymy sami: bez tego powrót kodem do prawie pełnego pokoju zostawiałby go zamkniętego dla następnych.
+        listing.clients--;
+        if (this.players.size < this.maxClients) void this.unlock();
         this.update();
       });
     }

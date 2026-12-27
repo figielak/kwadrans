@@ -101,7 +101,7 @@ describe("TV", () => {
     for (const s of ["Historia", "Kto z kim", "Punkty", "1. Osoba"]) expect(t).not.toContain(s);
   });
   test("im więcej stołów, tym krótsza historia", () => {
-    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n).rows)).toEqual([2, 5, 4, 3, 3, 3, 2]);
+    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n).rows)).toEqual([2, 5, 4, 3, 3, 2, 2]);
   });
   test("do dziesięciu osób cała tabela, dalej stoi piątka, a reszta idzie stronami", () => {
     const list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
