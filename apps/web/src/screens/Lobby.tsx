@@ -262,6 +262,8 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   const duel = (p: LobbyPlayer) => (p.id === me ? undefined : duels[nickKey(p.nick)]);
   // Kto dołączył przy mnie, wskakuje do rzędu; zastani stoją od razu.
   const fresh = useFresh(view.players.map((p) => p.id));
+  // Korona wskakuje u tego, kto przejął rolę po gospodarzu.
+  const hosts = useFresh([view.hostId]);
 
   const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
   const avatar = "relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn";
@@ -285,7 +287,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
                   {labels[i]}
                 </span>
                 {host && (
-                  <span className="absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold">
+                  <span className={`absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold ${hosts.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
                     <Crown size={15} weight="fill" aria-label="Gospodarz" />
                   </span>
                 )}
@@ -336,7 +338,8 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
           </li>
         )}
       </ul>
-      {view.players.some((p) => p.connected && duel(p)) && <p className="mt-1 text-[11px] text-fg-muted">Pojedynki · ty pierwszy</p>}
+      {/* Bilans przychodzi po chwili, więc podpis ma swoje miejsce od razu i nie spycha kafli spod palca. */}
+      {view.players.length > 1 && <p className={`mt-1 text-[11px] text-fg-muted ${view.players.some((p) => p.connected && duel(p)) ? "" : "invisible"}`}>Pojedynki · ty pierwszy</p>}
       {editing && <ColorPicker view={view} me={me} send={send} onPicked={() => { setEditing(false); own.current?.focus(); }} />}
       {kickTarget && (
         <div className="mt-2 flex flex-col gap-2 rounded-btn bg-surface p-3">
@@ -376,6 +379,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
   const guests = view.seats.map((id) => view.players.find((p) => p.id === id)!).filter((p) => p.id !== view.hostId);
   // Znak gotowości wskakuje tylko u tego, kto zgłosił się przy mnie.
   const fresh = useFresh(guests.filter(isReady).map((p) => p.id));
+  const hosts = useFresh([view.hostId]);
   // Grający najpierw, oglądający przygaszeni na końcu rzędu.
   const order = [...view.players].sort((a, b) => Number(!view.seats.includes(a.id)) - Number(!view.seats.includes(b.id)));
   const labels = initials(view.players.map((p) => p.nick));
@@ -417,7 +421,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
                   {label(p.id)}
                 </span>
                 {host && (
-                  <span className="absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold">
+                  <span className={`absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold ${hosts.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
                     <Crown size={15} weight="fill" aria-label="Gospodarz" />
                   </span>
                 )}
@@ -603,14 +607,16 @@ type Wish = { id: string; nick: string; label: string; color: string };
 /** Tyle kółek 20 px mieści się w kaflu 104 px obok ikony; przy większej liczbie dwa i licznik reszty. */
 const WISHES_SHOWN = 3;
 
-/** Kółka z inicjałami chętnych; przy większej liczbie dwa i licznik reszty. */
+/** Kółka z inicjałami chętnych; przy większej liczbie dwa i licznik reszty. Nowe wskakuje, więc kafel trzyma je zamontowane także puste. */
 export function WishDots({ wishes }: { wishes: Wish[] }) {
+  const fresh = useFresh(wishes.map((w) => w.id));
+  if (wishes.length === 0) return null;
   const shown = wishes.length > WISHES_SHOWN ? wishes.slice(0, WISHES_SHOWN - 1) : wishes;
   const mark = "grid size-5 place-items-center rounded-full leading-none font-extrabold";
   return (
     <span className="flex" aria-hidden>
       {shown.map((w) => (
-        <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"}`} style={{ backgroundColor: w.color }}>
+        <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"} ${fresh.isNew(w.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} style={{ backgroundColor: w.color }}>
           {w.label}
         </span>
       ))}
@@ -620,14 +626,13 @@ export function WishDots({ wishes }: { wishes: Wish[] }) {
 }
 
 /** Życzenia gości w rogu kafla, dla czytników ekranu nicki. */
-export function WishMarks({ wishes }: { wishes?: Wish[] }) {
-  if (!wishes?.length) return null;
+export function WishMarks({ wishes = [] }: { wishes?: Wish[] }) {
   return (
     <>
       <span className="pointer-events-none absolute top-1.5 right-1.5">
         <WishDots wishes={wishes} />
       </span>
-      <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>
+      {wishes.length > 0 && <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>}
     </>
   );
 }
