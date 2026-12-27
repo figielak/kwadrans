@@ -4,6 +4,12 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.4.2",
+    title: "Zaproszenia z obrazkiem",
+    date: "2026-12-27",
+    changes: ["Link do Kwadransa i zaproszenie do pokoju wysłane na czacie pokazują obrazek z gier i krótki opis"],
+  },
+  {
     version: "2.4.1",
     title: "Koniec czasu nie zabiera rund",
     date: "2026-12-27",
