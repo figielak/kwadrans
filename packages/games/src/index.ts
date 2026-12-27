@@ -52,6 +52,7 @@ export * from "./lobby.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
 export * from "./profil.ts";
+export * from "./impreza.ts";
 export { TRACK as CHINCZYK_TRACK, type View as ChinczykView } from "./chinczyk.ts";
 export {
   ALLOWANCE as KAMPUS_ALLOWANCE,
@@ -429,6 +430,12 @@ export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
 
 /** Zawody: wszyscy grają naraz i widzą się nawzajem, liczy się pokonanie innych, nie rekord. Grupa kafli w lobby i skład Igrzysk. */
 export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
+
+/** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
+export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+
+/** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */
+export const partyGameKey = (id: string) => (MINI_GAME_IDS.includes(id) ? "mini" : id);
 
 /** Gra główna: stoi w lobby jako osobny kafel i ma ekran przed partią. Dłuższa gra solo też nią jest. */
 export const isMainGame = (id: string) => id in GAMES && !MINI_GAME_IDS.includes(id);

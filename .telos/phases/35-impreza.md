@@ -30,7 +30,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - [x] **35-02 Tests of the party rules**
   New `packages/games/src/impreza.test.ts`, separate commit before code. Cover: 1 and 1+3; shared first place; everybody tied; one person or no places gives nothing; third match of the same game and people, a changed line-up resets it, mini games share one key; series as one match; table order (points, wins, fewer matches, join order; equal points and wins share a place); titles; `PARTY_GAME_IDS` only holds registered ids, without `long` games.
   Accept: tests fail only because the module is missing.
-- [ ] **35-03 Party rules**
+- [x] **35-03 Party rules**
   `packages/games/src/impreza.ts`, exported from `index.ts`: constants, `partyPoints(rows, earlierSame)`, `partyGameKey`, `partyTable(results, members)`, `partyTitles` (most wins, most matches, most different opponents, inseparable pair, game of the party), view types `PartyView`, `PartyTableRow`, `PartyTvView`, `PartySummary`, zod schemas of request bodies (zod stays out of `apps/server`). Pure: no clock, no randomness.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/impreza.test.ts`, typecheck.
 - [ ] **35-04 Storage, tests first**

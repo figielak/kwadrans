@@ -1,0 +1,181 @@
+import { z } from "zod";
+import type { Phase } from "./lobby.ts";
+
+/** Impreza: wspólna punktacja wielu stołów (`ZASADY-GIER.md` §20). Stół to zwykły pokój, tu są tylko punkty i kształty danych. */
+export const PARTY_MAX_MEMBERS = 30;
+export const PARTY_MAX_TABLES = 12;
+export const PARTY_NAME_MAX = 30;
+/** Punkt za samą grę i dodatek za pierwsze miejsce. */
+export const PARTY_PLAY_POINTS = 1;
+export const PARTY_WIN_BONUS = 3;
+/** Tyle partii tej samej gry w tym samym składzie ma premię; następne dają tylko punkt za grę. */
+export const PARTY_BONUS_MATCHES = 2;
+/** Po tylu godzinach bez dołączenia i wyniku impreza kończy się sama, gdy żaden stół nie działa. */
+export const PARTY_IDLE_HOURS = 12;
+
+/** Id uczestnika nadane przez serwer; to nie jest id sesji ani klucz urządzenia. */
+export type MemberId = number;
+
+export interface PartyMember {
+  id: MemberId;
+  nick: string;
+}
+
+export interface PartyResult {
+  gameId: string;
+  /** Klucz licznika powtórek z `partyGameKey`. */
+  gameKey: string;
+  rows: { id: MemberId; place: number; points: number }[];
+}
+
+export interface PartyTableRow extends PartyMember {
+  points: number;
+  /** Pierwsze miejsca, także wspólne, byle nie wszystkich. */
+  wins: number;
+  matches: number;
+  place: number;
+}
+
+export interface PartyTitle {
+  kind: "wins" | "matches" | "rivals" | "pair" | "game";
+  nicks: string[];
+  gameId: string | null;
+  count: number;
+}
+
+type Placed = { id: MemberId; place: number };
+
+/** Skład bez względu na kolejność osób. */
+export const lineupKey = (ids: MemberId[]) => [...ids].sort((a, b) => a - b).join(",");
+
+/** Pierwsze miejsca partii; pusto, gdy zajęli je wszyscy, bo wtedy nikt nie wygrał. */
+function winners(rows: Placed[]): MemberId[] {
+  const first = rows.filter((row) => row.place === 1);
+  return first.length === rows.length ? [] : first.map((row) => row.id);
+}
+
+/** Punkty za ukończoną partię; `earlierSame` to liczba wcześniejszych partii tej gry w tym składzie. Null, gdy partia się nie liczy. */
+export function partyPoints(rows: Placed[], earlierSame: number): Record<MemberId, number> | null {
+  if (rows.length < 2) return null;
+  const bonus = earlierSame < PARTY_BONUS_MATCHES ? winners(rows) : [];
+  return Object.fromEntries(rows.map(({ id }) => [id, PARTY_PLAY_POINTS + (bonus.includes(id) ? PARTY_WIN_BONUS : 0)]));
+}
+
+const byStanding = (a: PartyTableRow, b: PartyTableRow) => b.points - a.points || b.wins - a.wins;
+
+/** Tabela wszystkich uczestników; `members` w kolejności dołączenia, która rozstrzyga pełny remis. */
+export function partyTable(results: PartyResult[], members: PartyMember[]): PartyTableRow[] {
+  const table = new Map(members.map(({ id, nick }) => [id, { id, nick, points: 0, wins: 0, matches: 0, place: 1 }]));
+  for (const { rows } of results) {
+    const won = winners(rows);
+    for (const { id, points } of rows) {
+      const row = table.get(id);
+      if (!row) continue;
+      row.points += points;
+      row.matches += 1;
+      if (won.includes(id)) row.wins += 1;
+    }
+  }
+  const sorted = [...table.values()].sort((a, b) => byStanding(a, b) || a.matches - b.matches);
+  return sorted.map((row) => ({ ...row, place: 1 + sorted.filter((other) => byStanding(other, row) < 0).length }));
+}
+
+/** Tytuły na podsumowanie, od drugiej partii; remis rozstrzyga kolejność tabeli, a gry kolejność rozegrania. */
+export function partyTitles(results: PartyResult[], members: PartyMember[]): PartyTitle[] {
+  if (results.length < 2) return [];
+  const table = partyTable(results, members);
+  const titles: PartyTitle[] = [];
+  const award = (kind: PartyTitle["kind"], options: { nicks: string[]; gameId?: string; count: number }[], least = 1) => {
+    // Sortowanie jest stabilne, więc przy remisie zostaje pierwsza opcja.
+    const best = [...options].sort((a, b) => b.count - a.count)[0];
+    if (best && best.count >= least) titles.push({ kind, nicks: best.nicks, gameId: best.gameId ?? null, count: best.count });
+  };
+  const together = (a: MemberId, b: MemberId) => results.filter(({ rows }) => rows.some((r) => r.id === a) && rows.some((r) => r.id === b)).length;
+  award("wins", table.map((row) => ({ nicks: [row.nick], count: row.wins })));
+  award("matches", table.map((row) => ({ nicks: [row.nick], count: row.matches })));
+  award("rivals", table.map((row) => ({ nicks: [row.nick], count: table.filter((other) => other !== row && together(row.id, other.id) > 0).length })));
+  award("pair", table.flatMap((a, i) => table.slice(i + 1).map((b) => ({ nicks: [a.nick, b.nick], count: together(a.id, b.id) }))), 2);
+  const games = [...new Set(results.map((result) => result.gameId))];
+  award("game", games.map((gameId) => ({ nicks: [], gameId, count: results.filter((result) => result.gameId === gameId).length })));
+  return titles;
+}
+
+/** Stół widziany z sali i z TV: nigdy nie niesie stanu gry. */
+export interface PartyRoom {
+  code: string;
+  gameId: string | null;
+  phase: Phase;
+  players: { nick: string; connected: boolean }[];
+  free: number;
+  /** Ile trwa partia; null poza partią. */
+  elapsedMs: number | null;
+}
+
+export interface PartyPerson extends PartyMember {
+  admin: boolean;
+  /** Przy stole, na sali albo bez kontaktu. */
+  status: "table" | "hall" | "away";
+  table: string | null;
+}
+
+/** Sala: odpowiedź dla uczestnika. */
+export interface PartyView {
+  code: string;
+  name: string;
+  me: MemberId;
+  admin: boolean;
+  people: PartyPerson[];
+  tables: PartyRoom[];
+  standings: PartyTableRow[];
+  matches: number;
+  invites: { from: string; table: string; gameId: string | null; msLeft: number }[];
+}
+
+export interface PartyLastResult {
+  id: number;
+  gameId: string;
+  winners: string[];
+  players: string[];
+}
+
+/** Ekran TV: tylko do odczytu, dla każdego, kto zna kod. */
+export interface PartyTvView {
+  code: string;
+  name: string;
+  people: number;
+  matches: number;
+  tables: PartyRoom[];
+  /** Najlepsza dziesiątka. */
+  top: PartyTableRow[];
+  last: PartyLastResult[];
+}
+
+export interface PartySummary {
+  code: string;
+  name: string;
+  /** Null, gdy pyta TV, a nie uczestnik. */
+  me: MemberId | null;
+  standings: PartyTableRow[];
+  titles: PartyTitle[];
+  matches: number;
+  /** Łączny czas partii. */
+  seconds: number;
+  /** Z kim grałem najczęściej. */
+  buddy: { nick: string; matches: number } | null;
+}
+
+const member = z.number().int().positive();
+
+/** Treść żądań `/api/impreza`; nick czyści dalej `cleanNick`, a prawa sprawdza serwer. */
+export const PARTY_ACTIONS = {
+  create: z.object({ nick: z.string(), name: z.string().trim().max(PARTY_NAME_MAX).optional() }),
+  join: z.object({ nick: z.string() }),
+  admin: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("grant"), member }),
+    z.object({ type: z.literal("remove"), member }),
+    z.object({ type: z.literal("release"), member }),
+    z.object({ type: z.literal("end") }),
+  ]),
+  invite: z.object({ member, table: z.string() }),
+};
+export type PartyAdminAction = z.infer<typeof PARTY_ACTIONS.admin>;
