@@ -9,14 +9,14 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 
 ## 1. Założenia
 
-- **Do 6 graczy naraz** w pokoju, kilka pokoi równolegle. Limit miejsc zależy od gry
+- **Do 6 graczy naraz** w pokoju, kilka pokoi równolegle; większą grupę łączy Impreza (sekcja 2.7), której stoły to dalej pokoje. Limit miejsc zależy od gry
   (Kampus Tour, Chińczyk, Labirynt i Kropki i kreski 2-4, Gomoku i Statki 2, Podróbka 3-6, nie wystartują z mniejszą liczbą); reszta ogląda.
 - **Mobile-first**: telefon w pionie, bez instalacji (PWA z ikoną na ekranie głównym).
 - **Bez kont** (wyjątkiem od pamięci po nicku jest „Na ryby”: jej postęp należy do urządzenia, a na inne przenosi go 6-znakowy kod, sekcja 2.6): gracz wpisuje nick i kod pokoju. Token sesji w `localStorage` pozwala wrócić do gry po odświeżeniu strony.
   Nick jest zapamiętany po pierwszym wpisaniu (ekran główny pokazuje kółko z inicjałem w nagłówku, jego dotknięcie otwiera profil gracza, a w nim zmianę nicku), tak samo trzy ostatnie pokoje z ostatniej doby do szybkiego powrotu
   (wiersze „Wróć do …” na samej górze ekranu głównego: tylko pokoje, w których było co najmniej 2 graczy i które jeszcze istnieją, sprawdza to `/api/rooms`).
 - **Ekran główny**: kolejność to wiersze „Wróć do …” (gdy są żywe pokoje), sekcja „Ze znajomymi” z podpisem „Masz kod od znajomych?” i czterema polami kodu, a pod nią „Sam”
-  (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” stoi w tacy). Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu.
+  (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” i „Impreza” stoją w tacy). Wpisany kod sprawdzamy najpierw jako kod imprezy, potem pokoju. Nad pokojami stoi wiersz „Wróć do imprezy”, a przez dobę od ostatniego wejścia także „Wyniki imprezy” po jej końcu. Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu.
   Zdanie z objaśnieniem („Grasz jako …, kółko u góry otwiera profil”) pokazuje się raz na urządzenie, przy pierwszym zapisie nicku (flaga w `localStorage`, `hintOnce`); gracz, który wraca, go nie widzi. „Sam” to wyzwanie dnia (największy kafel: nieruchoma klatka podglądu gry, nazwa i jedna linia stanu, bez wyniku „Liczy się pierwsza próba”, po grze „Dziś 3. z 12 · Zagraj trening”), do dwóch celów
   pod rekordy (cudzy rekord, do którego graczowi najbliżej, i własny do obrony; wiersz to gra, mój wynik i zdanie „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%”, `homeGoals` w `home.ts`), a pod nimi małe kafle: „Na ryby”, „Wszystkie mini-gry”, „Losowa”, Owocowy słoik i Klocki.
   Akcja wybrana bez nicku (gra, pokój, dołączenie) pokazuje pole „Wpisz nick, żeby …” i rusza sama po jego wpisaniu.
@@ -51,7 +51,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Koniec wieczoru**: własne wyjście z pokoju po co najmniej dwóch partiach (poza solo) pokazuje zamiast ekranu głównego podsumowanie (`Evening.tsx`): mistrz (przy remisie na szczycie współliderzy),
   tabela (podium, od 7 osób lista), 2-3 tytuły zebrane po osobie i „Udostępnij” z krótkim tekstem (`shareText`, bez kodu pokoju i grafiki; `navigator.share`, bez niego kopiowanie, a gdy i to się nie uda, okno z tekstem do ręcznego skopiowania), potem „Na start”.
   Zerwane połączenie nie ma podsumowania, tylko dotychczasowy komunikat. Ostatni widok pokoju trzyma `App`, serwer bez zmian.
-- **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi.
+- **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi; stoły imprezy widzą jej uczestnicy oraz każdy, kto zna jej kod (ekran TV).
 - **Odporność na słabe Wi-Fi**: automatyczne ponowne łączenie, stan gry zawsze po stronie serwera.
 - **Odporność na restart serwera**: pokoje są zapisywane w SQLite i wracają po deployu, restarcie i awarii; gracze sami wracają na swoje miejsca (sekcja 3, „Zapis pokoi”).
 - **Tryb cichy**: domyślnie bez dźwięku (jedyny wyjątek to klik metronomu w Rytmie), ciemny motyw, wibracje zamiast powiadomień, limit czasu na turę.
@@ -141,6 +141,26 @@ Otwarta gra ma w adresie `/#ryby`, więc odświeżenie wraca do niej. Jej ekrany
 **Co widzą inni:** nick, punkty z połowu tygodnia i rekordy gatunków (długość ryby, kto ją złowił i czyj rekord pobił). Monety, sprzęt, album i kod postępu widzi tylko właściciel.
 Połów tygodnia to jedno łowisko i pożyczony sprzęt, taki sam dla wszystkich, więc postęp nie daje przewagi, a nagrodą jest miejsce. To ranking samej gry: nie należy do „Zawodów” (2.5) ani do ekranu „Rekordy”.
 
+### 2.7 Impreza
+
+Warstwa nad zwykłymi pokojami dla grupy do 30 osób: jeden kod, wspólna sala, kilka stołów naraz i jedna tabela punktów. To nie jest gra ani duży pokój.
+Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
+
+- **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
+- **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi.
+- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
+- **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.
+  Administrator może zwolnić nick: następne urządzenie, które go poda, przejmuje osobę razem z punktami.
+- **Przy stole** lobby pokazuje kod imprezy (nie stołu) i „Na salę” zamiast „Wyjdź”, a po partii zamiast tabeli wieczoru stoi linia z punktami za tę partię, sumą i miejscem na imprezie.
+- **Zaproszenia**: „Zagraj razem” w oknie osoby otwiera stół i ją zaprasza, a „Zaproś” w lobby stołu pokazuje listę osób. Zaprosić można tylko kogoś, kto jest na sali. Zaproszenie widać na sali jako pasek z „Dosiądź się” i „Nie teraz”,
+  z jedną wibracją; żyje 2 minuty, jest jedno na parę osób, tylko w pamięci serwera (restart je gubi), i znika, gdy stół się zapełni albo zapraszający od niego odejdzie.
+- **Administrator** to osoba, która założyła imprezę. Może nadać tę rolę innym, usunąć osobę i zakończyć imprezę. Impreza nie zależy od żadnego telefonu, także jego.
+- **Kod** ma ten sam format co kod pokoju i nigdy się z żadnym nie pokrywa, więc te same cztery pola na ekranie głównym służą obu.
+- **Ekran TV** (`/impreza/KOD`): strona tylko do odczytu, bez klucza, indeksowania i ukrytych informacji z gier. Pokazuje kod, także jako QR z linkiem do imprezy, wszystkie stoły, całą tabelę punktów, historię partii i bilans par, które grały ze sobą najczęściej; ogłasza każdy nowy wynik i zmianę lidera, a po końcu podsumowanie. Jej adres stoi na sali („Tabela na telewizorze”).
+- **Podsumowanie**: podium, mój wynik i z kim grałem najczęściej, tytuły, cała tabela i „Udostępnij” (tekst bez kodu). Otwiera się samo po końcu, a przez dobę także z ekranu głównego.
+- **Koniec**: kończy administrator albo impreza sama, po 12 godzinach bez dołączenia i bez wyniku, gdy żaden stół nie działa. Koniec zamyka stoły, a trwające partie się nie liczą (potwierdzenie mówi, ile ich jest). Potem zostaje podsumowanie.
+- Partie przy stołach trafiają też do zwykłych rankingów, rekordów i historii.
+
 ## 3. Architektura
 
 ```
@@ -158,6 +178,9 @@ nie zmienia stanu zasad, wyników ani rekordów; serwer sprawdza tylko dostęp, 
 **Gra bez pokoju** („Na ryby”): zasady to też czyste funkcje w `packages/games`, ale klient wysyła akcje przez HTTP (`/api/ryby`), a serwer trzyma zapis w SQLite
 (`ryby_profiles`, `ryby_keys`, `ryby_fish`, połów tygodnia w `ryby_weeks` i `ryby_attempts`, a pobite rekordy w `ryby_news`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.
 Gracza rozpoznaje losowy klucz w ciasteczku HttpOnly (w bazie tylko jego skrót), a nie nick. Każda akcja to jedna transakcja, a powtórka po zerwanym połączeniu jest bezpieczna.
+
+**Impreza** to dane w SQLite i API HTTP (`/api/impreza`) obok pokoi: `parties`, `party_members`, `party_results`, `party_points`. Sala i TV odpytują serwer co 3 s zamiast trzymać drugi socket,
+więc uśpiony telefon i restart serwera niczego nie psują. Stół zapisuje wynik po ukończonej partii; błąd tego zapisu nie zmienia końca partii. Punkty liczą czyste funkcje z `impreza.ts` w `packages/games`.
 
 ### Interfejs gry
 
@@ -289,7 +312,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Osobny limit 3/s, poza limitem 10 wiadomości/s, więc emotki nie zjadają ruchów; bez pełnego `update()`. Emotka pokazuje się duża nad planszą, z nickiem nadawcy. Ta sama od co najmniej dwóch osób w 3 s to wspólny śmiech: wybucha na całym ekranie z krótką wibracją.
   Pasek otwiera przycisk w nagłówku (w Kampus Tour u góry planszy), w trakcie partii i po niej (po partii nie stoi nad tacą, żeby wynik mieścił się na ekranie); zostaje otwarty na serię, zamyka go dotknięcie obok albo 4 s bezczynności.
   Po ważnej chwili (`Moment`, wypadnięcie kapsla, upadek na moście w Wyścigu kurczaków, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, zamiana rąk w Poprawce, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
-- Limit 3 pokoi na IP (pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
+- Limit 3 pokoi na IP (bez stołów imprezy, sekcja 2.7; pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
 
 **Platforma (skorupa)** jest wspólna dla wszystkich gier: pokoje z 4-znakowym kodem
 (bez mylących znaków typu O/0, I/1), lobby z wyborem gry, nicki i kolory graczy,
@@ -353,7 +376,7 @@ Prościej i bezpiecznie dla gier z ukrytymi informacjami.
 |---|---|
 | Język | TypeScript (wszędzie) |
 | Monorepo | pnpm workspaces |
-| Serwer / pokoje | Colyseus (Node.js) + Express (statyczny frontend, `/api/stats`, `/api/records`, `/api/records/:gameId/top`, `/api/daily`, `/api/duels`, `/api/rooms`, `/api/profile/:nick`, `/api/profile/:nick/history`, `/api/report`, `/api/ryby` z `/action`, `/contest`, `/contest/action`, `/records`, `/news/seen`, `/tile`, `/code`, `/link`, `/unlink` i `/unlink-others`) |
+| Serwer / pokoje | Colyseus (Node.js) + Express (statyczny frontend, `/api/stats`, `/api/records`, `/api/records/:gameId/top`, `/api/daily`, `/api/duels`, `/api/rooms`, `/api/profile/:nick`, `/api/profile/:nick/history`, `/api/report`, `/api/impreza`, `/api/ryby` z `/action`, `/contest`, `/contest/action`, `/records`, `/news/seen`, `/tile`, `/code`, `/link`, `/unlink` i `/unlink-others`) |
 | Walidacja wiadomości | zod (tylko w `packages/games`) |
 | Frontend | Vite + React, Tailwind, animacje w CSS (`index.css`) |
 | Ikony | Phosphor Icons |
@@ -382,4 +405,4 @@ Cloudflare Tunnel bez otwierania portów. SQLite w katalogu na hoście z kopią 
 - Rzuty kośćmi i tasowanie kart tylko na serwerze.
 - Walidacja każdego ruchu (czy to tura gracza, czy ruch jest dozwolony, czy stać go na zakup).
 - Rate limiting wiadomości i limit liczby pokoi na IP.
-- Brak danych osobowych: tylko nick, losowy token sesji i losowy klucz „Na ryby”. Kod postępu działa jak hasło: nie trafia do adresów ani logów. Nick jest publiczny: trafia do rankingów i historii partii, bez IP, tokenów i id sesji.
+- Brak danych osobowych: tylko nick, losowy token sesji oraz losowe klucze „Na ryby” i imprezy. Kod postępu działa jak hasło: nie trafia do adresów ani logów. Nick jest publiczny: trafia do rankingów i historii partii, bez IP, tokenów i id sesji.

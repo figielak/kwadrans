@@ -270,7 +270,7 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
         ]}
       />
       <div
-        className="tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-25rem)] touch-none select-none"
+        className="tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-25rem)] touch-none select-none"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={() => setHeld(null)}

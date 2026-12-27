@@ -37,7 +37,8 @@ export async function world(name, fn) {
   if (only && !only.includes(name)) return;
   const port = nextPort++, db = `${HERE}/${name}.db`;
   copyFileSync(`${HERE}/seed.db`, db);
-  const srv = spawn("node", ["src/index.ts"], { cwd: `${R}/apps/server`, env: { ...process.env, PORT: String(port), DB_PATH: db }, stdio: "ignore" });
+  const run = () => spawn("node", ["src/index.ts"], { cwd: `${R}/apps/server`, env: { ...process.env, PORT: String(port), DB_PATH: db }, stdio: "ignore" });
+  let srv = run();
   const url = `http://localhost:${port}`, bots = [], ctxs = [];
   let ip = 1;
   const w = {
@@ -65,6 +66,13 @@ export async function world(name, fn) {
       room.onMessage("room", (v) => (b.view = v)); room.onMessage("live", () => {}); room.onMessage("react", () => {});
       bots.push(b); await until(() => b.view, "widok bota"); return b;
     },
+    /** Bot przy stole imprezy: nowym albo o podanym kodzie. */
+    async table(party, nick, partyKey, code) {
+      const c = new Client(url, { headers: { "cf-connecting-ip": "10.0.2.1" } }), options = { nick, party, partyKey };
+      const room = await (code ? c.joinById(code, options) : c.create("lobby", options));
+      for (const type of ["room", "live", "react"]) room.onMessage(type, () => {});
+      bots.push({ room }); return room;
+    },
     async shot(page, file, screen, state, wait = 700) {
       await sleep(wait);
       await page.screenshot({ path: `${OUT}/${file}.png` });
@@ -74,6 +82,9 @@ export async function world(name, fn) {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       list.push({ file, full, screen, state, h, wide });
     },
+    url,
+    /** Restart serwera jak przy wdrożeniu: ta sama baza, zapis pokoi przy SIGTERM. */
+    restart: async () => { const gone = new Promise((done) => srv.once("exit", done)); srv.kill("SIGTERM"); await gone; srv = run(); await until(async () => (await fetch(`${url}/health`)).ok, "serwer po restarcie", 15000); },
     step: async (label, f) => { try { await f(); } catch (e) { failed.push(`${name}/${label}: ${String(e.message).split("\n")[0]}`); } },
   };
   try { await until(async () => (await fetch(`${url}/health`)).ok, "serwer", 15000); await fn(w); }

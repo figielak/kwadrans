@@ -10,7 +10,7 @@ vi.hoisted(() => {
   });
 });
 
-const { hintOnce } = await import("../net.ts");
+const { finalSeen, hintOnce, keepFinal } = await import("../net.ts");
 const { Home } = await import("./Home.tsx");
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
@@ -23,9 +23,17 @@ describe("21-06: podpowiedzi raz", () => {
     expect(hintOnce("inna")).toBe(true);
   });
 
+  test("finał imprezy: raz na kod, pamięta trzy ostatnie", () => {
+    expect(finalSeen("AAAA")).toBe(false);
+    for (const code of ["AAAA", "AAAA", "BBBB", "CCCC"]) keepFinal(code);
+    expect(["AAAA", "BBBB", "CCCC", "DDDD"].map(finalSeen)).toEqual([true, true, true, false]);
+    keepFinal("DDDD");
+    expect(finalSeen("AAAA")).toBe(false);
+  });
+
   test("ekran główny gracza, który wraca, nie ma zdania z objaśnieniem", () => {
     localStorage.setItem("mg.nick", "Ala");
-    const html = text(renderToStaticMarkup(<Home onRoom={() => {}} />));
+    const html = text(renderToStaticMarkup(<Home onRoom={() => {}} onParty={() => {}} />));
     expect(html).not.toContain("Grasz jako");
     expect(html).not.toContain("Kółko u góry");
   });
@@ -39,7 +47,7 @@ describe("21-06: podpowiedzi raz", () => {
 
 test("27-13: „Na ryby” stoi w „Sam” na ekranie głównym, a prototypowego adresu już nie ma", async () => {
   const { readFileSync } = await import("node:fs");
-  const html = text(renderToStaticMarkup(<Home onRoom={() => {}} />));
+  const html = text(renderToStaticMarkup(<Home onRoom={() => {}} onParty={() => {}} />));
   expect(html.indexOf("Na ryby")).toBeGreaterThan(html.indexOf("Sam"));
   expect(readFileSync(new URL("../../../server/src/index.ts", import.meta.url), "utf8")).not.toContain("/dev/ryby");
 });

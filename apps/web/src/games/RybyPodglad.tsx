@@ -169,7 +169,7 @@ export function RybyPodglad({ id, mine, record, gear, onGo, onClose, onSail, onS
       >
         <Film draw={draw} still={reducedMotion} at={4} className="absolute inset-0 size-full" />
       </div>
-      <button type="button" className="press absolute top-3 right-3 grid size-12 place-items-center rounded-icon bg-bg/80" aria-label="Zamknij" onClick={() => dialog.current?.close()}>
+      <button type="button" className="press absolute top-[calc(var(--top)-0.75rem)] right-3 grid size-12 place-items-center rounded-icon bg-bg/80" aria-label="Zamknij" onClick={() => dialog.current?.close()}>
         <X size={22} weight="bold" aria-hidden />
       </button>
       <div className="grid shrink-0 gap-3 p-4 pb-[max(16px,env(safe-area-inset-bottom))]">

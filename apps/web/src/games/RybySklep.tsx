@@ -156,7 +156,7 @@ export function Shop({ coins, gear, busy, note, onBack, onBuy, onMove, onSail }:
 
   return (
     <>
-      <section className="relative -mx-4 -mt-6 flex min-h-62 grow flex-col px-4 pt-6" aria-label="Lada">
+      <section className="relative -mx-4 -mt-[var(--top)] flex min-h-62 grow flex-col px-4 pt-[var(--top)]" aria-label="Lada">
         <Film draw={draw} still={false} className="absolute inset-0 size-full" />
         <div className="relative flex items-center justify-between gap-2">
           <button type="button" className="press flex min-h-12 items-center gap-1.5 rounded-btn bg-bg/85 px-3.5 text-sm" disabled={!!bought} onClick={onBack}>

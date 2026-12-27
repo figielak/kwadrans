@@ -1,7 +1,8 @@
 import { Client, type Room } from "@colyseus/sdk";
-import type { Duel, HistoryRow, Insights, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
+import { type Answer, currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
 import { RESUME_WAIT_MS, resume } from "./resume.ts";
 
 // W dev serwer gry stoi obok Vite na tym samym hoście (działa też z telefonu w LAN). Inny port niż 2567: `VITE_SERVER_PORT`.
@@ -106,6 +107,13 @@ export function hintOnce(key: string): boolean {
   write(flag, "1");
   return true;
 }
+
+const FINALS_KEY = `mg.impreza.final${slot}`;
+const finals = () => (read(FINALS_KEY) ?? "").split(" ").filter(Boolean);
+/** Czy ten telefon pokazał już finał imprezy; `keepFinal` to zapisuje. Trzy ostatnie kody, tyle co zapamiętanych imprez. */
+export const finalSeen = (code: string) => finals().includes(code);
+export const keepFinal = (code: string) => write(FINALS_KEY, [code, ...finals().filter((c) => c !== code)].slice(0, 3).join(" "));
+
 export const saveNick = (nick: string) => write(NICK_KEY, nick);
 
 /** Pokoje, w których gracz ostatnio był: szybki powrót z ekranu głównego. Pokój żyje najwyżej godzinę bez ruchu, więc starsze niż doba znikają. */
@@ -132,6 +140,8 @@ export const forgetRecent = (code: string) => writeRecent(recentRooms().filter((
 function noteRoom(v: RoomView) {
   // Gra solo to dla gracza nie pokój: nie ma do czego wracać.
   if (v.solo) return;
+  // Do stołu imprezy wraca się przez salę.
+  if (v.party) return;
   const rooms = recentRooms();
   // W lobby gra nie jest wybrana, więc zostaje ostatnia grana w tym pokoju.
   const gameId = v.gameId ?? rooms.find((r) => r.code === v.code)?.gameId ?? null;
@@ -192,6 +202,173 @@ export const createRoom = async (nick: string, solo?: string, from?: SoloSource)
 export const joinRoom = async (code: string, nick: string) =>
   remember(await client.joinById(code, { nick }), nick);
 
+const PARTIES_KEY = `mg.impreza${slot}`;
+const PARTY_API = "/api/impreza";
+const PARTY_TIMEOUT_MS = 8000;
+
+function parties(): SavedParty[] {
+  try {
+    return JSON.parse(read(PARTIES_KEY) ?? "[]") as SavedParty[];
+  } catch {
+    return [];
+  }
+}
+const writeParties = (list: SavedParty[]) => write(PARTIES_KEY, JSON.stringify(list));
+
+/** Impreza, na której jestem: zamiast ekranu głównego widzę jej salę. */
+export const savedParty = () => currentParty(parties(), Date.now());
+export const lastParty = () => recentParty(parties(), Date.now());
+/** „Wyjdź z imprezy”: klucz zostaje, więc można wrócić jako ta sama osoba. */
+export const exitParty = () => writeParties(leaveParty(parties()));
+export const forgetParty = (code: string) => writeParties(dropParty(parties(), code));
+
+/** Klucz próby dołączenia: powtórka po zerwanym połączeniu idzie z tym samym, więc nie trafia na własny zajęty nick. */
+const pendingKeys = new Map<string, string>();
+function partyKey(code: string) {
+  const known = parties().find((p) => p.code === code)?.key ?? pendingKeys.get(code);
+  if (known) return known;
+  // `randomUUID` nie działa po http z telefonu w LAN.
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+  pendingKeys.set(code, key);
+  return key;
+}
+
+/** Żądanie do imprezy; `status` 0 to brak odpowiedzi. Adres względny: w dev pośredniczy Vite. */
+async function askParty(path: string, key: string | null, body?: unknown): Promise<{ status: number; json: any }> {
+  try {
+    const res = await fetch(PARTY_API + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { ...(key && { "x-impreza-key": key }), ...(body !== undefined && { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(PARTY_TIMEOUT_MS),
+    });
+    return { status: res.status, json: await res.json().catch(() => null) };
+  } catch {
+    return { status: 0, json: null };
+  }
+}
+
+const REFUSALS: Record<string, string> = {
+  nick: "Ten nick jest już na imprezie. Wpisz inny.",
+  full: "Na tej imprezie nie ma już miejsc.",
+  ended: "Ta impreza już się skończyła.",
+  forbidden: "Nie masz już roli administratora.",
+  unknown: "Tej osoby nie ma już na imprezie.",
+  away: "Tej osoby nie ma teraz na sali.",
+  playing: "Ta osoba siedzi już przy stole.",
+  closed: "Tego stołu już nie ma.",
+  fullTable: "Przy stole nie ma już miejsc.",
+  lastAdmin: "Najpierw nadaj rolę administratora komuś innemu.",
+};
+/** Odmowa dołączenia; `refusal` mówi ekranowi, co poprawić. */
+export class PartyRefusal extends Error {
+  readonly refusal: string;
+  constructor(refusal: string) {
+    super(REFUSALS[refusal]);
+    this.refusal = refusal;
+  }
+}
+function partyError({ status, json }: { status: number; json: any }) {
+  if (json?.refusal in REFUSALS) return new PartyRefusal(json.refusal);
+  if (status === 404) return new Error("Nie ma imprezy o tym kodzie.");
+  if (status === 429) return new Error("Za dużo prób. Spróbuj za chwilę.");
+  return new Error("Brak połączenia z serwerem.");
+}
+
+function enterParty(code: string, key: string, name: string, nick: string): SavedParty {
+  const party = { code, key, name, nick, at: Date.now(), inside: true };
+  writeParties(keepParty(parties(), party));
+  pendingKeys.delete(code);
+  // Kod z linku spełnił swoje; zostawiony wygrywałby po odświeżeniu z następną imprezą albo pokojem.
+  const url = new URL(location.href);
+  url.searchParams.delete("kod");
+  history.replaceState(history.state, "", url);
+  return party;
+}
+
+export async function createParty(nick: string, name: string): Promise<SavedParty> {
+  // Kod nadaje dopiero serwer, więc klucz czeka pod pustym.
+  const key = partyKey("");
+  const answer = await askParty("", key, { nick, name });
+  if (answer.status !== 200) throw partyError(answer);
+  pendingKeys.delete("");
+  write(NICK_KEY, nick);
+  return enterParty(answer.json.code, key, name, nick);
+}
+
+export async function joinParty(code: string, nick: string): Promise<SavedParty> {
+  const key = partyKey(code);
+  const answer = await askParty(`/${code}/join`, key, { nick });
+  if (answer.status !== 200) throw partyError(answer);
+  write(NICK_KEY, nick);
+  return enterParty(code, key, "", nick);
+}
+
+/** Akcja administratora; odmowa i brak połączenia to wyjątek z tekstem dla gracza. */
+export async function partyAdmin(party: SavedParty, action: PartyAdminAction): Promise<void> {
+  const answer = await askParty(`/${party.code}/admin`, party.key, action);
+  if (answer.status !== 204) throw partyError(answer);
+}
+
+/** Zaproszenie osoby z sali do mojego stołu. */
+export async function partyInvite(party: SavedParty, member: number, table: string): Promise<void> {
+  const answer = await askParty(`/${party.code}/invite`, party.key, { member, table });
+  if (answer.status !== 204) throw partyError(answer);
+}
+
+/** Czy kod prowadzi do imprezy, i jakiej. */
+export async function findPlace(code: string) {
+  const known = parties().some((p) => p.code === code);
+  const { status, json } = await askParty(`/${code}`, null);
+  return placeOf({ status, ended: json?.ended === true }, known);
+}
+
+/** Powrót na imprezę z listy telefonu: klucz już mam, więc serwera nie trzeba pytać o zgodę. */
+export function reopenParty(code: string): SavedParty | null {
+  const party = parties().find((p) => p.code === code);
+  return party ? enterParty(code, party.key, party.name, party.nick) : null;
+}
+
+/** Ekran TV: bez klucza, tylko kod z adresu. */
+export async function askTv(code: string): Promise<Answer<PartyTvView>> {
+  const { status, json } = await askParty(`/${code}/tv`, null);
+  if (status === 410) return "ended";
+  if (status === 404) return "lost";
+  return status === 200 && json ? { view: json } : "silent";
+}
+export const fetchTvSummary = async (code: string): Promise<PartySummary | null> => {
+  const { status, json } = await askParty(`/${code}/summary`, null);
+  return status === 200 ? json : null;
+};
+
+/** Jedno pytanie o salę; udane odnawia dobę, przez którą telefon pamięta imprezę. */
+export async function askHall(party: SavedParty): Promise<HallAnswer> {
+  const { status, json } = await askParty(`/${party.code}/hall`, party.key);
+  if (status === 410) return "ended";
+  if (status === 401 || status === 404) return "lost";
+  if (status !== 200 || !json) return "silent";
+  const view = json as PartyView;
+  const saved = savedParty();
+  if (saved?.code === party.code && (Date.now() - saved.at > 60_000 || saved.name !== view.name)) writeParties(keepParty(parties(), { ...saved, at: Date.now(), name: view.name }));
+  return { view };
+}
+
+export const fetchPartySummary = async (party: SavedParty): Promise<PartySummary | null> => {
+  const { status, json } = await askParty(`/${party.code}/summary`, party.key);
+  return status === 200 ? json : null;
+};
+
+/** Nowy stół albo miejsce przy istniejącym; nick i tak nadaje serwer z listy imprezy. */
+export async function sitAtTable(party: SavedParty, table?: string): Promise<Room> {
+  const options = { nick: party.nick, party: party.code, partyKey: party.key };
+  try {
+    return remember(await (table ? client.joinById(table, options) : client.create("lobby", options)));
+  } catch (error) {
+    const text = errorText(error);
+    throw new Error(text === NO_ROOM ? "Tego stołu już nie ma." : text === FULL_ROOM ? "Ten stół jest już pełny." : text);
+  }
+}
+
 /** Wraca do pokoju sprzed odświeżenia strony. Jedna próba na załadowanie strony: token działa tylko raz. */
 let resuming: Promise<Room | null> | undefined;
 export const resumeRoom = () => (resuming ??= tryResume().then((room) => room ?? devRoom()));
@@ -200,6 +377,13 @@ export const resumeRoom = () => (resuming ??= tryResume().then((room) => room ??
 async function devRoom(): Promise<Room | null> {
   if (!slot) return null;
   const nick = `Gracz ${slot}`;
+  // `/dev?n=4&impreza`: ramki wchodzą na jedną imprezę, a do stołów siada się już ręcznie.
+  if (new URLSearchParams(location.search).has("impreza")) {
+    const linked = codeFromUrl();
+    const mine = savedParty();
+    if (!mine || (linked && linked !== mine.code)) await (linked ? joinParty(linked, nick) : createParty(nick, "Próba")).catch(() => {});
+    return null;
+  }
   try {
     return await (codeFromUrl() ? joinRoom(codeFromUrl(), nick) : createRoom(nick));
   } catch {
@@ -214,8 +398,7 @@ async function tryResume(): Promise<Room | null> {
   const token = read(TOKEN_KEY);
   if (!token) return null;
   // Token ma postać "KOD:sesja". Link do innego pokoju wygrywa z powrotem do starego.
-  const linked = codeFromUrl();
-  if (linked && linked !== token.split(":")[0]) return null;
+  if (linkWins(codeFromUrl(), token.split(":")[0], savedParty())) return null;
   const { room, gone } = await resume({
     reconnect: () => client.reconnect(token),
     // Dowolna trasa z nagłówkiem CORS: w dev frontend stoi na innym porcie niż serwer.
@@ -231,12 +414,16 @@ export const returnToRoom = () => tryResume();
 
 export const forgetRoom = () => write(TOKEN_KEY, null);
 
+/** Impreza, którą pokazać po starcie strony, gdy nie wracam do stołu; link do innego miejsca wygrywa. */
+export const partyAtStart = () => (linkWins(codeFromUrl(), null, savedParty()) ? null : savedParty());
+
 export const NO_ROOM = "Nie ma pokoju o tym kodzie.";
+const FULL_ROOM = "Ten pokój jest już pełny.";
 
 export function errorText(e: unknown): string {
   const message = e instanceof Error ? e.message : String(e);
   if (/not found|invalid/i.test(message)) return NO_ROOM;
-  if (/locked|full/i.test(message)) return "Ten pokój jest już pełny.";
+  if (/locked|full/i.test(message)) return FULL_ROOM;
   if (/failed to fetch|network/i.test(message)) return "Brak połączenia z serwerem.";
   return message;
 }

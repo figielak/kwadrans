@@ -248,7 +248,7 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
         ]}
       />
       <div
-        className="tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-21rem)] touch-none select-none"
+        className="tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-21rem)] touch-none select-none"
         onPointerDown={down}
         onPointerMove={(e) => aim && setAim(point(e))}
         onPointerUp={up}

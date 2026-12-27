@@ -225,7 +225,7 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
         ]}
       />
       <div
-        className="tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-21rem)] touch-none overflow-hidden select-none"
+        className="tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-21rem)] touch-none overflow-hidden select-none"
         onPointerDown={down}
         onPointerMove={(e) => aim && setAim({ a: aim.a, b: point(e) })}
         onPointerUp={up}

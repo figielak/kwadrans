@@ -196,7 +196,7 @@ export function WPamieci({ view, me, players, ranking, onMove }: Props) {
       {/* Zaliczona runda: krótki zielony błysk kafla (klucz z liczby odpowiedzi), bez wibracji i bez dodatkowego czekania. */}
       <div
         key={passed ? `ok-${answers.length}` : missed ? "miss" : "tile"}
-        className={`tile relative flex h-[clamp(7rem,calc(100dvh-32.5rem),16rem)] w-full flex-col items-center justify-center select-none ${passed ? "animate-[tile-hit_0.35s_ease-out]" : missed ? "animate-[tile-miss_0.35s_ease-out]" : ""}`}
+        className={`tile relative flex h-[clamp(7rem,calc(var(--view-h)-32.5rem),16rem)] w-full flex-col items-center justify-center select-none ${passed ? "animate-[tile-hit_0.35s_ease-out]" : missed ? "animate-[tile-miss_0.35s_ease-out]" : ""}`}
       >
         {passed && (
           <span className="flex animate-[pamiec-lock_0.5s_var(--ease-settle)] items-center gap-2 text-success" style={{ "--lock": index >= STRONG_FROM ? 2 : 1 } as CSSProperties}>

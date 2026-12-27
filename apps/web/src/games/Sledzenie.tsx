@@ -239,7 +239,7 @@ export function Sledzenie({ view, me, players, ranking, onMove }: Props) {
           { label: "Teraz", value: status, warn: failed },
         ]}
       />
-      <div className="tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-19rem)] touch-none select-none overflow-hidden" role="group" aria-label="Kulki" onPointerDown={press}>
+      <div className="tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-19rem)] touch-none select-none overflow-hidden" role="group" aria-label="Kulki" onPointerDown={press}>
         {replay && loss && (
           <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full fill-none" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <polyline ref={(el) => void (lines.current[1] = el)} className="stroke-fg-subtle" strokeDasharray="2 3" />

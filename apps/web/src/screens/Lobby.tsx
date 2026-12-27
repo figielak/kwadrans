@@ -57,10 +57,11 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PARTY_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDuelScores } from "./Duels.tsx";
-import { carry } from "./motion.ts";
+import { useInvite } from "./Invite.tsx";
+import { carry, keepScenes } from "./motion.ts";
 import { GameScene } from "./scenes.tsx";
 import { GuestWish, WishStrip } from "./Wishes.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -94,16 +95,24 @@ interface Props {
   onMini: () => void;
 }
 
-export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
-  if (!view) {
-    return (
-      <Screen dropped={dropped}>
-        <p role="status" className="py-6 text-center text-fg-muted">
-          Wczytywanie…
-        </p>
-      </Screen>
-    );
-  }
+export function Lobby({ view, ...props }: Props) {
+  if (view) return <OpenLobby view={view} {...props} />;
+  return (
+    <Screen dropped={props.dropped}>
+      <p role="status" className="py-6 text-center text-fg-muted">
+        Wczytywanie…
+      </p>
+    </Screen>
+  );
+}
+
+function OpenLobby({ view, me, dropped, send, onLeave, onMini }: Props & { view: RoomView }) {
+  const tiles = useRef<HTMLDivElement>(null);
+  // Grę wybiera gospodarz, a ekran zmienia się wszystkim: scenka leci z kafla także u gościa.
+  useLayoutEffect(() => {
+    const node = tiles.current;
+    return () => keepScenes(node);
+  }, []);
   const isHost = view.hostId === me;
   const wishes = wishDots(view);
   const myWish = view.wishes[me];
@@ -111,7 +120,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   // Gość nie wybiera gry, tylko wskazuje, w co chce grać; drugie dotknięcie zdejmuje życzenie.
   const wish = (id: string) => send("wish", { id: myWish === id ? null : id });
   const count = view.players.length;
-  const main = Object.values(GAMES).filter((g) => isMainGame(g.id));
+  const main = Object.values(GAMES).filter((g) => isMainGame(g.id) && (!view.party || PARTY_GAME_IDS.includes(g.id)));
   // Gry, do których brakuje osób, dalej można wybrać, więc stoją na końcu swojej grupy.
   const fitting = main.filter((g) => count <= g.maxPlayers).sort((a, b) => Number(count < a.minPlayers) - Number(count < b.minPlayers));
   const groups = [
@@ -124,9 +133,9 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   return (
     <Screen name="lobby" dropped={dropped}>
       {/* Tytuł tylko dla czytników: od niego zaczyna się nowe lobby. */}
-      <h1 className="sr-only">Pokój {view.code}</h1>
+      <h1 className="sr-only">{view.party ? "Stół imprezy" : `Pokój ${view.code}`}</h1>
       {/* Sam w pokoju kod jest treścią ekranu (trzeba go przekazać); od dwóch osób zwija się do paska, a gry wchodzą w pierwszy ekran. */}
-      {alone ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
+      {alone && !view.party ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
       <Players view={view} me={me} send={send} />
 
       {/* Gospodarz: kafle prowadzą do turnieju i listy mini-gier (zbiory, nie pojedyncze gry), gry główne otwierają ekran gry (Setup.tsx).
@@ -143,32 +152,34 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
         )}
       </section>
       {alone && <p className="text-sm text-fg-muted">Przygaszone gry ruszą, gdy ktoś dołączy.</p>}
-      {groups.map(({ title, games }) => (
-        <section key={title}>
-          <h2 className="label mb-2">{title}</h2>
-          {title === "Zawody" && isHost && <CupTile dim={alone} onClick={() => send("pickCup")} />}
-          <div className="grid grid-cols-3 gap-2">
-            {games.map((g) => (
-              <GameTile
-                key={g.id}
-                game={g}
-                players={count}
-                picked={isHost ? undefined : myWish === g.id}
-                color={view.players.find((p) => p.id === me)?.color}
-                wishes={wishes[g.id]}
-                onClick={(tile) => {
-                  navigator.vibrate?.(VIBRATE.pick);
-                  if (isHost) {
-                    carry(tile.querySelector("[data-scene]"));
-                    send("pickGame", { gameId: g.id });
-                  }
-                  else wish(g.id);
-                }}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      <div ref={tiles} className="contents">
+        {groups.map(({ title, games }) => (
+          <section key={title}>
+            <h2 className="label mb-2">{title}</h2>
+            {title === "Zawody" && isHost && <CupTile dim={alone} onClick={() => send("pickCup")} />}
+            <div className="grid grid-cols-3 gap-2">
+              {games.map((g) => (
+                <GameTile
+                  key={g.id}
+                  game={g}
+                  players={count}
+                  picked={isHost ? undefined : myWish === g.id}
+                  color={view.players.find((p) => p.id === me)?.color}
+                  wishes={wishes[g.id]}
+                  onClick={(tile) => {
+                    navigator.vibrate?.(VIBRATE.pick);
+                    if (isHost) {
+                      carry(tile.querySelector("[data-scene]"));
+                      send("pickGame", { gameId: g.id });
+                    }
+                    else wish(g.id);
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
       {note && <p className="text-sm text-fg-muted">{note}</p>}
       {/* W tym samym miejscu, gdzie na ekranie gry jest „Zagraj”. */}
       <StickyBar className="mt-auto">{isHost ? <HostTray view={view} send={send} alone={alone} /> : <GuestWish view={view} me={me} send={send} />}</StickyBar>
@@ -178,7 +189,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
 
 /** Taca gospodarza: sam zaprasza znajomych, a od dwóch osób rozpoczyna serię, która rusza od razu, bez zgłaszania gotowości. */
 function HostTray({ view, send, alone }: { view: RoomView; send: Send; alone: boolean }) {
-  const { element, share } = useShare();
+  const { element, invite } = useInvite(view.code);
   if (alone) {
     return (
       <>
@@ -187,9 +198,9 @@ function HostTray({ view, send, alone }: { view: RoomView; send: Send; alone: bo
           <span className="text-[13px]">Rozpocznij serię</span>
           <span className="text-[11px] font-normal text-fg-muted">{QUICK_SERIES_LENGTH} gier, teraz sam</span>
         </button>
-        <button type="button" className="btn btn-primary min-w-0 flex-1 px-2 leading-tight" onClick={() => share(roomLink(view.code), "Skopiowano link do pokoju")}>
+        <button type="button" className="btn btn-primary min-w-0 flex-1 px-2 leading-tight" onClick={invite}>
           <ShareNetwork size={20} weight="bold" className="shrink-0" aria-hidden />
-          Zaproś znajomych
+          {view.party ? "Zaproś do stołu" : "Zaproś znajomych"}
         </button>
       </>
     );
@@ -242,7 +253,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   /** Własny awatar: po wyborze koloru paleta znika, więc fokus wraca tutaj. */
   const own = useRef<HTMLButtonElement>(null);
   const [kickId, setKickId] = useState<string | null>(null);
-  const { element, share } = useShare();
+  const { element, invite } = useInvite(view.code);
   const isHost = view.hostId === me;
   const kickTarget = view.players.find((p) => p.id === kickId);
   const labels = initials(view.players.map((p) => p.nick));
@@ -251,8 +262,8 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   const duel = (p: LobbyPlayer) => (p.id === me ? undefined : duels[nickKey(p.nick)]);
   // Kto dołączył przy mnie, wskakuje do rzędu; zastani stoją od razu.
   const fresh = useFresh(view.players.map((p) => p.id));
-
-  const invite = () => share(roomLink(view.code), "Skopiowano link do pokoju");
+  // Korona wskakuje u tego, kto przejął rolę po gospodarzu.
+  const hosts = useFresh([view.hostId]);
 
   const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
   const avatar = "relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn";
@@ -268,7 +279,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
             <>
               <span className={avatar}>
                 <span
-                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-[opacity,background-color,box-shadow] duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
                   // Własny awatar: pierścień w swoim kolorze, oddzielony od kwadratu paskiem tła.
                   style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
@@ -276,7 +287,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
                   {labels[i]}
                 </span>
                 {host && (
-                  <span className="absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold">
+                  <span className={`absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold ${hosts.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
                     <Crown size={15} weight="fill" aria-label="Gospodarz" />
                   </span>
                 )}
@@ -327,7 +338,8 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
           </li>
         )}
       </ul>
-      {view.players.some((p) => p.connected && duel(p)) && <p className="mt-1 text-[11px] text-fg-muted">Pojedynki · ty pierwszy</p>}
+      {/* Bilans przychodzi po chwili, więc podpis ma swoje miejsce od razu i nie spycha kafli spod palca. */}
+      {view.players.length > 1 && <p className={`mt-1 text-[11px] text-fg-muted ${view.players.some((p) => p.connected && duel(p)) ? "" : "invisible"}`}>Pojedynki · ty pierwszy</p>}
       {editing && <ColorPicker view={view} me={me} send={send} onPicked={() => { setEditing(false); own.current?.focus(); }} />}
       {kickTarget && (
         <div className="mt-2 flex flex-col gap-2 rounded-btn bg-surface p-3">
@@ -367,6 +379,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
   const guests = view.seats.map((id) => view.players.find((p) => p.id === id)!).filter((p) => p.id !== view.hostId);
   // Znak gotowości wskakuje tylko u tego, kto zgłosił się przy mnie.
   const fresh = useFresh(guests.filter(isReady).map((p) => p.id));
+  const hosts = useFresh([view.hostId]);
   // Grający najpierw, oglądający przygaszeni na końcu rzędu.
   const order = [...view.players].sort((a, b) => Number(!view.seats.includes(a.id)) - Number(!view.seats.includes(b.id)));
   const labels = initials(view.players.map((p) => p.nick));
@@ -401,14 +414,14 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
             <>
               <span className={`relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn ${seated && !host && p.ready && fresh.isNew(p.id) ? "animate-[dot-hop_0.35s_ease-out]" : ""}`}>
                 <span
-                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-[opacity,background-color,box-shadow] duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
                   style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
                 >
                   {label(p.id)}
                 </span>
                 {host && (
-                  <span className="absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold">
+                  <span className={`absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold ${hosts.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
                     <Crown size={15} weight="fill" aria-label="Gospodarz" />
                   </span>
                 )}
@@ -594,14 +607,16 @@ type Wish = { id: string; nick: string; label: string; color: string };
 /** Tyle kółek 20 px mieści się w kaflu 104 px obok ikony; przy większej liczbie dwa i licznik reszty. */
 const WISHES_SHOWN = 3;
 
-/** Kółka z inicjałami chętnych; przy większej liczbie dwa i licznik reszty. */
+/** Kółka z inicjałami chętnych; przy większej liczbie dwa i licznik reszty. Nowe wskakuje, więc kafel trzyma je zamontowane także puste. */
 export function WishDots({ wishes }: { wishes: Wish[] }) {
+  const fresh = useFresh(wishes.map((w) => w.id));
+  if (wishes.length === 0) return null;
   const shown = wishes.length > WISHES_SHOWN ? wishes.slice(0, WISHES_SHOWN - 1) : wishes;
   const mark = "grid size-5 place-items-center rounded-full leading-none font-extrabold";
   return (
     <span className="flex" aria-hidden>
       {shown.map((w) => (
-        <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"}`} style={{ backgroundColor: w.color }}>
+        <span key={w.id} className={`${mark} text-bg ${w.label.length > 1 ? "text-[10px]" : "text-[11px]"} ${fresh.isNew(w.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} style={{ backgroundColor: w.color }}>
           {w.label}
         </span>
       ))}
@@ -611,14 +626,13 @@ export function WishDots({ wishes }: { wishes: Wish[] }) {
 }
 
 /** Życzenia gości w rogu kafla, dla czytników ekranu nicki. */
-export function WishMarks({ wishes }: { wishes?: Wish[] }) {
-  if (!wishes?.length) return null;
+export function WishMarks({ wishes = [] }: { wishes?: Wish[] }) {
   return (
     <>
       <span className="pointer-events-none absolute top-1.5 right-1.5">
         <WishDots wishes={wishes} />
       </span>
-      <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>
+      {wishes.length > 0 && <span className="sr-only">Chcą zagrać: {wishes.map((w) => w.nick).join(", ")}</span>}
     </>
   );
 }

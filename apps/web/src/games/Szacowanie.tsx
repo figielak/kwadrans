@@ -207,7 +207,7 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
         ]}
       />
       <div
-        className={`tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-24rem)] ${done && miss === 0 ? "animate-[set-glow_0.9s_ease-in-out]" : ""}`}
+        className={`tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-24rem)] ${done && miss === 0 ? "animate-[set-glow_0.9s_ease-in-out]" : ""}`}
         style={{ "--glow": "var(--color-success)" } as CSSProperties}
       >
         {(phase === "show" || reveal) && draw(index, reveal ? { value, answer, done } : null)}

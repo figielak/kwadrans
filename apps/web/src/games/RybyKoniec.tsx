@@ -95,7 +95,7 @@ function Zerdz({ title, hung, water, coins, onStep: setStep, children }: ZerdzPr
     return () => clearTimeout(timer);
   }, []);
   return (
-    <section className="relative -mx-4 -mt-6 flex min-h-72 grow flex-col px-4 pt-6" onPointerDown={() => void (skip.current = true)}>
+    <section className="relative -mx-4 -mt-[var(--top)] flex min-h-72 grow flex-col px-4 pt-[var(--top)]" onPointerDown={() => void (skip.current = true)}>
       <Film draw={draw} still={reducedMotion} className="absolute inset-0 size-full" label={hung.length ? `Połów: ${hung.map((f) => rybySpecies(f.species).name).join(", ")}` : "Na żerdzi wisi stary but"} />
       <h1 className="pointer-events-none relative text-center text-3xl font-extrabold tracking-tight">{title}</h1>
       <div className="absolute bottom-1.5 left-4 grid max-w-[calc(100%-8rem)] justify-items-start gap-1.5">{children}</div>

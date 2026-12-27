@@ -113,6 +113,7 @@ Hierarchię robią waga i rozmiar nagłówków; większość ekranu to 13-17 px,
 - Promienie: 28 px (taca, okna), 24 px (podgląd na instrukcji), 20 px (kafle, panel rekordu, wiersz zwycięzcy), 18 px (przyciski, pola kodu, duże awatary, małe kafle),
   16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 6 px (najmniejsze elementy: miniatura w Statkach), 999 px (seria dni, kropki, plakietki).
 - Awatary to zaokrąglone kwadraty w kolorze gracza z inicjałem (56 px w lobby, 36 px na listach, 22 px w głosowaniu). Koło tylko dla własnego awatara w nagłówku startu i dla kropek.
+- Góra ekranu to `--top`: 24 px, a w aplikacji z ekranu głównego 12 px pod paskiem stanu. Obraz od krawędzi cofa się o `--top`, plansze liczą wysokość od `--view-h`, nie od `100dvh`.
 - Jedna kolumna, margines boczny 16 px, odstęp między blokami 14 px, między kaflami 8 px, wnętrze kafla 12-16 px.
 - Przyciski mają 54 px, każde pole dotykowe co najmniej 48 px; akcje leżą w tacy, w zasięgu kciuka.
 - Cieni nie ma, z dwoma wyjątkami: papierowe karty (grubość karty i miękki cień) oraz wybrana karta w ręce, która się unosi.
@@ -131,7 +132,8 @@ Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na wł
 „Sam”: wyzwanie dnia to największy kafel ekranu (`raised`): nieruchoma klatka podglądu gry (96 px, jak na kaflach mini-gier), obok podpis z pigułką serii (`accent` na `accent-soft`), nazwa 20 px z trójkątem „Zagraj” w akcencie i jedna linia stanu.
 Cele pod kaflem: wiersz z ikoną gry, nazwą 600 i „ty 18 traf.” w pierwszej linii, zdaniem „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%” w drugiej (ucina się najwyżej nick), chevron. Bez strzałki między wynikami: przy obronie wyglądała jak pogorszenie.
 Pod nimi małe kafle `surface` w dwóch kolumnach i dwóch rzędach: „Na ryby” (karp na `bg`, pod nazwą jedna linia do około 14 znaków, a przy nowości kropka `accent` obok nazwy), obok „Wszystkie mini-gry 30” z wąskim „Losowa” (ikona nad napisem), niżej Owocowy słoik i Klocki. U stałego gracza całość mieści się nad tacą na 360×640.
-Taca: „Rekordy” jako wąski przycisk z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
+Taca: „Rekordy” i „Impreza” jako wąskie przyciski z obrysem (ikona nad napisem) i wypełnione „Utwórz pokój” na resztę szerokości. Przy pełnym kodzie „Impreza” znika, „Utwórz pokój” traci wypełnienie, a wypełnione jest „Dołącz”.
+„Impreza” otwiera okno „Zrób imprezę” od dołu z jednym polem (nazwa do pominięcia); fokus dostaje przycisk, nie pole, żeby klawiatura nie wyskakiwała sama. Wiersz „Wróć do imprezy” wygląda jak „Wróć do …” i stoi nad pokojami, a po końcu nazywa się „Wyniki imprezy”.
 
 Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, co ma się wyróżniać.
 
@@ -242,6 +244,31 @@ Profil: awatar 64 px z inicjałem na `raised` (bez koloru, bo kolor należy do p
 „Prowadzisz w 7 grach” z nazwami trzech, bez rekordów wygrane wieczory, potem seria. Dopiero dalej trzy liczby („Partie”, „Wygrane wieczory”, „Seria 1. miejsc”) i listy po pięć pozycji z „Pokaż wszystkie” (`ShowAll`, też w Rekordach).
 Wygrane w grach głównych mają pucharek, a nad listą stoi objaśnienie „wygrane z partii”. Pusty własny profil ma „Wróć do wyboru gry”.
 Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym temat; numer i data to druga linia. Starsze wersje to gęsta lista „Wcześniej”, zwinięta do tytułu, numeru i daty. Historia zaczyna się od 2.0.0; dopóki to jedyny wpis, sekcji „Wcześniej” nie ma.
+
+### 3.9 Sala imprezy
+
+Nagłówek to szyld: w pierwszym rzędzie wyjście i kod mono z udostępnianiem, pod nim nazwa imprezy 28 px, a od pierwszej partii moje miejsce jednym zdaniem 14 px („7. miejsce · 0 pkt · do podium 1 pkt”). Pierwsza osoba, dopóki jest sama, ma nazwę 20 px między ikonami i kod 46 px na środku, jak w lobby; z pierwszym gościem kod przelatuje do rogu.
+Stoły stoją w dwóch grupach. „Możesz usiąść”: stół widziany z góry, czyli blat `raised` z obrazkiem gry 80 px (`GameScene`), nazwą, liczbą wolnych miejsc i „Dosiądź się”, a nad nim i pod nim po trzy krzesła 28 px. Zajęte krzesło ma kolor gracza z pokoju i nick 12 px 700 w `bg` (rozłączony sam obrys w swoim kolorze), wolne ma przerywany obrys `line-2`; siada się naprzeciw siebie, od środka.
+„Grają”: niższe wiersze `surface` z obrazkiem 64 px, nickami z kropką w kolorze gracza (rozłączony ma sam obrys kropki) i czasem w akcencie; obok tytułu stoi, ile partii trwa. Stoły bez miejsca są na końcu, bez tła, z obrysem `line` („Pełne stoły”, gdy żadna partia nie trwa). Cały stół jest przyciskiem. Pusta sala to jeden stół z sześcioma wolnymi krzesłami i „Zajmij pierwsze miejsce”.
+Po partii przy stole nagroda to kafel z „+4” 28 px w kwadracie 64 px (premia za wygraną na `accent`, sam punkt za grę na `raised`), obok suma 20 px i awans w akcencie ze strzałką; wskakuje (`stone-pop`) po odsłonie wyniku.
+„Wolni teraz” to inni na sali, dwie kolumny kafli 52 px z punktami pod nickiem. „Punkty” od pierwszej partii: podium trzech (`Podium` z `live`: słupki `raised` i `surface`, lider z koroną `gold`), pod nim mój wiersz, gdy mam punkty, a na podium nie stoję.
+Reszta jest zwinięta pod „Wszyscy · 30” (od dwóch osób): te same kafle z inicjałem w szarym kółku i stanem osoby; nieobecna ma kółko przygaszone, administrator klucz (korona znaczy tylko lidera).
+Kolor ma tylko osoba przy stole, gdzie się nie powtarza; lista osób go nie ma (osób jest do 30, a kolorów sześć). Sala odświeża się co 3 s, więc kolejność osób i stołów w grupie jest stała. Pod palcem nic się nie rusza; po puszczeniu stół albo osoba przejeżdża na nowe miejsce w 260 ms razem z nagłówkami, podium i resztą kolumny (krzesło kogoś, kto właśnie usiadł, dosuwa się od zewnątrz, `chair-in`, a nowy stół wchodzi od dołu, `row-in`), a dotknięcie w ciągu 300 ms od przestawienia się nie liczy.
+Dotknięcie osoby otwiera okno z punktami, wygranymi i partiami; administrator ma tam też rolę, zwolnienie nicku i usunięcie, z potwierdzeniem w tym samym oknie. Odmowa serwera staje w oknie, bo toast byłby pod nim.
+Taca: jedno wypełnione „Nowy stół”. „Zakończ imprezę” to podkreślony tekst na końcu listy, tylko u administratora.
+Zaproszenie to pasek `raised` nad stołami: kto, w co, „Nie teraz” z obrysem i wypełnione „Dosiądź się”; wskakuje (`stone-pop`) z jedną wibracją.
+
+### 3.10 Ekran TV i podsumowanie imprezy
+
+TV (`ImprezaTv.tsx`) jest poziome i czytelne z 3 m: całość skaluje się z ekranem (`rem` z szerokości i wysokości), najmniejszy tekst to 1/40 wysokości, nic się nie przewija.
+U góry nazwa, adres, kod w akcencie 72 px i kod QR 116 px (przy 1280×720; `bg` na `fg`, z marginesem czterech pól, z linkiem `/?kod=`). Niżej cztery bloki: po lewej „Stoły”, a pod nimi „Historia” i „Kto z kim”; po prawej „Punkty” na całą wysokość. Kafle mają tylko stoły i punkty, historia i pary stoją wprost na tle.
+Stoły są w kadrze wszystkie, do dwunastu: trwająca partia na `raised` z czasem w akcencie, stół w lobby na `surface`, nicki z kropką w kolorze z pokoju (rozłączony sama obwódka). Im więcej stołów, tym mniejszy kafel i krótsza historia (`tvLayout` w `tv.ts`): do czterech stołów obrazek gry i 3-5 wierszy historii, od pięciu sam tekst i 3 wiersze, od dziesięciu 2.
+Wiersz historii to gra, ile temu i osoby od pierwszego miejsca z punktami; zwycięzca jest pogrubiony. W parze stoi bilans, a lepszy jest pogrubiony.
+Punkty: lider w akcencie, awans po ostatniej partii strzałką `success`, wiersze przejeżdżają na nowe miejsce w 600 ms. Powyżej dziesięciu osób pierwsza piątka stoi, a dalsze miejsca zmieniają się po pięć co 12 s; do sześciu osób wiersze rosną do 112 px, tekst 36 px.
+Przed pierwszą partią miejsce historii i par zajmuje zaproszenie: duży kod QR (do 264 px), kod i zasada punktów, a zamiast punktów stoi lista osób z grą, przy której siedzą (nowy gość pojawia się z przezroczystości, reszta robi mu miejsce w 600 ms; tak samo przestawiają się stoły, chyba że zmienia się rodzaj kafla); nagłówek nie powtarza wtedy kodu. Gdy nikt nie gra, to samo zaproszenie stoi w miejscu stołów.
+Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei, a ostatni gaśnie w 200 ms. Punkty, historia i pary czekają pod spodem ze starym stanem i ruszają dopiero wtedy, żeby awans było widać (po pierwszej partii od razu, bo zmienia się cały układ). Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
+Podsumowanie w telefonie: medal, mistrz 34 px, podium trzech pierwszych (pierwszy w środku i w akcencie, bo osoby nie mają kolorów; remis ma równe słupki), „Twój wynik”, tytuły i cała tabela. Impreza bez partii to jedno zdanie. Najpierw rosną słupki, potem wpada medal z nazwiskiem i konfetti; pokaz jest raz na imprezę w danym telefonie.
+Na TV to samo podium na pół ekranu, obok tytuły; nazwisko mistrza wpada z konfetti, gdy podium już stoi.
 
 ## 4. Stany
 

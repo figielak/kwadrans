@@ -3,12 +3,23 @@ import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { dailyGame, dailyStreak, GAMES, MINI_GAME_IDS, nickKey, SOLO_GAME_IDS } from "@kwadrans/games";
 import express from "express";
-import { LobbyRoom, restoreRooms, saveRooms, stats } from "./LobbyRoom.ts";
+import { closePartyTables, isRoomCode, LobbyRoom, partiesWithTables, partyTables, restoreRooms, saveRooms, stats, unseatMember } from "./LobbyRoom.ts";
 import { dailyDay } from "./history.ts";
+import { imprezaRouter } from "./imprezaApi.ts";
 import { rybyRouter } from "./rybyApi.ts";
 
 const port = Number(process.env.PORT ?? 2567);
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
+
+const impreza = imprezaRouter(stats.impreza, { list: partyTables, withTables: partiesWithTables, isRoomCode, close: closePartyTables, unseat: unseatMember });
+/** Błąd sprzątania nie może zatrzymać serwera; następna próba za godzinę. */
+const sweepParties = () => {
+  try {
+    impreza.sweep();
+  } catch (error) {
+    console.error("sprzątanie imprez:", error);
+  }
+};
 
 const server = new Server({
   // Domyślne 4 KB nie mieści rysunku z Narysuj koło (do 1000 punktów, ok. 19 KB): ws zamykał połączenie kodem 1009 i gracz wypadał z pokoju.
@@ -19,6 +30,9 @@ const server = new Server({
     await matchMaker.onReady;
     const restored = await restoreRooms();
     if (restored) console.log(`odtworzone pokoje: ${restored}`);
+    // Dopiero po stołach: impreza z działającym stołem trwa dalej.
+    sweepParties();
+    setInterval(sweepParties, 3_600_000).unref();
   },
   express: (app) => {
     app.get("/health", (_req, res) => {
@@ -76,9 +90,10 @@ const server = new Server({
       res.set("Access-Control-Allow-Origin", "*").json({ ...stats.report(Object.keys(GAMES), since), insights: stats.insights(since) });
     });
     app.use("/api/ryby", rybyRouter(stats.ryby, { secure: process.env.NODE_ENV === "production" }));
+    app.use("/api/impreza", impreza.router);
     app.use(express.static(webDist));
-    // Ukryty raport to ten sam frontend; bez linku z aplikacji i bez indeksowania.
-    app.get("/statystyki", (_req, res) => {
+    // Ukryty raport i ekran imprezy na telewizor to ten sam frontend; bez linku z aplikacji i bez indeksowania.
+    app.get(["/statystyki", "/impreza/:code"], (_req, res) => {
       res.set("X-Robots-Tag", "noindex").sendFile(`${webDist}/index.html`);
     });
   },

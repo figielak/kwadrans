@@ -1,4 +1,4 @@
-import { compareRecords, type GameResult, KAMPUS_ROUNDS, type KampusTourView, nickKey, type RecordOrder, type RecordRow, type RoomView, standing, standings, tablePlaces, type Tournament, winner as tournamentWinner } from "@kwadrans/games";
+import { compareRecords, type GameResult, KAMPUS_ROUNDS, type KampusTourView, nickKey, PARTY_PLAY_POINTS, type PartyMine, type RecordOrder, type RecordRow, type RoomView, standing, standings, tablePlaces, type Tournament, winner as tournamentWinner } from "@kwadrans/games";
 import { plural } from "./format.ts";
 
 type Phase = RoomView["phase"];
@@ -241,6 +241,20 @@ export function eveningLine(evening: RoomView["evening"], meKey: string): string
   const rest = evening.table.filter((r) => r.key !== meKey).map((r) => r.points);
   const second = rest.length ? Math.max(...rest) : 0;
   return second === top ? "Remis na prowadzeniu wieczoru" : `Prowadzisz w wieczorze o ${top - second} pkt`;
+}
+
+/**
+ * Punkty imprezy po partii: ile za nią i jak stoję w całości. `won`: byłem pierwszy, ale nie razem ze wszystkimi;
+ * wygrana bez premii wygląda jak błąd, więc dostaje wyjaśnienie (powtórka tej samej gry w tym samym składzie).
+ */
+export function partyLine({ points, place, gained, was }: PartyMine, won: boolean): { total: string; move: string; climbed: boolean; note: string | null } {
+  const climbed = was !== null && place < was;
+  return {
+    total: `Razem ${points} pkt`,
+    move: climbed ? `Awans z ${was}. na ${place}. miejsce` : `${place}. miejsce na imprezie`,
+    climbed,
+    note: won && gained === PARTY_PLAY_POINTS ? "Gracie to już kolejny raz w tym samym składzie, więc bez premii za wygraną." : null,
+  };
 }
 
 /** Krok odsłony wyniku: 0,6 s, ale cała odsłona nie dłuższa niż około 2 s (przy 6 osobach pusty kafel trwał 4 s, W03). */

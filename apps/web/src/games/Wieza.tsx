@@ -231,7 +231,7 @@ export function Wieza({ view, me, players, ranking, onMove }: Props) {
         ]}
       />
       <div
-        className="tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-22rem)] touch-none select-none overflow-hidden"
+        className="tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-22rem)] touch-none select-none overflow-hidden"
         onPointerDown={(e) => {
           if (phase !== "play") return;
           clock.input("wieza", e);

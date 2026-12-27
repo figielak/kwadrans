@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /** Wspólny ruch ekranów platformy: lot miniatury i pokaz, który dotknięcie kończy. */
-const FLY_MS = 260;
+export const FLY_MS = 260;
 const LAND_MS = 180;
 const WINNER_MS = 900;
 
@@ -10,7 +10,7 @@ export const ease = (name: "settle" | "travel" | "spring") => getComputedStyle(d
 
 const CALM = "(prefers-reduced-motion: reduce)";
 /** Gracz prosi o mniej ruchu: animacje z JS stają od razu na końcu. */
-export const calm = () => matchMedia(CALM).matches;
+export const calm = () => typeof matchMedia !== "undefined" && matchMedia(CALM).matches;
 
 /** Woła `stop`, gdy gracz włączy ograniczenie ruchu w trakcie; zwraca zdjęcie nasłuchu. */
 function onCalm(stop: () => void) {
@@ -27,6 +27,27 @@ let carried: { rect: DOMRect; at: number } | null = null;
 export const carry = (source: Element | null | undefined) => {
   carried = source && !calm() ? { rect: source.getBoundingClientRect(), at: performance.now() } : null;
 };
+
+const tapped = () => (carried && performance.now() - carried.at < CARRY_MS ? carried.rect : null);
+
+let scenes: Map<string, DOMRect> | null = null;
+/**
+ * Scenki gier widoczne w chwili zniknięcia lobby: grę wybrał ktoś inny, więc skąd ma lecieć, wie dopiero ekran gry.
+ * Żyją tylko do końca tej zmiany ekranu, więc późniejszy ekran gry nie zaczyna lotu ze starego miejsca.
+ */
+export function keepScenes(list: HTMLElement | null) {
+  const found = new Map<string, DOMRect>();
+  for (const scene of list?.querySelectorAll<HTMLElement>("[data-scene]") ?? []) {
+    const tile = scene.closest<HTMLElement>("[data-spot]");
+    const rect = scene.getBoundingClientRect();
+    // Kafel pod tacą albo za krawędzią nie jest widoczny.
+    if (tile?.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))) found.set(tile.dataset.spot!, rect);
+  }
+  scenes = found;
+  queueMicrotask(() => (scenes = null));
+}
+/** Ekran gry otworzył się prosto z lobby, ale kafla tej gry nie było widać, więc nie ma skąd lecieć. */
+export const cameUnseen = (id: string) => !!scenes && !scenes.has(id) && !tapped();
 
 let voteCards: Record<string, { node: HTMLElement; rect: DOMRect }> = {};
 /** Karty głosowania w chwili zniknięcia; wynik zna dopiero następny ekran. */
@@ -71,9 +92,9 @@ export function useFlight() {
     };
   }, []);
   return {
-    /** Lądowanie na nowym ekranie po `carry` z poprzedniego; bez świeżego startu nic nie leci. */
-    arrive(target: HTMLElement | null) {
-      if (carried && performance.now() - carried.at < CARRY_MS) from.current = carried.rect;
+    /** Lądowanie na nowym ekranie po `carry` albo `keepScenes` z poprzedniego; bez świeżego startu nic nie leci. */
+    arrive(target: HTMLElement | null, id: string) {
+      from.current = tapped() ?? scenes?.get(id) ?? null;
       carried = null;
       return this.land(target);
     },

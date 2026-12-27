@@ -54,7 +54,7 @@ import {
   type GameResult,
   type LobbyPlayer,
 } from "@kwadrans/games";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useHarm } from "../vibrate.ts";
 import { createMomentStore, momentFrom } from "../moments.ts";
 import { Moment } from "../screens/ui.tsx";
@@ -243,14 +243,17 @@ const STAGE_MAX_W = 1000;
 function useStage() {
   const read = () => {
     const portrait = innerHeight > innerWidth;
-    const vw = portrait ? innerHeight : innerWidth;
-    const vh = portrait ? innerWidth : innerHeight;
+    // Pasek stanu skraca `.landscape`, a jej rozmiar sprzed obrotu to już szerokość i wysokość sceny.
+    const box = document.querySelector<HTMLElement>("main.landscape");
+    const vw = box?.offsetWidth || (portrait ? innerHeight : innerWidth);
+    const vh = box?.offsetHeight || (portrait ? innerWidth : innerHeight);
     const width = Math.min(STAGE_MAX_W, Math.max(STAGE_MIN_W, (vw * STAGE_H) / vh));
     return { width, scale: Math.min(vw / width, vh / STAGE_H) };
   };
   const [stage, setStage] = useState(read);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => setStage(read());
+    update();
     // Przy wejściu do gry telefon potrafi na jedną klatkę poszerzyć okno i wrócić bez `resize`; scena zmierzona wtedy wychodziła za ekran.
     const size = new ResizeObserver(update);
     size.observe(document.documentElement);

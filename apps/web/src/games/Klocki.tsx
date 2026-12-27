@@ -336,7 +336,7 @@ function Play({ queue, color, onScore, onRound, onEnd }: PlayProps) {
 
   return (
     <section data-play className="-mx-4 flex flex-col gap-2 overflow-x-clip px-4 select-none">
-      <div ref={tileRef} className="tile relative mx-auto w-full max-w-[calc(100dvh-21.5rem)] p-2">
+      <div ref={tileRef} className="tile relative mx-auto w-full max-w-[calc(var(--view-h)-21.5rem)] p-2">
         <div ref={boardRef} data-board className="grid aspect-square grid-cols-7" style={{ gap: GAP }} role="img" aria-label="Plansza 7 na 7">
           {CELLS.map(({ x, y }) => {
             const taken = (trial.board[y] >> x) & 1;
@@ -479,7 +479,7 @@ export function Klocki({ view, me, players, ranking, onMove, onRound }: Props) {
       <>
         {own && (
           <section className="flex flex-col items-center gap-2">
-            <FinalBoard board={own.board} gap={3} className="h-[clamp(8rem,calc(100dvh-30.5rem),17rem)]" />
+            <FinalBoard board={own.board} gap={3} className="h-[clamp(8rem,calc(var(--view-h)-30.5rem),17rem)]" />
             <Stars score={own.score} color={person(main)?.color} size={26} pop />
             <p className="text-center text-sm text-fg-muted">
               Klocki: <span className="font-mono tabular-nums">{own.used}</span> z <span className="font-mono tabular-nums">{KLOCKI_COUNT}</span>, linie: <span className="font-mono tabular-nums">{own.lines}</span>, najwięcej naraz: <span className="font-mono tabular-nums">{own.best}</span>, {formatTie("klocki", own.left)}

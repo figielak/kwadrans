@@ -1,0 +1,215 @@
+import { cleanNick, PARTY_ACTIONS, PARTY_INVITE_SECONDS, type PartyRoom, type PartyTvView, type PartyView } from "@kwadrans/games";
+import express, { type NextFunction, type Request, type Response, type Router } from "express";
+import { ipOf, limiter } from "./http.ts";
+import type { AdminRefusal, openImpreza, Party } from "./impreza.ts";
+import type { PartyTable } from "./LobbyRoom.ts";
+
+const HOUR = 3_600_000;
+const MINUTE = 60_000;
+/** Kto pytał o salę w tym czasie, ten na niej jest; telefon pyta co 3 s. */
+const HALL_MS = 15_000;
+const TV_RESULTS = 5;
+const KEY = /^[\w-]{16,64}$/;
+
+/** Działające stoły; w testach atrapa, na serwerze funkcje z `LobbyRoom.ts`. */
+export interface PartyTables {
+  list(party: number): PartyTable[];
+  withTables(): Set<number>;
+  isRoomCode(code: string): boolean;
+  close(party: number): void;
+  unseat(party: number, member: number): void;
+}
+
+const keyOf = (req: Request) => {
+  const key = req.get("x-impreza-key");
+  return key && KEY.test(key) ? key : null;
+};
+
+/**
+ * API imprezy. Osobę rozpoznaje losowy klucz urządzenia w nagłówku; sala i TV odpytują co 3 s, więc ich odczyt
+ * nie ma limitu na IP (cała impreza siedzi za jednym adresem). Limit mają tylko złe kody i nowe imprezy.
+ */
+export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: PartyTables, { now = Date.now }: { now?: () => number } = {}): { router: Router; sweep: () => void } {
+  const created = limiter(3, HOUR);
+  const wrongCodes = limiter(20, MINUTE);
+  /** Kiedy uczestnik ostatnio pytał o salę. Tylko w pamięci: po restarcie wraca z pierwszym pytaniem. */
+  const seen = new Map<number, number>();
+
+  /** Zaproszenia tylko w pamięci, jedno na parę: żyją dwie minuty, a restart je gubi. */
+  const invites = new Map<string, { id: number; party: number; from: number; to: number; table: string; at: number }>();
+  let inviteId = 0;
+  const statusOf = (table: PartyRoom | undefined, member: number, at: number) => (table ? "table" : (seen.get(member) ?? 0) > at - HALL_MS ? "hall" : "away");
+  const sits = (table: PartyRoom, nick: string) => table.players.some((p) => p.connected && p.nick === nick);
+  /** Zaproszenia dla osoby, które da się jeszcze przyjąć: zapraszający dalej siedzi przy tym stole i jest miejsce. */
+  const invitesFor = (party: Party, member: number, list: PartyRoom[], at: number): PartyView["invites"] => {
+    const people = impreza.members(party.id);
+    return [...invites].flatMap(([key, { id, party: where, from, to, table, at: sent }]) => {
+      const msLeft = sent + PARTY_INVITE_SECONDS * 1000 - at;
+      if (msLeft <= 0) invites.delete(key);
+      const nick = people.find((p) => p.id === from)?.nick;
+      const open = list.find((t) => t.code === table);
+      return msLeft > 0 && where === party.id && to === member && nick && open && open.free > 0 && sits(open, nick) ? [{ id, from: nick, table, gameId: open.gameId, msLeft }] : [];
+    });
+  };
+
+  /** Impreza z adresu albo null po wysłanej odmowie. Uczestnika z kluczem limit złych kodów nie dotyczy. */
+  const partyOf = (req: Request, res: Response): Party | null => {
+    const [ip, at] = [ipOf(req), now()];
+    const party = impreza.find(String(req.params.code));
+    const key = keyOf(req);
+    if (party && key && impreza.member(party.id, key)) return party;
+    if (wrongCodes.full(ip, at)) return void res.sendStatus(429), null;
+    if (party) return party;
+    // Ekran główny pyta tak o każdy wpisany kod: kod działającego pokoju nie jest zgadywaniem imprezy.
+    if (!tables.isRoomCode(String(req.params.code).toUpperCase())) wrongCodes.hit(ip, at);
+    res.sendStatus(404);
+    return null;
+  };
+  const memberOf = (req: Request, res: Response, party: Party) => {
+    const key = keyOf(req);
+    const member = key ? impreza.member(party.id, key) : null;
+    if (!member) res.sendStatus(401);
+    return member;
+  };
+  /** Stoły z kimś obecnym, bez id uczestników. */
+  const visible = (party: Party): PartyRoom[] =>
+    tables.list(party.id).filter((table) => table.players.some((p) => p.connected)).map(({ members: _, ...table }) => table);
+  const close = (party: number) => tables.close(party);
+
+  const router = express.Router();
+  router.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  router.use(express.json({ limit: "4kb" }));
+
+  router.post("/", (req, res) => {
+    const parsed = PARTY_ACTIONS.create.safeParse(req.body);
+    const nick = cleanNick(parsed.data?.nick);
+    const key = keyOf(req);
+    if (!parsed.success || !nick || !key) return void res.sendStatus(400);
+    const [ip, at] = [ipOf(req), now()];
+    if (created.full(ip, at)) return void res.sendStatus(429);
+    created.hit(ip, at);
+    const { code } = impreza.create({ nick, name: parsed.data.name ?? "", key }, tables.isRoomCode, at);
+    res.json({ code });
+  });
+
+  router.get("/:code", (req, res) => {
+    const party = partyOf(req, res);
+    if (party) res.json({ code: party.code, name: party.name, ended: party.ended });
+  });
+
+  router.post("/:code/join", (req, res) => {
+    const nick = cleanNick(PARTY_ACTIONS.join.safeParse(req.body).data?.nick);
+    const key = keyOf(req);
+    if (!nick || !key) return void res.sendStatus(400);
+    const party = partyOf(req, res);
+    if (!party) return;
+    const result = impreza.join(party.id, nick, key, now());
+    res.status("refusal" in result ? 409 : 200).json(result);
+  });
+
+  router.get("/:code/hall", (req, res) => {
+    const party = partyOf(req, res);
+    const me = party && memberOf(req, res, party);
+    if (!me) return;
+    if (party.ended) return void res.sendStatus(410);
+    const at = now();
+    seen.set(me.id, at);
+    const list = visible(party);
+    const seatOf = (nick: string) => list.find((table) => sits(table, nick));
+    const view: PartyView = {
+      code: party.code, name: party.name, me: me.id, admin: me.admin,
+      people: impreza.members(party.id).map(({ id, nick, admin }) => {
+        const table = seatOf(nick);
+        return { id, nick, admin, status: statusOf(table, id, at), table: table?.code ?? null };
+      }),
+      tables: list,
+      standings: impreza.standings(party.id),
+      matches: impreza.matches(party.id),
+      invites: seatOf(me.nick) ? [] : invitesFor(party, me.id, list, at),
+    };
+    res.json(view);
+  });
+
+  router.get("/:code/tv", (req, res) => {
+    const party = partyOf(req, res);
+    if (!party) return;
+    if (party.ended) return void res.sendStatus(410);
+    const standings = impreza.tvStandings(party.id);
+    const view: PartyTvView = {
+      code: party.code, name: party.name, people: standings.length, matches: impreza.matches(party.id),
+      tables: visible(party), standings, last: impreza.last(party.id, TV_RESULTS, now()), duels: impreza.duels(party.id),
+    };
+    res.json(view);
+  });
+
+  // Po końcu, także bez klucza: podsumowanie pokazuje też TV.
+  router.get("/:code/summary", (req, res) => {
+    const party = partyOf(req, res);
+    if (!party) return;
+    if (!party.ended) return void res.sendStatus(409);
+    const key = keyOf(req);
+    res.json(impreza.summary(party.id, (key && impreza.member(party.id, key)?.id) || null));
+  });
+
+  router.post("/:code/invite", (req, res) => {
+    const parsed = PARTY_ACTIONS.invite.safeParse(req.body);
+    if (!parsed.success) return void res.sendStatus(400);
+    const party = partyOf(req, res);
+    const me = party && memberOf(req, res, party);
+    if (!me) return;
+    if (party.ended) return void res.sendStatus(410);
+    const { member, table: code } = parsed.data;
+    const at = now();
+    const list = visible(party);
+    const refuse = (refusal: string) => void res.status(409).json({ refusal });
+    const table = list.find((t) => t.code === code);
+    if (!table || !sits(table, me.nick)) return refuse("closed");
+    const guest = impreza.members(party.id).find((p) => p.id === member);
+    if (!guest || member === me.id) return refuse("unknown");
+    if (table.free === 0) return refuse("fullTable");
+    const status = statusOf(list.find((t) => sits(t, guest.nick)), member, at);
+    if (status !== "hall") return refuse(status === "table" ? "playing" : "away");
+    const key = `${me.id}>${member}`;
+    const old = invites.get(key);
+    // Ten sam numer przy powtórce: telefon zaproszonej osoby nie wibruje drugi raz i pamięta „Nie teraz”.
+    const same = old && old.table === code && at - old.at < PARTY_INVITE_SECONDS * 1000;
+    invites.set(key, { id: same ? old.id : ++inviteId, party: party.id, from: me.id, to: member, table: code, at });
+    res.sendStatus(204);
+  });
+
+  const STATUS: Record<AdminRefusal, number> = { ended: 410, forbidden: 403, unknown: 409, lastAdmin: 409 };
+  router.post("/:code/admin", (req, res) => {
+    const parsed = PARTY_ACTIONS.admin.safeParse(req.body);
+    if (!parsed.success) return void res.sendStatus(400);
+    const party = partyOf(req, res);
+    const me = party && memberOf(req, res, party);
+    if (!me) return;
+    const action = parsed.data;
+    const refusal = impreza.admin(party.id, me.id, action, now());
+    if (refusal) return void res.status(STATUS[refusal]).json({ refusal });
+    if (action.type === "end") close(party.id);
+    else if (action.type !== "grant") {
+      seen.delete(action.member);
+      tables.unseat(party.id, action.member);
+    }
+    res.sendStatus(204);
+  });
+
+  // Zepsuta treść to błąd klienta; reszta trafia do logu bez treści żądania.
+  router.use((error: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
+    const status = error.status && error.status < 500 ? error.status : 500;
+    if (status === 500) console.error("Impreza:", error);
+    res.sendStatus(status);
+  });
+
+  return {
+    router,
+    /** Kończy bezczynne imprezy; wołane przy starcie serwera i co godzinę. */
+    sweep() {
+      for (const party of impreza.endStale(tables.withTables(), now())) close(party);
+    },
+  };
+}
