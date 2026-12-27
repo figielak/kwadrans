@@ -69,7 +69,7 @@ describe("wejście do stołu imprezy", () => {
   test("uczestnik zakłada stół, drugi siada, a widok niesie kod i nazwę imprezy", async () => {
     const p = party("Ala", "Ola");
     const [ala, ola] = await table(p, "Ala", "Ola");
-    expect(view(ala).party).toEqual({ code: p.code, name: "Sylwester", mine: { points: 0, place: 1, gained: null } });
+    expect(view(ala).party).toEqual({ code: p.code, name: "Sylwester", mine: { points: 0, place: 1, gained: null, was: null } });
     expect(nicks(view(ola))).toEqual(["Ala", "Ola"]);
     expect(ala.roomId).not.toBe(p.code);
   });
@@ -168,11 +168,11 @@ describe("punkty", () => {
     send(seats[1], "ready", { ready: true });
     send(seats[0], "start");
     await playMini(seats);
-    expect([...seats, kuba].map((s) => view(s).party!.mine)).toEqual([{ points: 4, place: 1, gained: 4 }, { points: 1, place: 2, gained: 1 }, { points: 0, place: 3, gained: null }]);
+    expect([...seats, kuba].map((s) => view(s).party!.mine)).toEqual([{ points: 4, place: 1, gained: 4, was: 1 }, { points: 1, place: 2, gained: 1, was: 1 }, { points: 0, place: 3, gained: null, was: null }]);
     for (const seat of seats) send(seat, "rematch");
     await tick();
     expect(view(seats[0]).phase).toBe("playing");
-    expect(view(seats[0]).party!.mine).toEqual({ points: 4, place: 1, gained: null });
+    expect(view(seats[0]).party!.mine).toEqual({ points: 4, place: 1, gained: null, was: null });
   });
   test("przerwana, walkower i gra w pojedynkę nie dają nic", async () => {
     const p = party("Ala", "Ola");

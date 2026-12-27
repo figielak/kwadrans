@@ -107,6 +107,8 @@ export interface PartyMine {
   points: number;
   place: number;
   gained: number | null;
+  /** Miejsce przed tą partią, do pokazania awansu. */
+  was: number | null;
 }
 
 /** Stół widziany z sali i z TV: nigdy nie niesie stanu gry. */

@@ -247,7 +247,9 @@ Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym t
 ### 3.9 Sala imprezy
 
 Nagłówek: wyjście, nazwa imprezy 20 px i kod mono z udostępnianiem; pierwsza osoba, dopóki jest sama, ma kod 46 px na środku, jak w lobby.
-Stoły to kafle `surface` na całą szerokość: ikona gry na `raised`, gra 700, nicki, stan 12 px, a po prawej akcja („Dosiądź się”, „Oglądaj”, „Pełny”). Cały kafel jest przyciskiem.
+Stoły to kafle na całą szerokość: obrazek gry 80 px (`GameScene`), gra 700 z akcją po prawej („Dosiądź się”, „Oglądaj”, „Pełny”), inicjały i nicki, stan 12 px. Cały kafel jest przyciskiem.
+Trwająca partia wybija się na pierwszy rzut oka: tło `raised`, pełny obrazek, kropka i czas w akcencie; czekający stół ma `surface` i przygaszony obrazek. Obok tytułu stoi, ile partii trwa. Lider punktów ma koronę `gold`.
+Po partii przy stole nagroda to kafel z „+4” 28 px w kwadracie 64 px (premia za wygraną na `accent`, sam punkt za grę na `raised`), obok suma 20 px i awans w akcencie ze strzałką; wskakuje (`stone-pop`) po odsłonie wyniku.
 „Punkty” pojawiają się po pierwszej partii: pięć wierszy i mój, jeśli stoję niżej. Osoby to dwie kolumny kafli 52 px z inicjałem w szarym kółku; nieobecna ma kółko przygaszone, administrator koronę `gold`.
 Osoby nie mają kolorów (jest ich do 30, a kolorów sześć). Sala odświeża się co 3 s, więc kolejność stołów i osób jest stała i nic nie ucieka spod palca.
 Dotknięcie osoby otwiera okno z punktami, wygranymi i partiami; administrator ma tam też rolę, zwolnienie nicku i usunięcie, z potwierdzeniem w tym samym oknie. Odmowa serwera staje w oknie, bo toast byłby pod nim.
@@ -257,7 +259,7 @@ Zaproszenie to pasek `raised` nad stołami: kto, w co, „Nie teraz” z obrysem
 ### 3.10 Ekran TV i podsumowanie imprezy
 
 TV (`ImprezaTv.tsx`) jest poziome i czytelne z 3 m: całość skaluje się z ekranem (`rem` z szerokości i wysokości), najmniejszy tekst to 1/40 wysokości, nic się nie przewija.
-U góry nazwa, adres i kod w akcencie 72 px (przy 1280×720); po lewej do sześciu stołów (reszta słowem) i trzy ostatnie wyniki, po prawej dziesiątka z punktami, a przed pierwszą partią same nicki.
+U góry nazwa, adres i kod w akcencie 72 px (przy 1280×720); po lewej do sześciu stołów (reszta słowem) i trzy ostatnie wyniki (przy pięciu stołach i więcej jeden). Mała impreza wypełnia ekran: do dwóch stołów na całą szerokość z obrazkiem gry, do czterech w większych kaflach, a wiersze tabeli dzielą między siebie wysokość ekranu (do 112 px, tekst do 36 px); gdy nikt nie gra, w miejscu stołów stoi „Jak zagrać” z kodem 128 px; po prawej dziesiątka z punktami, a przed pierwszą partią same nicki.
 Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei. Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
 Podsumowanie w telefonie: medal, mistrz 34 px, podium trzech pierwszych (pierwszy w środku i w akcencie, bo osoby nie mają kolorów; remis ma równe słupki), „Twój wynik”, tytuły i cała tabela. Impreza bez partii to jedno zdanie.
 Na TV to samo podium na pół ekranu, obok tytuły.

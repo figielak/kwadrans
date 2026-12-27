@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
-import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
+import { ArrowCounterClockwise, ArrowLeft, ArrowRight, ArrowUp, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
+import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -462,7 +462,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Rekordy i tabela turnieju: z bohaterem nad szczegółami, a w trakcie odsłony bez zdradzania wyniku.
   const panels = (
     <div className={reveal ? "invisible contents" : "contents"}>
-              {view.party?.mine && view.phase === "over" && (!t || tournamentOver) && <PartyLine mine={view.party.mine} won={final ? champion === me : game.places?.[me] === 1 && view.seats.some((id) => game.places![id] > 1)} />}
+              {view.party?.mine && view.phase === "over" && (!t || tournamentOver) && <PartyLine key={String(reveal)} mine={view.party.mine} won={final ? champion === me : game.places?.[me] === 1 && view.seats.some((id) => game.places![id] > 1)} />}
               {(!final || celebrate) && recordPanel}
               {/* Rekord stołu i przy dwóch osobach bilans w tej grze; przy większej liczbie bilans stoi w szczegółach (L-46). */}
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 empty:hidden">
@@ -871,14 +871,29 @@ function recordHint(gameId: string, rows: RecordRow[] | null, nick: string, tabl
   return `${top} (${rows[0].nick})${atTable}${mine ? ` · twój: ${formatRecord(gameId, mine)}` : ""}`;
 }
 
-/** Zamiast tabeli wieczoru: co ta partia dała na imprezie. */
+/** Nagroda na imprezie: duże „+4” (premia za wygraną w akcencie), suma i awans. Wskakuje po odsłonie wyniku. */
 function PartyLine({ mine, won }: { mine: PartyMine; won: boolean }) {
-  const { text, note } = partyLine(mine, won);
+  const { total, move, climbed, note } = partyLine(mine, won);
+  const big = mine.gained !== null && mine.gained > PARTY_PLAY_POINTS;
   return (
-    <section className="tile px-4 py-3" aria-label="Punkty imprezy">
-      <h2 className="label">Impreza</h2>
-      <p className="font-semibold tabular-nums">{text}</p>
-      {note && <p className="text-sm text-fg-muted">{note}</p>}
+    <section className="flex items-center gap-3.5 rounded-tile bg-surface p-3" aria-label="Punkty imprezy">
+      {mine.gained !== null && (
+        <span
+          role="img"
+          aria-label={`Za tę partię: ${mine.gained} pkt`}
+          className={`grid size-16 shrink-0 animate-[stone-pop_0.35s_ease-out] place-items-center rounded-btn font-mono text-[28px] font-bold tabular-nums ${big ? "bg-accent text-accent-ink" : "bg-raised"}`}
+        >
+          +{mine.gained}
+        </span>
+      )}
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-xl font-extrabold tabular-nums">{total}</p>
+        <p className={`flex items-center gap-1 text-sm ${climbed ? "font-bold text-accent" : "text-fg-muted"}`}>
+          {climbed && <ArrowUp size={14} weight="bold" className="shrink-0" aria-hidden />}
+          {move}
+        </p>
+        {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
+      </div>
     </section>
   );
 }

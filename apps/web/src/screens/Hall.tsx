@@ -3,7 +3,7 @@ import { CaretRight, Crown, GameController, Plus, ShareNetwork, SignOut, Televis
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallRows, personStatus, tableState } from "./hall.ts";
-import { ICONS } from "./Lobby.tsx";
+import { GameScene } from "./scenes.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { partyLink, useShare } from "./share.tsx";
 import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
@@ -51,6 +51,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   const alone = view?.people.length === 1;
   const labels = initials(view?.people.map((p) => p.nick) ?? []);
   const person = view?.people.find((p) => p.id === picked);
+  const playing = view?.tables.filter((t) => t.phase === "playing").length ?? 0;
   const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
@@ -76,7 +77,10 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
       {view && (
         <>
           <section className="flex flex-col gap-2" aria-labelledby="hall-tables">
-            <h2 id="hall-tables" className="section-title">Stoły</h2>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="hall-tables" className="section-title">Stoły</h2>
+              {playing > 0 && <span className="label">{playing === 1 ? "trwa" : "trwają"} {plural(playing, "partia", "partie", "partii")}</span>}
+            </div>
             {view.tables.length === 0 && (
               <p className="tile flex items-center gap-3 p-4 text-sm text-fg-muted">
                 <GameController size={24} className="shrink-0" aria-hidden />
@@ -95,7 +99,9 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
               <ol className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
                 {hallRows(view.standings, view.me).map((row) => (
                   <li key={row.id} className={`flex min-h-11 items-center gap-3 text-sm ${row.id === view.me ? "font-bold" : ""}`}>
-                    <span className="w-6 shrink-0 font-mono text-fg-muted tabular-nums">{row.place}.</span>
+                    <span className="flex w-7 shrink-0 font-mono text-fg-muted tabular-nums">
+                      {row.place === 1 && row.points > 0 ? <Crown size={18} weight="fill" className="text-gold" role="img" aria-label="1. miejsce" /> : `${row.place}.`}
+                    </span>
                     <span className="min-w-0 flex-1 truncate">
                       {row.nick}
                       {row.id === view.me && " (ty)"}
@@ -220,22 +226,40 @@ function Avatar({ label, admin, away }: { label: string; admin: boolean; away: b
   );
 }
 
+/** Stół, przy którym trwa partia, ma obrazek gry, jaśniejsze tło i czas w akcencie; czekający stoi ciszej. */
 function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boolean; onSit: () => void }) {
   const { title, note, action, open } = tableState(table);
-  const GameIcon = (table.gameId && ICONS[table.gameId]) || GameController;
+  const playing = table.phase === "playing";
+  const labels = initials(table.players.map((p) => p.nick));
   return (
-    <button type="button" data-spot={`stol-${table.code}`} className="flex w-full items-center gap-3 rounded-tile bg-surface p-3 text-left press disabled:opacity-60" disabled={disabled || !open} onClick={onSit}>
-      <span className="grid size-11 shrink-0 place-items-center rounded-chip bg-raised" aria-hidden>
-        <GameIcon size={24} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-        <span className="truncate font-bold">{title}</span>
-        <span className="truncate text-sm">{table.players.map((p) => p.nick).join(", ")}</span>
-        <span className="truncate text-xs text-fg-muted">{note}</span>
-      </span>
-      <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
-        {action}
-        {open && <CaretRight size={14} className="text-fg-muted" aria-hidden />}
+    <button type="button" data-spot={`stol-${table.code}`} className={`flex w-full items-center gap-3 rounded-tile p-3 text-left press disabled:opacity-60 ${playing ? "bg-raised" : "bg-surface"}`} disabled={disabled || !open} onClick={onSit}>
+      {table.gameId ? (
+        <GameScene id={table.gameId} className={`w-20 shrink-0 ${playing ? "" : "opacity-60"}`} />
+      ) : (
+        <span className="grid aspect-[8/5] w-20 shrink-0 place-items-center rounded-card bg-bg text-fg-muted" aria-hidden>
+          <GameController size={24} />
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-1 leading-tight">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate text-base font-bold">{title}</span>
+          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
+            {action}
+            {open && <CaretRight size={14} className="text-fg-muted" aria-hidden />}
+          </span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="flex shrink-0 -space-x-1.5" aria-hidden>
+            {labels.map((label, i) => (
+              <span key={i} className={`grid size-6 place-items-center rounded-full border-2 text-[10px] font-extrabold ${playing ? "border-raised bg-surface" : "border-surface bg-raised"} ${table.players[i].connected ? "" : "text-fg-subtle"}`}>{label}</span>
+            ))}
+          </span>
+          <span className="truncate text-sm">{table.players.map((p) => p.nick).join(", ")}</span>
+        </span>
+        <span className={`flex items-center gap-1.5 text-xs ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>
+          {playing && <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
+          <span className="truncate">{note}</span>
+        </span>
       </span>
     </button>
   );

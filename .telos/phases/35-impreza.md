@@ -110,5 +110,5 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - `impreza.mjs` covers the hall with 1, 2, 8 and 30 people; `w.table` in `shoot.mjs` seats a bot at a party table.
 - Done in 10-11 (one commit, same places in the lobby): `RoomView.party.mine` carries my points, place and the gain of the last match from the server, so the line does not wait for polling. Screens read the party from `PartyTableContext` (`partyTable.ts`); `useInvite` (`Invite.tsx`) shares a link in a room and opens the people list at a party table.
 - Done in 12-13: `Podium.tsx` and `partySummary.ts` serve the phone and the TV; `tv.ts` `showsAfter` decides what the TV announces. The TV scales by setting the root font size, so all sizes there are `rem`.
-- Next (agreed with the user): one design round over all party screens before 35-14 and 35-15.
+- Design round (after 13, asked by the user): running tables stand out in the hall, the match gain is a big „+4” with the climb in places (`PartyMine.was`), the TV fills the screen at a small party and shows „Jak zagrać” when nobody plays.
 - Checks: do not run `impreza.mjs` together with the games suite, `obrot.test.ts` then hits its 60 s limit.

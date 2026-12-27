@@ -18,7 +18,7 @@ const room = (party: RoomView["party"], people = 2): RoomView => ({
   players: [player("p1", "Ala", "#3b9eff"), player("p2", "Ola", "#ffc53d")].slice(0, people), seats: ["p1", "p2"].slice(0, people), tournament: null, markedBy: {}, scores: {},
   evening: { games: 0, played: [], table: [], titles: [] }, wishes: {}, vote: null, game: null,
 });
-const PARTY = { code: "IMPR", name: "Sylwester", mine: { points: 0, place: 1, gained: null } };
+const PARTY = { code: "IMPR", name: "Sylwester", mine: { points: 0, place: 1, gained: null, was: null } };
 const lobby = (party: RoomView["party"], people?: number) =>
   text(renderToStaticMarkup(
     <PartyTableContext.Provider value={party && { code: party.code, ask: async () => "silent", invite: async () => {} }}>
@@ -54,10 +54,10 @@ describe("po partii", () => {
     expect(actions(PARTY, "p1")).toContain("Do lobby");
     expect(actions(PARTY, "p2")).not.toContain("Do lobby");
   });
-  test("partyLine: punkty za partię, sam stan i wyjaśnienie wygranej bez premii", () => {
-    expect(partyLine({ points: 12, place: 3, gained: 4 }, true)).toEqual({ text: "+4 · razem 12 pkt · 3. miejsce", note: null });
-    expect(partyLine({ points: 12, place: 3, gained: null }, false)).toEqual({ text: "Na imprezie: 12 pkt · 3. miejsce", note: null });
-    expect(partyLine({ points: 9, place: 1, gained: 1 }, true).note).toContain("bez premii");
-    expect(partyLine({ points: 9, place: 1, gained: 1 }, false).note).toBeNull();
+  test("partyLine: suma, awans i wyjaśnienie wygranej bez premii", () => {
+    expect(partyLine({ points: 12, place: 3, gained: 4, was: 5 }, true)).toEqual({ total: "Razem 12 pkt", move: "Awans z 5. na 3. miejsce", climbed: true, note: null });
+    for (const was of [3, 1, null]) expect(partyLine({ points: 12, place: 3, gained: 1, was }, false)).toEqual({ total: "Razem 12 pkt", move: "3. miejsce na imprezie", climbed: false, note: null });
+    expect(partyLine({ points: 9, place: 1, gained: 1, was: 1 }, true).note).toContain("bez premii");
+    expect(partyLine({ points: 9, place: 1, gained: 1, was: 1 }, false).note).toBeNull();
   });
 });

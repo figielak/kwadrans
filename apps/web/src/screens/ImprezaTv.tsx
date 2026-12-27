@@ -7,12 +7,17 @@ import { plural } from "./format.ts";
 import { tableState } from "./hall.ts";
 import { championLine, joinNicks, playedName, totals } from "./partySummary.ts";
 import { Podium, Titles, useSummary } from "./Podium.tsx";
+import { GameScene } from "./scenes.tsx";
 import { showsAfter, type TvShow } from "./tv.ts";
 import { Glow } from "./ui.tsx";
 
 const SHOW_MS = 4500;
 const TABLES = 6;
 const RESULTS = 3;
+const ROOMY = 6;
+/** Wysokość miejsca na tabelę i najwyższy wiersz, w rem (ekran ma ich zawsze 45). */
+const LIST_REM = 30;
+const ROW_MAX = 7;
 
 /**
  * Ekran imprezy na telewizor (`/impreza/KOD`): tylko do odczytu, poziomo, czytelny z 3 m. Cały układ skaluje się z ekranem
@@ -87,6 +92,10 @@ const Message = ({ children }: { children: ReactNode }) => (
 
 export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: boolean; show: TvShow | null }) {
   const more = view.tables.length - TABLES;
+  // Mała impreza dostaje większe stoły i wiersze zamiast pustego dołu ekranu.
+  const wide = view.tables.length <= 2;
+  const roomy = view.top.length <= ROOMY;
+  const rowHeight = Math.min(ROW_MAX, LIST_REM / Math.max(1, view.top.length));
   return (
     <Frame>
       <header className="flex items-center justify-between gap-8">
@@ -102,7 +111,7 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
             Łączenie ponownie…
           </p>
         )}
-        <div className="flex shrink-0 items-center gap-6 text-right">
+        <div className={`shrink-0 items-center gap-6 text-right ${view.tables.length ? "flex" : "hidden"}`}>
           <p className="leading-tight text-fg-muted">
             Dołącz telefonem
             <span className="block font-bold text-fg">{location.host}</span>
@@ -113,19 +122,19 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
 
       <div className="grid min-h-0 flex-1 grid-cols-[1.15fr_1fr] gap-8">
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <h2 className="text-2xl font-extrabold">Stoły</h2>
+          <h2 className="text-2xl font-extrabold">{view.tables.length ? "Stoły" : "Jak zagrać"}</h2>
           {view.tables.length === 0 ? (
-            <p className="rounded-tile bg-surface p-6 text-fg-muted">Nikt teraz nie gra. Otwórzcie stół w telefonie.</p>
+            <Join code={view.code} />
           ) : (
-            <ul className="grid grid-cols-2 gap-3">
-              {view.tables.slice(0, TABLES).map((table) => <TvTable key={table.code} table={table} />)}
+            <ul className={`grid min-h-0 flex-1 auto-rows-[minmax(0,16rem)] content-start gap-3 ${wide ? "" : "grid-cols-2"}`}>
+              {view.tables.slice(0, TABLES).map((table) => <TvTable key={table.code} table={table} size={wide ? "wide" : view.tables.length <= 4 ? "tall" : "small"} />)}
             </ul>
           )}
           {more > 0 && <p className="text-fg-muted">i jeszcze {plural(more, "stół", "stoły", "stołów")}</p>}
           {view.last.length > 0 && (
             <section className="mt-auto flex flex-col gap-1" aria-label="Ostatnie wyniki">
               <h2 className="text-2xl font-extrabold">Ostatnio</h2>
-              {view.last.slice(0, RESULTS).map((result) => (
+              {view.last.slice(0, view.tables.length > 4 ? 1 : RESULTS).map((result) => (
                 <p key={result.id} className="truncate">
                   <span className="text-fg-muted">{playedName(result.gameId)}: </span>
                   <b>{result.winners.length === result.players.length ? "remis" : joinNicks(result.winners)}</b>
@@ -139,8 +148,8 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
           <h2 className="text-2xl font-extrabold">{view.matches ? "Punkty" : "Na imprezie"}</h2>
           <ol className="flex min-h-0 flex-col divide-y divide-line rounded-tile bg-surface px-6 py-1">
             {view.top.map((row) => (
-              <li key={row.id} className={`flex h-12 items-center gap-4 text-2xl ${row.place === 1 && row.points ? "font-extrabold text-accent" : ""}`}>
-                {view.matches > 0 && <span className="w-12 shrink-0 font-mono text-xl text-fg-muted tabular-nums">{row.place}.</span>}
+              <li key={row.id} style={{ height: `${rowHeight}rem` }} className={`flex items-center gap-4 ${roomy ? "text-4xl" : view.top.length <= 8 ? "text-3xl" : "text-2xl"} ${view.matches && row.place === 1 && row.points ? "font-extrabold text-accent" : ""}`}>
+                {view.matches > 0 && <span className={`shrink-0 font-mono text-fg-muted tabular-nums ${roomy ? "w-16 text-2xl" : "w-12 text-xl"}`}>{row.place}.</span>}
                 <span className="min-w-0 flex-1 truncate">{row.nick}</span>
                 {view.matches > 0 && <span className="font-mono font-bold tabular-nums">{row.points}</span>}
               </li>
@@ -163,13 +172,36 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
   );
 }
 
-function TvTable({ table }: { table: PartyRoom }) {
-  const { note } = tableState(table);
+/** Nikt nie gra: miejsce po stołach mówi, jak wejść, dużym kodem. */
+function Join({ code }: { code: string }) {
   return (
-    <li className="flex min-w-0 flex-col rounded-tile bg-surface px-5 py-3 leading-snug">
-      <span className="truncate text-2xl font-bold">{(table.gameId && GAMES[table.gameId]?.name) || "Wybierają grę"}</span>
-      <span className="truncate">{table.players.map((p) => p.nick).join(", ")}</span>
-      <span className="truncate text-fg-muted">{note}</span>
+    <div className="flex max-h-[31rem] min-h-0 flex-1 flex-col justify-between gap-4 rounded-tile bg-surface p-8 text-3xl">
+      <p>
+        <span className="text-fg-muted">1. W telefonie wejdź na </span>
+        <b className="wrap-anywhere">{location.host}</b>
+      </p>
+      <p className="text-fg-muted">2. Wpisz kod</p>
+      <p className="font-mono text-9xl leading-none font-bold tracking-[0.06em] text-accent tabular-nums" aria-hidden>{code}</p>
+      <p className="text-fg-muted">3. Otwórz stół albo się dosiądź</p>
+    </div>
+  );
+}
+
+/** `wide`: do dwóch stołów, na całą szerokość z obrazkiem gry; `tall`: do czterech; `small`: więcej. */
+function TvTable({ table, size }: { table: PartyRoom; size: "wide" | "tall" | "small" }) {
+  const { note } = tableState(table);
+  const playing = table.phase === "playing";
+  return (
+    <li className={`flex min-w-0 items-center gap-6 rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${size === "small" ? "px-5 py-3" : "p-4"}`}>
+      {size === "wide" && table.gameId && <GameScene id={table.gameId} className="w-56 shrink-0" />}
+      <div className="flex min-w-0 flex-1 flex-col leading-snug">
+        <span className={`truncate font-bold ${size === "wide" ? "text-4xl" : size === "tall" ? "text-3xl" : "text-2xl"}`}>{(table.gameId && GAMES[table.gameId]?.name) || "Wybierają grę"}</span>
+        <span className={`truncate ${size === "wide" ? "text-3xl" : size === "tall" ? "text-2xl" : ""}`}>{table.players.map((p) => p.nick).join(", ")}</span>
+        <span className={`flex items-center gap-2 ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>
+          {playing && <span className="size-3 shrink-0 rounded-full bg-accent" aria-hidden />}
+          <span className="truncate">{note}</span>
+        </span>
+      </div>
     </li>
   );
 }

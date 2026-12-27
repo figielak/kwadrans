@@ -232,7 +232,7 @@ export class LobbyRoom extends Room {
   /** Wynik trafił do imprezy: pokój zapisujemy od razu, żeby po awarii ta sama partia nie policzyła się drugi raz. */
   private saveNow = false;
   /** Punkty imprezy za skończoną partię; null w trakcie i gdy partia się nie liczyła. */
-  private gained: Map<MemberId, number> | null = null;
+  private gained: Map<MemberId, { points: number; was: number }> | null = null;
   private creatorIp: string | undefined;
   private idle?: Timer;
   /** Pokój jest zamykany (disconnect): odpadający gracze niczego nie rozliczają. */
@@ -1213,12 +1213,15 @@ export class LobbyRoom extends Room {
     if (!party) return;
     const rows = this.seats.map((id) => ({ id: this.members.get(id) ?? 0, place: places[id] }));
     this.guarded("zapis punktów imprezy", () => {
-      const points = () => new Map(stats.impreza.standings(party.id).map((row) => [row.id, row.points]));
-      const before = points();
+      const standing = () => new Map(stats.impreza.standings(party.id).map((row) => [row.id, row]));
+      const before = standing();
       if (!stats.impreza.record(party.id, { gameId, rows, seconds })) return;
       this.saveNow = true;
-      const after = points();
-      this.gained = new Map(rows.map(({ id }) => [id, (after.get(id) ?? 0) - (before.get(id) ?? 0)]));
+      const after = standing();
+      this.gained = new Map(rows.flatMap(({ id }) => {
+        const [old, now] = [before.get(id), after.get(id)];
+        return old && now ? [[id, { points: now.points - old.points, was: old.place }] as const] : [];
+      }));
     });
   }
 
@@ -1228,7 +1231,8 @@ export class LobbyRoom extends Room {
     this.guarded("punkty imprezy", () => {
       const member = this.members.get(id);
       const row = member !== undefined && stats.impreza.standings(this.party!.id).find((r) => r.id === member);
-      if (row) mine = { points: row.points, place: row.place, gained: this.gained?.get(row.id) ?? null };
+      const last = row && this.gained?.get(row.id);
+      if (row) mine = { points: row.points, place: row.place, gained: last ? last.points : null, was: last ? last.was : null };
     });
     return mine;
   }

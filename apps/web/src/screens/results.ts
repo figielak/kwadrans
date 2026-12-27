@@ -247,10 +247,12 @@ export function eveningLine(evening: RoomView["evening"], meKey: string): string
  * Punkty imprezy po partii: ile za nią i jak stoję w całości. `won`: byłem pierwszy, ale nie razem ze wszystkimi;
  * wygrana bez premii wygląda jak błąd, więc dostaje wyjaśnienie (powtórka tej samej gry w tym samym składzie).
  */
-export function partyLine({ points, place, gained }: PartyMine, won: boolean): { text: string; note: string | null } {
-  const total = `${points} pkt · ${place}. miejsce`;
+export function partyLine({ points, place, gained, was }: PartyMine, won: boolean): { total: string; move: string; climbed: boolean; note: string | null } {
+  const climbed = was !== null && place < was;
   return {
-    text: gained === null ? `Na imprezie: ${total}` : `+${gained} · razem ${total}`,
+    total: `Razem ${points} pkt`,
+    move: climbed ? `Awans z ${was}. na ${place}. miejsce` : `${place}. miejsce na imprezie`,
+    climbed,
     note: won && gained === PARTY_PLAY_POINTS ? "Gracie to już kolejny raz w tym samym składzie, więc bez premii za wygraną." : null,
   };
 }

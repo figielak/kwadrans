@@ -76,6 +76,8 @@ describe("TV", () => {
     const t = text(renderToStaticMarkup(<TvScreen view={tv({ tables: Array.from({ length: 9 }, (_, i) => ({ ...table, code: `ST${i}` })) })} silent={false} show={null} />));
     for (const s of ["ABCD", "localhost", "Kapsle", "i jeszcze 3 stoły", "Osoba 1"]) expect(t).toContain(s);
     expect(t).not.toContain("ST0");
+    const alone = text(renderToStaticMarkup(<TvScreen view={tv()} silent={false} show={null} />));
+    for (const s of ["Jak zagrać", "Wpisz kod", "ABCD"]) expect(alone).toContain(s);
     expect(text(renderToStaticMarkup(<TvScreen view={tv()} silent show={null} />))).toContain("Łączenie");
   });
 });
