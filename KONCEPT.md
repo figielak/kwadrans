@@ -156,7 +156,8 @@ Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
   z jedną wibracją; żyje 2 minuty, jest jedno na parę osób, tylko w pamięci serwera (restart je gubi), i znika, gdy stół się zapełni albo zapraszający od niego odejdzie.
 - **Administrator** to osoba, która założyła imprezę. Może nadać tę rolę innym, usunąć osobę i zakończyć imprezę. Impreza nie zależy od żadnego telefonu, także jego.
 - **Kod** ma ten sam format co kod pokoju i nigdy się z żadnym nie pokrywa, więc te same cztery pola na ekranie głównym służą obu.
-- **Ekran TV** (`/impreza/KOD`): strona tylko do odczytu, bez klucza i bez ukrytych informacji z gier.
+- **Ekran TV** (`/impreza/KOD`): strona tylko do odczytu, bez klucza, indeksowania i ukrytych informacji z gier. Pokazuje kod, stoły, dziesiątkę i ostatnie wyniki, ogłasza każdy nowy wynik i zmianę lidera, a po końcu podsumowanie. Jej adres stoi na sali („Tabela na telewizorze”).
+- **Podsumowanie**: podium, mój wynik i z kim grałem najczęściej, tytuły, cała tabela i „Udostępnij” (tekst bez kodu). Otwiera się samo po końcu, a przez dobę także z ekranu głównego.
 - **Koniec**: kończy administrator albo impreza sama, po 12 godzinach bez dołączenia i bez wyniku, gdy żaden stół nie działa. Koniec zamyka stoły, a trwające partie się nie liczą (potwierdzenie mówi, ile ich jest). Potem zostaje podsumowanie.
 - Partie przy stołach trafiają też do zwykłych rankingów, rekordów i historii.
 

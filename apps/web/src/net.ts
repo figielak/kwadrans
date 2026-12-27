@@ -1,8 +1,8 @@
 import { Client, type Room } from "@colyseus/sdk";
-import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
-import { currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
+import { type Answer, currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
 import { RESUME_WAIT_MS, resume } from "./resume.ts";
 
 // W dev serwer gry stoi obok Vite na tym samym hoście (działa też z telefonu w LAN). Inny port niż 2567: `VITE_SERVER_PORT`.
@@ -321,6 +321,18 @@ export function reopenParty(code: string): SavedParty | null {
   const party = parties().find((p) => p.code === code);
   return party ? enterParty(code, party.key, party.name, party.nick) : null;
 }
+
+/** Ekran TV: bez klucza, tylko kod z adresu. */
+export async function askTv(code: string): Promise<Answer<PartyTvView>> {
+  const { status, json } = await askParty(`/${code}/tv`, null);
+  if (status === 410) return "ended";
+  if (status === 404) return "lost";
+  return status === 200 && json ? { view: json } : "silent";
+}
+export const fetchTvSummary = async (code: string): Promise<PartySummary | null> => {
+  const { status, json } = await askParty(`/${code}/summary`, null);
+  return status === 200 ? json : null;
+};
 
 /** Jedno pytanie o salę; udane odnawia dobę, przez którą telefon pamięta imprezę. */
 export async function askHall(party: SavedParty): Promise<HallAnswer> {

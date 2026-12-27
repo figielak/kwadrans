@@ -47,14 +47,15 @@ export function pickScreen(s: { resuming: boolean; room: boolean; evening: boole
 }
 
 /** `silent`: serwer nie odpowiedział; `ended`: impreza się skończyła; `lost`: nie ma mnie już na niej. */
-export type HallAnswer = { view: PartyView } | "silent" | "ended" | "lost";
+export type Answer<V> = { view: V } | "silent" | "ended" | "lost";
+export type HallAnswer = Answer<PartyView>;
 
 /** Pyta o salę od razu i co `HALL_MS`, tylko gdy stronę widać. Kończy się samo po końcu imprezy albo utracie miejsca. */
-export function watchHall({ ask, visible, onVisibility, onView, onSilent, onGone }: {
-  ask: () => Promise<HallAnswer>;
+export function watchHall<V = PartyView>({ ask, visible, onVisibility, onView, onSilent, onGone }: {
+  ask: () => Promise<Answer<V>>;
   visible: () => boolean;
   onVisibility: (fn: () => void) => () => void;
-  onView: (view: PartyView) => void;
+  onView: (view: V) => void;
   onSilent: () => void;
   onGone: (why: "ended" | "lost") => void;
 }) {
@@ -79,7 +80,7 @@ export function watchHall({ ask, visible, onVisibility, onView, onSilent, onGone
       return onGone(answer);
     }
     if (answer === "silent") onSilent();
-    else onView(answer.view);
+    else onView((answer as { view: V }).view);
     // Odpowiedź na pytanie sprzed mojej akcji jej jeszcze nie zna.
     if (again) {
       again = false;
@@ -98,11 +99,11 @@ export function watchHall({ ask, visible, onVisibility, onView, onSilent, onGone
   };
 }
 
-/** Sala imprezy: ostatni widok zostaje, gdy serwer milczy (`silent`). */
-export function useHall(code: string, ask: () => Promise<HallAnswer>, onGone: (why: "ended" | "lost") => void) {
-  const [view, setView] = useState<PartyView | null>(null);
+/** Sala albo TV: ostatni widok zostaje, gdy serwer milczy (`silent`). */
+export function usePoll<V>(code: string, ask: () => Promise<Answer<V>>, onGone: (why: "ended" | "lost") => void) {
+  const [view, setView] = useState<V | null>(null);
   const [silent, setSilent] = useState(false);
-  const watch = useRef<ReturnType<typeof watchHall>>(undefined);
+  const watch = useRef<{ stop: () => void; refresh: () => void }>(undefined);
   const latest = useRef({ ask, onGone });
   latest.current = { ask, onGone };
   useEffect(() => {
@@ -113,8 +114,8 @@ export function useHall(code: string, ask: () => Promise<HallAnswer>, onGone: (w
         document.addEventListener("visibilitychange", fn);
         return () => document.removeEventListener("visibilitychange", fn);
       },
-      onView: (next) => {
-        setView(next);
+      onView: (next: V) => {
+        setView(() => next);
         setSilent(false);
       },
       onSilent: () => setSilent(true),

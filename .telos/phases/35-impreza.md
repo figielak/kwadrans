@@ -70,10 +70,10 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - [x] **35-11 Invitations**
   „Zagraj razem” opens a table and invites the person; „Zaproś” in a table's lobby lists people in the hall. The invited see a strip in the hall with „Dosiądź się” and „Nie teraz” and one vibration. Held in memory for 2 minutes, one per pair, lost on a restart; people away or playing cannot be invited, and the button says why.
   Accept: API tests for expiry, repeats and a closed table; tried with two frames.
-- [ ] **35-12 TV page**
+- [x] **35-12 TV page**
   `/impreza/KOD`: route in `main.tsx` (lazy) and `index.ts` like `/statystyki` (`noindex`), `apps/web/src/screens/ImprezaTv.tsx`. Read-only, landscape, readable from 3 m: large code and address, live tables, top ten, last results, totals. A new result and a new leader get a short show; reduced motion stands still. `navigator.wakeLock` where available, „Łączenie…” over the last data when the server is silent, the summary after the end.
   Accept: screenshots at 1280×720 and 1920×1080 with 4 and 30 people, no scrolling; no private game data in the answer.
-- [ ] **35-13 Summary**
+- [x] **35-13 Summary**
   `apps/web/src/screens/ImprezaSummary.tsx`, on phones and the TV after the end: podium, my result (points, wins, matches, whom I played most), full table, titles, totals, „Udostępnij”. Reuse the pieces of `Evening.tsx`, `evening.ts` and `share.tsx`. Opens again from Home for 24 h. Empty party: a plain sentence, no podium.
   Accept: shared first place, 2 and 30 people, 360×640 and 1280×720; `Evening` tests unchanged.
 - [ ] **35-14 Thirty people, restart and admin**
@@ -109,3 +109,6 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - `chunk.ts` `lazyScreen` loads own chunks and reloads the page when a deploy removed the old file; use it for the TV page too.
 - `impreza.mjs` covers the hall with 1, 2, 8 and 30 people; `w.table` in `shoot.mjs` seats a bot at a party table.
 - Done in 10-11 (one commit, same places in the lobby): `RoomView.party.mine` carries my points, place and the gain of the last match from the server, so the line does not wait for polling. Screens read the party from `PartyTableContext` (`partyTable.ts`); `useInvite` (`Invite.tsx`) shares a link in a room and opens the people list at a party table.
+- Done in 12-13: `Podium.tsx` and `partySummary.ts` serve the phone and the TV; `tv.ts` `showsAfter` decides what the TV announces. The TV scales by setting the root font size, so all sizes there are `rem`.
+- Next (agreed with the user): one design round over all party screens before 35-14 and 35-15.
+- Checks: do not run `impreza.mjs` together with the games suite, `obrot.test.ts` then hits its 60 s limit.

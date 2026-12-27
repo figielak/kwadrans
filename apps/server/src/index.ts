@@ -92,8 +92,8 @@ const server = new Server({
     app.use("/api/ryby", rybyRouter(stats.ryby, { secure: process.env.NODE_ENV === "production" }));
     app.use("/api/impreza", impreza.router);
     app.use(express.static(webDist));
-    // Ukryty raport to ten sam frontend; bez linku z aplikacji i bez indeksowania.
-    app.get("/statystyki", (_req, res) => {
+    // Ukryty raport i ekran imprezy na telewizor to ten sam frontend; bez linku z aplikacji i bez indeksowania.
+    app.get(["/statystyki", "/impreza/:code"], (_req, res) => {
       res.set("X-Robots-Tag", "noindex").sendFile(`${webDist}/index.html`);
     });
   },

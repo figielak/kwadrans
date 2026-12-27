@@ -1,5 +1,5 @@
 import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
-import { CaretRight, Crown, GameController, Plus, ShareNetwork, SignOut } from "@phosphor-icons/react";
+import { CaretRight, Crown, GameController, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallRows, personStatus, tableState } from "./hall.ts";
@@ -24,6 +24,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
 }) {
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
+  const { element: copied, copy } = useShare();
   const [picked, setPicked] = useState<MemberId | null>(null);
   const personSheet = useRef<HTMLDialogElement>(null);
   const endSheet = useRef<HTMLDialogElement>(null);
@@ -55,6 +56,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   return (
     <Screen name="hall" dropped={silent}>
       <Toast text={toast} />
+      {copied}
       <Header code={code} name={view?.name || "Impreza"} big={alone} onLeave={onLeave} />
       {notice && <p role="status" className="rounded-chip bg-raised px-4 py-3 text-sm">{notice}</p>}
       {invites.map((invite) => (
@@ -133,6 +135,15 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
             </ul>
           </section>
 
+          <button type="button" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => copy(`${location.origin}/impreza/${code}`, "Skopiowano adres na telewizor")}>
+            <Television size={22} className="shrink-0 text-fg-muted" aria-hidden />
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="text-sm font-bold">Tabela na telewizorze</span>
+              <span className="text-xs text-fg-muted wrap-anywhere">
+                Otwórz tam {location.host}/impreza/{code}
+              </span>
+            </span>
+          </button>
           {view.admin && (
             <button type="button" className="min-h-12 self-center px-4 text-sm text-fg-muted underline underline-offset-4" onClick={() => endSheet.current?.showModal()}>
               Zakończ imprezę

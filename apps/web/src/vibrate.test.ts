@@ -290,9 +290,9 @@ describe("Licytacja: klucz decyzji (18-05)", () => {
 const code = (list: string[]) => list.map((f) => readFileSync(f, "utf8")).join("\n");
 
 describe("21-05: wibracja nagrody", () => {
-  test("raz na partię z ekranu wyniku i raz u mistrza wieczoru (32), nie z gier", () => {
+  test("raz na partię z ekranu wyniku i raz u mistrza wieczoru (32) albo imprezy (35), nie z gier", () => {
     const game = read("screens/Game.tsx");
     expect(game).toContain("navigator.vibrate?.(VIBRATE.record)");
-    expect(code(files(src).filter((f) => !/screens\/(Game|Evening)\.tsx$/.test(f)))).not.toContain("VIBRATE.record");
+    expect(code(files(src).filter((f) => !/screens\/(Game|Evening|ImprezaSummary)\.tsx$/.test(f)))).not.toContain("VIBRATE.record");
   });
 });

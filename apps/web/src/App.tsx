@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyScreen } from "./chunk.ts";
 import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyInvite, partyAtStart, resumeRoom, returnToRoom, savedParty, sitAtTable, watchRoom } from "./net.ts";
 import { type PartyTable, PartyTableContext } from "./partyTable.ts";
-import { pickScreen, type SavedParty, useHall } from "./party.ts";
+import { pickScreen, type SavedParty, usePoll } from "./party.ts";
 import { nickKey } from "@kwadrans/games";
 import { Evening } from "./screens/Evening.tsx";
 import { shouldSummarize } from "./screens/evening.ts";
@@ -173,7 +173,7 @@ export function App() {
 }
 
 function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string, invite?: number) => Promise<void>; onLeave: () => void }) {
-  const { view, silent, refresh } = useHall(party.code, () => askHall(party), onGone);
+  const { view, silent, refresh } = usePoll(party.code, () => askHall(party), onGone);
   const admin = async (action: PartyAdminAction) => {
     await partyAdmin(party, action);
     refresh();

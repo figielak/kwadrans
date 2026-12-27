@@ -1,51 +1,116 @@
 import type { PartySummary } from "@kwadrans/games";
-import { House } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { House, ShareNetwork, Trophy } from "@phosphor-icons/react";
+import { useEffect } from "react";
+import { VIBRATE } from "../vibrate.ts";
+import { Confetti } from "./Confetti.tsx";
+import { plural } from "./format.ts";
+import { championLine, shareParty, totals } from "./partySummary.ts";
+import { Podium, Titles, useSummary } from "./Podium.tsx";
+import { useShare } from "./share.tsx";
 import { Screen, StickyBar } from "./ui.tsx";
 
-/** Podsumowanie skończonej imprezy: tabela punktów. Podstawowa wersja z 35-07; pełny ekran to 35-13. */
+/** Koniec imprezy w telefonie; otwiera się sam po końcu, a przez dobę także z ekranu głównego. */
 export function ImprezaSummary({ load, onDone }: { load: () => Promise<PartySummary | null>; onDone: () => void }) {
-  const [summary, setSummary] = useState<PartySummary | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    let live = true;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    void load().then((next) => {
-      if (!live) return;
-      setSummary(next);
-      setFailed(!next);
-      // Serwer mógł się właśnie restartować: pytamy dalej, aż odpowie.
-      if (!next) retry = setTimeout(() => setTries((n) => n + 1), 3000);
-    });
-    return () => {
-      live = false;
-      clearTimeout(retry);
-    };
-  }, [tries]);
+  const { summary, failed } = useSummary(load);
+  if (summary) return <SummaryScreen summary={summary} onDone={onDone} />;
   return (
     <Screen name="party-summary" dropped={failed}>
-      <header>
-        <h1 className="text-2xl font-extrabold wrap-anywhere">{summary?.name || "Impreza"}</h1>
-        <p className="text-sm text-fg-muted">Impreza się skończyła.</p>
+      <p role="status" className="py-6 text-center text-fg-muted">Wczytywanie wyników…</p>
+      <Tray onDone={onDone} />
+    </Screen>
+  );
+}
+
+function Tray({ onDone, onShare }: { onDone: () => void; onShare?: () => void }) {
+  return (
+    <StickyBar className="mt-auto">
+      <button type="button" className={`btn ${onShare ? "btn-ghost" : "btn-primary flex-1"}`} onClick={onDone}>
+        <House size={18} weight="bold" aria-hidden />
+        Na start
+      </button>
+      {onShare && (
+        <button type="button" className="btn btn-primary flex-1" onClick={onShare}>
+          <ShareNetwork size={18} weight="bold" aria-hidden />
+          Udostępnij
+        </button>
+      )}
+    </StickyBar>
+  );
+}
+
+export function SummaryScreen({ summary, onDone }: { summary: PartySummary; onDone: () => void }) {
+  const { element, share } = useShare();
+  const { label, names } = championLine(summary.standings);
+  const mine = summary.standings.find((row) => row.id === summary.me);
+  const played = summary.matches > 0;
+  const iWon = played && mine?.place === 1;
+  useEffect(() => {
+    if (iWon) navigator.vibrate?.(VIBRATE.record);
+  }, [iWon]);
+  if (!played) {
+    return (
+      <Screen name="party-summary" dropped={false}>
+        <h1 className="screen-title wrap-anywhere">{summary.name || "Impreza"}</h1>
+        <p className="text-fg-muted">Impreza się skończyła. Nie było żadnej ukończonej partii, więc nie ma czego podsumować.</p>
+        <Tray onDone={onDone} />
+      </Screen>
+    );
+  }
+  return (
+    <Screen name="party-summary" dropped={false}>
+      {element}
+      <header className="flex flex-col items-center gap-1 pt-2 text-center">
+        <span className="relative mb-1.5">
+          <Confetti color="var(--color-accent)" delay={500} />
+          <span className="grid size-14 animate-[medal-slam_0.6s_ease-out_backwards] place-items-center rounded-btn bg-accent text-accent-ink" aria-hidden>
+            <Trophy size={28} weight="fill" />
+          </span>
+        </span>
+        <p className="label">{label}</p>
+        <h1 className="w-full text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] wrap-anywhere">{names}</h1>
+        <p className="text-sm text-fg-muted wrap-anywhere">
+          {summary.name && `${summary.name} · `}Impreza się skończyła
+        </p>
+        <p className="font-mono text-xs text-fg-muted tabular-nums">{totals(summary)}</p>
       </header>
-      {summary && (
-        <ol className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5" aria-label="Tabela imprezy">
+
+      <Podium standings={summary.standings} className="h-44" />
+
+      {mine && (
+        <section className="tile px-4 py-3" aria-labelledby="my-result">
+          <h2 id="my-result" className="label">Twój wynik</h2>
+          <p className="text-lg font-bold tabular-nums">
+            {mine.place}. miejsce · {mine.points} pkt
+          </p>
+          <p className="text-sm text-fg-muted">
+            {plural(mine.matches, "partia", "partie", "partii")} · {plural(mine.wins, "wygrana", "wygrane", "wygranych")}
+          </p>
+          {summary.buddy && (
+            <p className="text-sm text-fg-muted">
+              Najczęściej z: {summary.buddy.nick} ({plural(summary.buddy.matches, "partia", "partie", "partii")})
+            </p>
+          )}
+        </section>
+      )}
+
+      <Titles titles={summary.titles} />
+
+      <section aria-labelledby="party-table" className="flex flex-col gap-2">
+        <h2 id="party-table" className="section-title">Tabela</h2>
+        <ol className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
           {summary.standings.map((row) => (
-            <li key={row.id} className="flex min-h-12 items-center gap-3 text-sm">
-              <span className="w-6 font-mono text-fg-muted tabular-nums">{row.place}.</span>
-              <span className={`min-w-0 flex-1 truncate ${row.id === summary.me ? "font-bold" : ""}`}>{row.nick}</span>
+            <li key={row.id} className={`flex min-h-11 items-center gap-3 text-sm ${row.id === summary.me ? "font-bold" : ""}`}>
+              <span className="w-7 shrink-0 font-mono text-fg-muted tabular-nums">{row.place}.</span>
+              <span className="min-w-0 flex-1 truncate">
+                {row.nick}
+                {row.id === summary.me && " (ty)"}
+              </span>
               <span className="font-mono font-bold tabular-nums">{row.points}</span>
             </li>
           ))}
         </ol>
-      )}
-      <StickyBar className="mt-auto">
-        <button type="button" className="btn btn-primary flex-1" onClick={onDone}>
-          <House size={18} weight="bold" aria-hidden />
-          Na start
-        </button>
-      </StickyBar>
+      </section>
+      <Tray onDone={onDone} onShare={() => share({ title: "Kwadrans", text: shareParty(summary) }, "Skopiowano podsumowanie")} />
     </Screen>
   );
 }
