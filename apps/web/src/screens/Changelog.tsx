@@ -4,6 +4,18 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.5.0",
+    title: "Impreza do 30 osób",
+    date: "2026-12-27",
+    changes: [
+      "Zrób imprezę z ekranu głównego: jeden kod dla wszystkich, wspólna sala i kilka stołów naraz. Siadasz, gdzie chcesz, a w trakcie partii możesz oglądać",
+      "Każda partia przy stole daje punkty do wspólnej tabeli. Na sali widać podium, kto jest wolny i w co grają inni, a kogoś z sali zaprosisz do swojego stołu",
+      "Tabelę imprezy otworzysz na telewizorze: ma kod QR do dołączania, wszystkie stoły, punkty, historię i ogłasza każdy wynik",
+      "Na koniec jest podsumowanie z mistrzem, podium, tytułami i twoim wynikiem. Przez dobę wrócisz do niego z ekranu głównego",
+      "W lobby widać, kto dołączył do życzenia i kto został gospodarzem, a wybrana gra przelatuje z listy na swój ekran także u gości",
+    ],
+  },
+  {
     version: "2.4.1",
     title: "Koniec czasu nie zabiera rund",
     date: "2026-12-27",
