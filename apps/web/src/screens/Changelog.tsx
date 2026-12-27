@@ -10,6 +10,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
     changes: [
       "Po aktualizacji strony powrót kodem do prawie pełnego pokoju albo stołu imprezy nie blokuje go już dla następnych osób. Wcześniej widziały, że jest pełny, choć było wolne miejsce",
       "Podsumowanie imprezy na telewizorze mieści się w całości, także ze wszystkimi tytułami. Wcześniej ostatni tytuł i dół podium uciekały poza ekran",
+      "Gdy na telewizorze jest 7 stołów albo więcej, przy każdym widać więcej nicków",
     ],
   },
   {

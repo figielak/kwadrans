@@ -117,4 +117,4 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - Known limit, not changed: Colyseus refuses a join by code to a room with 6 people before our code runs, so at a full table a person who lost the token waits until the seat is released.
 - Done in 15: one continuous evening in the browser with the TV open from start to end (4 people by code, two tables at once, reload, frozen page, dropped socket mid-match, admin gone after handing over the role, server restart mid-match, end, summary), an ordinary room and a solo game; `impreza.mjs`, `start.mjs` and `sciezka.mjs` pass. Points were 9, 4, 3 and 1 as counted by hand.
 - Found and fixed in 15: the TV summary overflowed with five titles; `impreza.mjs` had checked it only after one match, without titles.
-- Left: on the TV with 8 or more tables a table shows one nick and „…”, though the tile has free space.
+- After the acceptance, asked by the user: from 7 tables a TV tile shows only the game and nicks (two lines up to 9 tables, one up to 12); time and free places gave way, a running match has the accent colour.
