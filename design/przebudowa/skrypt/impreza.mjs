@@ -47,6 +47,27 @@ await Promise.all([
     await a.reload(); ok("odświeżenie nie wraca na salę", (await sees(a, "Ze znajomymi")) && !(await text(a)).includes("Nowy stół"));
     const [kept] = await a.evaluate(() => JSON.parse(localStorage.getItem("mg.impreza"))); ok("klucz zostaje do powrotu", kept.key === "klucz-urzadzenia-Ala" && !kept.inside);
   }),
+  world("start", async (w) => {
+    const a = await w.phone("Ala"), o = await w.phone("ala"), k = await w.phone(""), kod = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("mg.impreza") ?? "[]")[0]?.code);
+    await a.open(); await sleep(300); await snap(a, "impreza-05-start");
+    ok("taca z trzema przyciskami bez uciętych tekstów", await a.evaluate(() => document.documentElement.scrollWidth === 360 && [...document.querySelectorAll(".tray button")].every((b) => b.scrollWidth <= b.clientWidth && b.offsetHeight >= 48 && [...b.querySelectorAll("span")].every((t) => t.offsetHeight < 30))));
+    await a.tap2("Zrób imprezę"); await sleep(300); ok("okno nie otwiera klawiatury", (await a.evaluate(() => document.activeElement.tagName)) === "BUTTON"); await snap(a, "impreza-06-okno");
+    await a.fill("#party-name", "Sylwester u Kuby"); await a.tap2("Zacznij imprezę"); ok("nowa impreza otwiera salę z nazwą", await sees(a, "Sylwester u Kuby")); const code = await kod(a);
+    await o.open(); await o.fill("#room-code", code); ok("zajęty nick: prośba o inny, kod zostaje", (await sees(o, "Ten nick jest już na imprezie")) && (await o.locator("#room-code").inputValue()) === code && (await o.evaluate(() => document.activeElement.id)) === "nick"); await snap(o, "impreza-07-zajety-nick");
+    await o.fill("#nick", "Ola"); await o.keyboard.press("Enter"); ok("po nowym nicku od razu sala", await sees(o, "Nowy stół"));
+    await k.open(`/?kod=${code}`); await k.tap2("Dołącz", true); await k.fill("#nick", "Kuba"); await k.keyboard.press("Enter"); ok("link i brak nicku: nick, potem sala", (await sees(k, "Nowy stół")) && !k.url().includes("kod="));
+    await o.tap2("Wyjdź z imprezy"); ok("po wyjściu jest wiersz powrotu", await sees(o, "Wróć do imprezy")); await snap(o, "impreza-08-powrot"); await o.getByRole("button", { name: /Wróć do imprezy/ }).click(); ok("powrót jako ta sama osoba", (await sees(o, "Nowy stół")) && (await text(o)).split("Ola").length === 2);
+    await o.tap2("Wyjdź z imprezy"); await sees(o, "Ze znajomymi");
+    const key = await a.evaluate(() => JSON.parse(localStorage.getItem("mg.impreza"))[0].key); await fetch(`${w.url}/api/impreza/${code}/admin`, { method: "POST", headers: { "content-type": "application/json", "x-impreza-key": key }, body: JSON.stringify({ type: "end" }) });
+    await o.reload(); ok("po końcu wiersz prowadzi do wyników", await sees(o, "Wyniki imprezy")); await o.getByRole("button", { name: /Wyniki imprezy/ }).click(); ok("i otwiera podsumowanie", await sees(o, "Impreza się skończyła"));
+    const z = await w.phone("Zuza"); await z.open(); await z.fill("#room-code", code); ok("obcy dostaje powód, że impreza się skończyła", await sees(z, "Ta impreza już się skończyła"));
+  }),
+  world("kody", async (w) => {
+    const b = await w.bot("Ola"), p = await w.phone("Bartek"); await p.open(); await p.fill("#room-code", b.code); await until(() => b.view.players.length === 2, "pokój"); ok("kod pokoju dalej prowadzi do pokoju", true);
+    const q = await w.phone("Maja"); await q.open(); await q.fill("#room-code", "ZZZZ"); ok("zły kod: dotychczasowy komunikat", await sees(q, "Nie ma pokoju o tym kodzie"));
+    const i = await party(w, "Ala"), a = await i.phone("Ala"); await sees(a, "Nowy stół"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); await q.tap2("Wyczyść"); await q.fill("#room-code", await a.code()); ok("kod stołu odsyła do kodu imprezy", await sees(q, "To stół imprezy. Wpisz kod imprezy."));
+    await q.route("**/api/impreza/**", (r) => r.abort()); await q.tap2("Wyczyść"); await q.fill("#room-code", b.code); ok("brak odpowiedzi: komunikat o połączeniu", await sees(q, "Brak połączenia z serwerem"));
+  }),
   world("restart", async (w) => {
     const i = await party(w, "Ala", "Ola"), a = await i.phone("Ala"), o = await i.phone("Ola"); await sees(a, "Nowy stół"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); const table = await a.code(); await sees(o, "Wybierają grę");
     // SDK nie wznawia połączenia młodszego niż 5 s (`minUptime`), tak samo w zwykłym pokoju.

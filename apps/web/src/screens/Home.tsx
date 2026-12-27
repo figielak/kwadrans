@@ -1,9 +1,10 @@
-import { ArrowLeft, CaretRight, ClockCounterClockwise, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
+import { ArrowLeft, CaretRight, ClockCounterClockwise, Confetti, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
 import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
+import { PartyReturn, PartySheet } from "./PartySheet.tsx";
 import { Profile } from "./Profile.tsx";
 import { formatBest, plural, Records } from "./Records.tsx";
 import { Screen, StickyBar, useFresh } from "./ui.tsx";
@@ -11,7 +12,8 @@ import { dailyStreakText } from "./profile.ts";
 import { dailyStatus, goalText, homeGoals, rybyTile } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { Ryba } from "../games/RybyRyba.tsx";
-import { codeFromUrl, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, forgetRecent, hintOnce, joinRoom, NO_ROOM, recentRooms, saveNick, savedNick } from "../net.ts";
+import { codeFromUrl, createParty, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, saveNick, savedNick } from "../net.ts";
+import type { SavedParty } from "../party.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
 const onlyCodeChars = (s: string) =>
@@ -46,7 +48,7 @@ const Problem = ({ id, children }: { id?: string; children: string }) => (
 /** Adres otwartej gry „Na ryby”: odświeżenie wraca do niej, a nie na ekran główny. */
 const RYBY_HASH = "#ryby";
 
-type Busy = "create" | "join" | "solo" | "ryby" | null;
+type Busy = "create" | "join" | "solo" | "ryby" | "party" | null;
 type SoloFrom = Parameters<typeof createRoom>[2];
 /** Akcja wybrana bez nicku: czeka na jego wpisanie i rusza sama (L-51). */
 type Wanted = { action: Exclude<Busy, null>; arg: string; from?: SoloFrom };
@@ -54,13 +56,14 @@ const WANTED: Record<Wanted["action"], { what: (arg: string) => string; button: 
   solo: { what: (id) => `zagrać: ${GAMES[id]?.name ?? "gra"}`, button: "Zagraj" },
   ryby: { what: () => "zagrać: Na ryby", button: "Zagraj" },
   create: { what: () => "utworzyć pokój", button: "Utwórz" },
+  party: { what: () => "zrobić imprezę", button: "Dalej" },
   join: { what: (code) => `dołączyć do ${code}`, button: "Dołącz" },
 };
 
 /** Mały kafel drugiego planu: ikona albo podgląd i nazwa, która może się zawinąć. */
 const SMALL_TILE = "flex min-h-13 min-w-0 items-center gap-2 rounded-btn bg-surface px-2 py-1.5 text-left text-sm leading-tight font-bold press disabled:opacity-40";
 
-export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) => void; notice?: string }) {
+export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room: Room) => void; onParty: (party: SavedParty) => void; notice?: string }) {
   const [nick, setNick] = useState(savedNick);
   // Zapamiętany nick to jedna linijka; pole widać tylko za pierwszym razem albo po „zmień”.
   const [editing, setEditing] = useState(() => !savedNick());
@@ -74,6 +77,10 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   const [soloError, setSoloError] = useState("");
   const [createError, setCreateError] = useState("");
   const [wanted, setWanted] = useState<Wanted | null>(null);
+  const partySheet = useRef<HTMLDialogElement>(null);
+  const [partyError, setPartyError] = useState("");
+  /** Ostatnia impreza tego telefonu; wiersz powrotu pojawia się, gdy serwer ją potwierdzi. */
+  const [last, setLast] = useState<{ party: SavedParty; ended: boolean } | null>(null);
   const nickField = useRef<HTMLInputElement>(null);
   /** Cały kod zaznaczony: komórki to pokazują, bo prawdziwe pole jest przezroczyste. */
   const [picked, setPicked] = useState(false);
@@ -94,6 +101,8 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     // Wracać jest do czego tylko tam, gdzie byli inni gracze.
     const codes = recentRooms().filter((r) => r.players >= 2).map((r) => r.code);
     if (codes.length > 0) fetchRooms(codes).then(setAlive);
+    const party = lastParty();
+    if (party) findPlace(party.code).then((place) => (place === "party" || place === "mine") && setLast({ party, ended: place === "mine" }));
     // Wejście z linku od razu ustawia kursor w polach kodu.
     if (codeFromUrl()) document.getElementById("room-code")?.focus();
     if (location.hash === RYBY_HASH) void go("ryby");
@@ -137,6 +146,11 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
     saveNick(clean);
     setNick(clean);
     setEditing(false);
+    if (action === "party") {
+      setPartyError("");
+      partySheet.current?.showModal();
+      return partySheet.current?.querySelector<HTMLElement>("[data-first]")?.focus();
+    }
     setBusy(action);
     if (action === "ryby") {
       try {
@@ -151,17 +165,47 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
       return setBusy(null);
     }
     try {
+      if (action === "join" && (await joinedParty(arg, clean))) return;
       onRoom(action === "join" ? await joinRoom(arg, clean) : await createRoom(clean, action === "solo" ? arg : undefined, from));
       history.replaceState(null, "", "/");
     } catch (e) {
+      if (e instanceof PartyRefusal && e.refusal === "nick") {
+        // Kod jest dobry, do zmiany jest tylko nick: pole otwiera się od razu, a po wpisaniu dołączenie rusza samo.
+        setBusy(null);
+        setEditing(true);
+        setNickError(e.message);
+        return setWanted({ action, arg });
+      }
       const text = errorText(e);
       // Pokój z listy ostatnich już nie istnieje, więc nie ma po co go dalej pokazywać.
       if (text === NO_ROOM) {
         forgetRecent(arg);
         setRecent(recentRooms());
       }
-      ({ solo: setSoloError, ryby: setSoloError, join: setRoomError, create: setCreateError })[action](text);
+      ({ solo: setSoloError, ryby: setSoloError, join: setRoomError, create: setCreateError, party: setPartyError })[action](text);
       setScreen(null);
+      setBusy(null);
+    }
+  }
+  /** Kod wspólny dla imprez i pokoi: true, gdy prowadził do imprezy i już na niej jestem. */
+  async function joinedParty(code: string, nick: string) {
+    const place = await findPlace(code);
+    if (place === "silent") throw new Error("Brak połączenia z serwerem.");
+    if (place === "ended") throw new PartyRefusal("ended");
+    if (place === "room") return false;
+    const party = place === "mine" ? reopenParty(code) : await joinParty(code, nick);
+    if (party) onParty(party);
+    return !!party;
+  }
+  async function makeParty(name: string) {
+    const clean = cleanNick(nick);
+    if (!clean || busy) return;
+    setPartyError("");
+    setBusy("party");
+    try {
+      onParty(await createParty(clean, name));
+    } catch (e) {
+      setPartyError(errorText(e));
       setBusy(null);
     }
   }
@@ -334,11 +378,16 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
   );
 
   // Powrót stoi nad wszystkim, bo po zerwanym połączeniu to najpilniejsza akcja, a bez żywego pokoju go nie ma.
-  const returning = back.length > 0 && (
+  const reopen = () => {
+    const party = reopenParty(last!.party.code);
+    if (party) onParty(party);
+  };
+  const returning = (last || back.length > 0) && (
     <section key="returning" className="flex flex-col gap-2">
       {/* Obok komunikatu o wyrzuceniu lista musi powiedzieć, że to osobny wybór (L-55). */}
       {notice && <h2 className="label">Dostępne pokoje</h2>}
-      <ul aria-label="Wróć do pokoju" className="flex flex-col gap-2">
+      {last && <PartyReturn party={last.party} ended={last.ended} disabled={!!busy} onOpen={reopen} />}
+      <ul aria-label="Wróć do pokoju" className="flex flex-col gap-2 empty:hidden">
         {back.map((r) => (
           <li key={r.code}>
             <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-btn bg-raised px-3 py-2 text-left press disabled:opacity-40" disabled={!!busy} onClick={() => go("join", r.code)}>
@@ -524,13 +573,20 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           <Trophy size={20} aria-hidden />
           <span aria-hidden>Rekordy</span>
         </button>
+        {/* Druga akcja obok „Utwórz pokój”; z pełnym kodem ustępuje miejsca przyciskowi „Dołącz”. */}
+        {!full && (
+          <button type="button" className="btn btn-ghost w-16 shrink-0 flex-col gap-px p-0 text-[11px]" aria-label="Zrób imprezę" disabled={!!busy} onClick={() => go("party")}>
+            <Confetti size={20} aria-hidden />
+            <span aria-hidden>Impreza</span>
+          </button>
+        )}
         <button type="button" className={`btn min-w-0 ${full ? "btn-ghost shrink-0" : "btn-primary flex-1"}`} disabled={!!busy} onClick={() => go("create")}>
           {busy === "create" ? (
             "Tworzenie…"
           ) : (
             <>
               {!full && <Plus size={20} weight="bold" aria-hidden />}
-              Utwórz pokój
+              <span className="whitespace-nowrap">Utwórz pokój</span>
             </>
           )}
         </button>
@@ -541,6 +597,7 @@ export function Home({ onRoom, notice: closedNotice }: { onRoom: (room: Room) =>
           </button>
         )}
       </StickyBar>
+      <PartySheet dialogRef={partySheet} busy={busy === "party"} error={partyError} onCreate={makeParty} />
     </Screen>
   );
 }

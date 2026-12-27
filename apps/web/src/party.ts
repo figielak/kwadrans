@@ -31,6 +31,13 @@ export const recentParty = (list: SavedParty[], now: number): SavedParty | null 
 /** Link do innego miejsca wygrywa z powrotem do zapisanego stołu i sali; link do mojej imprezy nie. */
 export const linkWins = (linked: string, roomCode: string | null, party: SavedParty | null) => linked !== "" && linked !== roomCode && linked !== party?.code;
 
+/** Czym jest wpisany kod: `mine` to skończona impreza, na której byłem, więc otwiera jej wyniki. */
+export function placeOf({ status, ended }: { status: number; ended: boolean }, member: boolean): "party" | "mine" | "ended" | "room" | "silent" {
+  if (status === 200) return !ended ? "party" : member ? "mine" : "ended";
+  // Limit prób (429) dotyczy imprez: pokój i tak sprawdzi kod sam.
+  return status === 404 || status === 429 ? "room" : "silent";
+}
+
 export type AppScreen = "connecting" | "room" | "partySummary" | "hall" | "evening" | "home";
 export function pickScreen(s: { resuming: boolean; room: boolean; evening: boolean; ended: boolean; party: boolean }): AppScreen {
   if (s.resuming) return "connecting";

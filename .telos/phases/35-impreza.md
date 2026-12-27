@@ -57,7 +57,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
   `apps/web/src/net.ts`: party calls, saved party `mg.impreza${slot}`, `createRoom`/`joinRoom` with party options, last 24 h party for „Wróć do imprezy”. New hook `apps/web/src/party.ts`: poll every 3 s only while visible, at once on return, keep the last view when the server is silent.
   `App.tsx`: no room and a saved party shows the hall instead of Home; a reload returns to the table first, then the hall; leaving a table lands in the hall and skips the evening summary; the new close code opens the party summary. „Wyjdź z imprezy” goes Home and keeps the key.
   Accept: unit tests of the hook's timing and of the choice of screen; `/dev?n=4` frames join as four people.
-- [ ] **35-08 Home: create and join**
+- [x] **35-08 Home: create and join**
   `Home.tsx`: second action „Zrób imprezę” in the tray (outline, „Utwórz pokój” stays the only filled one), optional name on a small sheet, row „Wróć do imprezy”. The last typed character first asks `GET /api/impreza/:code`, then joins the party or the room; `/?kod=` works for both. A taken nick asks for another one in place, without losing the code. `design/przebudowa/skrypt/start.mjs` must still pass: Home has only 5 px to spare at 360×640.
   Accept: script passes; room by code, party by code, wrong code and taken nick each checked in the browser.
 - [ ] **35-09 Hall**
@@ -101,3 +101,6 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - Done in 07: `Hall.tsx` and `ImprezaSummary.tsx` are basic working screens, 35-09 and 35-13 replace their looks. `net.ts` already has `createParty`, `joinParty`, `lastParty` for 35-08.
 - Browser check: `design/przebudowa/skrypt/impreza.mjs` (needs a build and `PLAYWRIGHT`); `/dev?n=4&impreza` puts the frames in one party.
 - Colyseus SDK does not reconnect a connection younger than 5 s (`minUptime`), in ordinary rooms too: the person lands in the hall and sits down again.
+- Done in 08: the tray button reads „Impreza” (label „Zrób imprezę”), because the longer text broke „Utwórz pokój” into two lines at 360 px; it hides when the code is full. The sheet and the return row are in `PartySheet.tsx`.
+- `GET /api/impreza/:code` does not count codes of live rooms as wrong, since Home asks it about every typed code.
+- „Wyniki imprezy” on Home already reopens the summary for 24 h (part of 35-13).

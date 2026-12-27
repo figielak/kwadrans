@@ -2,7 +2,7 @@ import { Client, type Room } from "@colyseus/sdk";
 import type { Duel, HistoryRow, Insights, PartySummary, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
-import { currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, recentParty, type SavedParty } from "./party.ts";
+import { currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
 import { RESUME_WAIT_MS, resume } from "./resume.ts";
 
 // W dev serwer gry stoi obok Vite na tym samym hoście (działa też z telefonu w LAN). Inny port niż 2567: `VITE_SERVER_PORT`.
@@ -246,8 +246,16 @@ const REFUSALS: Record<string, string> = {
   full: "Na tej imprezie nie ma już miejsc.",
   ended: "Ta impreza już się skończyła.",
 };
+/** Odmowa dołączenia; `refusal` mówi ekranowi, co poprawić. */
+export class PartyRefusal extends Error {
+  readonly refusal: string;
+  constructor(refusal: string) {
+    super(REFUSALS[refusal]);
+    this.refusal = refusal;
+  }
+}
 function partyError({ status, json }: { status: number; json: any }) {
-  if (json?.refusal in REFUSALS) return new Error(REFUSALS[json.refusal]);
+  if (json?.refusal in REFUSALS) return new PartyRefusal(json.refusal);
   if (status === 404) return new Error("Nie ma imprezy o tym kodzie.");
   if (status === 429) return new Error("Za dużo prób. Spróbuj za chwilę.");
   return new Error("Brak połączenia z serwerem.");
@@ -257,7 +265,6 @@ function enterParty(code: string, key: string, name: string, nick: string): Save
   const party = { code, key, name, nick, at: Date.now(), inside: true };
   writeParties(keepParty(parties(), party));
   pendingKeys.delete(code);
-  write(NICK_KEY, nick);
   // Kod z linku spełnił swoje; zostawiony wygrywałby po odświeżeniu z następną imprezą albo pokojem.
   const url = new URL(location.href);
   url.searchParams.delete("kod");
@@ -271,6 +278,7 @@ export async function createParty(nick: string, name: string): Promise<SavedPart
   const answer = await askParty("", key, { nick, name });
   if (answer.status !== 200) throw partyError(answer);
   pendingKeys.delete("");
+  write(NICK_KEY, nick);
   return enterParty(answer.json.code, key, name, nick);
 }
 
@@ -278,7 +286,21 @@ export async function joinParty(code: string, nick: string): Promise<SavedParty>
   const key = partyKey(code);
   const answer = await askParty(`/${code}/join`, key, { nick });
   if (answer.status !== 200) throw partyError(answer);
+  write(NICK_KEY, nick);
   return enterParty(code, key, "", nick);
+}
+
+/** Czy kod prowadzi do imprezy, i jakiej. */
+export async function findPlace(code: string) {
+  const known = parties().some((p) => p.code === code);
+  const { status, json } = await askParty(`/${code}`, null);
+  return placeOf({ status, ended: json?.ended === true }, known);
+}
+
+/** Powrót na imprezę z listy telefonu: klucz już mam, więc serwera nie trzeba pytać o zgodę. */
+export function reopenParty(code: string): SavedParty | null {
+  const party = parties().find((p) => p.code === code);
+  return party ? enterParty(code, party.key, party.name, party.nick) : null;
 }
 
 /** Jedno pytanie o salę; udane odnawia dobę, przez którą telefon pamięta imprezę. */

@@ -93,6 +93,11 @@ export function App() {
     setPartyEnded(false);
     setNotice(why);
   };
+  const enterParty = (next: SavedParty) => {
+    setPartyEnded(false);
+    setNotice(undefined);
+    setParty(next);
+  };
   const leaveParty = () => {
     exitParty();
     exit();
@@ -125,7 +130,7 @@ export function App() {
     return <PartyHall key={party!.code} party={party!} notice={notice} onGone={gone} onTable={sit} onLeave={leaveParty} />;
   }
   if (!room && summary) return <Evening evening={summary.evening} meKey={summary.meKey} colors={summary.colors} onDone={() => setSummary(null)} />;
-  if (!room) return <Home onRoom={setRoom} notice={notice} />;
+  if (!room) return <Home onRoom={setRoom} onParty={enterParty} notice={notice} />;
   const send = (type: string, payload?: unknown) => room.send(type, payload);
   if (view && view.phase !== "lobby") return <Game room={room} view={view} me={room.sessionId} dropped={dropped} send={send} onLeave={() => room.leave()} />;
   const me = room.sessionId;

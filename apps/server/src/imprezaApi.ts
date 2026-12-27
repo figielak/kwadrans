@@ -44,7 +44,8 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     if (party && key && impreza.member(party.id, key)) return party;
     if (wrongCodes.full(ip, at)) return void res.sendStatus(429), null;
     if (party) return party;
-    wrongCodes.hit(ip, at);
+    // Ekran główny pyta tak o każdy wpisany kod: kod działającego pokoju nie jest zgadywaniem imprezy.
+    if (!tables.isRoomCode(String(req.params.code).toUpperCase())) wrongCodes.hit(ip, at);
     res.sendStatus(404);
     return null;
   };

@@ -9,11 +9,10 @@ vi.hoisted(() => {
 const { Home } = await import("./Home.tsx");
 const { placeOf } = await import("../party.ts");
 
-test("„Zrób imprezę” stoi w tacy z obrysem, a wypełniony przycisk zostaje jeden", () => {
+test("„Impreza” stoi w tacy z obrysem, a wypełniony przycisk zostaje jeden", () => {
   const html = renderToStaticMarkup(<Home onRoom={() => {}} onParty={() => {}} />);
   const tray = html.slice(html.indexOf('class="tray'));
-  const button = /<button[^>]*>(?:(?!<\/button>).)*Zrób imprezę/s.exec(tray)![0];
-  expect(button.slice(button.lastIndexOf("<button"))).toContain("btn-ghost");
+  expect(/<button[^>]*aria-label="Zrób imprezę"[^>]*>/.exec(tray)![0]).toContain("btn-ghost");
   expect(tray.slice(0, tray.indexOf("<dialog") < 0 ? undefined : tray.indexOf("<dialog")).match(/btn-primary/g)).toHaveLength(1);
 });
 
