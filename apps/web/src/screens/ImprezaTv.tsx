@@ -1,23 +1,26 @@
-import { GAMES, type PartyRoom, type PartySummary, type PartyTvView } from "@kwadrans/games";
-import { Trophy, WifiSlash } from "@phosphor-icons/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { PartyRoom, PartySummary, PartyTvRow, PartyTvView } from "@kwadrans/games";
+import { ArrowUp, GameController, Trophy, WifiSlash } from "@phosphor-icons/react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { askTv, fetchTvSummary } from "../net.ts";
 import { usePoll } from "../party.ts";
 import { plural } from "./format.ts";
 import { tableState } from "./hall.ts";
-import { championLine, joinNicks, playedName, totals } from "./partySummary.ts";
+import { calm, ease } from "./motion.ts";
+import { championLine, playedName, totals } from "./partySummary.ts";
 import { Podium, Titles, useSummary } from "./Podium.tsx";
 import { GameScene } from "./scenes.tsx";
-import { showsAfter, type TvShow } from "./tv.ts";
+import { ago, showsAfter, type TvLayout, shortStatus, tvLayout, tvPages, type TvShow } from "./tv.ts";
 import { Glow } from "./ui.tsx";
 
 const SHOW_MS = 4500;
-const TABLES = 6;
-const RESULTS = 3;
+const PAGE_MS = 12_000;
+/** Wolniej niż w telefonie: droga na telewizorze jest dłuższa, a patrzy się z daleka. */
+const GLIDE_MS = 600;
+const HEADING = "text-2xl leading-8 font-extrabold tracking-[-0.02em]";
+/** Mała impreza ma wyższe wiersze zamiast pustego dołu ekranu. */
 const ROOMY = 6;
-/** Wysokość miejsca na tabelę i najwyższy wiersz, w rem (ekran ma ich zawsze 45). */
-const LIST_REM = 30;
-const ROW_MAX = 7;
+const rowHeight = (rows: number) => `${rows <= ROOMY ? Math.min(7, 30 / rows) : 2.8}rem`;
+const COLS = { 1: "", 2: "grid-cols-2", 3: "grid-cols-3" };
 
 /**
  * Ekran imprezy na telewizor (`/impreza/KOD`): tylko do odczytu, poziomo, czytelny z 3 m. Cały układ skaluje się z ekranem
@@ -91,11 +94,7 @@ const Message = ({ children }: { children: ReactNode }) => (
 );
 
 export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: boolean; show: TvShow | null }) {
-  const more = view.tables.length - TABLES;
-  // Mała impreza dostaje większe stoły i wiersze zamiast pustego dołu ekranu.
-  const wide = view.tables.length <= 2;
-  const roomy = view.top.length <= ROOMY;
-  const rowHeight = Math.min(ROW_MAX, LIST_REM / Math.max(1, view.top.length));
+  const layout = tvLayout(view.tables.length, view.last.length > 0);
   return (
     <Frame>
       <header className="flex items-center justify-between gap-8">
@@ -120,42 +119,26 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1.15fr_1fr] gap-8">
-        <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <h2 className="text-2xl font-extrabold">{view.tables.length ? "Stoły" : "Jak zagrać"}</h2>
-          {view.tables.length === 0 ? (
-            <Join code={view.code} />
-          ) : (
-            <ul className={`grid min-h-0 flex-1 auto-rows-[minmax(0,16rem)] content-start gap-3 ${wide ? "" : "grid-cols-2"}`}>
-              {view.tables.slice(0, TABLES).map((table) => <TvTable key={table.code} table={table} size={wide ? "wide" : view.tables.length <= 4 ? "tall" : "small"} />)}
-            </ul>
-          )}
-          {more > 0 && <p className="text-fg-muted">i jeszcze {plural(more, "stół", "stoły", "stołów")}</p>}
-          {view.last.length > 0 && (
-            <section className="mt-auto flex flex-col gap-1" aria-label="Ostatnie wyniki">
-              <h2 className="text-2xl font-extrabold">Ostatnio</h2>
-              {view.last.slice(0, view.tables.length > 4 ? 1 : RESULTS).map((result) => (
-                <p key={result.id} className="truncate">
-                  <span className="text-fg-muted">{playedName(result.gameId)}: </span>
-                  <b>{result.winners.length === result.players.length ? "remis" : joinNicks(result.winners)}</b>
-                </p>
-              ))}
-            </section>
+      <div className="grid min-h-0 flex-1 grid-cols-[1.65fr_1fr] gap-10">
+        <div className="flex min-h-0 min-w-0 flex-col gap-6">
+          <section className="flex min-h-0 flex-1 flex-col gap-3" aria-labelledby="tv-tables">
+            <h2 id="tv-tables" className={HEADING}>{view.tables.length ? "Stoły" : "Jak zagrać"}</h2>
+            {view.tables.length === 0 ? (
+              <Join code={view.code} />
+            ) : (
+              <ul className={`grid min-h-0 flex-1 auto-rows-[minmax(0,15rem)] content-start gap-3 ${COLS[layout.cols]}`}>
+                {view.tables.map((table) => <TvTable key={table.code} table={table} layout={layout} />)}
+              </ul>
+            )}
+          </section>
+          {layout.rows > 0 && (
+            <div className="grid shrink-0 grid-cols-2 gap-10">
+              <History results={view.last.slice(0, layout.rows)} />
+              <Duels duels={view.duels.slice(0, layout.rows)} />
+            </div>
           )}
         </div>
-        {/* Przed pierwszą partią dziesięć pierwszych miejsc z zerem nic nie mówi: zostają same nicki. */}
-        <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-label={view.matches ? "Punkty" : "Na imprezie"}>
-          <h2 className="text-2xl font-extrabold">{view.matches ? "Punkty" : "Na imprezie"}</h2>
-          <ol className="flex min-h-0 flex-col divide-y divide-line rounded-tile bg-surface px-6 py-1">
-            {view.top.map((row) => (
-              <li key={row.id} style={{ height: `${rowHeight}rem` }} className={`flex items-center gap-4 ${roomy ? "text-4xl" : view.top.length <= 8 ? "text-3xl" : "text-2xl"} ${view.matches && row.place === 1 && row.points ? "font-extrabold text-accent" : ""}`}>
-                {view.matches > 0 && <span className={`shrink-0 font-mono text-fg-muted tabular-nums ${roomy ? "w-16 text-2xl" : "w-12 text-xl"}`}>{row.place}.</span>}
-                <span className="min-w-0 flex-1 truncate">{row.nick}</span>
-                {view.matches > 0 && <span className="font-mono font-bold tabular-nums">{row.points}</span>}
-              </li>
-            ))}
-          </ol>
-        </section>
+        {view.matches ? <Standings rows={view.standings} /> : <Guests rows={view.standings} />}
       </div>
 
       {show && (
@@ -175,7 +158,7 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
 /** Nikt nie gra: miejsce po stołach mówi, jak wejść, dużym kodem. */
 function Join({ code }: { code: string }) {
   return (
-    <div className="flex max-h-[31rem] min-h-0 flex-1 flex-col justify-between gap-4 rounded-tile bg-surface p-8 text-3xl">
+    <div className="flex max-h-[31rem] min-h-0 flex-1 flex-col justify-between gap-2 rounded-tile bg-surface px-8 py-6 text-2xl">
       <p>
         <span className="text-fg-muted">1. W telefonie wejdź na </span>
         <b className="wrap-anywhere">{location.host}</b>
@@ -187,23 +170,200 @@ function Join({ code }: { code: string }) {
   );
 }
 
-/** `wide`: do dwóch stołów, na całą szerokość z obrazkiem gry; `tall`: do czterech; `small`: więcej. */
-function TvTable({ table, size }: { table: PartyRoom; size: "wide" | "tall" | "small" }) {
-  const { note } = tableState(table);
+/** Trwająca partia stoi na jaśniejszym kaflu z czasem w akcencie, stół w lobby na ciemniejszym. */
+function TvTable({ table, layout: { tile, rows } }: { table: PartyRoom; layout: TvLayout }) {
+  const { title, note } = tableState(table);
   const playing = table.phase === "playing";
+  const name = <span className={`truncate font-bold ${tile === "big" ? "text-3xl leading-tight" : "text-xl leading-snug"} ${table.gameId ? "" : "text-fg-muted"}`}>{title}</span>;
+  const status = (text: string) => <span className={`shrink-0 leading-snug ${tile === "big" ? "text-xl" : "text-lg"} ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>{text}</span>;
+  const scene = (width: string) =>
+    table.gameId ? (
+      <GameScene id={table.gameId} className={`${width} shrink-0`} />
+    ) : (
+      <span className={`grid aspect-[8/5] shrink-0 place-items-center rounded-card bg-bg text-fg-muted ${width}`} aria-hidden>
+        <GameController size="2.5rem" />
+      </span>
+    );
+  const beside = tile === "big" || tile === "row";
   return (
-    <li className={`flex min-w-0 items-center gap-6 rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${size === "small" ? "px-5 py-3" : "p-4"}`}>
-      {size === "wide" && table.gameId && <GameScene id={table.gameId} className="w-56 shrink-0" />}
-      <div className="flex min-w-0 flex-1 flex-col leading-snug">
-        <span className={`truncate font-bold ${size === "wide" ? "text-4xl" : size === "tall" ? "text-3xl" : "text-2xl"}`}>{(table.gameId && GAMES[table.gameId]?.name) || "Wybierają grę"}</span>
-        <span className={`truncate ${size === "wide" ? "text-3xl" : size === "tall" ? "text-2xl" : ""}`}>{table.players.map((p) => p.nick).join(", ")}</span>
-        <span className={`flex items-center gap-2 ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>
-          {playing && <span className="size-3 shrink-0 rounded-full bg-accent" aria-hidden />}
-          <span className="truncate">{note}</span>
+    <li className={`flex min-w-0 overflow-hidden rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${beside ? `items-center px-4 ${tile === "big" ? "gap-6 py-3" : "gap-4 py-2"}` : `flex-col justify-center px-4 ${tile === "dense" ? "py-1.5" : "gap-1 py-2.5"}`}`}>
+      {beside && scene(tile === "big" ? "w-44" : "w-28")}
+      {beside ? (
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {name}
+          <Players table={table} lines={tile === "big" && rows ? 1 : 2} big={tile === "big"} />
+          {status(note)}
+        </div>
+      ) : (
+        name
+      )}
+      {tile === "stack" && (
+        <>
+          <div className="flex items-center gap-3">
+            {scene("w-16")}
+            {status(playing ? note : shortStatus(table))}
+          </div>
+          <Players table={table} lines={2} />
+        </>
+      )}
+      {tile === "text" && (
+        <>
+          <Players table={table} lines={2} />
+          {status(note)}
+        </>
+      )}
+      {tile === "dense" && (
+        <span className="flex items-baseline justify-between gap-2">
+          <Players table={table} lines={1} />
+          {status(shortStatus(table))}
         </span>
-      </div>
+      )}
     </li>
   );
+}
+
+/** Nicki z kolorem z pokoju; rozłączona osoba ma samą obwódkę, jak na sali. */
+function Players({ table, lines, big = false }: { table: PartyRoom; lines: 1 | 2; big?: boolean }) {
+  return (
+    <span className={`min-w-0 leading-snug ${big ? "text-xl" : "text-lg"} ${lines === 1 ? "truncate" : "line-clamp-2"}`}>
+      {table.players.map((p) => (
+        <span key={p.nick} className={`mr-3 whitespace-nowrap ${p.connected ? "" : "text-fg-muted"}`}>
+          <span className="mr-1.5 inline-block size-3 rounded-full border-2" style={{ borderColor: p.color, backgroundColor: p.connected ? p.color : undefined }} aria-hidden />
+          {p.nick}
+        </span>
+      )).flatMap((player, i) => (i ? [" ", player] : [player]))}
+    </span>
+  );
+}
+
+function History({ results }: { results: PartyTvView["last"] }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="tv-history">
+      <h2 id="tv-history" className={HEADING}>Historia</h2>
+      <ol className="flex flex-col gap-3 text-lg leading-snug">
+        {results.map(({ id, gameId, agoMs, players }) => {
+          const tie = players.every((row) => row.place === 1);
+          return (
+            <li key={id} className="min-w-0">
+              <p className="flex items-baseline justify-between gap-3">
+                <b className="truncate">{playedName(gameId)}</b>
+                <span className="shrink-0 text-fg-muted">{ago(agoMs)}</span>
+              </p>
+              <p className="truncate text-fg-muted">
+                {tie && "Remis: "}
+                {players.map((row) => (
+                  <span key={row.nick} className={`mr-3 ${row.place === 1 && !tie ? "font-semibold text-fg" : ""}`}>
+                    {row.nick} <span className="tabular-nums">+{row.points}</span>{" "}
+                  </span>
+                ))}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function Duels({ duels }: { duels: PartyTvView["duels"] }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="tv-duels">
+      <h2 id="tv-duels" className={HEADING}>Kto z kim</h2>
+      <ol className="flex flex-col gap-3">
+        {duels.map(({ nicks: [a, b], wins }) => (
+          <li key={`${a} ${b}`} className="grid h-[3.1rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-xl">
+            <span className={`truncate text-right ${wins[0] > wins[1] ? "font-bold" : ""}`}>{a}</span>
+            <span className="rounded-chip bg-surface px-3 py-1.5 font-mono text-2xl leading-tight font-bold tabular-nums">
+              {wins[0]}:{wins[1]}
+            </span>
+            <span className={`truncate ${wins[0] > wins[1] ? "text-fg-muted" : ""}`}>{b}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Przed pierwszą partią miejsca z zerem nic nie mówią: zostają same nicki. */
+function Guests({ rows }: { rows: PartyTvRow[] }) {
+  const many = rows.length > 10;
+  return (
+    <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-labelledby="tv-guests">
+      <h2 id="tv-guests" className={HEADING}>Na imprezie</h2>
+      <ul className={`grid rounded-tile bg-surface px-6 py-2 ${many ? "grid-cols-2 gap-x-6 text-xl leading-snug" : rows.length <= ROOMY ? "text-4xl" : "text-2xl"}`}>
+        {rows.map((row) => (
+          <li key={row.id} className="flex items-center" style={{ height: many ? "2rem" : rowHeight(rows.length) }}>
+            <span className="truncate">{row.nick}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Standings({ rows }: { rows: PartyTvRow[] }) {
+  const { fixed, pages } = tvPages(rows);
+  const [turn, setTurn] = useState(0);
+  const several = pages.length > 1;
+  useEffect(() => {
+    if (!several) return;
+    const timer = setInterval(() => setTurn((n) => n + 1), PAGE_MS);
+    return () => clearInterval(timer);
+  }, [several]);
+  const page = pages.length ? turn % pages.length : 0;
+  const list = useGlide();
+  const from = fixed.length + page * fixed.length + 1;
+  return (
+    <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-labelledby="tv-points">
+      <h2 id="tv-points" className={HEADING}>Punkty</h2>
+      <ol ref={list} className="relative flex min-h-0 flex-col rounded-tile bg-surface px-6 py-2">
+        {fixed.map((row) => <Row key={row.id} row={row} of={rows.length} />)}
+        {pages.length > 0 && (
+          <li className="my-1 flex h-8 shrink-0 items-center gap-4 text-lg text-fg-muted">
+            <span className="h-px flex-1 bg-line" aria-hidden />
+            {from === rows.length ? from : `${from}-${from + pages[page].length - 1}`} z {rows.length}
+            <span className="h-px flex-1 bg-line" aria-hidden />
+          </li>
+        )}
+        {pages[page]?.map((row) => <Row key={row.id} row={row} of={rows.length} />)}
+      </ol>
+    </section>
+  );
+}
+
+function Row({ row, of }: { row: PartyTvRow; of: number }) {
+  const climb = row.was - row.place;
+  return (
+    <li data-row={row.id} style={{ height: rowHeight(of) }} className={`flex shrink-0 items-center gap-4 ${of <= ROOMY ? "text-4xl" : "text-2xl"} ${row.place === 1 && row.points ? "font-extrabold text-accent" : ""}`}>
+      <span className="w-10 shrink-0 font-mono text-xl font-normal text-fg-muted tabular-nums">{row.place}.</span>
+      <span className="min-w-0 flex-1 truncate">{row.nick}</span>
+      {climb > 0 && (
+        <span className="flex shrink-0 items-center gap-1 text-xl font-bold text-success" role="img" aria-label={`awans o ${climb}`}>
+          <ArrowUp size="1em" weight="bold" aria-hidden />
+          {climb}
+        </span>
+      )}
+      <span className="min-w-12 shrink-0 text-right font-mono font-bold tabular-nums">{row.points}</span>
+    </li>
+  );
+}
+
+/** Po zmianie tabeli wiersz przejeżdża na nowe miejsce, a nowy na stronie pojawia się z przezroczystości. */
+function useGlide() {
+  const list = useRef<HTMLOListElement>(null);
+  const places = useRef<Map<string, number> | null>(null);
+  useLayoutEffect(() => {
+    const from = places.current;
+    const nodes = [...(list.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
+    places.current = new Map(nodes.map((node) => [node.dataset.row!, node.offsetTop]));
+    if (!from || calm()) return;
+    for (const node of nodes) {
+      const before = from.get(node.dataset.row!);
+      if (before === undefined) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: GLIDE_MS, easing: ease("settle") });
+      else if (before !== node.offsetTop) node.animate([{ transform: `translateY(${before - node.offsetTop}px)` }, { transform: "none" }], { duration: GLIDE_MS, easing: ease("settle") });
+    }
+  });
+  return list;
 }
 
 function TvSummary({ code }: { code: string }) {

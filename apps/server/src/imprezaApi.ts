@@ -8,7 +8,6 @@ const HOUR = 3_600_000;
 const MINUTE = 60_000;
 /** Kto pytał o salę w tym czasie, ten na niej jest; telefon pyta co 3 s. */
 const HALL_MS = 15_000;
-const TV_ROWS = 10;
 const TV_RESULTS = 5;
 const KEY = /^[\w-]{16,64}$/;
 
@@ -138,10 +137,10 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     const party = partyOf(req, res);
     if (!party) return;
     if (party.ended) return void res.sendStatus(410);
-    const standings = impreza.standings(party.id);
+    const standings = impreza.tvStandings(party.id);
     const view: PartyTvView = {
       code: party.code, name: party.name, people: standings.length, matches: impreza.matches(party.id),
-      tables: visible(party), top: standings.slice(0, TV_ROWS), last: impreza.last(party.id, TV_RESULTS),
+      tables: visible(party), standings, last: impreza.last(party.id, TV_RESULTS, now()), duels: impreza.duels(party.id),
     };
     res.json(view);
   });

@@ -2,7 +2,7 @@ import type { PartySummary, PartyTvView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { championLine, podium, shareParty, titleView, totals } from "./partySummary.ts";
-import { showsAfter, tvCode } from "./tv.ts";
+import { ago, showsAfter, tvCode, tvLayout, tvPages } from "./tv.ts";
 
 // 35-12 i 35-13: ekran TV i podsumowanie imprezy. TV pokazuje tylko to, co się zmieniło na jego oczach.
 vi.hoisted(() => {
@@ -14,7 +14,9 @@ const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "
 
 const rows = (...points: number[]) => points.map((n, i) => ({ id: i + 1, nick: `Osoba ${i + 1}`, points: n, wins: 0, matches: 2, place: 1 + points.filter((p) => p > n).length }));
 const summary = (over: Partial<PartySummary> = {}): PartySummary => ({ code: "ABCD", name: "Sylwester", me: 2, standings: rows(9, 6, 3), titles: [], matches: 5, seconds: 8040, buddy: { nick: "Osoba 1", matches: 3 }, ...over });
-const tv = (over: Partial<PartyTvView> = {}): PartyTvView => ({ code: "ABCD", name: "Sylwester", people: 3, matches: 1, tables: [], top: rows(4, 1, 0), last: [{ id: 1, gameId: "kapsle", winners: ["Osoba 1"], players: ["Osoba 1", "Osoba 2"] }], ...over });
+const played = (...nicks: string[]) => nicks.map((nick, i) => ({ nick, place: i + 1, points: i ? 1 : 4 }));
+const tvRows = (...points: number[]) => rows(...points).map((row) => ({ ...row, was: row.place }));
+const tv = (over: Partial<PartyTvView> = {}): PartyTvView => ({ code: "ABCD", name: "Sylwester", people: 3, matches: 1, tables: [], standings: tvRows(4, 1, 0), last: [{ id: 1, gameId: "kapsle", players: played("Osoba 1", "Osoba 2"), agoMs: 180_000 }], duels: [{ nicks: ["Osoba 1", "Osoba 2"], wins: [5, 3], matches: 9 }], ...over });
 
 describe("podsumowanie", () => {
   test("mistrz, wspólne pierwsze miejsce i tłum na szczycie", () => {
@@ -62,19 +64,37 @@ describe("TV", () => {
   test("pierwszy widok niczego nie ogłasza, nowe wyniki po kolei, stare nie wracają", () => {
     expect(showsAfter(null, tv())).toEqual([]);
     expect(showsAfter(tv(), tv())).toEqual([]);
-    const next = tv({ matches: 3, last: [{ id: 3, gameId: "statki", winners: ["Osoba 2"], players: ["Osoba 2", "Osoba 3"] }, { id: 2, gameId: "stoper", winners: ["A", "B"], players: ["A", "B"] }, ...tv().last] });
+    const next = tv({ matches: 3, last: [{ id: 3, gameId: "statki", players: played("Osoba 2", "Osoba 3"), agoMs: 0 }, { id: 2, gameId: "stoper", players: played("A", "B").map((row) => ({ ...row, place: 1 })), agoMs: 0 }, ...tv().last] });
     expect(showsAfter(tv(), next)).toEqual([{ id: 2, title: "Remis", sub: "Stoper · A i B" }, { id: 3, title: "Osoba 2 wygrywa", sub: "Statki" }]);
   });
   test("zmiana samodzielnego lidera dopisuje się do ostatniego wyniku", () => {
-    const top = rows(4, 5).sort((a, b) => b.points - a.points);
-    const last = [{ id: 2, gameId: "kapsle", winners: ["Osoba 2", "Osoba 3"], players: ["Osoba 1", "Osoba 2", "Osoba 3"] }, ...tv().last];
-    expect(showsAfter(tv(), tv({ top, last }))).toEqual([{ id: 2, title: "Osoba 2 i Osoba 3 wygrywają", sub: "Kapsle", leader: "Osoba 2" }]);
-    expect(showsAfter(tv(), tv({ top: rows(4, 4), last }))[0].leader).toBeUndefined();
+    const standings = tvRows(4, 5).sort((a, b) => b.points - a.points);
+    const last = [{ id: 2, gameId: "kapsle", players: played("Osoba 2", "Osoba 3", "Osoba 1").map((row, i) => ({ ...row, place: i < 2 ? 1 : 3 })), agoMs: 0 }, ...tv().last];
+    expect(showsAfter(tv(), tv({ standings, last }))).toEqual([{ id: 2, title: "Osoba 2 i Osoba 3 wygrywają", sub: "Kapsle", leader: "Osoba 2" }]);
+    expect(showsAfter(tv(), tv({ standings: tvRows(4, 4), last }))[0].leader).toBeUndefined();
   });
-  test("ekran: kod, adres, najwyżej sześć stołów i reszta słowem", () => {
+  test("przed pierwszą partią są same nicki, bez historii, par i miejsc", () => {
+    const t = text(renderToStaticMarkup(<TvScreen view={tv({ matches: 0, last: [], duels: [], standings: tvRows(0, 0) })} silent={false} show={null} />));
+    expect(t).toContain("Na imprezie");
+    for (const s of ["Historia", "Kto z kim", "Punkty", "1. Osoba"]) expect(t).not.toContain(s);
+  });
+  test("im więcej stołów, tym krótsza historia; bez wyników jej nie ma", () => {
+    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n, true).rows)).toEqual([2, 5, 4, 3, 3, 3, 2]);
+    for (const n of [0, 3, 12]) expect(tvLayout(n, false).rows).toBe(0);
+  });
+  test("do dziesięciu osób cała tabela, dalej stoi piątka, a reszta idzie stronami", () => {
+    const list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    expect(tvPages(list(10))).toEqual({ fixed: list(10), pages: [] });
+    expect(tvPages(list(12))).toEqual({ fixed: [1, 2, 3, 4, 5], pages: [[6, 7, 8, 9, 10], [11, 12]] });
+  });
+  test("kiedy skończyła się partia", () => {
+    expect([20_000, 60_000, 200_000, 3_900_000].map(ago)).toEqual(["przed chwilą", "1 min temu", "3 min temu", "1 h 5 min temu"]);
+  });
+  test("ekran: kod, adres, wszystkie stoły, historia i pary", () => {
     const table = { gameId: "kapsle", phase: "playing" as const, players: [{ nick: "Ala", color: "#3b9eff", connected: true }], free: 5, elapsedMs: 60_000 };
-    const t = text(renderToStaticMarkup(<TvScreen view={tv({ tables: Array.from({ length: 9 }, (_, i) => ({ ...table, code: `ST${i}` })) })} silent={false} show={null} />));
-    for (const s of ["ABCD", "localhost", "Kapsle", "i jeszcze 3 stoły", "Osoba 1"]) expect(t).toContain(s);
+    const t = text(renderToStaticMarkup(<TvScreen view={tv({ tables: Array.from({ length: 12 }, (_, i) => ({ ...table, code: `ST${i}` })) })} silent={false} show={null} />));
+    for (const s of ["ABCD", "localhost", "Osoba 1", "Historia", "3 min temu", "Kto z kim"]) expect(t).toContain(s);
+    expect(t.match(/Ala/g)).toHaveLength(12);
     expect(t).not.toContain("ST0");
     const alone = text(renderToStaticMarkup(<TvScreen view={tv()} silent={false} show={null} />));
     for (const s of ["Jak zagrać", "Wpisz kod", "ABCD"]) expect(alone).toContain(s);

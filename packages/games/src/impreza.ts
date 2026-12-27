@@ -102,6 +102,40 @@ export function partyTitles(results: PartyResult[], members: PartyMember[]): Par
   return titles;
 }
 
+/** Bilans pary: w ilu wspólnych partiach która osoba była wyżej; pierwsza stoi ta z lepszym. */
+export interface PartyDuel {
+  nicks: [string, string];
+  wins: [number, number];
+  matches: number;
+}
+
+/** Pary, które grały ze sobą najczęściej; remis rozstrzyga kolejność tabeli. */
+export function partyDuels(results: PartyResult[], members: PartyMember[], limit: number): PartyDuel[] {
+  const table = partyTable(results, members);
+  const order = new Map(table.map(({ id }, i) => [id, i]));
+  const pairs = new Map<string, { ids: [MemberId, MemberId]; wins: [number, number]; matches: number }>();
+  for (const { rows } of results) {
+    const seated = rows.filter((row) => order.has(row.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    for (const [i, a] of seated.entries()) {
+      for (const b of seated.slice(i + 1)) {
+        const key = `${a.id}:${b.id}`;
+        const pair = pairs.get(key) ?? { ids: [a.id, b.id], wins: [0, 0], matches: 0 };
+        pairs.set(key, pair);
+        pair.matches += 1;
+        if (a.place !== b.place) pair.wins[a.place < b.place ? 0 : 1] += 1;
+      }
+    }
+  }
+  const rank = ({ ids: [a, b] }: { ids: [MemberId, MemberId] }) => order.get(a)! * table.length + order.get(b)!;
+  return [...pairs.values()]
+    .sort((x, y) => y.matches - x.matches || rank(x) - rank(y))
+    .slice(0, limit)
+    .map(({ ids: [a, b], wins, matches }) => {
+      const nicks: [string, string] = [table[order.get(a)!].nick, table[order.get(b)!].nick];
+      return wins[1] > wins[0] ? { nicks: [nicks[1], nicks[0]], wins: [wins[1], wins[0]], matches } : { nicks, wins, matches };
+    });
+}
+
 /** Mój stan na imprezie, widziany przy stole; `gained` to punkty za partię, która właśnie się skończyła. */
 export interface PartyMine {
   points: number;
@@ -146,8 +180,15 @@ export interface PartyView {
 export interface PartyLastResult {
   id: number;
   gameId: string;
-  winners: string[];
-  players: string[];
+  /** Od pierwszego miejsca. */
+  players: { nick: string; place: number; points: number }[];
+  /** Ile temu się skończyła. */
+  agoMs: number;
+}
+
+/** Wiersz tabeli z miejscem sprzed ostatniej partii, do pokazania awansu. */
+export interface PartyTvRow extends PartyTableRow {
+  was: number;
 }
 
 /** Ekran TV: tylko do odczytu, dla każdego, kto zna kod. */
@@ -157,9 +198,10 @@ export interface PartyTvView {
   people: number;
   matches: number;
   tables: PartyRoom[];
-  /** Najlepsza dziesiątka. */
-  top: PartyTableRow[];
+  /** Wszyscy uczestnicy. */
+  standings: PartyTvRow[];
   last: PartyLastResult[];
+  duels: PartyDuel[];
 }
 
 export interface PartySummary {

@@ -1,7 +1,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  lineupKey, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, partyGameKey, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, roomCode,
+  lineupKey, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
 } from "@kwadrans/games";
 
 export interface Party {
@@ -18,8 +18,9 @@ export type AdminRefusal = "ended" | "forbidden" | "unknown" | "lastAdmin";
 
 type PartyRow = { id: number; code: string; name: string; ended_at: number | null };
 type MemberRow = { id: number; nick: string; nick_key: string; key_hash: string | null; admin: number; removed: number | null };
-type StoredResult = PartyResult & { id: number; seconds: number };
+type StoredResult = PartyResult & { id: number; at: number; seconds: number };
 
+const TV_DUELS = 5;
 const rng = () => randomInt(2 ** 32) / 2 ** 32;
 const hash = (key: string) => createHash("sha256").update(key).digest("hex");
 
@@ -57,23 +58,23 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
   const insertPoints = db.prepare("INSERT INTO party_points VALUES (?, ?, ?, ?)");
   const countSame = db.prepare("SELECT COUNT(*) AS n FROM party_results WHERE party = ? AND game_key = ? AND lineup = ?");
   const selectResults = db.prepare(`
-    SELECT r.id, r.game_id, r.game_key, r.seconds, p.member, p.place, p.points
+    SELECT r.id, r.game_id, r.game_key, r.at, r.seconds, p.member, p.place, p.points
     FROM party_results r JOIN party_points p ON p.result = r.id WHERE r.party = ? ORDER BY r.id, p.place, p.rowid`);
 
   // Sala i TV pytają co 3 s z każdego telefonu, a dane zmieniają się raz na partię: trzymamy je do pierwszego zapisu.
-  type Cached = { members: MemberRow[]; results: StoredResult[]; table: PartyTableRow[] };
+  type Cached = { members: MemberRow[]; results: StoredResult[]; table: PartyTableRow[]; tv?: { standings: PartyTvRow[]; duels: PartyDuel[] } };
   const cache = new Map<number, Cached>();
   const load = (party: number): Cached => {
     const known = cache.get(party);
     if (known) return known;
     const members = selectMembers.all(party) as MemberRow[];
     const results = new Map<number, StoredResult>();
-    for (const row of selectResults.all(party) as { id: number; game_id: string; game_key: string; seconds: number; member: number; place: number; points: number }[]) {
-      if (!results.has(row.id)) results.set(row.id, { id: row.id, gameId: row.game_id, gameKey: row.game_key, seconds: row.seconds, rows: [] });
+    for (const row of selectResults.all(party) as { id: number; game_id: string; game_key: string; at: number; seconds: number; member: number; place: number; points: number }[]) {
+      if (!results.has(row.id)) results.set(row.id, { id: row.id, gameId: row.game_id, gameKey: row.game_key, at: row.at, seconds: row.seconds, rows: [] });
       results.get(row.id)!.rows.push({ id: row.member, place: row.place, points: row.points });
     }
     const list = [...results.values()];
-    const fresh = { members, results: list, table: partyTable(list, present(members)) };
+    const fresh: Cached = { members, results: list, table: partyTable(list, present(members)) };
     cache.set(party, fresh);
     return fresh;
   };
@@ -84,6 +85,15 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
     } finally {
       cache.delete(party);
     }
+  };
+  /** Liczone przy pierwszym pytaniu z TV: impreza bez telewizora tego nie potrzebuje. */
+  const tvOf = (party: number) => {
+    const data = load(party);
+    return (data.tv ??= (() => {
+      const people = present(data.members);
+      const was = new Map(partyTable(data.results.slice(0, -1), people).map(({ id, place }) => [id, place]));
+      return { standings: data.table.map((row) => ({ ...row, was: was.get(row.id) ?? row.place })), duels: partyDuels(data.results, people, TV_DUELS) };
+    })());
   };
   const present = (members: MemberRow[]): PartyMember[] => members.filter((m) => m.removed === null).map(({ id, nick }) => ({ id, nick }));
   const isLive = (party: number) => (selectParty.get(party) as PartyRow | undefined)?.ended_at === null;
@@ -161,13 +171,17 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
     matches: (party: number): number => load(party).results.length,
 
     /** Ostatnie wyniki od najnowszego. */
-    last(party: number, limit: number): PartyLastResult[] {
+    last(party: number, limit: number, now = Date.now()): PartyLastResult[] {
       const { members, results } = load(party);
       const nick = (id: MemberId) => members.find((m) => m.id === id)?.nick ?? "";
-      return results.slice(-limit).reverse().map(({ id, gameId, rows }) => ({
-        id, gameId, winners: rows.filter((row) => row.place === 1).map((row) => nick(row.id)), players: rows.map((row) => nick(row.id)),
+      return results.slice(-limit).reverse().map(({ id, gameId, at, rows }) => ({
+        id, gameId, agoMs: Math.max(0, now - at), players: rows.map((row) => ({ nick: nick(row.id), place: row.place, points: row.points })),
       }));
     },
+
+    /** Tabela z miejscami sprzed ostatniej partii i pary na ekran TV. */
+    tvStandings: (party: number): PartyTvRow[] => tvOf(party).standings,
+    duels: (party: number): PartyDuel[] => tvOf(party).duels,
 
     summary(party: number, me: MemberId | null): PartySummary {
       const { code, name } = selectParty.get(party) as PartyRow;

@@ -261,7 +261,11 @@ Zaproszenie to pasek `raised` nad stołami: kto, w co, „Nie teraz” z obrysem
 ### 3.10 Ekran TV i podsumowanie imprezy
 
 TV (`ImprezaTv.tsx`) jest poziome i czytelne z 3 m: całość skaluje się z ekranem (`rem` z szerokości i wysokości), najmniejszy tekst to 1/40 wysokości, nic się nie przewija.
-U góry nazwa, adres i kod w akcencie 72 px (przy 1280×720); po lewej do sześciu stołów (reszta słowem) i trzy ostatnie wyniki (przy pięciu stołach i więcej jeden). Mała impreza wypełnia ekran: do dwóch stołów na całą szerokość z obrazkiem gry, do czterech w większych kaflach, a wiersze tabeli dzielą między siebie wysokość ekranu (do 112 px, tekst do 36 px); gdy nikt nie gra, w miejscu stołów stoi „Jak zagrać” z kodem 128 px; po prawej dziesiątka z punktami, a przed pierwszą partią same nicki.
+U góry nazwa, adres i kod w akcencie 72 px (przy 1280×720). Niżej cztery bloki: po lewej „Stoły”, a pod nimi „Historia” i „Kto z kim”; po prawej „Punkty” na całą wysokość. Kafle mają tylko stoły i punkty, historia i pary stoją wprost na tle.
+Stoły są w kadrze wszystkie, do dwunastu: trwająca partia na `raised` z czasem w akcencie, stół w lobby na `surface`, nicki z kropką w kolorze z pokoju (rozłączony sama obwódka). Im więcej stołów, tym mniejszy kafel i krótsza historia (`tvLayout` w `tv.ts`): do czterech stołów obrazek gry i 3-5 wierszy historii, od pięciu sam tekst i 3 wiersze, od dziesięciu 2.
+Wiersz historii to gra, ile temu i osoby od pierwszego miejsca z punktami; zwycięzca jest pogrubiony. W parze stoi bilans, a lepszy jest pogrubiony.
+Punkty: lider w akcencie, awans po ostatniej partii strzałką `success`, wiersze przejeżdżają na nowe miejsce w 600 ms. Powyżej dziesięciu osób pierwsza piątka stoi, a dalsze miejsca zmieniają się po pięć co 12 s; do sześciu osób wiersze rosną do 112 px, tekst 36 px.
+Blok bez treści się nie pokazuje: przed pierwszą partią są tylko stoły i same nicki, a gdy nikt nie gra, w miejscu stołów stoi „Jak zagrać” z kodem 128 px.
 Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei. Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
 Podsumowanie w telefonie: medal, mistrz 34 px, podium trzech pierwszych (pierwszy w środku i w akcencie, bo osoby nie mają kolorów; remis ma równe słupki), „Twój wynik”, tytuły i cała tabela. Impreza bez partii to jedno zdanie.
 Na TV to samo podium na pół ekranu, obok tytuły.
