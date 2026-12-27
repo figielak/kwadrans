@@ -427,9 +427,9 @@ export function TvSummaryScreen({ summary }: { summary: PartySummary }) {
           {totals(summary)}
         </p>
       </header>
-      <div className={`grid min-h-0 flex-1 gap-8 ${summary.titles.length ? "grid-cols-[1.15fr_1fr]" : "mx-auto w-3/5"}`}>
+      <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-8 ${summary.titles.length ? "grid-cols-[1.15fr_1fr]" : "mx-auto w-3/5"}`}>
         <Podium standings={summary.standings} className="h-full [&_span]:text-2xl" />
-        <Titles titles={summary.titles} className="content-center text-2xl [&_.label]:text-xl [&_.text-sm]:text-xl" />
+        <Titles titles={summary.titles} wide className="content-center text-2xl [&_.label]:text-xl [&_.text-sm]:text-xl" />
       </div>
     </Frame>
   );

@@ -121,6 +121,14 @@ await Promise.all([
       const f = await t.evaluate(() => { const box = (e) => e.getBoundingClientRect(), blocks = [...document.querySelectorAll("main ul, main ol, main section")]; return { page: document.documentElement.scrollHeight - innerHeight, low: blocks.filter((e) => box(e).bottom > innerHeight + 1).length, cut: [...document.querySelectorAll("main li")].filter((e) => e.scrollHeight > e.clientHeight + 1 || [...e.children].some((c) => box(c).bottom > box(e).bottom + 1)).length, names: [...document.querySelectorAll("main ul li span.font-bold")].filter((e) => e.scrollWidth > e.clientWidth).length }; });
       ok(`TV: ${count} stołów, ${height}p, wszystko w kadrze, nazwy gier całe`, f.page <= 0 && !f.low && !f.cut && !f.names, JSON.stringify(f));
     }
+    // Koniec prawdziwej imprezy ma pięć tytułów; po jednej partii nie ma żadnego, więc sprawdzamy je z podstawionej odpowiedzi.
+    const titles = [["wins", [nick(0)]], ["matches", [nick(1)]], ["rivals", [nick(2)]], ["pair", [nick(3), nick(4)]], ["game", []]].map(([kind, nicks]) => ({ kind, nicks, gameId: kind === "game" ? "wyscig-kurczakow" : null, count: 24 }));
+    await t.route("**/api/impreza/*/tv", (r) => r.fulfill({ status: 410 })); await t.route("**/api/impreza/*/summary", (r) => r.fulfill({ json: { code: "WWWW", name: "Bardzo długa nazwa imprezy 2026", me: null, matches: 120, seconds: 18_000, buddy: null, titles, standings: Array.from({ length: 30 }, (_, n) => ({ id: n + 1, nick: nick(n), points: 128 - n, wins: 9, matches: 40, place: n + 1 })) } }));
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      await t.setViewportSize({ width, height }); await t.goto(`${w.url}/impreza/WWWW`); await sees(t, "Gra imprezy"); await sleep(3500); await snap(t, `impreza-30-tv-koniec-tytuly-${height}`);
+      const f = await t.evaluate(() => { const items = [...document.querySelectorAll("main ol, main ul, main li")]; return { n: document.querySelectorAll("main ul li").length, low: items.filter((e) => e.getBoundingClientRect().bottom > innerHeight + 1).length, wide: [...document.querySelectorAll("main ul li, main ul li span")].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).length }; });
+      ok(`TV: koniec z pięcioma tytułami, ${height}p, wszystko w kadrze`, f.n === 5 && !f.low && !f.wide, JSON.stringify(f));
+    }
   }),
   world("kody", async (w) => {
     const b = await w.bot("Ola"), p = await w.phone("Bartek"); await p.open(); await p.fill("#room-code", b.code); await until(() => b.view.players.length === 2, "pokój"); ok("kod pokoju dalej prowadzi do pokoju", true);
