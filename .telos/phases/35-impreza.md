@@ -33,7 +33,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - [x] **35-03 Party rules**
   `packages/games/src/impreza.ts`, exported from `index.ts`: constants, `partyPoints(rows, earlierSame)`, `partyGameKey`, `partyTable(results, members)`, `partyTitles` (most wins, most matches, most different opponents, inseparable pair, game of the party), view types `PartyView`, `PartyTableRow`, `PartyTvView`, `PartySummary`, zod schemas of request bodies (zod stays out of `apps/server`). Pure: no clock, no randomness.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/impreza.test.ts`, typecheck.
-- [ ] **35-04 Storage, tests first**
+- [x] **35-04 Storage, tests first**
   `apps/server/src/impreza.ts` `openImpreza(db, transaction)`, opened in `stats.ts` like `openRyby` (`stats.ts:124`). Tables: `parties` (id, code, name, created, active_at, ended_at), `party_members` (party, nick, nick_key, key_hash, admin, joined, removed), `party_results` (party, game_id, game_key, line-up key, at, seconds), `party_points` (result, member, place, points). Codes are reused only after the party ended, so rows hang on `id`.
   Functions: create, find by code, join, member by key, record result (one transaction), table, summary, grant admin, remove, release nick (next device with that nick takes over the points), end, end stale. Cache the score table and drop it on a write.
   Tests `impreza.test.ts` with `:memory:`: 31st person refused, taken nick refused („Ala”/„ala”), release and takeover keep points, reopening the database keeps everything, stale end after 12 h, last admin cannot drop the role without another.
