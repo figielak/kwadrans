@@ -18,6 +18,7 @@ let api: ReturnType<typeof imprezaRouter>;
 let live: PartyTable[];
 let closed: number[];
 let unseated: number[];
+let rooms: string[];
 
 beforeEach(async () => {
   now = new Date(2026, 11, 31, 20, 0).getTime();
@@ -25,10 +26,11 @@ beforeEach(async () => {
   live = [];
   closed = [];
   unseated = [];
+  rooms = [];
   const tables: PartyTables = {
     list: () => live,
     withTables: () => new Set(live.length ? [1] : []),
-    isRoomCode: () => false,
+    isRoomCode: (code) => rooms.includes(code),
     close: (party) => void closed.push(party),
     unseat: (_party, member) => void unseated.push(member),
   };
@@ -112,6 +114,15 @@ describe("założenie i dołączanie", () => {
     expect((await phone("Y").post("/ZZZZ/join", { nick: "Y" })).status).toBe(429);
     expect((await ala.get(`/${code}/hall`)).status).toBe(200);
     now += 60_001;
+    expect((await phone(null).get(`/${code}`)).status).toBe(200);
+  });
+});
+
+describe("kod zwykłego pokoju", () => {
+  it("nie zużywa limitu złych kodów: ekran główny pyta tak o każdy wpisany kod", async () => {
+    const { code } = await party();
+    rooms = ["POKJ"];
+    for (let i = 0; i < 25; i++) expect((await phone(null).get("/pokj")).status).toBe(404);
     expect((await phone(null).get(`/${code}`)).status).toBe(200);
   });
 });
