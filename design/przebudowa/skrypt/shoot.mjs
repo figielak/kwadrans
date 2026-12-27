@@ -37,7 +37,8 @@ export async function world(name, fn) {
   if (only && !only.includes(name)) return;
   const port = nextPort++, db = `${HERE}/${name}.db`;
   copyFileSync(`${HERE}/seed.db`, db);
-  const srv = spawn("node", ["src/index.ts"], { cwd: `${R}/apps/server`, env: { ...process.env, PORT: String(port), DB_PATH: db }, stdio: "ignore" });
+  const run = () => spawn("node", ["src/index.ts"], { cwd: `${R}/apps/server`, env: { ...process.env, PORT: String(port), DB_PATH: db }, stdio: "ignore" });
+  let srv = run();
   const url = `http://localhost:${port}`, bots = [], ctxs = [];
   let ip = 1;
   const w = {
@@ -74,6 +75,9 @@ export async function world(name, fn) {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       list.push({ file, full, screen, state, h, wide });
     },
+    url,
+    /** Restart serwera jak przy wdrożeniu: ta sama baza, zapis pokoi przy SIGTERM. */
+    restart: async () => { const gone = new Promise((done) => srv.once("exit", done)); srv.kill("SIGTERM"); await gone; srv = run(); await until(async () => (await fetch(`${url}/health`)).ok, "serwer po restarcie", 15000); },
     step: async (label, f) => { try { await f(); } catch (e) { failed.push(`${name}/${label}: ${String(e.message).split("\n")[0]}`); } },
   };
   try { await until(async () => (await fetch(`${url}/health`)).ok, "serwer", 15000); await fn(w); }

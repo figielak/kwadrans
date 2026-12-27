@@ -53,7 +53,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
   Routes: `POST /` create, `GET /:code` exists or ended (no key), `POST /:code/join`, `GET /:code/hall`, `GET /:code/tv` (no key), `GET /:code/summary`, `POST /:code/admin` (grant, remove, release, end), `POST /:code/invite`. Presence in memory: at a table (from rooms), in the hall (polled within 15 s), otherwise away. Removing a member also takes them off the table. Sweep stale parties at boot and hourly.
   Tests: a stranger gets 401, a non-admin 403, wrong bodies 400; the hall and TV answers contain no key, hash, IP or session id; 20 wrong codes per IP per minute, then 429, without blocking members' polling.
   Accept: tests and typecheck pass.
-- [ ] **35-07 Client connection and routing**
+- [x] **35-07 Client connection and routing**
   `apps/web/src/net.ts`: party calls, saved party `mg.impreza${slot}`, `createRoom`/`joinRoom` with party options, last 24 h party for „Wróć do imprezy”. New hook `apps/web/src/party.ts`: poll every 3 s only while visible, at once on return, keep the last view when the server is silent.
   `App.tsx`: no room and a saved party shows the hall instead of Home; a reload returns to the table first, then the hall; leaving a table lands in the hall and skips the evening summary; the new close code opens the party summary. „Wyjdź z imprezy” goes Home and keeps the key.
   Accept: unit tests of the hook's timing and of the choice of screen; `/dev?n=4` frames join as four people.
@@ -98,3 +98,6 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - A member with a live connection at one table is refused at another („Siedzisz już przy innym stole”); only a disconnected seat is freed. The client must leave the old table first.
 - `apps/server/src/roomHarness.ts` is the shared socket harness for new room tests (use it in 35-14).
 - Hall and TV answer 410 after the end; the client then asks for `/summary`.
+- Done in 07: `Hall.tsx` and `ImprezaSummary.tsx` are basic working screens, 35-09 and 35-13 replace their looks. `net.ts` already has `createParty`, `joinParty`, `lastParty` for 35-08.
+- Browser check: `design/przebudowa/skrypt/impreza.mjs` (needs a build and `PLAYWRIGHT`); `/dev?n=4&impreza` puts the frames in one party.
+- Colyseus SDK does not reconnect a connection younger than 5 s (`minUptime`), in ordinary rooms too: the person lands in the hall and sits down again.
