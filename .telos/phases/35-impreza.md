@@ -48,7 +48,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
   - `snapshot`/`restore` (`:490`, `:524`): optional `party`, so old snapshots load. `RoomView.party: { code, name } | null` in `packages/games/src/lobby.ts`.
   - Export from the live rooms: tables of a party (code, game, phase, nicks with presence, free places, start time) and closing them with a new close code next to `KICKED_CLOSE_CODE`. Never any game state.
   Accept: 4 tables from one IP work while a 4th ordinary room is still refused; points land once per match and after a restore; all old room tests pass unchanged.
-- [ ] **35-06 HTTP API, tests first**
+- [x] **35-06 HTTP API, tests first**
   `apps/server/src/imprezaApi.ts` `imprezaRouter`, mounted in `index.ts` at `/api/impreza`; proxy entry in `apps/web/vite.config.ts:8`. Move `limiter` and `ipOf` out of `rybyApi.ts:11-26` to a shared file without changing them.
   Routes: `POST /` create, `GET /:code` exists or ended (no key), `POST /:code/join`, `GET /:code/hall`, `GET /:code/tv` (no key), `GET /:code/summary`, `POST /:code/admin` (grant, remove, release, end), `POST /:code/invite`. Presence in memory: at a table (from rooms), in the hall (polled within 15 s), otherwise away. Removing a member also takes them off the table. Sweep stale parties at boot and hourly.
   Tests: a stranger gets 401, a non-admin 403, wrong bodies 400; the hall and TV answers contain no key, hash, IP or session id; 20 wrong codes per IP per minute, then 429, without blocking members' polling.
@@ -94,3 +94,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - Risk: a phone asleep at a table holds its seat for 10 minutes, as in rooms today. The hall shows such people as away, and a table with nobody connected is hidden.
 - Risk: line numbers come from 2026-12-27 on `fix/limit-mini-gier`; find the names, not the lines.
 - Carry-over item 28 (Na ryby data review about 2027-01-20) does not belong here and stays in STATUS.
+- Done in 01-06: `PARTY_GAME_IDS` and `partyGameKey` live in `index.ts` (they need `MINI_GAME_IDS`); `POST /:code/invite` moved to 35-11, `PartyView.invites` is empty until then.
+- A member with a live connection at one table is refused at another („Siedzisz już przy innym stole”); only a disconnected seat is freed. The client must leave the old table first.
+- `apps/server/src/roomHarness.ts` is the shared socket harness for new room tests (use it in 35-14).
+- Hall and TV answer 410 after the end; the client then asks for `/summary`.

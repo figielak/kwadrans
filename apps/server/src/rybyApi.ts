@@ -1,5 +1,6 @@
 import { cleanNick, rybyActionSchema, rybyContestActionSchema } from "@kwadrans/games";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
+import { ipOf, limiter } from "./http.ts";
 import type { openRyby } from "./ryby.ts";
 
 const COOKIE = "ryby";
@@ -9,21 +10,6 @@ const COOKIE_MS = 400 * 86_400_000;
 const HOUR = 3_600_000;
 const MAX_CODE_INPUT = 32;
 
-/** Najwyżej `max` trafień na klucz w przesuwanym oknie. */
-function limiter(max: number, windowMs: number) {
-  const hits = new Map<string, number[]>();
-  const recent = (key: string, now: number) => (hits.get(key) ?? []).filter((at) => at > now - windowMs);
-  return {
-    full: (key: string, now: number) => recent(key, now).length >= max,
-    hit(key: string, now: number) {
-      // Bez sprzątania mapa rosłaby o każdy adres, który kiedykolwiek zajrzał.
-      if (hits.size > 1000) for (const k of [...hits.keys()]) if (recent(k, now).length === 0) hits.delete(k);
-      hits.set(key, [...recent(key, now), now]);
-    },
-  };
-}
-
-const ipOf = (req: Request) => req.get("cf-connecting-ip") ?? req.socket.remoteAddress ?? "?";
 /** Klucz jest w base64url, więc nie wymaga dekodowania. */
 const keyOf = (req: Request) => /(?:^|;\s*)ryby=([\w-]+)/.exec(req.get("cookie") ?? "")?.[1] ?? null;
 
