@@ -73,7 +73,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   Jeden grający czeka na „Start” bez limitu instrukcji i rusza od razu bez odliczania, także w zwykłym pokoju i turnieju.
   „Jeszcze raz” w pokoju `solo` pomija instrukcję i od razu zaczyna nową partię po decyzji gracza. Pierwsza partia, zwykły rewanż oraz kolejna gra turnieju pokazują instrukcję.
 - `waitingFor` = gracze bez wyniku. Po limicie `timeoutMove` wpisuje najgorszy możliwy wynik.
-  Wyjątki: Sekwencja, W pamięci, Trzy kubki, Śledzenie, Wieża i Mapa liczą to, co gracz zdążył zrobić. Ruch `progress` niesie tam dotychczasowe odpowiedzi (w Sekwencji długość serii),
+  Wyjątki: Sekwencja, W pamięci, Trzy kubki, Śledzenie, Wieża, Mapa, Policz kropki, Kąt i Balon liczą to, co gracz zdążył zrobić. Ruch `progress` niesie tam dotychczasowe odpowiedzi (w Sekwencji długość serii),
   serwer trzyma ostatnie (`partial`) i po limicie liczy z nich wynik jak z oddanych. Zwlekanie nic nie daje: brak odpowiedzi nigdy nie jest lepszy od pomyłki.
   Po odświeżeniu partia idzie od nowa, a pierwsza nowa odpowiedź zastępuje zapisany postęp (w Sekwencji postęp zostaje i gra idzie dalej od niego).
 - Koniec, gdy wszyscy oddali wynik. Ranking liczy `rankResults` (core.ts): zwycięzca tylko przy 2+ graczach i bez remisu
@@ -89,7 +89,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Ranking, miejsca i rekord mini-gry składa `ranked` (core.ts). Wyjątek: Narysuj koło ma własne `isOver`, bo gracz oddaje do 10 wyników
   i partia kończy się dopiero po próbach wszystkich (`waitingFor`), a nie po pierwszym wyniku każdego; komparator jest ten sam.
 - Policz kropki, Kąt i Który rok? mają trzy świadome kopie szkieletu zasad rund (pokaz, odpowiedź, `progress`, wynik po limicie).
-  Różnią się zakresem odpowiedzi, wynikiem po limicie i odsłoną, więc wspólny moduł zasad powstanie dopiero przy czwartej takiej grze
+  Różnią się zakresem odpowiedzi, wynikiem po limicie i odsłoną, a w Który rok? `progress` niesie tylko liczbę rund, więc wspólny moduł zasad powstanie dopiero przy czwartej takiej grze
   albo zmianie kształtu ruchu; wspólny jest już ekran (`Szacowanie.tsx` dla Policz kropki i Kąta).
 
 ### Refleks (`refleks`)
@@ -258,18 +258,19 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
   Rundy idą od najmniejszej liczby kropek do największej (od 2026-12-23; wcześniej losowo). Zestaw liczb, suma i punktacja są te same,
   więc stare rekordy zostają. Gracz może się domyślić, że kolejna runda nie ma mniej kropek; to świadoma decyzja.
 - Jeden ruch z 10 odpowiedziami (int 0-99). Wynik liczy serwer: suma |odpowiedź − liczba kropek|, mniej lepiej.
-- Pusta lista = limit czasu: każda brakująca odpowiedź dostaje błąd `max(n, 99-n)`, gdzie `n` to liczba kropek.
+- Po limicie czasu oddane odpowiedzi liczą się normalnie, a każda brakująca dostaje błąd `max(n, 99-n)`, gdzie `n` to liczba kropek.
+  Listę krótszą niż 10 (poza pustą) przyjmuje tylko ruch zegara (`source: "timeout"`), nie klient.
   Żadna dozwolona odpowiedź 0-99 nie daje większego błędu; przy tym samym błędzie obowiązuje remis.
   Stare rekordy i detail z timeoutem liczonym jak zera pozostają bez przeliczania. Historia obejmuje obie metody.
 - Bez tolerancji: każda kropka różnicy to 1 punkt karny, w obie strony tak samo.
-- Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
-  (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
+- Ruch `progress` (dotychczasowe `answers`, od 1 do 10) po każdej odpowiedzi, także ostatniej: rywale widzą z niego pasek „3/10” w pigułce gracza,
+  a po limicie powstaje z niego wynik. Nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
 - Ekran: kwadratowy kafel stoi w tym samym miejscu we wszystkich fazach (kropki, pole odpowiedzi, porównanie).
   Pod nim stoi na stałe klawiatura gry (cyfry, „Usuń”, „Zatwierdź”), więc klawiatura telefonu się nie otwiera; działa też fizyczna (cyfry, Backspace, Enter).
   Po każdej odpowiedzi kropki wracają na ekran i przez 0,6 s zapalają się od lewej kolorem gracza, a „Było” dobiega do prawdziwej liczby.
   Potem stoi różnica ze znakiem i słowo oceny
   („Idealnie!”, „O włos!” do 2 kropek, w Kącie do 3°). „Dalej” działa od razu. Przy ograniczonym ruchu wszystko stoi od razu.
-  Koniec solo: duży wynik, wykres pomyłek runda po rundzie i jedno zdanie o nawyku („Zwykle o 2 za mało”), w pokoju tabela rund i to samo zdanie;
+  Koniec solo: duży wynik, wykres pomyłek runda po rundzie i jedno zdanie o nawyku („Zwykle o 2 za mało”), w pokoju tabela rund i to samo zdanie. Po limicie ekran mówi, ilu odpowiedzi zabrakło, a w tabeli stoi tam „brak”;
   wynik idzie na serwer dopiero po „Wyniki” na ostatnim porównaniu. Ekran (`Szacowanie.tsx`) dzieli z Kątem.
 
 ### Kąt (`kat`)
@@ -280,10 +281,10 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Od 2026-12-23 każda partia ma po jednym kącie z dziesięciu równych przedziałów zakresu 5-175, w losowej kolejności (wcześniej każdy kąt niezależnie).
   Punktacja bez zmian, stare rekordy zostają; te ze szczęśliwych zestawów może być trudniej pobić. Pod koniec można zgadywać, jakich kątów jeszcze nie było; to świadoma decyzja.
 - Jeden ruch z 10 odpowiedziami (int 0-180, `MAX_ANSWER`). Wynik liczy serwer: suma |odpowiedź − kąt|, mniej lepiej, bez tolerancji.
-- Pusta lista = limit czasu = w każdej rundzie najgorszy możliwy błąd, czyli `max(kąt, 180 − kąt)`
+- Po limicie czasu oddane odpowiedzi liczą się normalnie, a każda brakująca dostaje najgorszy możliwy błąd, czyli `max(kąt, 180 − kąt)`
   (nie zera jak w kropkach: zero przy kącie 10° byłoby prawie trafieniem).
-- Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
-  (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
+- Ruch `progress` (dotychczasowe `answers`, od 1 do 10) po każdej odpowiedzi, także ostatniej: rywale widzą z niego pasek „3/10” w pigułce gracza,
+  a po limicie powstaje z niego wynik. Nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
 - Ekran: wierzchołek na środku kwadratowego kafla, oba ramiona tej samej długości (40% boku). Po odpowiedzi
   ramię w kolorze gracza startuje z jego odpowiedzi i przez 0,6 s obraca się do prawdziwego miejsca, razem z liczbą „Było”; zostaje przerywane ramię odpowiedzi
   i zamalowany wycinek pomyłki. Wokół stoi podziałka co 15° z podpisami 45, 90 i 135, liczona od pierwszego ramienia; w trakcie zadania jej nie ma.
@@ -660,7 +661,7 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   do 20 km na zielono z „Idealnie!”, do 50 km „Blisko!”, ponad 150 km kolorem ostrzeżenia. Od dwóch strzałów do 50 km z rzędu stoi obok „Seria 2”; seria to tylko napis, nie punkty.
 - Ekran końcowy: suma i mapa z 10 miastami, ich nazwami, moimi strzałami i odległością przy każdym (w solo zamiast tabeli). W pokoju pod mapą jest tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
   Ponad 999 km komórka pokazuje „999+” (cztery cyfry nie mieszczą się na 360 px); pełna odległość jest w podpowiedzi komórki i w sumie.
-  Runda bez odpowiedzi ma w tabeli „–”, a pod mapą stoi, ile takich rund doliczono; na mapie są tylko miasta z odpowiedzią.
+  Runda bez odpowiedzi ma w tabeli „brak”, a pod mapą stoi, ile takich rund doliczono; na mapie są tylko miasta z odpowiedzią.
 
 ### Przytrzymaj (`przytrzymaj`)
 - 5 rund (`ROUNDS`). W każdej po 1 s przerwy pole świeci się przez czas celu i gaśnie, potem gracz przykłada palec i trzyma go tak długo,
@@ -698,14 +699,15 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Jeden ruch z `pumps`: liczba stuknięć w każdym z 10 balonów (int 0-32; 32 to zawsze pęknięcie). Wynik liczy serwer (`score`):
   balon z `pumps[i] > limits[i]` jest pęknięty i daje 0, inaczej daje `pumps[i]`; `score` = suma (0-175), `popped` = liczba pękniętych.
 - Ranking: więcej punktów wyżej, przy równych mniej pękniętych balonów; równe oba to remis.
-- Walidacja: dokładnie 10 liczb całkowitych 0-32 albo pusta lista. Pusta lista = limit czasu = najgorszy wynik: 0 punktów i 10 pękniętych.
-- Ruch `progress` (`done` = liczba zakończonych balonów, int 1-9) po każdym balonie poza ostatnim: tylko do podglądu u rywali
-  (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
+- Walidacja: dokładnie 10 liczb całkowitych 0-32 albo pusta lista. Pusta lista = najgorszy wynik: 0 punktów i 10 pękniętych.
+  Krótszą listę przyjmuje tylko ruch zegara: po limicie zgarnięte balony zostają, a brakujące, razem z właśnie pompowanym, liczą się jak pęknięte.
+- Ruch `progress` (dotychczasowe `pumps`, od 1 do 10) po każdym balonie, także ostatnim: rywale widzą z niego pasek „3/10” w pigułce gracza,
+  a po limicie powstaje z niego wynik. Nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
   Punktów rywali w trakcie nie widać na ekranie: zdradzałyby, ile balon wytrzymuje (sam stan jest jawny, §1).
 - Ekran: kwadratowy kafel z balonem w kolorze gracza, dotknięcie kafla pompuje. Rozmiar balonu zależy tylko od liczby stuknięć,
   nie od wytrzymałości, tak samo ugięcie i drżenie po stuknięciu. Pod kaflem „Zgarnij 12 pkt”, a niżej pasek 10 balonów (punkty albo znak pęknięcia) i zdanie o ostatnim balonie.
   Po zgarnięciu balon odlatuje, widać „+12”, a suma błyska; po pęknięciu lecą strzępy, pole drga, widać „Pękł!” i jest wibracja 60. Następny balon po 0,8 s, wynik po ostatnim balonie po 1,2 s, a napis gaśnie w pełne 1,6 s.
-  Na końcu tabela (w solo zwinięta pod „Balon po balonie”): ile każdy balon wytrzymywał i ile stuknięć zrobił każdy gracz (pęknięty: przekreślona czerwona liczba, pusty: szare 0).
+  Na końcu tabela (w solo zwinięta pod „Balon po balonie”): ile każdy balon wytrzymywał i ile stuknięć zrobił każdy gracz (pęknięty: przekreślona czerwona liczba, pusty: szare 0, brakujący po limicie: „brak”).
 
 ### W pamięci (`w-pamieci`)
 - Do 12 rund (`ROUNDS`). W każdej na ekranie pojawia się liczba startowa, a po niej kolejne działania („+7”, „−3”, „×2”), każda pozycja

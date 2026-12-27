@@ -15,7 +15,7 @@ const MARGIN = 0.05;
 export type Dot = { x: number; y: number };
 
 /** Pusta lista = limit czasu (najgorszy błąd każdej rundy). */
-export type Move = { type: "result"; answers: number[] } | { type: "progress"; done: number };
+export type Move = { type: "result" | "progress"; answers: number[] };
 
 export interface State {
   players: PlayerId[];
@@ -23,8 +23,10 @@ export interface State {
   /** Suma błędów. */
   results: Record<PlayerId, number>;
   answers: Record<PlayerId, number[]>;
-  /** Ile rund gracz już odpowiedział (1-9), zgłaszane przez klienta; tylko do podglądu u rywali. */
+  /** Ile rund gracz już odpowiedział (1-10), do podglądu u rywali. */
   progress: Record<PlayerId, number>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, number[]>;
 }
 
 export type View = State;
@@ -53,7 +55,7 @@ export const kropki: GameDefinition<State, Move> = {
   turn: () => ({ key: "run", seconds: TURN_SECONDS }),
   moveSchema: z.discriminatedUnion("type", [
     z.object({ type: z.literal("result"), answers: z.array(z.number()).max(ROUNDS) }),
-    z.object({ type: z.literal("progress"), done: z.number() }),
+    z.object({ type: z.literal("progress"), answers: z.array(z.number()).max(ROUNDS) }),
   ]),
 
   setup: (players, rng) => ({
@@ -63,18 +65,20 @@ export const kropki: GameDefinition<State, Move> = {
     results: {},
     answers: {},
     progress: {},
+    partial: {},
   }),
 
-  validateMove: (state, player, move) =>
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem rund.
+  validateMove: (state, player, { type, answers }, context) =>
     state.players.includes(player) &&
     !(player in state.results) &&
-    (move.type === "progress"
-      ? Number.isInteger(move.done) && move.done >= 1 && move.done < ROUNDS
-      : move.answers.length === 0 || (move.answers.length === ROUNDS && move.answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 99))),
+    answers.length <= ROUNDS &&
+    answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 99) &&
+    (type === "progress" ? answers.length > 0 : answers.length === 0 || answers.length === ROUNDS || context?.source === "timeout"),
 
   applyMove: (state, player, move) =>
     move.type === "progress"
-      ? { ...state, progress: { ...state.progress, [player]: move.done } }
+      ? { ...state, progress: { ...state.progress, [player]: move.answers.length }, partial: { ...state.partial, [player]: move.answers } }
       : {
           ...state,
           results: { ...state.results, [player]: state.rounds.reduce((s, dots, i) => s + (move.answers[i] === undefined ? Math.max(dots.length, 99 - dots.length) : Math.abs(move.answers[i] - dots.length)), 0) },
@@ -87,5 +91,5 @@ export const kropki: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", answers: [] }),
+  timeoutMove: (state, player) => ({ type: "result", answers: state.partial?.[player] ?? [] }),
 };

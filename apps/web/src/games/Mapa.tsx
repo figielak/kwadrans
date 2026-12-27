@@ -1,6 +1,6 @@
 import { GAMES, type LobbyPlayer, MAPA_ASPECT, MAPA_MAX_ERROR, MAPA_OUTLINE, MAPA_ROUNDS, mapaError, type MapaPoint, mapaPlace, type MapaView } from "@kwadrans/games";
 import { type PointerEvent, useEffect, useMemo, useState } from "react";
-import { grade as gradeBy, Intro, RoundTable, Scores, Stats, upTo } from "../screens/ui.tsx";
+import { grade as gradeBy, Intro, NO_ANSWER, RoundTable, Scores, Stats, upTo } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { Art, FIRST } from "./art.tsx";
 
@@ -203,7 +203,7 @@ export function Mapa({ view, me, players, ranking, onMove }: Props) {
             unit="km"
             labels={view.cities.map((c) => c.name)}
             // Cztery cyfry nie mieszczą się w kolumnie rundy na 360 px; pełna odległość zostaje w podpowiedzi i w sumie.
-            format={(d) => (d >= MAPA_MAX_ERROR ? <span title="Bez odpowiedzi">–</span> : d > 999 ? <span title={`${d} km`}>{"999+"}</span> : `${d}`)}
+            format={(d) => (d >= MAPA_MAX_ERROR ? NO_ANSWER : d > 999 ? <span title={`${d} km`}>{"999+"}</span> : `${d}`)}
             legend={`Zielony: do ${PERFECT} km, czerwony: ponad ${CLOSE} km.`}
           >
             <ol className="grid grid-cols-2 gap-x-3 text-xs text-fg-muted">

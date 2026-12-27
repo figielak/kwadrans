@@ -3,7 +3,7 @@ import { Backspace, Check } from "@phosphor-icons/react";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { formatBest } from "../screens/format.ts";
 import { calm } from "../screens/motion.ts";
-import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
+import { Intro, NO_ANSWER, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 import { habit, signed } from "./szacowanieShow.ts";
 
 /** Wspólny ekran gier „zobacz przez chwilę, wpisz liczbę”: Policz kropki i Kąt. */
@@ -14,7 +14,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; answers: number[] } | { type: "progress"; done: number }) => void;
+  onMove: (move: { type: "result" | "progress"; answers: number[] }) => void;
   /** Prawdziwa wartość w każdej rundzie. */
   truths: number[];
   /** Zawartość kafla w rundzie `index`; `reveal` tylko przy porównaniu po odpowiedzi. */
@@ -119,7 +119,8 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
     setAnswers(all);
     setInput("");
     setPhase("reveal");
-    if (all.length < rounds) onMove({ type: "progress", done: all.length });
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatnia runda.
+    onMove({ type: "progress", answers: all });
   }
 
   function next() {
@@ -140,6 +141,9 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
     const solo = view.players.length === 1 ? rows[0] : undefined;
     const mine = (view.answers[solo?.id ?? me] ?? []).map((a, i) => a - truths[i]);
     const sentence = summary?.(mine, truths) ?? habit(mine, unit);
+    // Po limicie czasu ostatnie rundy nie mają odpowiedzi.
+    const missing = mine.length ? rounds - mine.length : 0;
+    const late = missing > 0 && <p className="text-sm text-fg-muted">Czas minął. Rundy bez odpowiedzi: {missing}, każda z największą możliwą pomyłką.</p>;
     if (solo)
       return (
         <>
@@ -152,6 +156,7 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
               <Misses diffs={mine} truths={truths} unit={unit} close={close} color={solo.color} />
             </section>
           )}
+          {late}
         </>
       );
     return (
@@ -160,20 +165,21 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
         <p className="text-sm text-fg-muted">
           Suma pomyłek z {rounds} rund, mniej znaczy lepiej.{sentence && ` ${view.players.includes(me) ? `U ciebie: ${sentence[0].toLowerCase()}${sentence.slice(1)}` : ""}`}
         </p>
+        {late}
         {shown.length > 0 && (
           <RoundTable
             heads={truths.map((_, i) => i + 1)}
             goal={{ label: "Było", values: truths.map((n) => `${n}${unit}`) }}
             rows={shown.map((id) => {
               const r = rows.find((row) => row.id === id)!;
-              return { id, nick: r.nick, color: r.color, me: r.me, errors: view.answers[id].map((a, i) => Math.abs(a - truths[i])) };
+              return { id, nick: r.nick, color: r.color, me: r.me, errors: view.answers[id].length ? truths.map((n, i) => (i in view.answers[id] ? Math.abs(view.answers[id][i] - n) : Math.max(n, maxAnswer - n))) : [] };
             })}
             perfect={0}
             close={Infinity}
             unit={unit}
             shortUnit=""
             // Znak mówi, czy za dużo, czy za mało; w komórce sama różnica, bo prawdziwe wartości są w wierszu „Było”.
-            format={(d, i, id) => (d === 0 ? "0" : `${signed(view.answers[id][i] - truths[i])}${unit}`)}
+            format={(d, i, id) => (!(i in view.answers[id]) ? NO_ANSWER : d === 0 ? "0" : `${signed(view.answers[id][i] - truths[i])}${unit}`)}
             caption="Pomyłka w każdej rundzie: plus to za dużo, minus za mało. Zielony: dokładnie."
           />
         )}

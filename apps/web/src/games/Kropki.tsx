@@ -7,7 +7,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; answers: number[] } | { type: "progress"; done: number }) => void;
+  onMove: (move: { type: "result" | "progress"; answers: number[] }) => void;
 }
 
 /** Podgląd na ekranie instrukcji: kropki migają, potem pytanie o liczbę. */

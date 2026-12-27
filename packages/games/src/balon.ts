@@ -17,8 +17,8 @@ export const TOTAL = 175;
 
 /** Suma zgarniętych punktów i liczba pękniętych balonów. */
 export type Result = { score: number; popped: number };
-/** `pumps[i]` to liczba stuknięć w balonie `i`; pusta lista = limit czasu. */
-export type Move = { type: "result"; pumps: number[] } | { type: "progress"; done: number };
+/** `pumps[i]` to liczba stuknięć w balonie `i`; `progress` niesie dotychczasowe balony, na wypadek limitu czasu. */
+export type Move = { type: "result" | "progress"; pumps: number[] };
 
 export interface State {
   players: PlayerId[];
@@ -26,8 +26,10 @@ export interface State {
   limits: number[];
   results: Record<PlayerId, Result>;
   pumps: Record<PlayerId, number[]>;
-  /** Ile balonów gracz już zakończył (1-9), zgłaszane przez klienta; tylko do podglądu u rywali. */
+  /** Ile balonów gracz już zakończył (1-10), do podglądu u rywali. */
   progress: Record<PlayerId, number>;
+  /** Stuknięcia z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, number[]>;
 }
 
 export type View = State;
@@ -56,7 +58,7 @@ export const balon: GameDefinition<State, Move> = {
   turn: () => ({ key: "run", seconds: TURN_SECONDS }),
   moveSchema: z.discriminatedUnion("type", [
     z.object({ type: z.literal("result"), pumps: z.array(z.number().int()).max(BALLOONS) }),
-    z.object({ type: z.literal("progress"), done: z.number().int() }),
+    z.object({ type: z.literal("progress"), pumps: z.array(z.number().int()).max(BALLOONS) }),
   ]),
 
   setup: (players, rng) => ({
@@ -65,18 +67,20 @@ export const balon: GameDefinition<State, Move> = {
     results: {},
     pumps: {},
     progress: {},
+    partial: {},
   }),
 
-  validateMove: (state, player, move) =>
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem balonów.
+  validateMove: (state, player, { type, pumps }, context) =>
     state.players.includes(player) &&
     !(player in state.results) &&
-    (move.type === "progress"
-      ? move.done >= 1 && move.done < BALLOONS
-      : move.pumps.length === 0 || (move.pumps.length === BALLOONS && move.pumps.every((n) => n >= 0 && n <= MAX_SAFE + 1))),
+    pumps.length <= BALLOONS &&
+    pumps.every((n) => Number.isInteger(n) && n >= 0 && n <= MAX_SAFE + 1) &&
+    (type === "progress" ? pumps.length > 0 : pumps.length === 0 || pumps.length === BALLOONS || context?.source === "timeout"),
 
   applyMove: (state, player, move) =>
     move.type === "progress"
-      ? { ...state, progress: { ...state.progress, [player]: move.done } }
+      ? { ...state, progress: { ...state.progress, [player]: move.pumps.length }, partial: { ...state.partial, [player]: move.pumps } }
       : { ...state, results: { ...state.results, [player]: score(state.limits, move.pumps) }, pumps: { ...state.pumps, [player]: move.pumps } },
 
   playerView: (state): View => state,
@@ -85,5 +89,5 @@ export const balon: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", pumps: [] }),
+  timeoutMove: (state, player) => ({ type: "result", pumps: state.partial?.[player] ?? [] }),
 };

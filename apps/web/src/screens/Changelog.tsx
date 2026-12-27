@@ -8,8 +8,9 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
     title: "Koniec czasu nie zabiera rund",
     date: "2026-12-27",
     changes: [
-      "Gdy w mini-grze skończy się czas, zaliczone rundy zostają: w W pamięci, Trzech kubkach i Śledzeniu, a w Wieży postawione piętra. Wcześniej wynik spadał do zera",
-      "W Mapie liczą się wszystkie oddane strzały, a za każde brakujące miasto dochodzi 1000 km",
+      "Gdy w mini-grze skończy się czas, zaliczone rundy zostają: w W pamięci, Trzech kubkach i Śledzeniu, a w Wieży postawione piętra. Wcześniej przepadało wszystko",
+      "W Mapie liczą się wszystkie oddane strzały, a za każde brakujące miasto dochodzi 1000 km. Policz kropki i Kąt też zostawiają oddane odpowiedzi, a brakujące liczą z największą możliwą pomyłką",
+      "W Balonie zostają zgarnięte punkty, a balony, na które zabrakło czasu, liczą się jak pęknięte",
     ],
   },
   {

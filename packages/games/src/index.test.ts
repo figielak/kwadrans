@@ -366,8 +366,9 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
       send(player, { type: "result", points });
       send(player, { type: "result", points: [] });
     } else {
-      const field = id === "schulte" ? "found" : id === "sudoku" ? "filled" : "done";
-      send(player, id === "wieza" ? { type: "progress", stops: [600] } : { type: "progress", [field]: i + 1 });
+      const so = Array(i + 1).fill(3);
+      const progress = { schulte: { found: i + 1 }, sudoku: { filled: i + 1 }, rok: { done: i + 1 }, kropki: { answers: so }, kat: { answers: so }, balon: { pumps: so }, wieza: { stops: [600] } }[id];
+      send(player, { type: "progress", ...progress });
       if (id === "schulte" || id === "sudoku") send(player, { type: "result", ms: 20000 + i * 1000, mistakes: i, ...(id === "schulte" ? { splits: Array(25).fill((20000 + i * 1000) / 25) } : {}) });
       else if (id === "wieza") send(player, { type: "result", stops: [600, 566] });
       else if (id === "balon") send(player, { type: "result", pumps: Array(10).fill(i + 1) });
