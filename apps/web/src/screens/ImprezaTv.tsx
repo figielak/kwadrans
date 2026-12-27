@@ -3,6 +3,7 @@ import { ArrowUp, GameController, Trophy, WifiSlash } from "@phosphor-icons/reac
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { askTv, fetchTvSummary } from "../net.ts";
 import { usePoll } from "../party.ts";
+import { Confetti } from "./Confetti.tsx";
 import { plural } from "./format.ts";
 import { tableState } from "./hall.ts";
 import { calm, ease } from "./motion.ts";
@@ -17,6 +18,8 @@ import { Glow } from "./ui.tsx";
 const SHOW_MS = 4500;
 /** Tyle gaśnie ogłoszenie (`duration-200`), zanim ruszy tablica. */
 const FADE_MS = 200;
+/** Mistrz wpada, gdy jego słupek na podium już stoi (0,24 s czekania i 0,6 s wzrostu). */
+const CHAMPION_MS = 850;
 const PAGE_MS = 12_000;
 /** Wolniej niż w telefonie: droga na telewizorze jest dłuższa, a patrzy się z daleka. */
 const GLIDE_MS = 600;
@@ -408,9 +411,10 @@ export function TvSummaryScreen({ summary }: { summary: PartySummary }) {
   const { label, names } = championLine(summary.standings);
   return (
     <Frame>
-      <header className="text-center">
+      <header className="relative text-center">
+        <Confetti color="var(--color-accent)" delay={CHAMPION_MS + 250} spread={2.5} />
         <p className="text-2xl text-fg-muted">{label}</p>
-        <h1 className="truncate text-7xl leading-tight font-extrabold tracking-[-0.03em] text-accent">{names}</h1>
+        <h1 className="truncate text-7xl leading-tight font-extrabold tracking-[-0.03em] text-accent motion-safe:animate-[winner-in_0.45s_ease-out_backwards]" style={{ animationDelay: `${CHAMPION_MS}ms` }}>{names}</h1>
         <p className="truncate text-fg-muted">
           {summary.name && `${summary.name} · `}
           {totals(summary)}
