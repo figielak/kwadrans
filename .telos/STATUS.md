@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 33-ryby-wymiana
+Phase: 35-impreza
 Task: none
-Next: Na ryby 33 and 34 wait until about 2027-01-20 (HISTORY, decision 28); pick other work
+Next: 35-01 Rules and platform docs
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

@@ -306,7 +306,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
   Jeden grający czeka na „Start” bez limitu instrukcji i rusza od razu bez odliczania.
   Tylko rewanż w pokoju `solo` pomija instrukcję: `RoomView.game.skipIntro` jest `true` do `begin`, potem `false`.
   Klient wysyła wtedy `begin` raz i rozpoczyna partię. Odświeżenie przed `begin` zachowuje ten zamiar, a po `begin` nie uruchamia gry samo i nie odnawia jej limitu: gracz ma wtedy „Start”, także w pokoju, i gra od nowa w czasie, który został.
-- Każda mini-gra ma jeden typ ruchu `result` (Narysuj koło wysyła go po każdej próbie, Tabela Schultego, Sudoku, Policz kropki, Kąt, Który rok?, Wieża i Balon mają jeszcze `progress`); ranking liczy wspólne `rankResults` (core.ts), zwycięzca tylko przy 2+ graczach bez remisu;
+- Każda mini-gra ma jeden typ ruchu `result` (Narysuj koło wysyła go po każdej próbie, Tabela Schultego, Sudoku, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sekwencja, W pamięci, Trzy kubki, Śledzenie i Mapa mają jeszcze `progress`; w pięciu ostatnich i w Wieży z postępu powstaje wynik po limicie czasu); ranking liczy wspólne `rankResults` (core.ts), zwycięzca tylko przy 2+ graczach bez remisu;
   `places` podaje miejsca z remisami (oba z jednego komparatora przez `ranked`), z których turniej liczy punkty.
   Kolor liter, Inny element, Obrót i Literówka dzielą `quiz.ts` i `Quiz.tsx` (Liczenie i Dziesiątki mają własny ekran, a biorą z nich walidację i tabelę wyników), a Policz kropki i Kąt ekran `Szacowanie.tsx`. Pasek statystyk w trakcie partii to wspólne `Stats` (ui.tsx). Odświeżenie w trakcie = partia od nowa.
 
@@ -317,7 +317,7 @@ reconnect, tablica wyników, rewanż, sprzątanie pokoi po godzinie bezczynnośc
   po instrukcji i odliczaniu, od gracza z miejscem i w grze z polem `live`. Obserwator nie nadaje.
   `RoomView.game.live` zawiera ostatnie wartości dla reconnectu; nowa partia, także rewanż i kolejna gra turnieju, czyści wartości.
   Istniejący `progress` zostaje: Sekwencja, Wieża, Policz kropki, Kąt, Który rok?, Schulte, Sudoku i Balon korzystają z niego,
-  bez równoległego wysyłania tej samej rundy kanałem `live`. Wyniki i rekordy nadal pochodzą wyłącznie z normalnych ruchów gry.
+  bez równoległego wysyłania tej samej rundy kanałem `live`. W W pamięci, Trzech kubkach, Śledzeniu i Mapie `progress` niesie odpowiedzi na wypadek limitu, a kropki rywali dalej karmi `live`. Wyniki i rekordy nadal pochodzą wyłącznie z normalnych ruchów gry.
 
   | Rodzaj | Gry | Wartość i liczba etapów (`total`) |
   |---|---|---|

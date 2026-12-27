@@ -10,7 +10,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; picks: number[] }) => void;
+  onMove: (move: { type: "result" | "progress"; picks: number[] }) => void;
 }
 
 type Phase = "intro" | "wait" | "show" | "shuffle" | "pick" | "reveal";
@@ -258,7 +258,10 @@ export function Kubki({ view, me, players, ranking, onMove }: Props) {
 
   function pick(slot: number) {
     if (phase !== "pick") return;
-    setPicks([...picks, slot]);
+    const all = [...picks, slot];
+    setPicks(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu.
+    onMove({ type: "progress", picks: all });
     setPhase("reveal");
     if (slot !== ballSlot) navigator.vibrate?.(VIBRATE.mistake);
   }

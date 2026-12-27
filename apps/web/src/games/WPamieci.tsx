@@ -11,7 +11,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; answers: number[] }) => void;
+  onMove: (move: { type: "result" | "progress"; answers: number[] }) => void;
 }
 
 type Phase = "intro" | "wait" | "show" | "answer" | "reveal" | "sent";
@@ -23,8 +23,6 @@ const REVEAL_MS = 1000;
 const FADE_MS = 180;
 /** Najpierw drży moja odpowiedź, potem pojawia się prawdziwa. */
 const RIGHT_MS = 250;
-/** Limit oddaje pustą listę, więc pod jego koniec wynik nie czeka na odsłonę. */
-const HURRY_MS = 290_000;
 /** Od tej zaliczonej rundy nagroda jest mocniejsza. */
 const STRONG_FROM = 5;
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Backspace", "0", "Enter"];
@@ -85,7 +83,6 @@ export function WPamieci({ view, me, players, ranking, onMove }: Props) {
   const [truth, setTruth] = useState(false);
   const [fading, setFading] = useState(false);
   const submitted = useRef(false);
-  const startedAt = useRef(0);
   const color = players.find((p) => p.id === me)?.color;
 
   // Zaliczone rundy; w odsłonie ostatnia odpowiedź jest już zła.
@@ -95,7 +92,6 @@ export function WPamieci({ view, me, players, ranking, onMove }: Props) {
 
   useEffect(() => {
     if (phase === "reveal") {
-      if (performance.now() - startedAt.current > HURRY_MS) return send(answers);
       const ids = [
         setTimeout(() => setTruth(true), RIGHT_MS),
         setTimeout(() => setFading(true), REVEAL_MS),
@@ -128,6 +124,8 @@ export function WPamieci({ view, me, players, ranking, onMove }: Props) {
     const all = [...answers, Number(input)];
     setAnswers(all);
     setInput("");
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, także z odchyłką z trwającej odsłony.
+    if (all.length < W_PAMIECI_ROUNDS || all.at(-1) !== wPamieciValue(round)) onMove({ type: "progress", answers: all });
     if (all.at(-1) !== wPamieciValue(round)) {
       navigator.vibrate?.(VIBRATE.mistake);
       return setPhase("reveal");
@@ -177,10 +175,7 @@ export function WPamieci({ view, me, players, ranking, onMove }: Props) {
         time={`Do ${W_PAMIECI_ROUNDS} rund, każde działanie widać najwyżej ${String(W_PAMIECI_SHOW_MS / 1000).replace(".", ",")}\u00a0s`}
         task="Licz w pamięci kolejne działania i wpisz, ile wyszło"
         score="Ciąg jest coraz dłuższy, pierwsza pomyłka kończy grę. Liczą się zaliczone rundy"
-        onStart={() => {
-          startedAt.current = performance.now();
-          setPhase("wait");
-        }}
+        onStart={() => setPhase("wait")}
       />
     );
   }

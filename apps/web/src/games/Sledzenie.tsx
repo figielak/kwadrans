@@ -13,7 +13,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; picks: number[][] }) => void;
+  onMove: (move: { type: "result" | "progress"; picks: number[][] }) => void;
 }
 
 type Phase = "intro" | "wait" | "show" | "move" | "pick" | "reveal" | "replay" | "sent";
@@ -168,7 +168,10 @@ export function Sledzenie({ view, me, players, ranking, onMove }: Props) {
     const next = picked.includes(i) ? picked.filter((n) => n !== i) : [...picked, i];
     setPicked(next);
     if (next.length < SLEDZENIE_TARGETS) return;
-    setPicks([...picks, next]);
+    const all = [...picks, next];
+    setPicks(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu.
+    onMove({ type: "progress", picks: all });
     setPhase("reveal");
     if (!next.every(isTarget)) navigator.vibrate?.(VIBRATE.mistake);
   }

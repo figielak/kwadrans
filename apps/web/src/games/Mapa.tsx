@@ -1,4 +1,4 @@
-import { GAMES, type LobbyPlayer, MAPA_ASPECT, MAPA_OUTLINE, MAPA_ROUNDS, mapaError, type MapaPoint, mapaPlace, type MapaView } from "@kwadrans/games";
+import { GAMES, type LobbyPlayer, MAPA_ASPECT, MAPA_MAX_ERROR, MAPA_OUTLINE, MAPA_ROUNDS, mapaError, type MapaPoint, mapaPlace, type MapaView } from "@kwadrans/games";
 import { type PointerEvent, useEffect, useMemo, useState } from "react";
 import { grade as gradeBy, Intro, RoundTable, Scores, Stats, upTo } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
@@ -9,7 +9,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; taps: MapaPoint[] }) => void;
+  onMove: (move: { type: "result" | "progress"; taps: MapaPoint[] }) => void;
 }
 
 /** Tyle ms widać prawdziwe miejsce miasta i odległość, zanim wskoczy następna runda. */
@@ -81,7 +81,8 @@ function Cities({ labels, size, avoid = [], className = "" }: { labels: Label[];
 
 /** Cała partia na jednej mapie: prawdziwe miejsca z nazwami i odległością, moje strzały i linie między nimi. */
 function ResultMap({ view, owner, color }: { view: MapaView; owner: string; color?: string }) {
-  const rounds = view.cities.map((city, i) => ({ city, target: at(mapaPlace(city)), tap: at(view.taps[owner][i]), error: mapaError(city, view.taps[owner][i]) }));
+  // Po limicie czasu ostatnie miasta nie mają strzału.
+  const rounds = view.cities.slice(0, view.taps[owner].length).map((city, i) => ({ city, target: at(mapaPlace(city)), tap: at(view.taps[owner][i]), error: mapaError(city, view.taps[owner][i]) }));
   return (
     <div className="tile relative mx-auto w-full overflow-hidden" style={{ aspectRatio: MAPA_ASPECT, maxWidth: `calc(max(15.5rem, 100dvh - 24.5rem) * ${MAPA_ASPECT})` }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" role="img" aria-label={rounds.map((r) => `${r.city.name} ${km(r.error)}`).join(", ")}>
@@ -158,7 +159,10 @@ export function Mapa({ view, me, players, ranking, onMove }: Props) {
 
   function confirm() {
     if (!pin || phase !== "play") return;
-    setTaps([...taps, pin]);
+    const all = [...taps, pin];
+    setTaps(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu.
+    onMove({ type: "progress", taps: all });
     setPin(null);
     setDragging(false);
     setPhase("reveal");
@@ -175,12 +179,21 @@ export function Mapa({ view, me, players, ranking, onMove }: Props) {
     // Czyja mapa: moja, a w rekordowej partii jej jedynego gracza.
     const owner = solo ? view.players[0] : me;
     // Na koniec rundy wszystkich w jednej tabeli; w trakcie tylko własne.
-    const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: distances(view.taps[r.id]) }));
+    const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map(({ score: _, ...r }) => ({
+      ...r,
+      errors: view.taps[r.id].length ? [...distances(view.taps[r.id]), ...Array<number>(MAPA_ROUNDS - view.taps[r.id].length).fill(MAPA_MAX_ERROR)] : [],
+    }));
+    const missing = view.taps[owner]?.length ? MAPA_ROUNDS - view.taps[owner].length : 0;
     return (
       <div className="flex flex-col gap-2">
         <Scores rows={rows} />
         {!solo && <p className="text-sm text-fg-muted">Suma odległości z {MAPA_ROUNDS} rund, mniej znaczy lepiej.</p>}
         {view.taps[owner]?.length > 0 && <ResultMap view={view} owner={owner} color={players.find((p) => p.id === owner)?.color} />}
+        {missing > 0 && (
+          <p className="text-sm text-fg-muted">
+            Czas minął. Rundy bez odpowiedzi: {missing}, każda po {km(MAPA_MAX_ERROR)}.
+          </p>
+        )}
         {!solo && over && shown.length > 0 && (
           <RoundTable
             heads={view.cities.map((_, i) => i + 1)}
@@ -190,7 +203,7 @@ export function Mapa({ view, me, players, ranking, onMove }: Props) {
             unit="km"
             labels={view.cities.map((c) => c.name)}
             // Cztery cyfry nie mieszczą się w kolumnie rundy na 360 px; pełna odległość zostaje w podpowiedzi i w sumie.
-            format={(d) => (d > 999 ? <span title={`${d} km`}>{"999+"}</span> : `${d}`)}
+            format={(d) => (d >= MAPA_MAX_ERROR ? <span title="Bez odpowiedzi">–</span> : d > 999 ? <span title={`${d} km`}>{"999+"}</span> : `${d}`)}
             legend={`Zielony: do ${PERFECT} km, czerwony: ponad ${CLOSE} km.`}
           >
             <ol className="grid grid-cols-2 gap-x-3 text-xs text-fg-muted">

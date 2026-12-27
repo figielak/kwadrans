@@ -8,7 +8,7 @@ import { build, GROW, GROW_FROM, left, LEVELS, MAX_STOP_MS, MIN_WIDTH, type Move
 // - odchyłka do 0,02 wyrównuje klocek bez ucinania, większa zostawia część wspólną, część wspólna poniżej 0,02 to pudło i koniec,
 // - od trzeciego idealnego trafienia z rzędu klocek poszerza się o 0,03 (w obie strony po równo), najwyżej do szerokości podstawy; ucięcie zeruje serię,
 // - klient oddaje jeden wynik: czasy zatrzymania kolejnych klocków (int 0-5000 ms), wieżę liczy serwer (build),
-// - ruch progress zgłasza wysokość wieży (1-59) do podglądu u rywali i nie odnawia limitu,
+// - ruch progress zgłasza czasy zatrzymania dotychczasowych klocków (1-59): do podglądu u rywali i do wyniku po limicie; nie odnawia limitu,
 // - ranking: wyższa wieża wyżej, przy równych szerszy ostatni klocek; zwycięzca tylko przy 2+ graczach i bez remisu,
 // - stan trzyma czasy zatrzymania każdego gracza (`stops`), żeby ekran końcowy i rekordowa partia mogły narysować wieżę.
 
@@ -298,7 +298,8 @@ describe("walidacja", () => {
 
 describe("postęp", () => {
   const s = fresh();
-  const progress = (height: unknown) => ({ type: "progress", height }) as Move;
+  /** Postęp po `height` idealnych klockach. */
+  const progress = (height: number): Move => ({ type: "progress", stops: stops(s, height) });
 
   test("wysokość wieży widzą rywale i obserwator, wynik się nie zmienia", () => {
     expect(view(s, B).progress).toEqual({});
@@ -330,9 +331,9 @@ describe("postęp", () => {
   });
 
   test.each([
-    ["ułamek", progress(1.5)],
-    ["tekst", progress("3")],
-    ["brak wysokości", { type: "progress" }],
+    ["ułamek", { type: "progress", stops: [1.5] }],
+    ["tekst", { type: "progress", stops: ["3"] }],
+    ["brak czasów", { type: "progress" }],
   ])("schemat odrzuca: %s", (_, move) => {
     expect(game.moveSchema.safeParse(move).success).toBe(false);
   });
@@ -414,5 +415,48 @@ describe("stan", () => {
     const copy = JSON.parse(JSON.stringify(next)) as State;
     expect(copy).toEqual(next);
     expect(game.isOver(send(copy, B, play(s, 3)))).toEqual({ winner: B, ranking: [B, A] });
+  });
+});
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const progress = (s: State, perfect: number, ...offsets: number[]): Move => ({ ...play(s, perfect, ...offsets), type: "progress" });
+  const timeout = (s: State) => {
+    const after = send(s, A, game.timeoutMove!(s, A, createRng(1)));
+    return { result: after.results[A], stops: after.stops[A] };
+  };
+
+  test("postawione piętra i szerokość ostatniego klocka zostają, wieżę da się narysować", () => {
+    const s = fresh();
+    const move = progress(s, 4, 0.1);
+    const { height, width } = build(s.sides, move.stops);
+    expect(height).toBe(5);
+    expect(timeout(send(s, A, move))).toEqual({ result: { height, width }, stops: move.stops });
+  });
+
+  test("liczy się ostatni postęp, a postęp rywala nic nie zmienia", () => {
+    const s = fresh();
+    expect(timeout(send(send(send(s, A, progress(s, 5)), B, progress(s, 7)), A, progress(s, 1))).result.height).toBe(1);
+  });
+
+  test("postęp nie odnawia limitu i nie kończy gry", () => {
+    const s = fresh();
+    const after = send(s, A, progress(fresh(), 2));
+    expect(game.turn!(after)).toEqual(game.turn!(s));
+    expect(game.turn!(s).seconds).toBe(game.turnSeconds);
+    expect(game.waitingFor(after)).toEqual([A, B]);
+    expect(after.results).toEqual({});
+  });
+
+  test("postępu nie wysyła obcy ani gracz po oddaniu wyniku", () => {
+    const s = fresh();
+    expect(accepts(s, C, progress(fresh(), 2))).toBe(false);
+    expect(accepts(send(s, A, game.timeoutMove!(s, A, createRng(1))), A, progress(fresh(), 2))).toBe(false);
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje zero", () => {
+    const { partial: _, ...old } = fresh();
+    expect(game.timeoutMove!(old, A, createRng(1))).toEqual({ type: "result", stops: [] });
+    expect(send(old, A, progress(fresh(), 2)).partial).toBeDefined();
   });
 });

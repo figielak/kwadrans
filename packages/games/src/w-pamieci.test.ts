@@ -310,3 +310,46 @@ describe("bez działań, które się znoszą, i szybszy początek", () => {
     expect(Array.from({ length: ROUNDS }, (_, i) => showMs(i))).toEqual([1000, 1000, 1000, ...Array(9).fill(SHOW_MS)]);
   });
 });
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const progress = (s: State, rounds: number, off?: number): Move => ({ ...play(s, rounds, off), type: "progress" });
+  const timeout = (s: State) => send(s, A, game.timeoutMove!(s, A, createRng(1))).results[A];
+
+  test("zaliczone rundy zostają, brak następnej odpowiedzi to odchyłka 999", () => {
+    const s = fresh();
+    expect(timeout(send(s, A, progress(s, 5)))).toEqual({ rounds: 5, diff: MAX_ANSWER });
+  });
+
+  test("limit w trakcie odsłony pomyłki daje ten sam wynik co jej oddanie", () => {
+    const s = fresh();
+    expect(timeout(send(s, A, progress(s, 5, 3)))).toEqual({ rounds: 5, diff: 3 });
+  });
+
+  test("liczy się ostatni postęp, także krótszy po odświeżeniu strony, a postęp rywala nic nie zmienia", () => {
+    const s = fresh();
+    const after = send(send(send(s, A, progress(s, 5)), B, progress(s, 7)), A, progress(s, 1));
+    expect(timeout(after)).toEqual({ rounds: 1, diff: MAX_ANSWER });
+  });
+
+  test("postęp nie odnawia limitu i nie kończy gry", () => {
+    const s = fresh();
+    const after = send(s, A, progress(fresh(), 2));
+    expect(game.turn!(after)).toEqual(game.turn!(s));
+    expect(game.turn!(s).seconds).toBe(game.turnSeconds);
+    expect(game.waitingFor(after)).toEqual([A, B]);
+    expect(after.results).toEqual({});
+  });
+
+  test("postępu nie wysyła obcy ani gracz po oddaniu wyniku", () => {
+    const s = fresh();
+    expect(accepts(s, C, progress(fresh(), 2))).toBe(false);
+    expect(accepts(send(s, A, game.timeoutMove!(s, A, createRng(1))), A, progress(fresh(), 2))).toBe(false);
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje zero", () => {
+    const { partial: _, ...old } = fresh();
+    expect(game.timeoutMove!(old, A, createRng(1))).toEqual({ type: "result", answers: [] });
+    expect(send(old, A, progress(fresh(), 2)).partial).toBeDefined();
+  });
+});

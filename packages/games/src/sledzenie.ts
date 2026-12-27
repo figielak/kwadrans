@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
 
+const TURN_SECONDS = 360;
 export const BALLS = 8;
 export const TARGETS = 3;
 export const ROUNDS = 20;
@@ -13,12 +14,15 @@ export const SPEED_STEP = 0.06;
 
 export type Ball = { x: number; y: number; angle: number };
 export type Result = { rounds: number; hits: number };
-export type Move = { type: "result"; picks: number[][] };
+/** Wskazania z kolejnych rozegranych rund; `progress` niesie dotychczasowe, na wypadek limitu czasu. */
+export type Move = { type: "result" | "progress"; picks: number[][] };
 
 export interface State {
   players: PlayerId[];
   rounds: Ball[][];
   results: Record<PlayerId, Result>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, number[][]>;
 }
 
 export type View = State;
@@ -111,16 +115,19 @@ export const sledzenie: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "survival" },
-  turnSeconds: 360,
-  moveSchema: z.object({
-    type: z.literal("result"),
-    picks: z.array(z.array(z.number().int()).length(TARGETS)).max(ROUNDS),
-  }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), picks: z.array(z.array(z.number().int()).length(TARGETS)).max(ROUNDS) }),
+    z.object({ type: z.literal("progress"), picks: z.array(z.array(z.number().int()).length(TARGETS)).min(1).max(ROUNDS) }),
+  ]),
 
   setup: (players, rng) => ({
     players,
     rounds: Array.from({ length: ROUNDS }, (_, round) => deal(rng, round)),
     results: {},
+    partial: {},
   }),
 
   validateMove: (state, player, move) => {
@@ -137,6 +144,7 @@ export const sledzenie: GameDefinition<State, Move> = {
   },
 
   applyMove: (state, player, move) => {
+    if (move.type === "progress") return { ...state, partial: { ...state.partial, [player]: move.picks } };
     const picks = move.picks;
     let rounds = 0;
     let hits = 0;
@@ -166,5 +174,5 @@ export const sledzenie: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((player) => !(player in state.results)),
 
-  timeoutMove: () => ({ type: "result", picks: [] }),
+  timeoutMove: (state, player) => ({ type: "result", picks: state.partial?.[player] ?? [] }),
 };

@@ -20,7 +20,7 @@ export type Block = { left: number; width: number };
 /** Wysokość wieży i szerokość ostatniego położonego klocka. */
 export type Result = { height: number; width: number };
 /** `stops[i]` to czas zatrzymania klocka `i` w ms od jego startu. */
-export type Move = { type: "result"; stops: number[] } | { type: "progress"; height: number };
+export type Move = { type: "result" | "progress"; stops: number[] };
 
 export interface State {
   players: PlayerId[];
@@ -29,8 +29,10 @@ export interface State {
   results: Record<PlayerId, Result>;
   /** Czasy zatrzymania z oddanego wyniku: z nich ekran końcowy i rekordowa partia rysują wieżę. */
   stops: Record<PlayerId, number[]>;
-  /** Wysokość wieży w trakcie partii (1-59), zgłaszana przez klienta; tylko do podglądu u rywali. */
+  /** Wysokość wieży w trakcie partii (1-59), do podglądu u rywali. */
   progress: Record<PlayerId, number>;
+  /** Czasy z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, number[]>;
 }
 
 export type View = State;
@@ -87,7 +89,7 @@ export const wieza: GameDefinition<State, Move> = {
   turn: () => ({ key: "run", seconds: TURN_SECONDS }),
   moveSchema: z.discriminatedUnion("type", [
     z.object({ type: z.literal("result"), stops: z.array(z.number().int()).max(LEVELS) }),
-    z.object({ type: z.literal("progress"), height: z.number().int() }),
+    z.object({ type: z.literal("progress"), stops: z.array(z.number().int()).min(1).max(LEVELS - 1) }),
   ]),
 
   setup: (players, rng) => ({
@@ -96,16 +98,18 @@ export const wieza: GameDefinition<State, Move> = {
     results: {},
     stops: {},
     progress: {},
+    partial: {},
   }),
 
   validateMove: (state, player, move) =>
     state.players.includes(player) &&
     !(player in state.results) &&
-    (move.type === "progress" ? move.height >= 1 && move.height < LEVELS : move.stops.length <= LEVELS && move.stops.every((t) => t >= 0 && t <= MAX_STOP_MS)),
+    move.stops.length <= (move.type === "progress" ? LEVELS - 1 : LEVELS) &&
+    move.stops.every((t) => t >= 0 && t <= MAX_STOP_MS),
 
   applyMove: (state, player, move) => {
-    if (move.type === "progress") return { ...state, progress: { ...state.progress, [player]: move.height } };
     const { height, width } = build(state.sides, move.stops);
+    if (move.type === "progress") return { ...state, progress: { ...state.progress, [player]: height }, partial: { ...state.partial, [player]: move.stops } };
     return { ...state, results: { ...state.results, [player]: { height, width } }, stops: { ...state.stops, [player]: move.stops } };
   },
 
@@ -115,5 +119,5 @@ export const wieza: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", stops: [] }),
+  timeoutMove: (state, player) => ({ type: "result", stops: state.partial?.[player] ?? [] }),
 };
