@@ -279,7 +279,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
             <>
               <span className={avatar}>
                 <span
-                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-[opacity,background-color,box-shadow] duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
                   // Własny awatar: pierścień w swoim kolorze, oddzielony od kwadratu paskiem tła.
                   style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
@@ -414,7 +414,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
             <>
               <span className={`relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn ${seated && !host && p.ready && fresh.isNew(p.id) ? "animate-[dot-hop_0.35s_ease-out]" : ""}`}>
                 <span
-                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-opacity duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-[opacity,background-color,box-shadow] duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
                   style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
                 >
