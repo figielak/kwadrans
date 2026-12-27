@@ -1046,6 +1046,9 @@ export function RoundTable({
   );
 }
 
+/** Komórka rundy bez odpowiedzi po limicie czasu: mniejsze pismo, bo kolumna na 360 px mieści trzy cyfry. */
+export const NO_ANSWER = <span className="font-sans text-[11px]">brak</span>;
+
 /** Ref dla `.top-bar`: znacznik `data-stuck`, dopóki pasek stoi przyklejony do góry okna. */
 export function useStuck<T extends HTMLElement>() {
   const bar = useRef<T>(null);

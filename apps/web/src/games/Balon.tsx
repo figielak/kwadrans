@@ -2,7 +2,7 @@ import { BALON_BALLOONS, BALON_MAX_SAFE, BALON_MIN_SAFE, balonScore, balonSpare,
 import { CaretDown, X } from "@phosphor-icons/react";
 import { type CSSProperties, useEffect, useState } from "react";
 import { reducedMotion } from "../screens/results.ts";
-import { Intro, RoundTable, Scores, Stats } from "../screens/ui.tsx";
+import { Intro, NO_ANSWER, RoundTable, Scores, Stats } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { Art, FIRST, THEN } from "./art.tsx";
 
@@ -11,11 +11,13 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; pumps: number[] } | { type: "progress"; done: number }) => void;
+  onMove: (move: { type: "result" | "progress"; pumps: number[] }) => void;
 }
 
 type Phase = "intro" | "play" | "pause" | "sent";
 
+/** Balon bez stuknięć po limicie czasu, w tabeli „brak”. */
+const NO_TAPS = -1;
 /** Tyle widać wynik balonu („+12” albo „Pękł!”), zanim pojawi się następny; po ostatnim dłużej, bo ekran się zmienia. */
 const PAUSE_MS = 800;
 const LAST_PAUSE_MS = 1200;
@@ -104,7 +106,8 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
     setPumps(next);
     setCurrent(0);
     setPhase("pause");
-    if (next.length < BALON_BALLOONS) onMove({ type: "progress", done: next.length });
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatni balon.
+    onMove({ type: "progress", pumps: next });
   }
 
   function pump() {
@@ -134,25 +137,30 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
     });
     const shown = all.filter((r) => r.score !== null);
     const solo = view.players.length === 1;
+    // Po limicie czasu ostatnie balony nie mają stuknięć.
+    const mine = all.find((r) => (solo ? true : r.me))?.taps.length;
+    const missing = mine ? BALON_BALLOONS - mine : 0;
     const table = shown.length > 0 && (
       <RoundTable
         heads={view.limits.map((_, i) => i + 1)}
         goal={{ label: "Balon wytrzymywał", values: view.limits }}
-        rows={shown.map((r) => ({ id: r.id, nick: r.nick, color: r.color, me: r.me, errors: r.taps }))}
+        rows={shown.map((r) => ({ id: r.id, nick: r.nick, color: r.color, me: r.me, errors: r.taps.length ? view.limits.map((_, i) => r.taps[i] ?? NO_TAPS) : [] }))}
         perfect={0}
         close={0}
         unit=""
         best={false}
-        format={(n) => n}
+        format={(n) => (n === NO_TAPS ? NO_ANSWER : n)}
         // Stuknięcia, nie błąd: kolor mówi, czy balon pękł, nikt nie ma „najlepszego” w rundzie.
         tone={(n, i) =>
-          n > view.limits[i]
-            ? { className: "text-warning-text line-through", label: `pękł przy ${n}. stuknięciu` }
-            : n === view.limits[i]
-              ? { className: "font-semibold text-success" }
-              : n === 0
-                ? { className: "text-fg-muted", label: "bez pompowania" }
-                : { className: "" }
+          n === NO_TAPS
+            ? { className: "text-fg-muted", label: "bez odpowiedzi" }
+            : n > view.limits[i]
+              ? { className: "text-warning-text line-through", label: `pękł przy ${n}. stuknięciu` }
+              : n === view.limits[i]
+                ? { className: "font-semibold text-success" }
+                : n === 0
+                  ? { className: "text-fg-muted", label: "bez pompowania" }
+                  : { className: "" }
         }
         caption="Stuknięcia w każdym balonie. Przekreślone: pękł i dał 0. Zielone: zgarnięty w ostatniej chwili."
       />
@@ -161,6 +169,7 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
       <>
         <Scores rows={all} />
         {!solo && <p className="text-sm text-fg-muted">Suma zgarniętych punktów z {BALON_BALLOONS} balonów. Przy remisie wygrywa ten, komu pękło mniej.</p>}
+        {missing > 0 && <p className="text-sm text-fg-muted">Czas minął. Balony, które zostały: {missing}. Liczą się jak pęknięte.</p>}
         {/* W solo tabela jest zwinięta, żeby wynik i rekord mieściły się nad tacą; w pokoju zwija ją „Szczegóły”, a rekordowa partia (`me` puste) pokazuje ją od razu. */}
         {solo && me && table ? (
           <details className="group rounded-chip bg-surface px-3">

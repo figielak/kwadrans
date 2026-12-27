@@ -270,7 +270,7 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
   Po każdej odpowiedzi kropki wracają na ekran i przez 0,6 s zapalają się od lewej kolorem gracza, a „Było” dobiega do prawdziwej liczby.
   Potem stoi różnica ze znakiem i słowo oceny
   („Idealnie!”, „O włos!” do 2 kropek, w Kącie do 3°). „Dalej” działa od razu. Przy ograniczonym ruchu wszystko stoi od razu.
-  Koniec solo: duży wynik, wykres pomyłek runda po rundzie i jedno zdanie o nawyku („Zwykle o 2 za mało”), w pokoju tabela rund i to samo zdanie. Po limicie ekran mówi, ilu odpowiedzi zabrakło, a w tabeli stoi tam „–”;
+  Koniec solo: duży wynik, wykres pomyłek runda po rundzie i jedno zdanie o nawyku („Zwykle o 2 za mało”), w pokoju tabela rund i to samo zdanie. Po limicie ekran mówi, ilu odpowiedzi zabrakło, a w tabeli stoi tam „brak”;
   wynik idzie na serwer dopiero po „Wyniki” na ostatnim porównaniu. Ekran (`Szacowanie.tsx`) dzieli z Kątem.
 
 ### Kąt (`kat`)
@@ -661,7 +661,7 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   do 20 km na zielono z „Idealnie!”, do 50 km „Blisko!”, ponad 150 km kolorem ostrzeżenia. Od dwóch strzałów do 50 km z rzędu stoi obok „Seria 2”; seria to tylko napis, nie punkty.
 - Ekran końcowy: suma i mapa z 10 miastami, ich nazwami, moimi strzałami i odległością przy każdym (w solo zamiast tabeli). W pokoju pod mapą jest tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
   Ponad 999 km komórka pokazuje „999+” (cztery cyfry nie mieszczą się na 360 px); pełna odległość jest w podpowiedzi komórki i w sumie.
-  Runda bez odpowiedzi ma w tabeli „–”, a pod mapą stoi, ile takich rund doliczono; na mapie są tylko miasta z odpowiedzią.
+  Runda bez odpowiedzi ma w tabeli „brak”, a pod mapą stoi, ile takich rund doliczono; na mapie są tylko miasta z odpowiedzią.
 
 ### Przytrzymaj (`przytrzymaj`)
 - 5 rund (`ROUNDS`). W każdej po 1 s przerwy pole świeci się przez czas celu i gaśnie, potem gracz przykłada palec i trzyma go tak długo,
@@ -707,7 +707,7 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Ekran: kwadratowy kafel z balonem w kolorze gracza, dotknięcie kafla pompuje. Rozmiar balonu zależy tylko od liczby stuknięć,
   nie od wytrzymałości, tak samo ugięcie i drżenie po stuknięciu. Pod kaflem „Zgarnij 12 pkt”, a niżej pasek 10 balonów (punkty albo znak pęknięcia) i zdanie o ostatnim balonie.
   Po zgarnięciu balon odlatuje, widać „+12”, a suma błyska; po pęknięciu lecą strzępy, pole drga, widać „Pękł!” i jest wibracja 60. Następny balon po 0,8 s, wynik po ostatnim balonie po 1,2 s, a napis gaśnie w pełne 1,6 s.
-  Na końcu tabela (w solo zwinięta pod „Balon po balonie”): ile każdy balon wytrzymywał i ile stuknięć zrobił każdy gracz (pęknięty: przekreślona czerwona liczba, pusty: szare 0, brakujący po limicie: „–”).
+  Na końcu tabela (w solo zwinięta pod „Balon po balonie”): ile każdy balon wytrzymywał i ile stuknięć zrobił każdy gracz (pęknięty: przekreślona czerwona liczba, pusty: szare 0, brakujący po limicie: „brak”).
 
 ### W pamięci (`w-pamieci`)
 - Do 12 rund (`ROUNDS`). W każdej na ekranie pojawia się liczba startowa, a po niej kolejne działania („+7”, „−3”, „×2”), każda pozycja
