@@ -1,0 +1,218 @@
+import { once } from "node:events";
+import type { AddressInfo, Server } from "node:net";
+import { PARTY_IDLE_HOURS } from "@kwadrans/games";
+import express from "express";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { imprezaRouter, type PartyTables } from "./imprezaApi.ts";
+import type { PartyTable } from "./LobbyRoom.ts";
+import { openStats } from "./stats.ts";
+
+// 35-06: impreza przez prawdziwe HTTP. Osobę rozpoznaje klucz w nagłówku, a odpowiedzi sali i TV nigdy go nie niosą.
+const HOUR = 3_600_000;
+
+let server: Server;
+let base: string;
+let now: number;
+let stats: ReturnType<typeof openStats>;
+let api: ReturnType<typeof imprezaRouter>;
+let live: PartyTable[];
+let closed: number[];
+let unseated: number[];
+
+beforeEach(async () => {
+  now = new Date(2026, 11, 31, 20, 0).getTime();
+  stats = openStats(":memory:");
+  live = [];
+  closed = [];
+  unseated = [];
+  const tables: PartyTables = {
+    list: () => live,
+    withTables: () => new Set(live.length ? [1] : []),
+    isRoomCode: () => false,
+    close: (party) => void closed.push(party),
+    unseat: (_party, member) => void unseated.push(member),
+  };
+  api = imprezaRouter(stats.impreza, tables, { now: () => now });
+  const app = express();
+  app.use("/api/impreza", api.router);
+  server = app.listen(0);
+  await once(server, "listening");
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/impreza`;
+});
+afterEach(() => void server.close());
+
+const keyFor = (nick: string) => `klucz-urzadzenia-${nick}`;
+/** Telefon z własnym kluczem; bez nicku nie wysyła klucza, jak TV. */
+function phone(nick: string | null, ip = "10.0.0.1") {
+  const call = async (method: string, path: string, body?: unknown) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: { "cf-connecting-ip": ip, ...(nick && { "x-impreza-key": keyFor(nick) }), ...(body !== undefined && { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let json: any = null;
+    try {
+      json = JSON.parse(text);
+    } catch {}
+    return { status: res.status, json, text, headers: res.headers };
+  };
+  return { get: (path = "") => call("GET", path), post: (path: string, body?: unknown) => call("POST", path, body) };
+}
+/** Impreza Ali; reszta dołącza kodem. */
+async function party(...nicks: string[]) {
+  const ala = phone("Ala");
+  const { json } = await ala.post("", { nick: "Ala", name: "Sylwester" });
+  const code: string = json.code;
+  const others = [];
+  for (const nick of nicks) {
+    const other = phone(nick);
+    expect((await other.post(`/${code}/join`, { nick })).status).toBe(200);
+    others.push(other);
+  }
+  return { code, ala, others, id: stats.impreza.find(code)!.id };
+}
+const table = (over: Partial<PartyTable> = {}): PartyTable => ({
+  code: "STOL", gameId: "kapsle", phase: "playing", free: 4, elapsedMs: 5000,
+  players: [{ nick: "Ala", connected: true }, { nick: "Ola", connected: false }], members: [1, 2], ...over,
+});
+
+describe("założenie i dołączanie", () => {
+  it("zakłada imprezę, a kod mówi, że istnieje", async () => {
+    const { code } = await party();
+    expect(await phone(null).get(`/${code.toLowerCase()}`)).toMatchObject({ status: 200, json: { code, name: "Sylwester", ended: false } });
+    expect((await phone(null).get("/ZZZZ")).status).toBe(404);
+  });
+  it("odrzuca zły klucz, nick i treść", async () => {
+    expect((await phone(null).post("", { nick: "Ala" })).status).toBe(400);
+    expect((await phone("Ala").post("", { nick: " " })).status).toBe(400);
+    expect((await phone("Ala").post("", { nick: "Ala", name: "x".repeat(99) })).status).toBe(400);
+    expect((await phone("Ala").post("", "{zepsute")).status).toBe(400);
+    const { code } = await party();
+    expect((await phone("Ola").post(`/${code}/join`, { nick: 3 })).status).toBe(400);
+    expect((await phone(null).post(`/${code}/join`, { nick: "Ola" })).status).toBe(400);
+  });
+  it("zajęty nick i koniec imprezy to odmowa z powodem", async () => {
+    const { code, ala } = await party("Ola");
+    expect(await phone("X").post(`/${code}/join`, { nick: "ola" })).toMatchObject({ status: 409, json: { refusal: "nick" } });
+    await ala.post(`/${code}/admin`, { type: "end" });
+    expect(await phone("X").post(`/${code}/join`, { nick: "Kuba" })).toMatchObject({ status: 409, json: { refusal: "ended" } });
+  });
+  it("trzy nowe imprezy na godzinę z jednego adresu", async () => {
+    for (let i = 0; i < 3; i++) expect((await phone("Ala").post("", { nick: "Ala" })).status).toBe(200);
+    expect((await phone("Ala").post("", { nick: "Ala" })).status).toBe(429);
+    expect((await phone("Ala", "10.0.0.2").post("", { nick: "Ala" })).status).toBe(200);
+    now += HOUR + 1;
+    expect((await phone("Ala").post("", { nick: "Ala" })).status).toBe(200);
+  });
+  it("dwadzieścia złych kodów na minutę, a uczestnicy z tego samego adresu dalej widzą salę", async () => {
+    const { code, ala } = await party();
+    for (let i = 0; i < 20; i++) expect((await phone(null).get("/ZZZZ")).status).toBe(404);
+    for (const path of ["/ZZZZ", "/ZZZZ/tv", `/${code}`]) expect((await phone(null).get(path)).status).toBe(429);
+    expect((await phone("Y").post("/ZZZZ/join", { nick: "Y" })).status).toBe(429);
+    expect((await ala.get(`/${code}/hall`)).status).toBe(200);
+    now += 60_001;
+    expect((await phone(null).get(`/${code}`)).status).toBe(200);
+  });
+});
+
+describe("sala", () => {
+  it("pokazuje osoby, stoły i tabelę; obcy dostaje 401", async () => {
+    const { code, ala, others: [ola] } = await party("Ola", "Kuba");
+    live = [table()];
+    await ola.get(`/${code}/hall`);
+    const { json } = await ala.get(`/${code}/hall`);
+    expect(json).toMatchObject({ code, name: "Sylwester", me: 1, admin: true, matches: 0, invites: [] });
+    expect(json.people).toEqual([
+      { id: 1, nick: "Ala", admin: true, status: "table", table: "STOL" },
+      { id: 2, nick: "Ola", admin: false, status: "hall", table: null },
+      { id: 3, nick: "Kuba", admin: false, status: "away", table: null },
+    ]);
+    expect(json.tables).toEqual([{ code: "STOL", gameId: "kapsle", phase: "playing", free: 4, elapsedMs: 5000, players: table().players }]);
+    expect(json.standings).toHaveLength(3);
+    expect((await phone("Obcy").get(`/${code}/hall`)).status).toBe(401);
+    expect((await phone(null).get(`/${code}/hall`)).status).toBe(401);
+  });
+  it("kto nie pytał od 15 s, jest poza salą", async () => {
+    const { code, ala, others: [ola] } = await party("Ola");
+    await ola.get(`/${code}/hall`);
+    now += 14_000;
+    expect((await ala.get(`/${code}/hall`)).json.people[1].status).toBe("hall");
+    now += 2000;
+    expect((await ala.get(`/${code}/hall`)).json.people[1].status).toBe("away");
+  });
+  it("stołu, przy którym nikt nie ma połączenia, nie widać", async () => {
+    const { code, ala } = await party();
+    live = [table({ players: [{ nick: "Ola", connected: false }] })];
+    expect((await ala.get(`/${code}/hall`)).json.tables).toEqual([]);
+    expect((await phone(null).get(`/${code}/tv`)).json.tables).toEqual([]);
+  });
+  it("sala, TV i podsumowanie nie niosą klucza, skrótu, IP ani id uczestników stołu", async () => {
+    const { code, ala, id } = await party("Ola");
+    live = [table()];
+    stats.impreza.record(id, { gameId: "kapsle", rows: [{ id: 1, place: 1 }, { id: 2, place: 2 }], seconds: 60 }, now);
+    const answers = [await ala.get(`/${code}/hall`), await phone(null).get(`/${code}/tv`)];
+    await ala.post(`/${code}/admin`, { type: "end" });
+    answers.push(await ala.get(`/${code}/summary`), await phone(null).get(`/${code}/summary`));
+    for (const { status, text, headers } of answers) {
+      expect(status).toBe(200);
+      expect(text).not.toMatch(/klucz|hash|10\.0\.0|members|session/i);
+      expect(text).not.toMatch(/[0-9a-f]{32}/);
+      expect(headers.get("cache-control")).toBe("no-store");
+    }
+  });
+});
+
+describe("TV i podsumowanie", () => {
+  it("TV bez klucza widzi dziesiątkę, wyniki i liczby", async () => {
+    const { code, id } = await party(...Array.from({ length: 11 }, (_, i) => `Gosc${i}`));
+    stats.impreza.record(id, { gameId: "kapsle", rows: [{ id: 2, place: 1 }, { id: 1, place: 2 }], seconds: 60 }, now);
+    const { json } = await phone(null).get(`/${code}/tv`);
+    expect(json).toMatchObject({ code, name: "Sylwester", people: 12, matches: 1, last: [{ gameId: "kapsle", winners: ["Gosc0"], players: ["Gosc0", "Ala"] }] });
+    expect(json.top).toHaveLength(10);
+    expect(json.top[0]).toMatchObject({ nick: "Gosc0", points: 4, place: 1 });
+  });
+  it("podsumowanie jest dopiero po końcu, a sala i TV odsyłają do niego przez 410", async () => {
+    const { code, ala, others: [ola] } = await party("Ola");
+    expect((await ala.get(`/${code}/summary`)).status).toBe(409);
+    await ala.post(`/${code}/admin`, { type: "end" });
+    expect((await ola.get(`/${code}/hall`)).status).toBe(410);
+    expect((await phone(null).get(`/${code}/tv`)).status).toBe(410);
+    expect((await ola.get(`/${code}/summary`)).json).toMatchObject({ name: "Sylwester", me: 2, matches: 0 });
+    expect((await phone(null).get(`/${code}/summary`)).json.me).toBeNull();
+  });
+});
+
+describe("administrator", () => {
+  it("gość dostaje 403, obcy 401, a zła akcja 400", async () => {
+    const { code, ala, others: [ola] } = await party("Ola");
+    expect((await ola.post(`/${code}/admin`, { type: "end" })).status).toBe(403);
+    expect((await phone("Obcy").post(`/${code}/admin`, { type: "end" })).status).toBe(401);
+    expect((await ala.post(`/${code}/admin`, { type: "points", member: 2 })).status).toBe(400);
+    expect(await ala.post(`/${code}/admin`, { type: "remove", member: 1 })).toMatchObject({ status: 409, json: { refusal: "lastAdmin" } });
+    expect([closed, unseated]).toEqual([[], []]);
+  });
+  it("usunięcie i zwolnienie nicku zabiera też miejsce przy stole, a koniec zamyka stoły", async () => {
+    const { code, ala, id, others: [ola] } = await party("Ola", "Kuba");
+    expect((await ala.post(`/${code}/admin`, { type: "remove", member: 2 })).status).toBe(204);
+    expect((await ala.post(`/${code}/admin`, { type: "release", member: 3 })).status).toBe(204);
+    expect(unseated).toEqual([2, 3]);
+    expect((await ola.get(`/${code}/hall`)).status).toBe(401);
+    expect((await ala.post(`/${code}/admin`, { type: "end" })).status).toBe(204);
+    expect(closed).toEqual([id]);
+  });
+});
+
+describe("sprzątanie", () => {
+  it("kończy bezczynną imprezę, ale nie taką z działającym stołem", async () => {
+    const { code, id } = await party();
+    now += PARTY_IDLE_HOURS * HOUR;
+    live = [table()];
+    api.sweep();
+    expect(stats.impreza.find(code)!.ended).toBe(false);
+    live = [];
+    api.sweep();
+    expect(stats.impreza.find(code)!.ended).toBe(true);
+    expect(closed).toEqual([id]);
+  });
+});
