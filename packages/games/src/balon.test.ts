@@ -11,8 +11,8 @@ import { BALLOONS, balon as game, LIMITS, MAX_SAFE, MIN_SAFE, type Move, score, 
 // - klient oddaje jeden wynik: liczbę stuknięć w każdym z 10 balonów (int 0-32),
 // - serwer liczy: balon z większą liczbą stuknięć niż wytrzymałość pękł i daje 0, inaczej daje tyle punktów, ile stuknięć,
 // - więcej punktów wyżej, przy równych mniej pękniętych balonów; zwycięzca tylko przy 2+ graczach i bez remisu,
-// - po limicie czasu pusta lista, czyli najgorszy wynik: 0 punktów i 10 pękniętych,
-// - ruch progress zgłasza liczbę zakończonych balonów (1-9) do podglądu u rywali i nie odnawia limitu.
+// - po limicie czasu brakujący balon liczy się jak pęknięty; bez żadnego balonu to najgorszy wynik: 0 punktów i 10 pękniętych,
+// - ruch progress niesie dotychczasowe stuknięcia (1-10): do podglądu u rywali i do wyniku po limicie; nie odnawia limitu.
 
 const A = "ania";
 const B = "bartek";
@@ -20,7 +20,8 @@ const C = "celina";
 
 const fresh = (players = [A, B], seed = 1) => game.setup(players, createRng(seed));
 const result = (pumps: number[]): Move => ({ type: "result", pumps });
-const progress = (done: number): Move => ({ type: "progress", done });
+/** Postęp po `done` balonach; same liczby są tu bez znaczenia. */
+const progress = (done: number): Move => ({ type: "progress", pumps: Array<number>(done).fill(3) });
 /** Gracz zgarnia każdy balon `margin` stuknięć przed wytrzymałością, a `popped` pierwszych rozrywa. */
 const taps = (s: State, margin = 0, popped = 0) => s.limits.map((limit, i) => (i < popped ? limit + 1 : Math.max(0, limit - margin)));
 const play = (s: State, margin = 0, popped = 0) => result(taps(s, margin, popped));
@@ -171,7 +172,7 @@ describe("walidacja", () => {
     expect(parses({ type: "result", pumps: ["5"] })).toBe(false);
     expect(parses({ type: "result", pumps: Array(BALLOONS + 1).fill(1) })).toBe(false);
     expect(parses({ type: "progress" })).toBe(false);
-    expect(parses({ type: "progress", done: "3" })).toBe(false);
+    expect(parses({ type: "progress", pumps: ["3"] })).toBe(false);
     expect(parses({ type: "skok" })).toBe(false);
   });
 });
@@ -268,12 +269,12 @@ describe("postęp", () => {
 
   test.each([
     ["zero", progress(0)],
-    ["ostatni balon (to już wynik)", progress(BALLOONS)],
-    ["ułamek", progress(1.5)],
+    ["za dużo", progress(BALLOONS + 1)],
+    ["ułamek", { type: "progress", pumps: [1.5] } as Move],
   ])("odrzucony: %s", (_, move) => expect(accepts(s, A, move)).toBe(false));
-  test("pierwszy i przedostatni balon przechodzą", () => {
+  test("pierwszy i ostatni balon przechodzą", () => {
     expect(accepts(s, A, progress(1))).toBe(true);
-    expect(accepts(s, A, progress(BALLOONS - 1))).toBe(true);
+    expect(accepts(s, A, progress(BALLOONS))).toBe(true);
   });
   test("obcy gracz", () => expect(accepts(s, C, progress(3))).toBe(false));
   test("po oddaniu wyniku", () => expect(accepts(send(s, A, play(s)), A, progress(3))).toBe(false));
@@ -281,5 +282,43 @@ describe("postęp", () => {
   test("limit tury ma stały klucz, więc postęp go nie odnawia", () => {
     expect(game.turn!(s)).toEqual({ key: "run", seconds: game.turnSeconds });
     expect(game.turn!(send(s, A, progress(5)))).toEqual(game.turn!(s));
+  });
+});
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe stuknięcia).
+describe("limit czasu po rozegranych balonach", () => {
+  const s = game.setup([A, B], createRng(1));
+  const part = taps(s, 1, 1).slice(0, 7);
+  const timeout = (state: State) => {
+    const move = game.timeoutMove!(state, A, createRng(1));
+    expect(game.moveSchema.safeParse(move).success).toBe(true);
+    expect(game.validateMove(state, A, move, { source: "timeout" })).toBe(true);
+    return game.applyMove(state, A, move, createRng(1));
+  };
+
+  test("zgarnięte balony zostają, brakujące liczą się jak pęknięte", () => {
+    const after = timeout(send(s, A, { type: "progress", pumps: part }));
+    expect(after.results[A]).toEqual({ score: sum(part.slice(1)), popped: 1 + 3 });
+    expect(after.pumps[A]).toEqual(part);
+  });
+
+  test("limit w odsłonie ostatniego balonu daje pełny wynik", () => {
+    expect(timeout(send(s, A, { type: "progress", pumps: taps(s) })).results[A]).toEqual({ score: TOTAL, popped: 0 });
+  });
+
+  test("niepełny wynik przyjmuje tylko zegar serwera", () => {
+    expect(game.validateMove(s, A, result(part))).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "client" })).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "timeout" })).toBe(true);
+  });
+
+  test("liczy się ostatni postęp, a postęp rywala nic nie zmienia", () => {
+    const after = send(send(send(s, A, progress(8)), B, progress(9)), A, { type: "progress", pumps: part.slice(0, 2) });
+    expect(timeout(after).pumps[A]).toEqual(part.slice(0, 2));
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje najgorszy wynik", () => {
+    const { partial: _, ...old } = s;
+    expect(timeout(old).pumps[A]).toEqual([]);
   });
 });

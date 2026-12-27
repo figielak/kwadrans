@@ -7,14 +7,15 @@ import { GAP, kropki as game, MAX, MIN, type Move, ROUNDS, type State, TOTAL, ty
 // - rundy idą od najmniejszej liczby kropek do największej,
 // - odpowiedź to 10 liczb całkowitych 0-99; wynik = suma błędów |odpowiedź − liczba|,
 // - mniejsza suma wyżej; pusta odpowiedź (limit czasu) dostaje w każdej rundzie max(n, 99-n),
-// - ruch progress zgłasza liczbę odpowiedzianych rund (1-9) do podglądu u rywali i nie odnawia limitu.
+// - ruch progress niesie dotychczasowe odpowiedzi (1-10): do podglądu u rywali i do wyniku po limicie; nie odnawia limitu.
 
 const A = "ania";
 const B = "bartek";
 const C = "celina";
 
 const result = (answers: number[]): Move => ({ type: "result", answers });
-const progress = (done: number): Move => ({ type: "progress", done });
+/** Postęp po `done` rundach; same liczby są tu bez znaczenia. */
+const progress = (done: number): Move => ({ type: "progress", answers: Array<number>(done).fill(3) });
 const counts = (s: State) => s.rounds.map((r) => r.length);
 
 function send(s: State, player: string, move: Move): State {
@@ -130,8 +131,8 @@ describe("postęp", () => {
 
   test.each([
     ["zero", progress(0)],
-    ["ostatnia runda (to już wynik)", progress(ROUNDS)],
-    ["ułamek", progress(1.5)],
+    ["za dużo", progress(ROUNDS + 1)],
+    ["ułamek", { type: "progress", answers: [1.5] } as Move],
   ])("odrzucony: %s", (_, move) => expect(game.validateMove(s, A, move)).toBe(false));
   test("obcy gracz", () => expect(game.validateMove(s, C, progress(3))).toBe(false));
   test("po oddaniu wyniku", () => expect(game.validateMove(send(s, A, result(counts(s))), A, progress(3))).toBe(false));
@@ -146,7 +147,7 @@ describe("postęp", () => {
     expect(ok(progress(3))).toBe(true);
     expect(ok(result([]))).toBe(true);
     expect(ok({ type: "progress" })).toBe(false);
-    expect(ok({ type: "progress", done: "3" })).toBe(false);
+    expect(ok({ type: "progress", answers: ["3"] })).toBe(false);
     expect(ok({ type: "result", answers: Array(ROUNDS + 1).fill(1) })).toBe(false);
     expect(ok({ type: "skok" })).toBe(false);
   });
@@ -217,4 +218,42 @@ test("P4-032/F4-010: każdy typ ruchu bez mutacji zamrożonego wejścia i z JSON
     expect(JSON.parse(JSON.stringify(after))).toEqual(after);
     s = after;
   }
+});
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const s = game.setup([A, B], createRng(1));
+  const part = counts(s).slice(0, 7).map((n) => n + 2);
+  const timeout = (state: State) => {
+    const move = game.timeoutMove!(state, A, createRng(1));
+    expect(game.moveSchema.safeParse(move).success).toBe(true);
+    expect(game.validateMove(state, A, move, { source: "timeout" })).toBe(true);
+    return game.applyMove(state, A, move, createRng(1));
+  };
+
+  test("pomyłki z oddanych rund i najgorszy błąd za każdą brakującą", () => {
+    const after = timeout(send(s, A, { type: "progress", answers: part }));
+    expect(after.results[A]).toEqual(part.reduce((sum, a, i) => sum + Math.abs(a - counts(s)[i]), 0) + counts(s).slice(7).reduce((sum, n) => sum + Math.max(n, 99 - n), 0));
+    expect(after.answers[A]).toEqual(part);
+  });
+
+  test("limit w odsłonie ostatniej rundy daje pełny wynik", () => {
+    expect(timeout(send(s, A, { type: "progress", answers: counts(s) })).results[A]).toEqual(0);
+  });
+
+  test("niepełny wynik przyjmuje tylko zegar serwera", () => {
+    expect(game.validateMove(s, A, result(part))).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "client" })).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "timeout" })).toBe(true);
+  });
+
+  test("liczy się ostatni postęp, a postęp rywala nic nie zmienia", () => {
+    const after = send(send(send(s, A, progress(8)), B, progress(9)), A, { type: "progress", answers: part.slice(0, 2) });
+    expect(timeout(after).answers[A]).toEqual(part.slice(0, 2));
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje najgorszy wynik", () => {
+    const { partial: _, ...old } = s;
+    expect(timeout(old).answers[A]).toEqual([]);
+  });
 });
