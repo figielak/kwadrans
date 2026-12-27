@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupKey, PARTY_ACTIONS, PARTY_NAME_MAX, partyPoints, partyTable, partyTitles, type PartyMember, type PartyResult } from "./impreza.ts";
+import { lineupKey, PARTY_ACTIONS, PARTY_NAME_MAX, partyDuels, partyPoints, partyTable, partyTitles, type PartyMember, type PartyResult } from "./impreza.ts";
 import { CUP_ID, GAMES, MINI_GAME_IDS, PARTY_GAME_IDS, partyGameKey, TOURNAMENT_ID } from "./index.ts";
 
 const [ALA, OLA, KUBA, IGOR] = [1, 2, 3, 4];
@@ -145,5 +145,22 @@ describe("gry i dane z sieci", () => {
     expect(PARTY_ACTIONS.admin.safeParse({ type: "points", member: 3 }).success).toBe(false);
     expect(PARTY_ACTIONS.invite.safeParse({ member: 3, table: "ABCD" }).success).toBe(true);
     expect(PARTY_ACTIONS.invite.safeParse({ member: 1.5, table: "ABCD" }).success).toBe(false);
+  });
+});
+
+describe("partyDuels", () => {
+  test("liczy, kto był wyżej; równe miejsce nikomu nie daje punktu, ale partia jest wspólna", () => {
+    const results = party(["kapsle", at([ALA, OLA], 2, 1)], ["statki", at([ALA, OLA], 2, 1)], ["minigolf", at([ALA, OLA], 1, 2)], ["stoper", at([ALA, OLA], 1, 1)]);
+    expect(partyDuels(results, members, 5)).toEqual([{ nicks: ["Ola", "Ala"], wins: [2, 1], matches: 4 }]);
+  });
+  test("najpierw pary z największą liczbą wspólnych partii, potem kolejność tabeli, najwyżej tyle, ile trzeba", () => {
+    const results = party(["kapsle", at([ALA, OLA, KUBA], 3, 1, 2)], ["statki", at([ALA, KUBA], 1, 2)]);
+    expect(partyDuels(results, members, 5).map((d) => d.nicks.join("-"))).toEqual(["Ala-Kuba", "Ola-Ala", "Ola-Kuba"]);
+    expect(partyDuels(results, members, 5)[0]).toEqual({ nicks: ["Ala", "Kuba"], wins: [1, 1], matches: 2 });
+    expect(partyDuels(results, members, 1)).toHaveLength(1);
+  });
+  test("bez partii i bez osób usuniętych z imprezy", () => {
+    expect(partyDuels([], members, 5)).toEqual([]);
+    expect(partyDuels(party(["kapsle", at([ALA, OLA], 1, 2)]), members.slice(1), 5)).toEqual([]);
   });
 });

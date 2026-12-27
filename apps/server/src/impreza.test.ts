@@ -121,11 +121,19 @@ describe("wyniki", () => {
     const { impreza, party, ids: [ala, ola] } = setup(["Ala", "Ola"]);
     impreza.record(party, { gameId: "kapsle", rows: win(ala, ola), seconds: 60 }, T);
     impreza.record(party, { gameId: "statki", rows: win(ola, ala), seconds: 60 }, T);
-    expect(impreza.last(party, 5).map(({ gameId, winners, players }) => ({ gameId, winners, players }))).toEqual([
-      { gameId: "statki", winners: ["Ola"], players: ["Ola", "Ala"] },
-      { gameId: "kapsle", winners: ["Ala"], players: ["Ala", "Ola"] },
+    expect(impreza.last(party, 5, T + 90_000)).toMatchObject([
+      { gameId: "statki", agoMs: 90_000, players: [{ nick: "Ola", place: 1, points: 4 }, { nick: "Ala", place: 2, points: 1 }] },
+      { gameId: "kapsle", agoMs: 90_000, players: [{ nick: "Ala", place: 1, points: 4 }, { nick: "Ola", place: 2, points: 1 }] },
     ]);
-    expect(impreza.last(party, 1)).toHaveLength(1);
+    expect(impreza.last(party, 1, T)).toHaveLength(1);
+  });
+  it("tabela TV zna miejsca sprzed ostatniej partii", () => {
+    const { impreza, party, ids: [ala, ola, kuba] } = setup(["Ala", "Ola", "Kuba"]);
+    const places = () => impreza.tvStandings(party).map(({ nick, place, was }) => [nick, place, was]);
+    expect(places()).toEqual([["Ala", 1, 1], ["Ola", 1, 1], ["Kuba", 1, 1]]);
+    impreza.record(party, { gameId: "kapsle", rows: win(ala, ola), seconds: 60 }, T);
+    impreza.record(party, { gameId: "statki", rows: win(kuba, ola), seconds: 60 }, T);
+    expect(places()).toEqual([["Ala", 1, 1], ["Kuba", 1, 3], ["Ola", 3, 2]]);
   });
   it("podsumowanie liczy partie, czas i najczęstszego współgracza", () => {
     const { impreza, party, ids: [ala, ola, kuba] } = setup(["Ala", "Ola", "Kuba"]);

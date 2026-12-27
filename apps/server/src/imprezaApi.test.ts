@@ -227,13 +227,13 @@ describe("zaproszenia", () => {
 });
 
 describe("TV i podsumowanie", () => {
-  it("TV bez klucza widzi dziesiątkę, wyniki i liczby", async () => {
+  it("TV bez klucza widzi całą tabelę, wyniki, pary i liczby", async () => {
     const { code, id } = await party(...Array.from({ length: 11 }, (_, i) => `Gosc${i}`));
     stats.impreza.record(id, { gameId: "kapsle", rows: [{ id: 2, place: 1 }, { id: 1, place: 2 }], seconds: 60 }, now);
     const { json } = await phone(null).get(`/${code}/tv`);
-    expect(json).toMatchObject({ code, name: "Sylwester", people: 12, matches: 1, last: [{ gameId: "kapsle", winners: ["Gosc0"], players: ["Gosc0", "Ala"] }] });
-    expect(json.top).toHaveLength(10);
-    expect(json.top[0]).toMatchObject({ nick: "Gosc0", points: 4, place: 1 });
+    expect(json).toMatchObject({ code, name: "Sylwester", people: 12, matches: 1, last: [{ gameId: "kapsle", agoMs: 0, players: [{ nick: "Gosc0", points: 4 }, { nick: "Ala", points: 1 }] }], duels: [{ nicks: ["Gosc0", "Ala"], wins: [1, 0], matches: 1 }] });
+    expect(json.standings).toHaveLength(12);
+    expect(json.standings[0]).toMatchObject({ nick: "Gosc0", points: 4, place: 1 });
   });
   it("podsumowanie jest dopiero po końcu, a sala i TV odsyłają do niego przez 410", async () => {
     const { code, ala, others: [ola] } = await party("Ola");
