@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 36-czolko
-Task: none
-Next: 36-01 Rules in the sources of truth (phase 35 is planned too, 0/15)
+Phase: 35-impreza
+Task: 35-02
+Next: 35-02 Tests of the party rules
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

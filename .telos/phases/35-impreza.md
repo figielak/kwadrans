@@ -24,7 +24,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - **End**: the admin ends it, or it ends by itself after 12 h without a join or a result when no table is live. Ending closes the tables; a running match does not count, and the confirmation says how many are running.
 
 ## Tasks
-- [ ] **35-01 Rules and platform docs**
+- [x] **35-01 Rules and platform docs**
   `KONCEPT.md`: new section „Impreza” (what it is, table = room, hall, TV, summary), platform rules (points, limits, end, identity), API and tables in §3-4; correct „Do 6 graczy”, „Brak publicznej listy pokoi” and the IP limit where Impreza differs. `ZASADY-GIER.md`: scoring section next to Turniej with one worked example. Write the Decisions above in Polish, no em-dashes.
   Accept: every number from Decisions appears once in the right source file.
 - [ ] **35-02 Tests of the party rules**

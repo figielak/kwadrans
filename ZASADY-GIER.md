@@ -2102,3 +2102,28 @@ Ryba odblokowana nową wędką płaci przeciętnemu graczowi za minutę mniej wi
 
 Połów tygodnia (faza 28, 900 tygodni na łowisko): w najlepszym z trzech podejść dobry gracz wygrywa z przeciętnym w około 82% tygodni, a przeciętny ze słabym w około 97%.
 Za pełne monety i z wędką do każdej ryby dobry wygrywał w 89-99%, a na Jeziorze i w Głębinie największy cień był najlepszy także dla przeciętnego.
+
+## 20. Impreza (`impreza`)
+
+Wspólna punktacja wielu stołów. Impreza nie jest grą z rejestru `GAMES`; czym jest i jakie ma limity: `KONCEPT.md` §2.7. Zasady w `impreza.ts`.
+
+### Punkty
+
+- Liczą się tylko ukończone partie co najmniej dwóch osób. Walkower, partia przerwana i gra w pojedynkę nie dają nic.
+- Każdy przy stole dostaje 1 punkt za grę, a pierwsze miejsce 3 punkty więcej, czyli razem 4. Wspólne pierwsze miejsce daje premię każdemu, kto je zajął, chyba że zajęli je wszyscy: wtedy premii nie ma.
+- Od trzeciej partii tej samej gry w tym samym składzie jest tylko punkt za grę. Liczą się wszystkie partie imprezy, nie tylko kolejne; inny skład ma własny licznik, a kolejność osób nie ma znaczenia.
+- Wszystkie pojedyncze mini-gry to dla tego licznika jedna gra (`mini`), bo trwają po minucie.
+- Turniej, Szybka seria i Igrzyska to jedna partia, punktowana na końcu według tabeli serii. Gry w środku nie dają punktów imprezy. Turniej i Szybka seria mają wspólny licznik.
+
+Przykład: Ala, Ola i Kuba grają trzy razy w Kapsle i za każdym razem wygrywa Ala. Ala ma 4 + 4 + 1 = 9 punktów, Ola i Kuba po 3. Gdy do czwartej partii dosiądzie się Igor, skład jest nowy i wygrana znowu daje 4.
+
+### Tabela
+
+- Kolejność: punkty, wygrane, mniej partii, wcześniejsze dołączenie. Równe punkty i wygrane to to samo miejsce; dalsze kryteria ustalają tylko kolejność wierszy.
+- Wygrana to pierwsze miejsce, także wspólne, byle nie wszystkich. Liczy się też wtedy, gdy powtórka nie dała premii.
+- W tabeli stoi każdy uczestnik, także bez partii.
+
+### Tytuły
+
+Po co najmniej dwóch partiach: najwięcej wygranych, najwięcej partii, najwięcej różnych rywali, nierozłączna para (najwięcej wspólnych partii, co najmniej dwie) i gra imprezy (najczęściej grana).
+Remis rozstrzyga kolejność tabeli, a przy grze ta, w którą zagrano wcześniej. Tytuł bez żadnej wygranej się nie pojawia.
