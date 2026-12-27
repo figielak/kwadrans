@@ -8,12 +8,14 @@ const text = (p) => p.evaluate(() => document.body.innerText);
 const sees = (p, what, ms = 8000) => until(async () => (await text(p)).includes(what), `„${what}”`, ms).then(() => true, () => false);
 const snap = async (p, name) => { if (out) { await sleep(500); await p.screenshot({ path: `${out}/${name}.png` }); } };
 
+/** Klucz idzie w nagłówku, więc bez polskich znaków i spacji. */
+const keyOf = (nick) => `klucz-urzadzenia-${nick.replace(/\W/g, "-")}`;
 /** Impreza przez API; każdy telefon dostaje swój zapis, jakby dołączył z ekranu głównego. */
 async function party(w, ...nicks) {
-  const ask = (path, nick, body) => fetch(`${w.url}/api/impreza${path}`, { method: "POST", headers: { "content-type": "application/json", "x-impreza-key": `klucz-urzadzenia-${nick}` }, body: JSON.stringify(body) });
+  const ask = (path, nick, body) => fetch(`${w.url}/api/impreza${path}`, { method: "POST", headers: { "content-type": "application/json", "x-impreza-key": keyOf(nick) }, body: JSON.stringify(body) });
   const { code } = await (await ask("", nicks[0], { nick: nicks[0], name: "Sylwester" })).json();
   for (const nick of nicks.slice(1)) await ask(`/${code}/join`, nick, { nick });
-  const phone = async (nick) => { const p = await w.phone(nick, { "mg.impreza": JSON.stringify([{ code, key: `klucz-urzadzenia-${nick}`, name: "", nick, at: Date.now(), inside: true }]) }); p.on("pageerror", (e) => failed.push(`${nick}: ${e.message}`)); await p.goto(w.url); return p; };
+  const phone = async (nick) => { const p = await w.phone(nick, { "mg.impreza": JSON.stringify([{ code, key: keyOf(nick), name: "", nick, at: Date.now(), inside: true }]) }); p.on("pageerror", (e) => failed.push(`${nick}: ${e.message}`)); await p.goto(w.url); return p; };
   return { code, phone, admin: (body) => ask(`/${code}/admin`, nicks[0], body) };
 }
 
@@ -56,11 +58,32 @@ await Promise.all([
     await o.open(); await o.fill("#room-code", code); ok("zajęty nick: prośba o inny, kod zostaje", (await sees(o, "Ten nick jest już na imprezie")) && (await o.locator("#room-code").inputValue()) === code && (await o.evaluate(() => document.activeElement.id)) === "nick"); await snap(o, "impreza-07-zajety-nick");
     await o.fill("#nick", "Ola"); await o.keyboard.press("Enter"); ok("po nowym nicku od razu sala", await sees(o, "Nowy stół"));
     await k.open(`/?kod=${code}`); await k.tap2("Dołącz", true); await k.fill("#nick", "Kuba"); await k.keyboard.press("Enter"); ok("link i brak nicku: nick, potem sala", (await sees(k, "Nowy stół")) && !k.url().includes("kod="));
-    await o.tap2("Wyjdź z imprezy"); ok("po wyjściu jest wiersz powrotu", await sees(o, "Wróć do imprezy")); await snap(o, "impreza-08-powrot"); await o.getByRole("button", { name: /Wróć do imprezy/ }).click(); ok("powrót jako ta sama osoba", (await sees(o, "Nowy stół")) && (await text(o)).split("Ola").length === 2);
+    await o.tap2("Wyjdź z imprezy"); ok("po wyjściu jest wiersz powrotu", await sees(o, "Wróć do imprezy")); await snap(o, "impreza-08-powrot"); await o.getByRole("button", { name: /Wróć do imprezy/ }).click(); ok("powrót jako ta sama osoba", (await sees(o, "Osoby")) && (await text(o)).split("Ola").length === 2);
     await o.tap2("Wyjdź z imprezy"); await sees(o, "Ze znajomymi");
     const key = await a.evaluate(() => JSON.parse(localStorage.getItem("mg.impreza"))[0].key); await fetch(`${w.url}/api/impreza/${code}/admin`, { method: "POST", headers: { "content-type": "application/json", "x-impreza-key": key }, body: JSON.stringify({ type: "end" }) });
     await o.reload(); ok("po końcu wiersz prowadzi do wyników", await sees(o, "Wyniki imprezy")); await o.getByRole("button", { name: /Wyniki imprezy/ }).click(); ok("i otwiera podsumowanie", await sees(o, "Impreza się skończyła"));
     const z = await w.phone("Zuza"); await z.open(); await z.fill("#room-code", code); ok("obcy dostaje powód, że impreza się skończyła", await sees(z, "Ta impreza już się skończyła"));
+  }),
+  world("sala", async (w) => {
+    // 30 osób i 12 stołów przez API i połączenia botów; wyniki dopisuje prawdziwa seria partii w 35-14, tu liczy się układ.
+    const nicks = ["Ala", ...Array.from({ length: 29 }, (_, n) => (n % 7 ? `Gość ${n + 1}` : `Długinickgościa${String(n).slice(-1)}`))];
+    const i = await party(w, ...nicks), a = await i.phone("Ala"), look = async (p, name) => { await sleep(500); await snap(p, name); const f = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth, small: [...document.querySelectorAll("button")].filter((e) => e.offsetWidth && Math.min(e.offsetWidth, e.offsetHeight) < 48).map((e) => e.textContent) })); ok(`${name}: bez przewijania w bok, pola 48 px`, f.wide === 360 && !f.small.length, JSON.stringify(f)); };
+    await sees(a, "Osoby"); await look(a, "impreza-09-30-osob");
+    for (const n of nicks.slice(1, 13)) await w.table(i.code, n, keyOf(n));
+    ok("12 stołów i blokada kolejnego", (await sees(a, "Jest już 12 stołów")) && await a.getByRole("button", { name: "Nowy stół" }).isDisabled()); await look(a, "impreza-10-12-stolow");
+    await a.setViewportSize({ width: 360, height: 2600 }); await snap(a, "impreza-11-cala"); await a.setViewportSize({ width: 360, height: 640 });
+    const gosc = nicks[20]; await a.locator('[data-spot="osoba-21"]').click(); await sleep(300); await look(a, "impreza-12-osoba"); await a.tap2("Nadaj rolę administratora"); await until(async () => !(await a.getByRole("button", { name: "Nadaj rolę administratora" }).count()), "rola"); ok("nadanie roli znika z okna po zmianie", (await text(a)).includes("Administrator · "));
+    await a.tap2("Zwolnij nick"); await snap(a, "impreza-13-zwolnij"); await a.tap2("Zwolnij nick"); await until(() => a.evaluate(() => !document.querySelector("dialog[open]")), "okno zamknięte"); const nowy = await w.phone(gosc); await nowy.open(); await nowy.fill("#room-code", i.code); ok("nowy telefon przejmuje zwolniony nick", await sees(nowy, "Osoby"));
+    await a.locator('[data-spot="osoba-22"]').click(); await a.tap2("Usuń z imprezy"); await a.tap2("Usuń z imprezy"); await until(async () => !(await a.locator('[data-spot="osoba-22"]').count()), "usunięcie"); ok("usunięta osoba znika od razu, nie po 3 s", true);
+    ok("gość nie ma akcji administratora", !(await text(nowy)).includes("Zakończ imprezę")); await nowy.locator('[data-spot="osoba-2"]').click(); await nowy.locator("dialog[open]").getByRole("button", { name: "Dosiądź się" }).click(); ok("z okna osoby można usiąść do jej stołu", await until(() => nowy.evaluate(() => localStorage.getItem("mg.token")), "stół").then(() => true, () => false));
+    await a.tap2("Zakończ imprezę"); await sleep(300); await snap(a, "impreza-14-koniec"); await a.locator("dialog[open]").getByRole("button", { name: "Zakończ imprezę" }).click(); ok("koniec z sali otwiera podsumowanie", await sees(a, "Impreza się skończyła"));
+  }),
+  world("osiem", async (w) => {
+    const nicks = ["Ala", "Ola", "Kuba", "Zuza", "Igor", "Maja", "Bartek", "Ewa"], i = await party(w, ...nicks);
+    const b = await w.table(i.code, "Ola", "klucz-urzadzenia-Ola"), c = await w.table(i.code, "Kuba", "klucz-urzadzenia-Kuba", b.roomId); await w.table(i.code, "Zuza", "klucz-urzadzenia-Zuza");
+    let v; b.onMessage("room", (x) => (v = x)); b.send("pickGame", { gameId: "stoper" }); await sleep(200); c.send("ready", { ready: true }); await sleep(200); b.send("start"); await until(() => v?.phase === "playing", "start"); b.send("begin"); c.send("begin"); await until(() => !v.game.intro, "odliczanie");
+    const a = await i.phone("Ala"); ok("trwająca partia do oglądania", await sees(a, "Oglądaj")); await sleep(400); b.send("move", { type: "result", deviation: 50 }); c.send("move", { type: "result", deviation: 90 });
+    ok("punkty na sali najpóźniej po kolejnym pytaniu", await sees(a, "Punkty", 4500)); const t = await text(a); ok("zwycięzca prowadzi z 4 punktami", /1\.\s+Ola\s+4/.test(t), JSON.stringify(t.slice(t.indexOf("Punkty"), t.indexOf("Osoby")))); await snap(a, "impreza-15-osiem");
   }),
   world("kody", async (w) => {
     const b = await w.bot("Ola"), p = await w.phone("Bartek"); await p.open(); await p.fill("#room-code", b.code); await until(() => b.view.players.length === 2, "pokój"); ok("kod pokoju dalej prowadzi do pokoju", true);

@@ -1,5 +1,5 @@
 import { Client, type Room } from "@colyseus/sdk";
-import type { Duel, HistoryRow, Insights, PartySummary, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
 import { currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
@@ -245,6 +245,9 @@ const REFUSALS: Record<string, string> = {
   nick: "Ten nick jest już na imprezie. Wpisz inny.",
   full: "Na tej imprezie nie ma już miejsc.",
   ended: "Ta impreza już się skończyła.",
+  forbidden: "Nie masz już roli administratora.",
+  unknown: "Tej osoby nie ma już na imprezie.",
+  lastAdmin: "Najpierw nadaj rolę administratora komuś innemu.",
 };
 /** Odmowa dołączenia; `refusal` mówi ekranowi, co poprawić. */
 export class PartyRefusal extends Error {
@@ -288,6 +291,12 @@ export async function joinParty(code: string, nick: string): Promise<SavedParty>
   if (answer.status !== 200) throw partyError(answer);
   write(NICK_KEY, nick);
   return enterParty(code, key, "", nick);
+}
+
+/** Akcja administratora; odmowa i brak połączenia to wyjątek z tekstem dla gracza. */
+export async function partyAdmin(party: SavedParty, action: PartyAdminAction): Promise<void> {
+  const answer = await askParty(`/${party.code}/admin`, party.key, action);
+  if (answer.status !== 204) throw partyError(answer);
 }
 
 /** Czy kod prowadzi do imprezy, i jakiej. */

@@ -28,7 +28,7 @@ describe("stół na sali", () => {
     expect(tableState(table({ phase: "playing", elapsedMs: 250_000, free: 2 }))).toEqual({ title: "Kapsle", note: "Grają od 4 min", action: "Oglądaj", open: true });
     expect(tableState(table({ phase: "playing", elapsedMs: 20_000 })).note).toBe("Grają od chwili");
     expect(tableState(table({ free: 0, phase: "playing", elapsedMs: 60_000 }))).toMatchObject({ action: "Pełny", open: false });
-    expect(tableState(table({ phase: "over", free: 3 })).note).toBe("Po partii, 3 wolne miejsca");
+    expect(tableState(table({ phase: "over", free: 3 })).note).toBe("3 wolne miejsca");
   });
   test("koniec imprezy mówi, ile partii przepadnie", () => {
     const playing = table({ phase: "playing" });

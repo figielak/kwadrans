@@ -244,6 +244,15 @@ Profil: awatar 64 px z inicjałem na `raised` (bez koloru, bo kolor należy do p
 Wygrane w grach głównych mają pucharek, a nad listą stoi objaśnienie „wygrane z partii”. Pusty własny profil ma „Wróć do wyboru gry”.
 Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym temat; numer i data to druga linia. Starsze wersje to gęsta lista „Wcześniej”, zwinięta do tytułu, numeru i daty. Historia zaczyna się od 2.0.0; dopóki to jedyny wpis, sekcji „Wcześniej” nie ma.
 
+### 3.9 Sala imprezy
+
+Nagłówek: wyjście, nazwa imprezy 20 px i kod mono z udostępnianiem; pierwsza osoba, dopóki jest sama, ma kod 46 px na środku, jak w lobby.
+Stoły to kafle `surface` na całą szerokość: ikona gry na `raised`, gra 700, nicki, stan 12 px, a po prawej akcja („Dosiądź się”, „Oglądaj”, „Pełny”). Cały kafel jest przyciskiem.
+„Punkty” pojawiają się po pierwszej partii: pięć wierszy i mój, jeśli stoję niżej. Osoby to dwie kolumny kafli 52 px z inicjałem w szarym kółku; nieobecna ma kółko przygaszone, administrator koronę `gold`.
+Osoby nie mają kolorów (jest ich do 30, a kolorów sześć). Sala odświeża się co 3 s, więc kolejność stołów i osób jest stała i nic nie ucieka spod palca.
+Dotknięcie osoby otwiera okno z punktami, wygranymi i partiami; administrator ma tam też rolę, zwolnienie nicku i usunięcie, z potwierdzeniem w tym samym oknie. Odmowa serwera staje w oknie, bo toast byłby pod nim.
+Taca: jedno wypełnione „Nowy stół”. „Zakończ imprezę” to podkreślony tekst na końcu listy, tylko u administratora.
+
 ## 4. Stany
 
 | Stan | Wygląd | Przykład |

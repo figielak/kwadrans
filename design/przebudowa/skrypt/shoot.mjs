@@ -66,6 +66,13 @@ export async function world(name, fn) {
       room.onMessage("room", (v) => (b.view = v)); room.onMessage("live", () => {}); room.onMessage("react", () => {});
       bots.push(b); await until(() => b.view, "widok bota"); return b;
     },
+    /** Bot przy stole imprezy: nowym albo o podanym kodzie. */
+    async table(party, nick, partyKey, code) {
+      const c = new Client(url, { headers: { "cf-connecting-ip": "10.0.2.1" } }), options = { nick, party, partyKey };
+      const room = await (code ? c.joinById(code, options) : c.create("lobby", options));
+      for (const type of ["room", "live", "react"]) room.onMessage(type, () => {});
+      bots.push({ room }); return room;
+    },
     async shot(page, file, screen, state, wait = 700) {
       await sleep(wait);
       await page.screenshot({ path: `${OUT}/${file}.png` });

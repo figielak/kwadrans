@@ -60,7 +60,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - [x] **35-08 Home: create and join**
   `Home.tsx`: second action „Zrób imprezę” in the tray (outline, „Utwórz pokój” stays the only filled one), optional name on a small sheet, row „Wróć do imprezy”. The last typed character first asks `GET /api/impreza/:code`, then joins the party or the room; `/?kod=` works for both. A taken nick asks for another one in place, without losing the code. `design/przebudowa/skrypt/start.mjs` must still pass: Home has only 5 px to spare at 360×640.
   Accept: script passes; room by code, party by code, wrong code and taken nick each checked in the browser.
-- [ ] **35-09 Hall**
+- [x] **35-09 Hall**
   `apps/web/src/screens/Hall.tsx`, its own chunk. Top: name, code, share. Then tables (game, who plays, free places, „Dosiądź się” / „Oglądaj”), top five and my own row, people with status. Tray: „Nowy stół”. A person's sheet: points, matches, „Zagraj razem”. Admin sheet: people, grant admin, release nick, remove, „Zakończ imprezę” with confirmation. Empty states for the first person and for no tables.
   People are told apart by nick and initials, not colour: there are only 6 player colours.
   Accept: 1, 8 and 30 people with 0, 4 and 12 tables at 360×640: no sideways scroll, targets 48 px, `a11y`, `style-guard` and `words` tests pass.
@@ -104,3 +104,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - Done in 08: the tray button reads „Impreza” (label „Zrób imprezę”), because the longer text broke „Utwórz pokój” into two lines at 360 px; it hides when the code is full. The sheet and the return row are in `PartySheet.tsx`.
 - `GET /api/impreza/:code` does not count codes of live rooms as wrong, since Home asks it about every typed code.
 - „Wyniki imprezy” on Home already reopens the summary for 24 h (part of 35-13).
+- Done in 09: there is no separate admin sheet; role, release and removal sit in the person's sheet, „Zakończ imprezę” at the end of the list. „Zagraj razem” comes with invitations (35-11); until then the sheet offers the person's table.
+- Tables and people keep a fixed order (created, joined), because the hall refreshes every 3 s under a finger.
+- `chunk.ts` `lazyScreen` loads own chunks and reloads the page when a deploy removed the old file; use it for the TV page too.
+- `impreza.mjs` covers the hall with 1, 2, 8 and 30 people; `w.table` in `shoot.mjs` seats a bot at a party table.

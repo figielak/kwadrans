@@ -1,21 +1,33 @@
 import type { Room } from "@colyseus/sdk";
-import { GAMES, isMainGame, KICKED_CLOSE_CODE, PARTY_ENDED_CLOSE_CODE, type RoomView } from "@kwadrans/games";
+import { GAMES, isMainGame, KICKED_CLOSE_CODE, PARTY_ENDED_CLOSE_CODE, type PartyAdminAction, type RoomView } from "@kwadrans/games";
 import { CloseCode } from "@colyseus/sdk";
-import { useEffect, useRef, useState } from "react";
-import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAtStart, resumeRoom, returnToRoom, savedParty, sitAtTable, watchRoom } from "./net.ts";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { lazyScreen } from "./chunk.ts";
+import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyAtStart, resumeRoom, returnToRoom, savedParty, sitAtTable, watchRoom } from "./net.ts";
 import { pickScreen, type SavedParty, useHall } from "./party.ts";
 import { nickKey } from "@kwadrans/games";
 import { Evening } from "./screens/Evening.tsx";
 import { shouldSummarize } from "./screens/evening.ts";
 import { Home } from "./screens/Home.tsx";
 import { Game } from "./screens/Game.tsx";
-import { Hall } from "./screens/Hall.tsx";
-import { ImprezaSummary } from "./screens/ImprezaSummary.tsx";
 import { Glow } from "./screens/ui.tsx";
 import { Lobby } from "./screens/Lobby.tsx";
 import { MiniGames } from "./screens/MiniGames.tsx";
 import { Records } from "./screens/Records.tsx";
 import { CupSetup, Setup, TournamentSetup } from "./screens/Setup.tsx";
+
+// Impreza to rzadszy tryb: jej ekrany pobierają się dopiero przy wejściu.
+const Hall = lazyScreen(() => import("./screens/Hall.tsx").then((m) => m.Hall));
+const ImprezaSummary = lazyScreen(() => import("./screens/ImprezaSummary.tsx").then((m) => m.ImprezaSummary));
+
+const Connecting = () => (
+  <main className="grid min-h-[100dvh] place-items-center" aria-busy>
+    <Glow />
+    <p role="status" className="text-fg-muted">
+      Łączenie…
+    </p>
+  </main>
+);
 
 export function App() {
   const [room, setRoom] = useState<Room | null>(null);
@@ -103,18 +115,9 @@ export function App() {
     exit();
   };
   const screen = pickScreen({ resuming, room: !!room, evening: !!summary, ended: partyEnded, party: !!party });
-  if (screen === "connecting") {
-    return (
-      <main className="grid min-h-[100dvh] place-items-center" aria-busy>
-        <Glow />
-        <p role="status" className="text-fg-muted">
-          Łączenie…
-        </p>
-      </main>
-    );
-  }
+  if (screen === "connecting") return <Connecting />;
   if (screen === "partySummary") {
-    return <ImprezaSummary load={() => fetchPartySummary(party!)} onDone={leaveParty} />;
+    return <Suspense fallback={<Connecting />}><ImprezaSummary load={() => fetchPartySummary(party!)} onDone={leaveParty} /></Suspense>;
   }
   if (screen === "hall") {
     const gone = (why: "ended" | "lost") => {
@@ -161,6 +164,10 @@ export function App() {
 }
 
 function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string) => Promise<void>; onLeave: () => void }) {
-  const { view, silent } = useHall(party.code, () => askHall(party), onGone);
-  return <Hall code={party.code} view={view} silent={silent} {...rest} />;
+  const { view, silent, refresh } = useHall(party.code, () => askHall(party), onGone);
+  const admin = async (action: PartyAdminAction) => {
+    await partyAdmin(party, action);
+    refresh();
+  };
+  return <Suspense fallback={<Connecting />}><Hall code={party.code} view={view} silent={silent} onAdmin={admin} {...rest} /></Suspense>;
 }
