@@ -151,6 +151,9 @@ Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
 - **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
 - **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.
   Administrator może zwolnić nick: następne urządzenie, które go poda, przejmuje osobę razem z punktami.
+- **Przy stole** lobby pokazuje kod imprezy (nie stołu) i „Na salę” zamiast „Wyjdź”, a po partii zamiast tabeli wieczoru stoi linia z punktami za tę partię, sumą i miejscem na imprezie.
+- **Zaproszenia**: „Zagraj razem” w oknie osoby otwiera stół i ją zaprasza, a „Zaproś” w lobby stołu pokazuje listę osób. Zaprosić można tylko kogoś, kto jest na sali. Zaproszenie widać na sali jako pasek z „Dosiądź się” i „Nie teraz”,
+  z jedną wibracją; żyje 2 minuty, jest jedno na parę osób, tylko w pamięci serwera (restart je gubi), i znika, gdy stół się zapełni albo zapraszający od niego odejdzie.
 - **Administrator** to osoba, która założyła imprezę. Może nadać tę rolę innym, usunąć osobę i zakończyć imprezę. Impreza nie zależy od żadnego telefonu, także jego.
 - **Kod** ma ten sam format co kod pokoju i nigdy się z żadnym nie pokrywa, więc te same cztery pola na ekranie głównym służą obu.
 - **Ekran TV** (`/impreza/KOD`): strona tylko do odczytu, bez klucza i bez ukrytych informacji z gier.

@@ -247,6 +247,10 @@ const REFUSALS: Record<string, string> = {
   ended: "Ta impreza już się skończyła.",
   forbidden: "Nie masz już roli administratora.",
   unknown: "Tej osoby nie ma już na imprezie.",
+  away: "Tej osoby nie ma teraz na sali.",
+  playing: "Ta osoba siedzi już przy stole.",
+  closed: "Tego stołu już nie ma.",
+  fullTable: "Przy stole nie ma już miejsc.",
   lastAdmin: "Najpierw nadaj rolę administratora komuś innemu.",
 };
 /** Odmowa dołączenia; `refusal` mówi ekranowi, co poprawić. */
@@ -296,6 +300,12 @@ export async function joinParty(code: string, nick: string): Promise<SavedParty>
 /** Akcja administratora; odmowa i brak połączenia to wyjątek z tekstem dla gracza. */
 export async function partyAdmin(party: SavedParty, action: PartyAdminAction): Promise<void> {
   const answer = await askParty(`/${party.code}/admin`, party.key, action);
+  if (answer.status !== 204) throw partyError(answer);
+}
+
+/** Zaproszenie osoby z sali do mojego stołu. */
+export async function partyInvite(party: SavedParty, member: number, table: string): Promise<void> {
+  const answer = await askParty(`/${party.code}/invite`, party.key, { member, table });
   if (answer.status !== 204) throw partyError(answer);
 }
 

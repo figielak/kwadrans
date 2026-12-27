@@ -57,9 +57,10 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
+import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PARTY_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useDuelScores } from "./Duels.tsx";
+import { useInvite } from "./Invite.tsx";
 import { carry } from "./motion.ts";
 import { GameScene } from "./scenes.tsx";
 import { GuestWish, WishStrip } from "./Wishes.tsx";
@@ -111,7 +112,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   // Gość nie wybiera gry, tylko wskazuje, w co chce grać; drugie dotknięcie zdejmuje życzenie.
   const wish = (id: string) => send("wish", { id: myWish === id ? null : id });
   const count = view.players.length;
-  const main = Object.values(GAMES).filter((g) => isMainGame(g.id));
+  const main = Object.values(GAMES).filter((g) => isMainGame(g.id) && (!view.party || PARTY_GAME_IDS.includes(g.id)));
   // Gry, do których brakuje osób, dalej można wybrać, więc stoją na końcu swojej grupy.
   const fitting = main.filter((g) => count <= g.maxPlayers).sort((a, b) => Number(count < a.minPlayers) - Number(count < b.minPlayers));
   const groups = [
@@ -124,9 +125,9 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   return (
     <Screen name="lobby" dropped={dropped}>
       {/* Tytuł tylko dla czytników: od niego zaczyna się nowe lobby. */}
-      <h1 className="sr-only">Pokój {view.code}</h1>
+      <h1 className="sr-only">{view.party ? "Stół imprezy" : `Pokój ${view.code}`}</h1>
       {/* Sam w pokoju kod jest treścią ekranu (trzeba go przekazać); od dwóch osób zwija się do paska, a gry wchodzą w pierwszy ekran. */}
-      {alone ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
+      {alone && !view.party ? <Code code={view.code} onLeave={onLeave} /> : <TopBar code={view.code} onLeave={onLeave} />}
       <Players view={view} me={me} send={send} />
 
       {/* Gospodarz: kafle prowadzą do turnieju i listy mini-gier (zbiory, nie pojedyncze gry), gry główne otwierają ekran gry (Setup.tsx).
@@ -178,7 +179,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
 
 /** Taca gospodarza: sam zaprasza znajomych, a od dwóch osób rozpoczyna serię, która rusza od razu, bez zgłaszania gotowości. */
 function HostTray({ view, send, alone }: { view: RoomView; send: Send; alone: boolean }) {
-  const { element, share } = useShare();
+  const { element, invite } = useInvite(view.code);
   if (alone) {
     return (
       <>
@@ -187,9 +188,9 @@ function HostTray({ view, send, alone }: { view: RoomView; send: Send; alone: bo
           <span className="text-[13px]">Rozpocznij serię</span>
           <span className="text-[11px] font-normal text-fg-muted">{QUICK_SERIES_LENGTH} gier, teraz sam</span>
         </button>
-        <button type="button" className="btn btn-primary min-w-0 flex-1 px-2 leading-tight" onClick={() => share(roomLink(view.code), "Skopiowano link do pokoju")}>
+        <button type="button" className="btn btn-primary min-w-0 flex-1 px-2 leading-tight" onClick={invite}>
           <ShareNetwork size={20} weight="bold" className="shrink-0" aria-hidden />
-          Zaproś znajomych
+          {view.party ? "Zaproś do stołu" : "Zaproś znajomych"}
         </button>
       </>
     );
@@ -242,7 +243,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   /** Własny awatar: po wyborze koloru paleta znika, więc fokus wraca tutaj. */
   const own = useRef<HTMLButtonElement>(null);
   const [kickId, setKickId] = useState<string | null>(null);
-  const { element, share } = useShare();
+  const { element, invite } = useInvite(view.code);
   const isHost = view.hostId === me;
   const kickTarget = view.players.find((p) => p.id === kickId);
   const labels = initials(view.players.map((p) => p.nick));
@@ -251,8 +252,6 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   const duel = (p: LobbyPlayer) => (p.id === me ? undefined : duels[nickKey(p.nick)]);
   // Kto dołączył przy mnie, wskakuje do rzędu; zastani stoją od razu.
   const fresh = useFresh(view.players.map((p) => p.id));
-
-  const invite = () => share(roomLink(view.code), "Skopiowano link do pokoju");
 
   const cell = "flex min-h-12 w-full min-w-0 flex-col items-center gap-1.5 pt-2 text-center";
   const avatar = "relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn";

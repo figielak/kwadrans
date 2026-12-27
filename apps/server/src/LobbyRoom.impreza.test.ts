@@ -1,5 +1,5 @@
 import { matchMaker } from "@colyseus/core";
-import { KICKED_CLOSE_CODE, PARTY_ENDED_CLOSE_CODE, PARTY_GAME_IDS, PARTY_MAX_TABLES, type RoomView } from "@kwadrans/games";
+import { KICKED_CLOSE_CODE, MINI_GAME_IDS, PARTY_ENDED_CLOSE_CODE, PARTY_GAME_IDS, PARTY_MAX_TABLES, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { comeBack, createRoom, fromIp, joinRoom, send, type TestSeat, view } from "./roomHarness.ts";
 
@@ -190,6 +190,20 @@ describe("punkty", () => {
     expect(view(seats[0]).phase).toBe("over");
     expect(p.points()).toEqual({ Ala: 0, Ola: 0 });
   });
+  // Kapsle, Podróbka i reszta: sam zegar doprowadza każdą grę główną do końca, więc każda musi dać punkty.
+  test.each(PARTY_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id)))("%s rozegrane do końca przy stole daje punkty", async (gameId) => {
+    const people = ["Ala", "Ola", "Kuba"].slice(0, gameId === "statki" ? 2 : 3);
+    const p = party(...people);
+    const seats = await table(p, ...people);
+    send(seats[0], "pickGame", { gameId });
+    for (const seat of seats.slice(1)) send(seat, "ready", { ready: true });
+    send(seats[0], "start");
+    expect(view(seats[0]).phase).toBe("playing");
+    for (let i = 0; i < 400 && view(seats[0]).phase !== "over"; i++) await tick(60_000);
+    expect(view(seats[0]).phase).toBe("over");
+    expect(Object.values(p.points()).every((n) => n === 1 || n === 4)).toBe(true);
+    expect(room.stats.impreza.last(p.id, 1)[0].gameId).toBe(gameId);
+  }, 20_000);
   test("Szybka seria to jedna partia na końcu", async () => {
     const p = party("Ala", "Ola");
     const seats = await table(p, "Ala", "Ola");

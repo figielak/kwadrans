@@ -39,6 +39,7 @@ import {
   PARTY_ENDED_CLOSE_CODE,
   PARTY_GAME_IDS,
   PARTY_MAX_TABLES,
+  type PartyMine,
   type PartyRoom,
   type Phase,
   PLAYER_COLORS,
@@ -230,6 +231,8 @@ export class LobbyRoom extends Room {
   private seriesSeconds = 0;
   /** Wynik trafił do imprezy: pokój zapisujemy od razu, żeby po awarii ta sama partia nie policzyła się drugi raz. */
   private saveNow = false;
+  /** Punkty imprezy za skończoną partię; null w trakcie i gdy partia się nie liczyła. */
+  private gained: Map<MemberId, number> | null = null;
   private creatorIp: string | undefined;
   private idle?: Timer;
   /** Pokój jest zamykany (disconnect): odpadający gracze niczego nie rozliczają. */
@@ -1035,6 +1038,7 @@ export class LobbyRoom extends Room {
       started: def.minPlayers > 1, timeouts: {}, reactions: 0, daily,
     };
     this.phase = "playing";
+    this.gained = null;
     this.began.clear();
     this.liveValues = {};
     this.liveCounts.clear();
@@ -1209,8 +1213,24 @@ export class LobbyRoom extends Room {
     if (!party) return;
     const rows = this.seats.map((id) => ({ id: this.members.get(id) ?? 0, place: places[id] }));
     this.guarded("zapis punktów imprezy", () => {
-      if (stats.impreza.record(party.id, { gameId, rows, seconds })) this.saveNow = true;
+      const points = () => new Map(stats.impreza.standings(party.id).map((row) => [row.id, row.points]));
+      const before = points();
+      if (!stats.impreza.record(party.id, { gameId, rows, seconds })) return;
+      this.saveNow = true;
+      const after = points();
+      this.gained = new Map(rows.map(({ id }) => [id, (after.get(id) ?? 0) - (before.get(id) ?? 0)]));
     });
+  }
+
+  /** Mój wynik na imprezie. Bez niego stół działa dalej, więc błąd bazy to po prostu brak linii. */
+  private partyMine(id: string): PartyMine | null {
+    let mine: PartyMine | null = null;
+    this.guarded("punkty imprezy", () => {
+      const member = this.members.get(id);
+      const row = member !== undefined && stats.impreza.standings(this.party!.id).find((r) => r.id === member);
+      if (row) mine = { points: row.points, place: row.place, gained: this.gained?.get(row.id) ?? null };
+    });
+    return mine;
   }
 
   /**
@@ -1298,7 +1318,7 @@ export class LobbyRoom extends Room {
       players: [...this.players.values()],
       phase: this.phase,
       solo: this.solo,
-      party: this.party && { code: this.party.code, name: this.party.name },
+      party: this.party && { code: this.party.code, name: this.party.name, mine: this.partyMine(id) },
       gameId: this.gameId,
       mode: this.mode,
       seats: this.seats,

@@ -1,13 +1,12 @@
-import { initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
+import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
 import { CaretRight, Crown, GameController, Plus, ShareNetwork, SignOut } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallRows, personStatus, tableState } from "./hall.ts";
 import { ICONS } from "./Lobby.tsx";
-import { useShare } from "./share.tsx";
+import { VIBRATE } from "../vibrate.ts";
+import { partyLink, useShare } from "./share.tsx";
 import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
-
-const partyLink = (code: string) => ({ title: "Kwadrans", text: `Dołącz do imprezy ${code}`, url: `${location.origin}/?kod=${code}` });
 
 /**
  * Sala imprezy (DESIGN §3.9): kod, stoły, czołówka z moim wierszem i osoby. Widok przychodzi co 3 s, więc kolejność stołów i osób
@@ -19,7 +18,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   silent: boolean;
   notice?: string;
   /** Siada przy stole, a bez kodu zakłada nowy; odrzuca z komunikatem dla gracza. */
-  onTable: (code?: string) => Promise<void>;
+  onTable: (code?: string, invite?: MemberId) => Promise<void>;
   onAdmin: (action: PartyAdminAction) => Promise<void>;
   onLeave: () => void;
 }) {
@@ -29,12 +28,20 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   const personSheet = useRef<HTMLDialogElement>(null);
   const endSheet = useRef<HTMLDialogElement>(null);
   const fresh = useFresh(view ? view.people.map((p) => p.id) : []);
-  const sit = async (table?: string) => {
+  /** „Nie teraz”: numery zaproszeń schowanych w tym telefonie. */
+  const [declined, setDeclined] = useState<number[]>([]);
+  const invites = (view?.invites ?? []).filter((invite) => !declined.includes(invite.id));
+  // Jedno drgnięcie na zaproszenie, nie na każde odpytanie sali.
+  const newest = Math.max(0, ...invites.map((invite) => invite.id));
+  useEffect(() => {
+    if (newest) navigator.vibrate?.(VIBRATE.turn);
+  }, [newest]);
+  const sit = async (table?: string, invite?: MemberId) => {
     if (busy) return;
     personSheet.current?.close();
     setBusy(true);
     try {
-      await onTable(table);
+      await onTable(table, invite);
     } catch (error) {
       showToast((error as Error).message);
     }
@@ -50,6 +57,18 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
       <Toast text={toast} />
       <Header code={code} name={view?.name || "Impreza"} big={alone} onLeave={onLeave} />
       {notice && <p role="status" className="rounded-chip bg-raised px-4 py-3 text-sm">{notice}</p>}
+      {invites.map((invite) => (
+        <section key={invite.id} role="status" className="flex animate-[stone-pop_0.35s_ease-out] flex-col gap-3 rounded-tile bg-raised p-4">
+          <p className="leading-tight">
+            <b className="wrap-anywhere">{invite.from}</b> zaprasza cię do stołu
+            <span className="block text-sm text-fg-muted">{(invite.gameId && GAMES[invite.gameId]?.name) || "Wybierają grę"}</span>
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-ghost flex-1" onClick={() => setDeclined([...declined, invite.id])}>Nie teraz</button>
+            <button type="button" className="btn btn-primary flex-1" disabled={busy} onClick={() => sit(invite.table)}>Dosiądź się</button>
+          </div>
+        </section>
+      ))}
       {!view && !silent && <p role="status" className="py-6 text-center text-fg-muted">Wczytywanie…</p>}
 
       {view && (
@@ -131,7 +150,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
       </StickyBar>
 
       <Sheet dialogRef={personSheet} label={person?.nick ?? "Osoba"}>
-        {view && person && <PersonCard key={person.id} person={person} view={view} busy={busy} onSit={sit} onAdmin={onAdmin} onClose={() => personSheet.current?.close()} />}
+        {view && person && <PersonCard key={person.id} person={person} view={view} busy={busy} onSit={sit} onTogether={crowded ? undefined : () => sit(undefined, person.id)} onAdmin={onAdmin} onClose={() => personSheet.current?.close()} />}
       </Sheet>
       <Sheet dialogRef={endSheet} label="Zakończ imprezę">
         {view?.admin && <Confirm title="Zakończyć imprezę?" note={endNote(view.tables)} action="Zakończ imprezę" safe="Bawimy się dalej" onAct={() => onAdmin({ type: "end" })} onClose={() => endSheet.current?.close()} />}
@@ -214,12 +233,15 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
 type Step = "remove" | "release";
 
 /** Okno osoby: wynik, dosiadanie się i, dla administratora, rola, nick i usunięcie. */
-function PersonCard({ person, view, busy, onSit, onAdmin, onClose }: { person: PartyPerson; view: PartyView; busy: boolean; onSit: (table: string) => void; onAdmin: (action: PartyAdminAction) => Promise<void>; onClose: () => void }) {
+function PersonCard({ person, view, busy, onSit, onTogether, onAdmin, onClose }: { person: PartyPerson; view: PartyView; busy: boolean; onSit: (table: string) => void; onTogether?: () => void; onAdmin: (action: PartyAdminAction) => Promise<void>; onClose: () => void }) {
   const [step, setStep] = useState<Step | null>(null);
   const [error, setError] = useState("");
   const row = view.standings.find((r) => r.id === person.id);
   const table = view.tables.find((t) => t.code === person.table);
   const me = person.id === view.me;
+  // Kto gra, do tego się dosiadasz; kto jest wolny, z tym otwierasz stół, a jego telefon dostaje zaproszenie.
+  const together = !me && person.status === "hall" ? onTogether : undefined;
+  const joinable = !me && table && table.free > 0;
   if (step) {
     const text = {
       remove: { title: `Usunąć: ${person.nick}?`, note: "Zniknie z listy i z tabeli, a miejsce przy stole się zwolni. Może wrócić tym samym kodem i nickiem.", action: "Usuń z imprezy" },
@@ -267,8 +289,11 @@ function PersonCard({ person, view, busy, onSit, onAdmin, onClose }: { person: P
         </div>
       )}
       <div className="flex gap-2">
-        <button type="button" className={`btn flex-1 ${table?.free && !me ? "btn-ghost" : "btn-primary"}`} onClick={onClose}>Zamknij</button>
-        {table && table.free > 0 && !me && (
+        <button type="button" className={`btn flex-1 ${joinable || together ? "btn-ghost" : "btn-primary"}`} onClick={onClose}>Zamknij</button>
+        {together && (
+          <button type="button" className="btn btn-primary flex-1" disabled={busy} onClick={together}>Zagraj razem</button>
+        )}
+        {joinable && (
           <button type="button" className="btn btn-primary flex-1" disabled={busy} onClick={() => onSit(table.code)}>{tableState(table).action}</button>
         )}
       </div>

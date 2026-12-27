@@ -7,7 +7,8 @@ import { liveDots, type LiveStore } from "../live.ts";
 import type { MomentStore, QuickStore, ReactionStore } from "../moments.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { Confetti } from "./Confetti.tsx";
-import { roomLink, useShare } from "./share.tsx";
+import { PartyTableContext } from "../partyTable.ts";
+import { partyLink, roomLink, useShare } from "./share.tsx";
 import { useTrail } from "./trail.ts";
 import { autoStart, introStage, secondsLeft, startsAfterClose } from "./intro.ts";
 import { BADGE_TEXT, bestRound, type Hero, type RecordBadge, revealOrder, revealDelay } from "./results.ts";
@@ -219,17 +220,20 @@ export function TimePill({ seconds, warnAt = 10 }: { seconds: number; warnAt?: n
 /** Górny wiersz ekranów przed partią: gospodarz wraca do listy gier, gość wychodzi z pokoju; po prawej kod pokoju z udostępnianiem, w środku opcjonalny dodatek ekranu. */
 export function TopBar({ code, onBack, onLeave, children }: { code: string; onBack?: () => void; onLeave: () => void; children?: ReactNode }) {
   const { element, share } = useShare();
+  // Przy stole imprezy: wyjście na salę i kod imprezy zamiast kodu stołu.
+  const table = useContext(PartyTableContext);
+  const shown = table?.code ?? code;
 
   return (
     <div className="flex items-center justify-between">
       <button type="button" className="-ml-2 flex min-h-12 items-center gap-1.5 px-2 text-sm text-fg-muted" onClick={onBack ?? onLeave}>
         {onBack ? <ArrowLeft size={16} weight="bold" aria-hidden /> : <SignOut size={16} weight="bold" aria-hidden />}
-        {onBack ? "Gry" : "Wyjdź"}
+        {onBack ? "Gry" : table ? "Na salę" : "Wyjdź"}
       </button>
       {children}
-      <button type="button" className="-mr-2 flex min-h-12 items-center gap-2 px-2" onClick={() => share(roomLink(code), "Skopiowano link do pokoju")} aria-label={`Kod pokoju ${code}, udostępnij link`}>
+      <button type="button" className="-mr-2 flex min-h-12 items-center gap-2 px-2" onClick={() => share(table ? partyLink(shown) : roomLink(shown), table ? "Skopiowano link do imprezy" : "Skopiowano link do pokoju")} aria-label={`Kod ${table ? "imprezy" : "pokoju"} ${shown}, udostępnij link`}>
         <span className="text-sm text-fg-muted">Kod</span>
-        <span className="font-mono text-lg font-bold tracking-[0.06em] tabular-nums">{code}</span>
+        <span className="font-mono text-lg font-bold tracking-[0.06em] tabular-nums">{shown}</span>
         <ShareNetwork size={16} weight="bold" aria-hidden />
       </button>
       {element}

@@ -61,5 +61,8 @@ export function useShare(): { element: ReactNode; share: (data: { title: string;
   };
 }
 
+/** Link do imprezy: na sali i przy jej stołach, bo kod stołu gościom się nie przyda. */
+export const partyLink = (code: string) => ({ title: "Kwadrans", text: `Dołącz do imprezy ${code}`, url: `${location.origin}/?kod=${code}` });
+
 /** Link do pokoju, ten sam w lobby, na liście gier i na ekranie gry. */
 export const roomLink = (code: string) => ({ title: "Kwadrans", text: `Dołącz do pokoju ${code}`, url: `${location.origin}/?kod=${code}` });

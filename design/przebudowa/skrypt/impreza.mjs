@@ -28,14 +28,14 @@ await Promise.all([
     ok("drugi telefon widzi stół najpóźniej po kolejnym pytaniu", await sees(o, "Wybierają grę", 4500)); await snap(o, "impreza-02-stol-na-sali");
     await o.tap2("Dosiądź się"); ok("dosiada się do tego samego stołu", (await sees(o, "Ala")) && (await o.code()) === (await a.code()));
     await o.reload(); await sleep(600); ok("odświeżenie wraca do stołu, nie na salę", !(await text(o)).includes("Nowy stół") && (await sees(o, "Ala")));
-    await o.tap2("Wyjdź"); ok("wyjście od stołu prowadzi na salę, bez podsumowania wieczoru", (await sees(o, "Nowy stół")) && !(await text(o)).includes("Mistrz wieczoru"));
+    await o.tap2("Na salę"); ok("wyjście od stołu prowadzi na salę, bez podsumowania wieczoru", (await sees(o, "Nowy stół")) && !(await text(o)).includes("Mistrz wieczoru"));
     ok("stół nie trafia do „Wróć do …”", !(await o.evaluate(() => localStorage.getItem("mg.rooms"))));
     await o.route("**/api/impreza/**", (r) => r.abort()); ok("milczący serwer: ostatni widok zostaje", (await sees(o, "Łączenie ponownie")) && (await text(o)).includes("Wybierają grę")); await snap(o, "impreza-03-cisza");
     await o.unroute("**/api/impreza/**"); await sleep(3600); ok("po powrocie serwera komunikat znika", !(await text(o)).includes("Łączenie ponownie"));
   }),
   world("koniec", async (w) => {
     const i = await party(w, "Ala", "Ola", "Kuba"), a = await i.phone("Ala"), o = await i.phone("Ola"), k = await i.phone("Kuba");
-    await sees(a, "Nowy stół"); await a.tap2("Nowy stół"); await sees(a, "Zaproś");
+    await sees(a, "Osoby"); await a.tap2("Nowy stół"); await sees(a, "Zaproś");
     await sees(k, "Nowy stół"); await i.admin({ type: "remove", member: 3 }); ok("usunięta osoba ląduje na ekranie głównym z powodem", await sees(k, "Nie jesteś już na tej imprezie"));
     await i.admin({ type: "end" });
     ok("koniec imprezy przy stole otwiera podsumowanie", await sees(a, "Impreza się skończyła")); ok("koniec imprezy na sali też", await sees(o, "Impreza się skończyła", 5000)); await snap(o, "impreza-04-podsumowanie");
@@ -85,14 +85,27 @@ await Promise.all([
     const a = await i.phone("Ala"); ok("trwająca partia do oglądania", await sees(a, "Oglądaj")); await sleep(400); b.send("move", { type: "result", deviation: 50 }); c.send("move", { type: "result", deviation: 90 });
     ok("punkty na sali najpóźniej po kolejnym pytaniu", await sees(a, "Punkty", 4500)); const t = await text(a); ok("zwycięzca prowadzi z 4 punktami", /1\.\s+Ola\s+4/.test(t), JSON.stringify(t.slice(t.indexOf("Punkty"), t.indexOf("Osoby")))); await snap(a, "impreza-15-osiem");
   }),
+  world("stol-gra", async (w) => {
+    const i = await party(w, "Ala", "Ola", "Kuba"), a = await i.phone("Ala"), o = await i.phone("Ola"), k = await i.phone("Kuba"); await sees(o, "Osoby"); await sees(k, "Osoby"); await sees(a, "Osoby");
+    await until(async () => (await a.locator('[data-spot="osoba-2"]').innerText()).includes("na sali"), "Ola na sali"); await a.locator('[data-spot="osoba-2"]').click(); await sleep(300); await a.tap2("Zagraj razem");
+    ok("zaproszona osoba widzi pasek", (await sees(o, "zaprasza cię do stołu", 5000)) && (await text(o)).includes("Ala")); await snap(o, "impreza-16-zaproszenie"); await o.locator("section").filter({ hasText: "zaprasza cię" }).getByRole("button", { name: "Dosiądź się" }).click();
+    await sees(o, "Ala"); ok("oboje przy tym samym stole", (await o.code()) === (await a.code()));
+    const t = await text(a); ok("w lobby kod imprezy, wyjście na salę i tylko gry imprezy", t.includes(i.code) && !t.includes(await a.code()) && t.includes("Na salę") && t.includes("Kapsle") && !t.includes("Kampus Tour") && !t.includes("Klocki")); await snap(a, "impreza-17-lobby");
+    await a.tap2("Zaproś"); await sleep(500); await snap(a, "impreza-18-zapros"); await a.tap2("Zaproś: Kuba"); ok("potwierdzenie przy osobie", await sees(a, "Zaproszono")); await a.locator("dialog[open]").getByRole("button", { name: "Zamknij" }).click();
+    await sees(k, "zaprasza cię", 5000); await k.tap2("Nie teraz"); await sleep(3600); ok("„Nie teraz” chowa zaproszenie na dobre", !(await text(k)).includes("zaprasza cię"));
+    await a.msg("pickGame", { gameId: "stoper" }); await sleep(300); await o.msg("ready", { ready: true }); await sleep(300); await a.msg("start"); await sees(a, "Start"); await a.msg("begin"); await o.msg("begin"); await sleep(3600); await a.msg("move", { type: "result", deviation: 40 }); await o.msg("move", { type: "result", deviation: 90 });
+    ok("po partii linia imprezy zamiast wieczoru", (await sees(a, "+4 · razem 4 pkt · 1. miejsce")) && (await sees(o, "+1 · razem 1 pkt · 2. miejsce"))); await sleep(2500); await snap(a, "impreza-19-wynik");
+    ok("wynik w pokoju bez uciętych pól", await a.evaluate(() => document.documentElement.scrollWidth === 360)); await o.tap2("Na salę"); ok("z wyniku prosto na salę", await sees(o, "Punkty"));
+    ok("gość spoza stołu widzi punkty", await sees(k, "Punkty", 4500));
+  }),
   world("kody", async (w) => {
     const b = await w.bot("Ola"), p = await w.phone("Bartek"); await p.open(); await p.fill("#room-code", b.code); await until(() => b.view.players.length === 2, "pokój"); ok("kod pokoju dalej prowadzi do pokoju", true);
     const q = await w.phone("Maja"); await q.open(); await q.fill("#room-code", "ZZZZ"); ok("zły kod: dotychczasowy komunikat", await sees(q, "Nie ma pokoju o tym kodzie"));
-    const i = await party(w, "Ala"), a = await i.phone("Ala"); await sees(a, "Nowy stół"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); await q.tap2("Wyczyść"); await q.fill("#room-code", await a.code()); ok("kod stołu odsyła do kodu imprezy", await sees(q, "To stół imprezy. Wpisz kod imprezy."));
+    const i = await party(w, "Ala"), a = await i.phone("Ala"); await sees(a, "Osoby"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); await q.tap2("Wyczyść"); await q.fill("#room-code", await a.code()); ok("kod stołu odsyła do kodu imprezy", await sees(q, "To stół imprezy. Wpisz kod imprezy."));
     await q.route("**/api/impreza/**", (r) => r.abort()); await q.tap2("Wyczyść"); await q.fill("#room-code", b.code); ok("brak odpowiedzi: komunikat o połączeniu", await sees(q, "Brak połączenia z serwerem"));
   }),
   world("restart", async (w) => {
-    const i = await party(w, "Ala", "Ola"), a = await i.phone("Ala"), o = await i.phone("Ola"); await sees(a, "Nowy stół"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); const table = await a.code(); await sees(o, "Wybierają grę");
+    const i = await party(w, "Ala", "Ola"), a = await i.phone("Ala"), o = await i.phone("Ola"); await sees(a, "Osoby"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); const table = await a.code(); await sees(o, "Wybierają grę");
     // SDK nie wznawia połączenia młodszego niż 5 s (`minUptime`), tak samo w zwykłym pokoju.
     await sleep(5500); await w.restart();
     ok("po restarcie sala dalej pokazuje stół i osoby", await until(async () => { const t = await text(o); return !t.includes("Łączenie") && t.includes("Wybierają grę"); }, "sala", 15000).then(() => true, () => false));

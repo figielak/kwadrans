@@ -198,7 +198,8 @@ describe("zaproszenia", () => {
     await invite();
     const [first] = await seen();
     now += 60_000;
-    await invite();
+    await seen();
+    expect((await invite()).status).toBe(204);
     expect(await seen()).toEqual([{ ...first, msLeft: 120_000 }]);
   });
   it("znika, gdy stół się zamknie, zapełni albo zapraszający od niego odejdzie, i gdy zaproszona osoba usiądzie", async () => {

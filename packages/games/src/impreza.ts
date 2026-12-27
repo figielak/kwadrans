@@ -10,6 +10,8 @@ export const PARTY_PLAY_POINTS = 1;
 export const PARTY_WIN_BONUS = 3;
 /** Tyle partii tej samej gry w tym samym składzie ma premię; następne dają tylko punkt za grę. */
 export const PARTY_BONUS_MATCHES = 2;
+/** Tyle żyje zaproszenie do stołu. */
+export const PARTY_INVITE_SECONDS = 120;
 /** Po tylu godzinach bez dołączenia i wyniku impreza kończy się sama, gdy żaden stół nie działa. */
 export const PARTY_IDLE_HOURS = 12;
 
@@ -100,6 +102,13 @@ export function partyTitles(results: PartyResult[], members: PartyMember[]): Par
   return titles;
 }
 
+/** Mój stan na imprezie, widziany przy stole; `gained` to punkty za partię, która właśnie się skończyła. */
+export interface PartyMine {
+  points: number;
+  place: number;
+  gained: number | null;
+}
+
 /** Stół widziany z sali i z TV: nigdy nie niesie stanu gry. */
 export interface PartyRoom {
   code: string;
@@ -128,7 +137,7 @@ export interface PartyView {
   tables: PartyRoom[];
   standings: PartyTableRow[];
   matches: number;
-  invites: { from: string; table: string; gameId: string | null; msLeft: number }[];
+  invites: { id: number; from: string; table: string; gameId: string | null; msLeft: number }[];
 }
 
 export interface PartyLastResult {

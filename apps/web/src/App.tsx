@@ -3,7 +3,8 @@ import { GAMES, isMainGame, KICKED_CLOSE_CODE, PARTY_ENDED_CLOSE_CODE, type Part
 import { CloseCode } from "@colyseus/sdk";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyScreen } from "./chunk.ts";
-import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyAtStart, resumeRoom, returnToRoom, savedParty, sitAtTable, watchRoom } from "./net.ts";
+import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyInvite, partyAtStart, resumeRoom, returnToRoom, savedParty, sitAtTable, watchRoom } from "./net.ts";
+import { type PartyTable, PartyTableContext } from "./partyTable.ts";
 import { pickScreen, type SavedParty, useHall } from "./party.ts";
 import { nickKey } from "@kwadrans/games";
 import { Evening } from "./screens/Evening.tsx";
@@ -125,8 +126,10 @@ export function App() {
       forgetParty(party!.code);
       exit("Nie jesteś już na tej imprezie.");
     };
-    const sit = async (table?: string) => {
+    const sit = async (table?: string, invite?: number) => {
       const next = await sitAtTable(party!, table);
+      // Stół już jest; nieudane zaproszenie można powtórzyć z jego lobby.
+      if (invite !== undefined) void partyInvite(party!, invite, next.roomId).catch(() => {});
       setNotice(undefined);
       setRoom(next);
     };
@@ -134,36 +137,42 @@ export function App() {
   }
   if (!room && summary) return <Evening evening={summary.evening} meKey={summary.meKey} colors={summary.colors} onDone={() => setSummary(null)} />;
   if (!room) return <Home onRoom={setRoom} onParty={enterParty} notice={notice} />;
-  const send = (type: string, payload?: unknown) => room.send(type, payload);
-  if (view && view.phase !== "lobby") return <Game room={room} view={view} me={room.sessionId} dropped={dropped} send={send} onLeave={() => room.leave()} />;
-  const me = room.sessionId;
-  const shared = { me, dropped, send, onLeave: () => room.leave() };
-  const def = view?.gameId ? GAMES[view.gameId] : undefined;
-  if (view?.tournament?.cup) return <CupSetup view={view} {...shared} />;
-  if (view?.tournament) return <TournamentSetup view={view} {...shared} />;
-  // Gra główna ma własny ekran przed partią; mini-gry wybiera się na osobnej liście.
-  if (view && def && isMainGame(def.id)) return <Setup view={view} {...shared} />;
-  // Listę mini-gier otwiera też gość: tam dotyka gier jako życzeń.
-  if (view && (def || mini)) {
-    const back = () => {
-      setMini(false);
-      if (view.hostId === me) send("pickGame", { gameId: null });
-    };
-    if (records) {
-      const self = view.players.find((p) => p.id === me);
-      // Gospodarz wybiera grę prosto z rekordów i ląduje na liście mini-gier z gotowym wyborem.
-      const play = (gameId: string) => {
-        send("pickGame", { gameId });
-        setRecords(false);
+  // Stół imprezy: te same ekrany pokoju, a kod, wyjście i zaproszenia należą do imprezy.
+  const table: PartyTable | null = view?.party && party ? { code: party.code, ask: () => askHall(party), invite: (member) => partyInvite(party, member, room.roomId) } : null;
+  return <PartyTableContext.Provider value={table}>{roomScreen(room)}</PartyTableContext.Provider>;
+
+  function roomScreen(room: Room) {
+    const send = (type: string, payload?: unknown) => room.send(type, payload);
+    if (view && view.phase !== "lobby") return <Game room={room} view={view} me={room.sessionId} dropped={dropped} send={send} onLeave={() => room.leave()} />;
+    const me = room.sessionId;
+    const shared = { me, dropped, send, onLeave: () => room.leave() };
+    const def = view?.gameId ? GAMES[view.gameId] : undefined;
+    if (view?.tournament?.cup) return <CupSetup view={view} {...shared} />;
+    if (view?.tournament) return <TournamentSetup view={view} {...shared} />;
+    // Gra główna ma własny ekran przed partią; mini-gry wybiera się na osobnej liście.
+    if (view && def && isMainGame(def.id)) return <Setup view={view} {...shared} />;
+    // Listę mini-gier otwiera też gość: tam dotyka gier jako życzeń.
+    if (view && (def || mini)) {
+      const back = () => {
+        setMini(false);
+        if (view.hostId === me) send("pickGame", { gameId: null });
       };
-      return <Records nick={self?.nick ?? null} color={self?.color} dropped={dropped} inRoom onBack={() => setRecords(false)} onPlay={view.hostId === me ? play : undefined} />;
+      if (records) {
+        const self = view.players.find((p) => p.id === me);
+        // Gospodarz wybiera grę prosto z rekordów i ląduje na liście mini-gier z gotowym wyborem.
+        const play = (gameId: string) => {
+          send("pickGame", { gameId });
+          setRecords(false);
+        };
+        return <Records nick={self?.nick ?? null} color={self?.color} dropped={dropped} inRoom onBack={() => setRecords(false)} onPlay={view.hostId === me ? play : undefined} />;
+      }
+      return <MiniGames view={view} {...shared} onBack={back} onRecords={() => setRecords(true)} />;
     }
-    return <MiniGames view={view} {...shared} onBack={back} onRecords={() => setRecords(true)} />;
+    return <Lobby view={view} {...shared} onMini={() => setMini(true)} />;
   }
-  return <Lobby view={view} {...shared} onMini={() => setMini(true)} />;
 }
 
-function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string) => Promise<void>; onLeave: () => void }) {
+function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string, invite?: number) => Promise<void>; onLeave: () => void }) {
   const { view, silent, refresh } = useHall(party.code, () => askHall(party), onGone);
   const admin = async (action: PartyAdminAction) => {
     await partyAdmin(party, action);

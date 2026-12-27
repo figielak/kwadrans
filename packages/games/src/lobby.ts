@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { GameResult, PlayerId } from "./core.ts";
+import type { PartyMine } from "./impreza.ts";
 import type { Tournament } from "./turniej.ts";
 import type { EveningRow, EveningTitle } from "./wieczor.ts";
 
@@ -34,7 +35,7 @@ export interface RoomView {
   /** Pokój gry solo z ekranu głównego: jeden gracz, od razu mini-gra, bez lobby, kodu i wpisu w ostatnich pokojach. */
   solo: boolean;
   /** Impreza, do której należy stół; null w zwykłym pokoju. */
-  party: { code: string; name: string } | null;
+  party: { code: string; name: string; mine: PartyMine | null } | null;
   gameId: string | null;
   /** Tryb wybranej gry (id z `modes`); null, gdy gra nie ma trybów. */
   mode: string | null;

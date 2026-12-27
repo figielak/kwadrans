@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
+import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -25,7 +25,7 @@ import { canReact, createMomentStore, createQuickStore, createReactionStore, fun
 import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, harmedNow, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordPanel } from "./Records.tsx";
-import { eveningLine, heroResult, kampusByWealth, kampusReason, reducedMotion, resultModel, seriesHero, seriesLine, seriesTitle, shouldReveal } from "./results.ts";
+import { eveningLine, heroResult, kampusByWealth, kampusReason, reducedMotion, resultModel, seriesHero, seriesLine, seriesTitle, shouldReveal, partyLine } from "./results.ts";
 import { myPhaseTitle, waitingTitle } from "./header.ts";
 import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionLayer, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
@@ -391,7 +391,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               nick: nick(id),
               color: p?.color,
               me: id === me,
-              badge: table ? (table.find((r) => r.id === id)?.total ?? 0) : (eveningPoints.get(nickKey(nick(id))) ?? 0),
+              badge: table ? (table.find((r) => r.id === id)?.total ?? 0) : view.party ? 0 : (eveningPoints.get(nickKey(nick(id))) ?? 0),
               plus: !table && id === winner,
               fraction: def.minPlayers > 1 ? (game.waitingFor.includes(id) ? 1 : 0) : done ? 1 : progress ? progress.done / progress.total : 0,
               reading,
@@ -453,7 +453,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   };
 
   const eveningText = eveningLine(view.evening, nickKey(nick(me)));
-  const eveningTable = <EveningTable evening={view.evening} present={view.players.map((p) => nickKey(p.nick))} meKey={nickKey(nick(me))} line={view.phase === "over" && seated ? eveningText : null} />;
+  // Na imprezie liczy się wspólna tabela, więc wieczór jednego stołu znika.
+  const eveningTable = !view.party && <EveningTable evening={view.evening} present={view.players.map((p) => nickKey(p.nick))} meKey={nickKey(nick(me))} line={view.phase === "over" && seated ? eveningText : null} />;
 
   const recordPanel = view.phase === "over" && def.record && game.result?.ranking && records.after && (!seated || Number.isFinite(def.record.score(game.view, me))) && (
     <RecordPanel gameId={def.id} before={records.before} after={records.after} nick={nick(me)} color={myColor} score={myRecord} badged={!!hero && !final} hidden={reveal} />
@@ -461,6 +462,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Rekordy i tabela turnieju: z bohaterem nad szczegółami, a w trakcie odsłony bez zdradzania wyniku.
   const panels = (
     <div className={reveal ? "invisible contents" : "contents"}>
+              {view.party?.mine && view.phase === "over" && (!t || tournamentOver) && <PartyLine mine={view.party.mine} won={final ? champion === me : game.places?.[me] === 1 && view.seats.some((id) => game.places![id] > 1)} />}
               {(!final || celebrate) && recordPanel}
               {/* Rekord stołu i przy dwóch osobach bilans w tej grze; przy większej liczbie bilans stoi w szczegółach (L-46). */}
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 empty:hidden">
@@ -869,6 +871,18 @@ function recordHint(gameId: string, rows: RecordRow[] | null, nick: string, tabl
   return `${top} (${rows[0].nick})${atTable}${mine ? ` · twój: ${formatRecord(gameId, mine)}` : ""}`;
 }
 
+/** Zamiast tabeli wieczoru: co ta partia dała na imprezie. */
+function PartyLine({ mine, won }: { mine: PartyMine; won: boolean }) {
+  const { text, note } = partyLine(mine, won);
+  return (
+    <section className="tile px-4 py-3" aria-label="Punkty imprezy">
+      <h2 className="label">Impreza</h2>
+      <p className="font-semibold tabular-nums">{text}</p>
+      {note && <p className="text-sm text-fg-muted">{note}</p>}
+    </section>
+  );
+}
+
 /** Rekord stołu po partii: najlepszy wynik wszech czasów wśród obecnych, gdy nie jest rekordem gry. */
 function TableRecord({ gameId, rows, present }: { gameId: string; rows: RecordRow[]; present: string[] }) {
   const best = present.length > 1 ? tableRecord(rows, present, GAMES[gameId].record!) : null;
@@ -924,6 +938,7 @@ export function ExitButton({ view, me, send, onLeave, landscape }: { view: RoomV
   const ref = useRef<HTMLDialogElement>(null);
   const safe = useRef<HTMLButtonElement>(null);
   const isHost = view.hostId === me;
+  const atParty = !!view.party;
   // `showModal` daje fokus pierwszemu przyciskowi, czyli „Przerwij grę”; drugi Enter kończyłby partię wszystkim (L-05).
   const open = () => {
     ref.current?.showModal();
@@ -947,7 +962,7 @@ export function ExitButton({ view, me, send, onLeave, landscape }: { view: RoomV
           )}
           <div className="flex flex-col gap-1">
             <button type="button" className="btn btn-ghost w-full" onClick={onLeave}>
-              Wyjdź z pokoju
+              {atParty ? "Wróć na salę" : "Wyjdź z pokoju"}
             </button>
             <p className="text-center text-sm text-fg-muted">{leaveEffect(view, me)}</p>
           </div>
@@ -1056,7 +1071,17 @@ export function OverActions({ view, me, send, onLeave, stacked = false }: { view
           <TrayNote>Oglądasz. Gracze decydują, co dalej</TrayNote>
         </div>
       )}
-      {lobby && <div className={`flex basis-full ${stacked ? "order-2" : ""}`}>{lobby}</div>}
+      {(lobby || view.party) && (
+        <div className={`flex basis-full gap-2 ${stacked ? "order-2" : ""}`}>
+          {view.party && (
+            <button type="button" className={`${SMALL_ACTION} min-h-12`} onClick={onLeave}>
+              <SignOut size={18} weight="bold" aria-hidden />
+              Na salę
+            </button>
+          )}
+          {lobby}
+        </div>
+      )}
     </>
   );
 }

@@ -64,10 +64,10 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
   `apps/web/src/screens/Hall.tsx`, its own chunk. Top: name, code, share. Then tables (game, who plays, free places, „Dosiądź się” / „Oglądaj”), top five and my own row, people with status. Tray: „Nowy stół”. A person's sheet: points, matches, „Zagraj razem”. Admin sheet: people, grant admin, release nick, remove, „Zakończ imprezę” with confirmation. Empty states for the first person and for no tables.
   People are told apart by nick and initials, not colour: there are only 6 player colours.
   Accept: 1, 8 and 30 people with 0, 4 and 12 tables at 360×640: no sideways scroll, targets 48 px, `a11y`, `style-guard` and `words` tests pass.
-- [ ] **35-10 At a table**
+- [x] **35-10 At a table**
   `Lobby.tsx`, `MiniGames.tsx`, `Setup.tsx`, `Vote.tsx`, `Game.tsx`: when `view.party` is set, show only `PARTY_GAME_IDS`, „Wróć do imprezy” instead of leaving to Home, sharing gives the party code, and after a match one line with my points and place in the party replaces `EveningTable`. Ordinary rooms render exactly as now.
   Accept: component tests for both variants; one match in each main party game and one Szybka seria played in `/dev?n=4`, points visible in the hall within 3 s.
-- [ ] **35-11 Invitations**
+- [x] **35-11 Invitations**
   „Zagraj razem” opens a table and invites the person; „Zaproś” in a table's lobby lists people in the hall. The invited see a strip in the hall with „Dosiądź się” and „Nie teraz” and one vibration. Held in memory for 2 minutes, one per pair, lost on a restart; people away or playing cannot be invited, and the button says why.
   Accept: API tests for expiry, repeats and a closed table; tried with two frames.
 - [ ] **35-12 TV page**
@@ -108,3 +108,4 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - Tables and people keep a fixed order (created, joined), because the hall refreshes every 3 s under a finger.
 - `chunk.ts` `lazyScreen` loads own chunks and reloads the page when a deploy removed the old file; use it for the TV page too.
 - `impreza.mjs` covers the hall with 1, 2, 8 and 30 people; `w.table` in `shoot.mjs` seats a bot at a party table.
+- Done in 10-11 (one commit, same places in the lobby): `RoomView.party.mine` carries my points, place and the gain of the last match from the server, so the line does not wait for polling. Screens read the party from `PartyTableContext` (`partyTable.ts`); `useInvite` (`Invite.tsx`) shares a link in a room and opens the people list at a party table.
