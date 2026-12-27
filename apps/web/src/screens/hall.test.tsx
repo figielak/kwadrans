@@ -53,11 +53,13 @@ describe("osoby i tabela", () => {
     expect(personStatus(at({ status: "hall", table: null }), [])).toBe("na sali");
     expect(personStatus(at({ status: "away", table: null }), [])).toBe("poza salą");
   });
-  test("pięć pierwszych, a mój wiersz niżej tylko wtedy, gdy mnie w nich nie ma", () => {
+  test("podium, a mój wiersz tylko wtedy, gdy na nim nie stoję; osoby bez punktów odpadają", () => {
     const { standings } = view(12);
-    expect(hallRows(standings, 3).map((r) => r.id)).toEqual([1, 2, 3, 4, 5]);
-    expect(hallRows(standings, 9).map((r) => r.id)).toEqual([1, 2, 3, 4, 5, 9]);
-    expect(hallRows(standings.slice(0, 2), 1)).toHaveLength(2);
+    expect(hallRows(standings, 3).top.map((r) => r.id)).toEqual([1, 2, 3]);
+    expect(hallRows(standings, 3).mine).toBeUndefined();
+    expect(hallRows(standings, 9).mine?.id).toBe(9);
+    const zeros = standings.map((r) => (r.id > 2 ? { ...r, points: 0 } : r));
+    expect(hallRows(zeros, 9)).toEqual({ top: zeros.slice(0, 2), mine: undefined });
   });
 });
 
@@ -94,8 +96,26 @@ describe("ekran", () => {
   });
   test("pierwsza osoba widzi kod i co z nim zrobić, bez pustej tabeli", () => {
     const t = text(render(view(1)));
-    for (const s of ["Sylwester", "Podaj ten kod", "Otwórz pierwszy stół", "Nowy stół"]) expect(t).toContain(s);
+    for (const s of ["Sylwester", "Podaj ten kod", "Zajmij pierwsze miejsce", "Nowy stół"]) expect(t).toContain(s);
     expect(t).not.toContain("Punkty");
+    expect(t).not.toContain("Wolni teraz");
+    expect(t).not.toContain("Wszyscy");
+  });
+  test("pusta sala pokazuje stół z sześcioma wolnymi krzesłami", () => {
+    expect(render(view(4)).match(/data-seat="free"/g)).toHaveLength(6);
+  });
+  test("„Wolni teraz” to tylko inni na sali, a wszyscy są w zwiniętej liście", () => {
+    const v = view(4, [table()]);
+    v.people[1] = { ...v.people[1], status: "table", table: "STOL" };
+    v.people[2] = { ...v.people[2], status: "away" };
+    const html = render(v);
+    expect(html.match(/data-spot="wolna-\d+"/g)).toEqual(['data-spot="wolna-4"']);
+    expect(html.match(/data-spot="osoba-/g)).toHaveLength(4);
+    expect(text(html)).toContain("Wszyscy · 4");
+    expect(html).not.toMatch(/<details[^>]*open/);
+  });
+  test("trwająca partia ma nicki z kolorem gracza", () => {
+    expect(render(view(3, [table({ phase: "playing" })]))).toMatch(/background-color:#3b9eff[^>]*><\/span><span[^>]*>Osoba 1/);
   });
   test("30 osób i 12 stołów: wszystko na liście, a nowego stołu nie da się otworzyć", () => {
     const html = render(view(30, Array.from({ length: 12 }, (_, i) => table({ code: `ST${i}` })), { matches: 3 }));

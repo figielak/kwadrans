@@ -35,7 +35,7 @@ await Promise.all([
   }),
   world("koniec", async (w) => {
     const i = await party(w, "Ala", "Ola", "Kuba"), a = await i.phone("Ala"), o = await i.phone("Ola"), k = await i.phone("Kuba");
-    await sees(a, "Osoby"); await a.tap2("Nowy stół"); await sees(a, "Zaproś");
+    await sees(a, "Wszyscy"); await a.tap2("Nowy stół"); await sees(a, "Zaproś");
     await sees(k, "Nowy stół"); await i.admin({ type: "remove", member: 3 }); ok("usunięta osoba ląduje na ekranie głównym z powodem", await sees(k, "Nie jesteś już na tej imprezie"));
     await i.admin({ type: "end" });
     ok("koniec imprezy przy stole otwiera podsumowanie", await sees(a, "Impreza się skończyła")); ok("koniec imprezy na sali też", await sees(o, "Impreza się skończyła", 5000)); await snap(o, "impreza-04-podsumowanie");
@@ -58,7 +58,7 @@ await Promise.all([
     await o.open(); await o.fill("#room-code", code); ok("zajęty nick: prośba o inny, kod zostaje", (await sees(o, "Ten nick jest już na imprezie")) && (await o.locator("#room-code").inputValue()) === code && (await o.evaluate(() => document.activeElement.id)) === "nick"); await snap(o, "impreza-07-zajety-nick");
     await o.fill("#nick", "Ola"); await o.keyboard.press("Enter"); ok("po nowym nicku od razu sala", await sees(o, "Nowy stół"));
     await k.open(`/?kod=${code}`); await k.tap2("Dołącz", true); await k.fill("#nick", "Kuba"); await k.keyboard.press("Enter"); ok("link i brak nicku: nick, potem sala", (await sees(k, "Nowy stół")) && !k.url().includes("kod="));
-    await o.tap2("Wyjdź z imprezy"); ok("po wyjściu jest wiersz powrotu", await sees(o, "Wróć do imprezy")); await snap(o, "impreza-08-powrot"); await o.getByRole("button", { name: /Wróć do imprezy/ }).click(); ok("powrót jako ta sama osoba", (await sees(o, "Osoby")) && (await text(o)).split("Ola").length === 2);
+    await o.tap2("Wyjdź z imprezy"); ok("po wyjściu jest wiersz powrotu", await sees(o, "Wróć do imprezy")); await snap(o, "impreza-08-powrot"); await o.getByRole("button", { name: /Wróć do imprezy/ }).click(); ok("powrót jako ta sama osoba", (await sees(o, "Wszyscy")) && await o.locator("details li").filter({ hasText: "Ola" }).count() === 1);
     await o.tap2("Wyjdź z imprezy"); await sees(o, "Ze znajomymi");
     const key = await a.evaluate(() => JSON.parse(localStorage.getItem("mg.impreza"))[0].key); await fetch(`${w.url}/api/impreza/${code}/admin`, { method: "POST", headers: { "content-type": "application/json", "x-impreza-key": key }, body: JSON.stringify({ type: "end" }) });
     await o.reload(); ok("po końcu wiersz prowadzi do wyników", await sees(o, "Wyniki imprezy")); await o.getByRole("button", { name: /Wyniki imprezy/ }).click(); ok("i otwiera podsumowanie", await sees(o, "Impreza się skończyła"));
@@ -68,14 +68,14 @@ await Promise.all([
     // 30 osób i 12 stołów przez API i połączenia botów; wyniki dopisuje prawdziwa seria partii w 35-14, tu liczy się układ.
     const nicks = ["Ala", ...Array.from({ length: 29 }, (_, n) => (n % 7 ? `Gość ${n + 1}` : `Długinickgościa${String(n).slice(-1)}`))];
     const i = await party(w, ...nicks), a = await i.phone("Ala"), look = async (p, name) => { await sleep(500); await snap(p, name); const f = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth, small: [...document.querySelectorAll("button")].filter((e) => e.offsetWidth && Math.min(e.offsetWidth, e.offsetHeight) < 48).map((e) => e.textContent) })); ok(`${name}: bez przewijania w bok, pola 48 px`, f.wide === 360 && !f.small.length, JSON.stringify(f)); };
-    await sees(a, "Osoby"); await look(a, "impreza-09-30-osob");
+    await sees(a, "Wszyscy"); await look(a, "impreza-09-30-osob");
     for (const n of nicks.slice(1, 13)) await w.table(i.code, n, keyOf(n));
     ok("12 stołów i blokada kolejnego", (await sees(a, "Jest już 12 stołów")) && await a.getByRole("button", { name: "Nowy stół" }).isDisabled()); await look(a, "impreza-10-12-stolow");
     await a.setViewportSize({ width: 360, height: 2600 }); await snap(a, "impreza-11-cala"); await a.setViewportSize({ width: 360, height: 640 });
-    const gosc = nicks[20]; await a.locator('[data-spot="osoba-21"]').click(); await sleep(300); await look(a, "impreza-12-osoba"); await a.tap2("Nadaj rolę administratora"); await until(async () => !(await a.getByRole("button", { name: "Nadaj rolę administratora" }).count()), "rola"); ok("nadanie roli znika z okna po zmianie", (await text(a)).includes("Administrator · "));
-    await a.tap2("Zwolnij nick"); await snap(a, "impreza-13-zwolnij"); await a.tap2("Zwolnij nick"); await until(() => a.evaluate(() => !document.querySelector("dialog[open]")), "okno zamknięte"); const nowy = await w.phone(gosc); await nowy.open(); await nowy.fill("#room-code", i.code); ok("nowy telefon przejmuje zwolniony nick", await sees(nowy, "Osoby"));
+    const gosc = nicks[20]; await a.locator("summary").click(); await a.locator('[data-spot="osoba-21"]').click(); await sleep(300); await look(a, "impreza-12-osoba"); await a.tap2("Nadaj rolę administratora"); await until(async () => !(await a.getByRole("button", { name: "Nadaj rolę administratora" }).count()), "rola"); ok("nadanie roli znika z okna po zmianie", (await text(a)).includes("Administrator · "));
+    await a.tap2("Zwolnij nick"); await snap(a, "impreza-13-zwolnij"); await a.tap2("Zwolnij nick"); await until(() => a.evaluate(() => !document.querySelector("dialog[open]")), "okno zamknięte"); const nowy = await w.phone(gosc); await nowy.open(); await nowy.fill("#room-code", i.code); ok("nowy telefon przejmuje zwolniony nick", await sees(nowy, "Wszyscy"));
     await a.locator('[data-spot="osoba-22"]').click(); await a.tap2("Usuń z imprezy"); await a.tap2("Usuń z imprezy"); await until(async () => !(await a.locator('[data-spot="osoba-22"]').count()), "usunięcie"); ok("usunięta osoba znika od razu, nie po 3 s", true);
-    ok("gość nie ma akcji administratora", !(await text(nowy)).includes("Zakończ imprezę")); await nowy.locator('[data-spot="osoba-2"]').click(); await nowy.locator("dialog[open]").getByRole("button", { name: "Dosiądź się" }).click(); ok("z okna osoby można usiąść do jej stołu", await until(() => nowy.evaluate(() => localStorage.getItem("mg.token")), "stół").then(() => true, () => false));
+    ok("gość nie ma akcji administratora", !(await text(nowy)).includes("Zakończ imprezę")); await nowy.locator("summary").click(); await nowy.locator('[data-spot="osoba-2"]').click(); await nowy.locator("dialog[open]").getByRole("button", { name: "Dosiądź się" }).click(); ok("z okna osoby można usiąść do jej stołu", await until(() => nowy.evaluate(() => localStorage.getItem("mg.token")), "stół").then(() => true, () => false));
     await a.tap2("Zakończ imprezę"); await sleep(300); await snap(a, "impreza-14-koniec"); await a.locator("dialog[open]").getByRole("button", { name: "Zakończ imprezę" }).click(); ok("koniec z sali otwiera podsumowanie", await sees(a, "Impreza się skończyła"));
   }),
   world("osiem", async (w) => {
@@ -83,11 +83,11 @@ await Promise.all([
     const b = await w.table(i.code, "Ola", "klucz-urzadzenia-Ola"), c = await w.table(i.code, "Kuba", "klucz-urzadzenia-Kuba", b.roomId); await w.table(i.code, "Zuza", "klucz-urzadzenia-Zuza");
     let v; b.onMessage("room", (x) => (v = x)); b.send("pickGame", { gameId: "stoper" }); await sleep(200); c.send("ready", { ready: true }); await sleep(200); b.send("start"); await until(() => v?.phase === "playing", "start"); b.send("begin"); c.send("begin"); await until(() => !v.game.intro, "odliczanie");
     const a = await i.phone("Ala"); ok("trwająca partia do oglądania", await sees(a, "Oglądaj")); await sleep(400); await snap(a, "impreza-26-gra-trwa"); const tele = await w.phone(""); await tele.setViewportSize({ width: 1280, height: 720 }); await tele.goto(`${w.url}/impreza/${i.code}`); await sees(tele, "Stoper"); await snap(tele, "impreza-27-tv-male"); b.send("move", { type: "result", deviation: 50 }); c.send("move", { type: "result", deviation: 90 });
-    ok("punkty na sali najpóźniej po kolejnym pytaniu", await sees(a, "Punkty", 4500)); const t = await text(a); ok("zwycięzca prowadzi z 4 punktami", /Ola\s+4\s+2\.\s+Kuba\s+1/.test(t), JSON.stringify(t.slice(t.indexOf("Punkty"), t.indexOf("Osoby")))); await snap(a, "impreza-15-osiem");
+    ok("punkty na sali najpóźniej po kolejnym pytaniu", await sees(a, "Punkty", 4500)); const t = await text(a); ok("zwycięzca prowadzi z 4 punktami", /Kuba\s+1\s+2\. miejsce\s+Ola\s+4\s+1\. miejsce/.test(t), JSON.stringify(t.slice(t.indexOf("Punkty"), t.indexOf("Wszyscy")))); await snap(a, "impreza-15-osiem");
   }),
   world("stol-gra", async (w) => {
-    const i = await party(w, "Ala", "Ola", "Kuba"), a = await i.phone("Ala"), o = await i.phone("Ola"), k = await i.phone("Kuba"); await sees(o, "Osoby"); await sees(k, "Osoby"); await sees(a, "Osoby");
-    await until(async () => (await a.locator('[data-spot="osoba-2"]').innerText()).includes("na sali"), "Ola na sali"); await a.locator('[data-spot="osoba-2"]').click(); await sleep(300); await a.tap2("Zagraj razem");
+    const i = await party(w, "Ala", "Ola", "Kuba"), a = await i.phone("Ala"), o = await i.phone("Ola"), k = await i.phone("Kuba"); await sees(o, "Wszyscy"); await sees(k, "Wszyscy"); await sees(a, "Wszyscy");
+    await until(() => a.locator('[data-spot="wolna-2"]').count(), "Ola na sali"); await sleep(400); await a.locator('[data-spot="wolna-2"]').click(); await sleep(300); await a.tap2("Zagraj razem");
     ok("zaproszona osoba widzi pasek", (await sees(o, "zaprasza cię do stołu", 5000)) && (await text(o)).includes("Ala")); await snap(o, "impreza-16-zaproszenie"); await o.locator("section").filter({ hasText: "zaprasza cię" }).getByRole("button", { name: "Dosiądź się" }).click();
     await sees(o, "Ala"); ok("oboje przy tym samym stole", (await o.code()) === (await a.code()));
     const t = await text(a); ok("w lobby kod imprezy, wyjście na salę i tylko gry imprezy", t.includes(i.code) && !t.includes(await a.code()) && t.includes("Na salę") && t.includes("Kapsle") && !t.includes("Kampus Tour") && !t.includes("Klocki")); await snap(a, "impreza-17-lobby");
@@ -125,11 +125,11 @@ await Promise.all([
   world("kody", async (w) => {
     const b = await w.bot("Ola"), p = await w.phone("Bartek"); await p.open(); await p.fill("#room-code", b.code); await until(() => b.view.players.length === 2, "pokój"); ok("kod pokoju dalej prowadzi do pokoju", true);
     const q = await w.phone("Maja"); await q.open(); await q.fill("#room-code", "ZZZZ"); ok("zły kod: dotychczasowy komunikat", await sees(q, "Nie ma pokoju o tym kodzie"));
-    const i = await party(w, "Ala"), a = await i.phone("Ala"); await sees(a, "Osoby"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); await q.tap2("Wyczyść"); await q.fill("#room-code", await a.code()); ok("kod stołu odsyła do kodu imprezy", await sees(q, "To stół imprezy. Wpisz kod imprezy."));
+    const i = await party(w, "Ala"), a = await i.phone("Ala"); await sees(a, "Zajmij pierwsze miejsce"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); await q.tap2("Wyczyść"); await q.fill("#room-code", await a.code()); ok("kod stołu odsyła do kodu imprezy", await sees(q, "To stół imprezy. Wpisz kod imprezy."));
     await q.route("**/api/impreza/**", (r) => r.abort()); await q.tap2("Wyczyść"); await q.fill("#room-code", b.code); ok("brak odpowiedzi: komunikat o połączeniu", await sees(q, "Brak połączenia z serwerem"));
   }),
   world("restart", async (w) => {
-    const i = await party(w, "Ala", "Ola"), a = await i.phone("Ala"), o = await i.phone("Ola"); await sees(a, "Osoby"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); const table = await a.code(); await sees(o, "Wybierają grę");
+    const i = await party(w, "Ala", "Ola"), a = await i.phone("Ala"), o = await i.phone("Ola"); await sees(a, "Wszyscy"); await a.tap2("Nowy stół"); await sees(a, "Zaproś"); const table = await a.code(); await sees(o, "Wybierają grę");
     // SDK nie wznawia połączenia młodszego niż 5 s (`minUptime`), tak samo w zwykłym pokoju.
     await sleep(5500); await w.restart();
     ok("po restarcie sala dalej pokazuje stół i osoby", await until(async () => { const t = await text(o); return !t.includes("Łączenie") && t.includes("Wybierają grę"); }, "sala", 15000).then(() => true, () => false));

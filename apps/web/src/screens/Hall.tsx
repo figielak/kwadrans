@@ -1,19 +1,20 @@
 import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
-import { CaretRight, Crown, GameController, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
+import { CaretDown, CaretRight, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallGroups, hallLine, hallRows, personStatus, tableState } from "./hall.ts";
 import { calm, ease } from "./motion.ts";
+import { Podium } from "./Podium.tsx";
 import { GameScene } from "./scenes.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { partyLink, useShare } from "./share.tsx";
 import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
 
 /**
- * Sala imprezy (DESIGN §3.9): kod, stoły, czołówka z moim wierszem i osoby. Widok przychodzi co 3 s, więc kolejność osób i stołów
- * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmTables`). Kolor ma tylko krzesło przy stole; na liście osób jest ich więcej niż kolorów.
+ * Sala imprezy (DESIGN §3.9): kod, stoły, wolne osoby, podium i zwinięta lista wszystkich. Widok przychodzi co 3 s, więc kolejność osób i stołów
+ * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmView`). Kolor ma tylko krzesło przy stole; na liście osób jest ich więcej niż kolorów.
  */
-export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: {
+export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onLeave }: {
   code: string;
   view: PartyView | null;
   silent: boolean;
@@ -23,6 +24,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   onAdmin: (action: PartyAdminAction) => Promise<void>;
   onLeave: () => void;
 }) {
+  const { view, spots, settled } = useCalmView(latest);
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
   const { element: copied, copy } = useShare();
@@ -52,10 +54,32 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   const alone = view?.people.length === 1;
   const labels = initials(view?.people.map((p) => p.nick) ?? []);
   const person = view?.people.find((p) => p.id === picked);
-  const { tables, list, settled } = useCalmTables(view?.tables ?? NO_TABLES);
-  const { sit: open, busy: taken } = hallGroups(tables);
+  const { sit: open, busy: taken } = hallGroups(view?.tables ?? []);
   const playing = taken.filter((t) => t.phase === "playing").length;
   const tile = (table: PartyRoom) => <TableTile key={table.code} table={table} disabled={busy} onSit={() => settled() && sit(table.code)} />;
+  const points = view ? hallRows(view.standings, view.me) : null;
+  const free = view?.people.filter((p) => p.status === "hall" && p.id !== view.me) ?? [];
+  const pointsOf = new Map(view?.standings.map((row) => [row.id, row.points]));
+  const personTile = (p: PartyPerson, spot: string, note: string) => (
+    <li key={p.id} className={`min-w-0 ${fresh.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
+      <button
+        type="button"
+        data-spot={`${spot}-${p.id}`}
+        className="flex min-h-13 w-full items-center gap-2 rounded-btn bg-surface px-2 py-1.5 text-left press"
+        onClick={() => {
+          if (!settled()) return;
+          setPicked(p.id);
+          personSheet.current?.showModal();
+        }}
+      >
+        <Avatar label={labels[view!.people.indexOf(p)]} admin={p.admin} away={p.status === "away"} />
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate text-sm font-bold">{p.nick}</span>
+          <span className="truncate text-xs text-fg-muted">{note}</span>
+        </span>
+      </button>
+    </li>
+  );
   const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
@@ -79,16 +103,13 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
       {!view && !silent && <p role="status" className="py-6 text-center text-fg-muted">Wczytywanie…</p>}
 
       {view && (
-        <>
+        <div ref={spots} className="contents">
           {/* Obie grupy to jedna lista: stół, który zmienia grupę, zostaje tym samym przyciskiem. */}
-          <section ref={list} className="flex flex-col gap-2" aria-label="Stoły">
-            {tables.length === 0 && (
+          <section className="flex flex-col gap-2" aria-label="Stoły">
+            {view.tables.length === 0 && (
               <>
                 <h2 className="section-title">Stoły</h2>
-                <p className="tile flex items-center gap-3 p-4 text-sm text-fg-muted">
-                  <GameController size={24} className="shrink-0" aria-hidden />
-                  Nikt teraz nie gra. {view.matches ? "Otwórz stół, a inni się dosiądą." : "Otwórz pierwszy stół, a inni się dosiądą."}
-                </p>
+                <EmptyTable disabled={busy} onSit={() => settled() && sit()} />
               </>
             )}
             {open.length > 0 && <h2 key="open" className="section-title">Możesz usiąść</h2>}
@@ -104,56 +125,42 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
             ]}
           </section>
 
-          {view.matches > 0 && (
+          {free.length > 0 && (
+            <section className="flex flex-col gap-2" aria-labelledby="hall-people">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="hall-people" className="section-title">Wolni teraz</h2>
+                <span className="font-mono text-[13px] text-fg-muted tabular-nums">{free.length}</span>
+              </div>
+              <ul className="grid grid-cols-2 gap-2">{free.map((p) => personTile(p, "wolna", view.matches ? `${pointsOf.get(p.id) ?? 0} pkt` : "na sali"))}</ul>
+            </section>
+          )}
+
+          {view.matches > 0 && points && points.top.length > 0 && (
             <section className="flex flex-col gap-2" aria-labelledby="hall-points">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 id="hall-points" className="section-title">Punkty</h2>
                 <span className="label">{plural(view.matches, "partia", "partie", "partii")}</span>
               </div>
-              <ol className="flex flex-col divide-y divide-line rounded-tile bg-surface px-3.5">
-                {hallRows(view.standings, view.me).map((row) => (
-                  <li key={row.id} className={`flex min-h-11 items-center gap-3 text-sm ${row.id === view.me ? "font-bold" : ""}`}>
-                    <span className="flex w-7 shrink-0 font-mono text-fg-muted tabular-nums">
-                      {row.place === 1 && row.points > 0 ? <Crown size={18} weight="fill" className="text-gold" role="img" aria-label="1. miejsce" /> : `${row.place}.`}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">
-                      {row.nick}
-                      {row.id === view.me && " (ty)"}
-                    </span>
-                    <span className="font-mono font-bold tabular-nums">{row.points}</span>
-                  </li>
-                ))}
-              </ol>
+              <Podium live standings={points.top} className="h-36" />
+              {points.mine && (
+                <p className="flex min-h-11 items-center gap-3 rounded-chip bg-surface px-3.5 text-sm font-bold">
+                  <span className="shrink-0 font-mono text-fg-muted tabular-nums">{points.mine.place}.</span>
+                  <span className="min-w-0 flex-1 truncate">{points.mine.nick} (ty)</span>
+                  <span className="font-mono tabular-nums">{points.mine.points}</span>
+                </p>
+              )}
             </section>
           )}
 
-          <section className="flex flex-col gap-2" aria-labelledby="hall-people">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="hall-people" className="section-title">Osoby</h2>
-              <span className="font-mono text-[13px] text-fg-muted tabular-nums">{view.people.length}</span>
-            </div>
-            <ul className="grid grid-cols-2 gap-2">
-              {view.people.map((p, i) => (
-                <li key={p.id} className={`min-w-0 ${fresh.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
-                  <button
-                    type="button"
-                    data-spot={`osoba-${p.id}`}
-                    className="flex min-h-13 w-full items-center gap-2 rounded-btn bg-surface px-2 py-1.5 text-left press"
-                    onClick={() => {
-                      setPicked(p.id);
-                      personSheet.current?.showModal();
-                    }}
-                  >
-                    <Avatar label={labels[i]} admin={p.admin} away={p.status === "away"} />
-                    <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="truncate text-sm font-bold">{p.nick}</span>
-                      <span className="truncate text-xs text-fg-muted">{p.id === view.me ? "ty" : personStatus(p, view.tables)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {!alone && (
+            <details className="group flex flex-col">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-btn bg-surface px-3.5 py-2 text-sm font-bold press [&::-webkit-details-marker]:hidden">
+                Wszyscy · {view.people.length}
+                <CaretDown size={18} className="text-fg-muted group-open:rotate-180" aria-hidden />
+              </summary>
+              <ul className="mt-2 grid grid-cols-2 gap-2">{view.people.map((p) => personTile(p, "osoba", p.id === view.me ? "ty" : personStatus(p, view.tables)))}</ul>
+            </details>
+          )}
 
           <button type="button" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => copy(`${location.origin}/impreza/${code}`, "Skopiowano adres na telewizor")}>
             <Television size={22} className="shrink-0 text-fg-muted" aria-hidden />
@@ -169,7 +176,7 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
               Zakończ imprezę
             </button>
           )}
-        </>
+        </div>
       )}
 
       <StickyBar className="mt-auto flex-wrap">
@@ -234,25 +241,24 @@ function Avatar({ label, admin, away }: { label: string; admin: boolean; away: b
         {label}
       </span>
       {admin && (
-        <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-bg text-gold">
-          <Crown size={12} weight="fill" role="img" aria-label="Administrator" />
+        <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-bg">
+          <Key size={12} weight="fill" role="img" aria-label="Administrator" />
         </span>
       )}
     </span>
   );
 }
 
-const NO_TABLES: PartyRoom[] = [];
-/** Tyle ms po przestawieniu stołów dotknięcie jeszcze celuje w poprzedni układ, więc się nie liczy. */
+/** Tyle ms po przestawieniu kafli dotknięcie jeszcze celuje w poprzedni układ, więc się nie liczy. */
 const SETTLE_MS = 300;
 
-/** Stoły zmieniają grupę same, co odpytanie sali: pod palcem stoją, a po puszczeniu przejeżdżają na nowe miejsce. */
-function useCalmTables(latest: PartyRoom[]) {
+/** Stoły i osoby zmieniają miejsce same, co odpytanie sali: pod palcem stoją, a po puszczeniu przejeżdżają. */
+function useCalmView(latest: PartyView | null) {
   const [held, setHeld] = useState(false);
   const shown = useRef(latest);
   if (!held) shown.current = latest;
-  const list = useRef<HTMLElement>(null);
-  const tops = useRef(new Map<string, number>());
+  const spots = useRef<HTMLDivElement>(null);
+  const places = useRef(new Map<string, { x: number; y: number }>());
   const movedAt = useRef(-SETTLE_MS);
   useEffect(() => {
     let timer = 0;
@@ -273,22 +279,20 @@ function useCalmTables(latest: PartyRoom[]) {
     };
   }, []);
   useLayoutEffect(() => {
-    const box = list.current;
-    if (!box) return;
-    const from = tops.current;
-    // `offsetTop`, nie prostokąt: trwający przejazd nie zmienia pomiaru.
-    const nodes = [...box.querySelectorAll<HTMLElement>("[data-spot]")];
-    const start = box.offsetTop;
-    tops.current = new Map(nodes.map((node) => [node.dataset.spot!, node.offsetTop - start]));
+    const from = places.current;
+    // `offsetTop`, nie prostokąt: trwający przejazd i przewinięcie nie zmieniają pomiaru. Zwinięta lista stoi w miejscu.
+    const nodes = [...(spots.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])].filter((node) => !node.closest("details:not([open])"));
+    places.current = new Map(nodes.map((node) => [node.dataset.spot!, { x: node.offsetLeft, y: node.offsetTop }]));
     for (const node of nodes) {
       const before = from.get(node.dataset.spot!);
-      const by = before === undefined ? 0 : before - tops.current.get(node.dataset.spot!)!;
-      if (!by) continue;
+      const x = before ? before.x - node.offsetLeft : 0;
+      const y = before ? before.y - node.offsetTop : 0;
+      if (!x && !y) continue;
       movedAt.current = performance.now();
-      if (!calm()) node.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 260, easing: ease("settle") });
+      if (!calm()) node.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: 260, easing: ease("settle") });
     }
   });
-  return { tables: shown.current, list, settled: () => performance.now() - movedAt.current > SETTLE_MS };
+  return { view: shown.current, spots, settled: () => performance.now() - movedAt.current > SETTLE_MS };
 }
 
 /** Krzesła w kolejności siadania: naprzeciw siebie, najpierw środkowe. Liczby to numery miejsc przy stole. */
@@ -314,11 +318,6 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
       {open && <CaretRight size={14} className="text-fg-muted" aria-hidden />}
     </span>
   );
-  const chairs = (side: keyof typeof CHAIRS) => (
-    <span className="grid grid-cols-3 gap-2 px-4">
-      {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={table.players[seat]} there={seat < table.players.length + table.free} />)}
-    </span>
-  );
   return (
     <button
       type="button"
@@ -330,7 +329,7 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
     >
       {seated ? (
         <>
-          {chairs("top")}
+          <Chairs side="top" players={table.players} seats={table.players.length + table.free} />
           <span className="flex items-center gap-3 rounded-tile bg-raised p-3">
             {picture}
             <span className="flex min-w-0 flex-1 flex-col gap-1.5 leading-tight">
@@ -341,7 +340,7 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
               </span>
             </span>
           </span>
-          {chairs("bottom")}
+          <Chairs side="bottom" players={table.players} seats={table.players.length + table.free} />
         </>
       ) : (
         <>
@@ -351,17 +350,41 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
               <span className="min-w-0 truncate text-[15px] font-bold">{title}</span>
               {act}
             </span>
-            <span className="line-clamp-2 text-[13px] text-fg-muted wrap-anywhere">{nicks}</span>
-            <span className={`flex items-center gap-1.5 text-xs ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>
-              {playing && <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
-              {note}
+            <span className="flex flex-wrap gap-x-2.5 text-[13px] text-fg-muted">
+              {table.players.map((p, i) => (
+                <span key={i} className="flex min-w-0 items-center gap-1">
+                  <span className="size-2 shrink-0 rounded-full border-[1.5px]" style={{ borderColor: p.color, backgroundColor: p.connected ? p.color : undefined }} aria-hidden></span>
+                  <span className="min-w-0 truncate">{p.nick}</span>
+                </span>
+              ))}
             </span>
+            <span className={`text-xs ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>{note}</span>
           </span>
         </>
       )}
     </button>
   );
 }
+
+/** Pusta sala zaprasza stołem, przy którym nikt jeszcze nie siedzi. */
+function EmptyTable({ disabled, onSit }: { disabled: boolean; onSit: () => void }) {
+  return (
+    <button type="button" className="flex w-full flex-col gap-1 py-2 text-left press" aria-label="Zajmij pierwsze miejsce. Nikt teraz nie gra." disabled={disabled} onClick={onSit}>
+      <Chairs side="top" players={[]} seats={6} />
+      <span className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-tile bg-raised p-3 text-center leading-tight">
+        <span className="text-[17px] font-bold">Zajmij pierwsze miejsce</span>
+        <span className="text-[13px] text-fg-muted">Nikt teraz nie gra, inni się dosiądą</span>
+      </span>
+      <Chairs side="bottom" players={[]} seats={6} />
+    </button>
+  );
+}
+
+const Chairs = ({ side, players, seats }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number }) => (
+  <span className="grid grid-cols-3 gap-2 px-4">
+    {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} />)}
+  </span>
+);
 
 /** Krzesło z oparciem od zewnątrz: zajęte ma nick i kolor gracza z pokoju, wolne przerywany obrys; rozłączona osoba trzyma miejsce samym obrysem. */
 function Chair({ side, player, there }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean }) {
@@ -424,7 +447,7 @@ function PersonCard({ person, view, busy, onSit, onTogether, onAdmin, onClose }:
         <div className="flex flex-col gap-2">
           {!person.admin && (
             <button type="button" className="btn btn-ghost w-full" onClick={grant}>
-              <Crown size={18} aria-hidden />
+              <Key size={18} aria-hidden />
               Nadaj rolę administratora
             </button>
           )}

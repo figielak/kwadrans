@@ -1,7 +1,7 @@
 import { GAMES, type MemberId, type PartyPerson, type PartyRoom, type PartyTableRow } from "@kwadrans/games";
 import { plural } from "./format.ts";
 
-const TOP = 5;
+const TOP = 3;
 const freeNote = (n: number) => plural(n, "wolne miejsce", "wolne miejsca", "wolnych miejsc");
 
 /** Co mówi kafel stołu i czy da się do niego wejść. */
@@ -40,11 +40,10 @@ export function personStatus({ status, table }: PartyPerson, tables: PartyRoom[]
   return (gameId && GAMES[gameId]?.name) || "przy stole";
 }
 
-/** Pierwsza piątka i mój wiersz, jeśli w niej nie stoję. */
-export function hallRows(standings: PartyTableRow[], me: MemberId): PartyTableRow[] {
-  const top = standings.slice(0, TOP);
-  const mine = standings.find((row) => row.id === me);
-  return !mine || top.includes(mine) ? top : [...top, mine];
+/** Podium i mój wiersz, jeśli na nim nie stoję; kto nie ma punktów, tego tu nie ma. */
+export function hallRows(standings: PartyTableRow[], me: MemberId): { top: PartyTableRow[]; mine?: PartyTableRow } {
+  const scored = standings.filter((row) => row.points > 0);
+  return { top: scored.slice(0, TOP), mine: scored.slice(TOP).find((row) => row.id === me) };
 }
 
 /** Zdanie w potwierdzeniu końca imprezy. */

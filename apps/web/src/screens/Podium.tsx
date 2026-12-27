@@ -1,5 +1,5 @@
 import type { PartySummary, PartyTitle } from "@kwadrans/games";
-import { GameController, HandFist, Handshake, type Icon, Medal, UsersThree } from "@phosphor-icons/react";
+import { Crown, GameController, HandFist, Handshake, type Icon, Medal, UsersThree } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { podium, titleView } from "./partySummary.ts";
 
@@ -26,17 +26,18 @@ export function useSummary(load: () => Promise<PartySummary | null>) {
   return { summary, failed };
 }
 
-/** Podium imprezy: słupki rosną od trzeciego miejsca. Osoby nie mają tu kolorów, więc wyróżnia się tylko pierwsze miejsce. */
-export function Podium({ standings, className = "" }: { standings: PartySummary["standings"]; className?: string }) {
+/** Podium imprezy: słupki rosną od trzeciego miejsca. Osoby nie mają tu kolorów, więc wyróżnia się tylko pierwsze miejsce: na końcu akcentem, a w trakcie (`live`) samą koroną. */
+export function Podium({ standings, live, className = "" }: { standings: PartySummary["standings"]; live?: boolean; className?: string }) {
   return (
     <ol className={`flex items-end justify-center gap-2 ${className}`} aria-label="Podium">
       {podium(standings).map(({ row, height }) => {
         const first = row.place === 1;
         return (
           <li key={row.id} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+            {live && first && <Crown size={18} weight="fill" className="shrink-0 text-gold" aria-hidden />}
             <span className={`w-full truncate text-center text-sm ${first ? "font-bold" : ""}`}>{row.nick}</span>
             <span
-              className={`flex w-full origin-bottom flex-col items-center justify-center rounded-t-chip rounded-b-md ${first ? "animate-[bar-crown_0.6s_ease-out_backwards] bg-accent text-accent-ink" : "animate-[bar-grow_0.6s_ease-out_backwards] bg-raised"}`}
+              className={`flex w-full origin-bottom flex-col items-center justify-center rounded-t-chip rounded-b-md ${first ? `animate-[bar-crown_0.6s_ease-out_backwards] ${live ? "bg-raised" : "bg-accent text-accent-ink"}` : `animate-[bar-grow_0.6s_ease-out_backwards] ${live ? "bg-surface" : "bg-raised"}`}`}
               style={{ height: `${height * 0.78}%`, animationDelay: `${(3 - Math.min(3, row.place)) * 120}ms` }}
             >
               <span className="font-mono text-2xl font-bold tabular-nums">{row.points}</span>
