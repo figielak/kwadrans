@@ -1,13 +1,19 @@
 import type { PartySummary } from "@kwadrans/games";
 import { House, ShareNetwork, Trophy } from "@phosphor-icons/react";
-import { useEffect } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
+import { finalSeen, keepFinal } from "../net.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { Confetti } from "./Confetti.tsx";
 import { plural } from "./format.ts";
+import { calm } from "./motion.ts";
 import { championLine, shareParty, totals } from "./partySummary.ts";
 import { Podium, Titles, useSummary } from "./Podium.tsx";
 import { useShare } from "./share.tsx";
 import { Screen, StickyBar } from "./ui.tsx";
+
+/** Medal i nazwisko wpadają, gdy słupek mistrza (`Podium`) dorasta, a uderzenie medalu daje konfetti i wibrację. */
+const CROWN_MS = 640;
+const HIT_MS = CROWN_MS + 200;
 
 /** Koniec imprezy w telefonie; otwiera się sam po końcu, a przez dobę także z ekranu głównego. */
 export function ImprezaSummary({ load, onDone }: { load: () => Promise<PartySummary | null>; onDone: () => void }) {
@@ -38,15 +44,21 @@ function Tray({ onDone, onShare }: { onDone: () => void; onShare?: () => void })
   );
 }
 
+/** Finał gra raz na imprezę w tym telefonie; przy kolejnym otwarciu i przy ograniczonym ruchu wszystko stoi od razu. */
 export function SummaryScreen({ summary, onDone }: { summary: PartySummary; onDone: () => void }) {
   const { element, share } = useShare();
   const { label, names } = championLine(summary.standings);
   const mine = summary.standings.find((row) => row.id === summary.me);
   const played = summary.matches > 0;
   const iWon = played && mine?.place === 1;
+  const [seen] = useState(() => finalSeen(summary.code));
+  const [still] = useState(() => seen || calm());
   useEffect(() => {
-    if (iWon) navigator.vibrate?.(VIBRATE.record);
-  }, [iWon]);
+    keepFinal(summary.code);
+    if (!iWon || seen) return;
+    const timer = setTimeout(() => navigator.vibrate?.(VIBRATE.record), still ? 0 : HIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
   if (!played) {
     return (
       <Screen name="party-summary" dropped={false}>
@@ -61,20 +73,24 @@ export function SummaryScreen({ summary, onDone }: { summary: PartySummary; onDo
       {element}
       <header className="flex flex-col items-center gap-1 pt-2 text-center">
         <span className="relative mb-1.5">
-          <Confetti color="var(--color-accent)" delay={500} />
-          <span className="grid size-14 animate-[medal-slam_0.6s_ease-out_backwards] place-items-center rounded-btn bg-accent text-accent-ink" aria-hidden>
+          {!still && <Confetti color="var(--color-accent)" delay={HIT_MS} />}
+          <span
+            className={`grid size-14 place-items-center rounded-btn bg-accent text-accent-ink ${still ? "" : "animate-[medal-slam_0.6s_ease-out_backwards]"}`}
+            style={{ animationDelay: `${CROWN_MS}ms`, "--glow": "var(--color-accent)" } as CSSProperties}
+            aria-hidden
+          >
             <Trophy size={28} weight="fill" />
           </span>
         </span>
         <p className="label">{label}</p>
-        <h1 className="w-full text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] wrap-anywhere">{names}</h1>
+        <h1 className={`w-full text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] wrap-anywhere ${still ? "" : "animate-[stone-pop_0.35s_ease-out_backwards]"}`} style={{ animationDelay: `${CROWN_MS}ms` }}>{names}</h1>
         <p className="text-sm text-fg-muted wrap-anywhere">
           {summary.name && `${summary.name} · `}Impreza się skończyła
         </p>
         <p className="font-mono text-xs text-fg-muted tabular-nums">{totals(summary)}</p>
       </header>
 
-      <Podium standings={summary.standings} className="h-44" />
+      <Podium standings={summary.standings} still={still} className="h-44" />
 
       {mine && (
         <section className="tile px-4 py-3" aria-labelledby="my-result">

@@ -10,7 +10,7 @@ export const ease = (name: "settle" | "travel" | "spring") => getComputedStyle(d
 
 const CALM = "(prefers-reduced-motion: reduce)";
 /** Gracz prosi o mniej ruchu: animacje z JS stają od razu na końcu. */
-export const calm = () => matchMedia(CALM).matches;
+export const calm = () => typeof matchMedia !== "undefined" && matchMedia(CALM).matches;
 
 /** Woła `stop`, gdy gracz włączy ograniczenie ruchu w trakcie; zwraca zdjęcie nasłuchu. */
 function onCalm(stop: () => void) {

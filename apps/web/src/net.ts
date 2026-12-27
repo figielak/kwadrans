@@ -107,6 +107,13 @@ export function hintOnce(key: string): boolean {
   write(flag, "1");
   return true;
 }
+
+const FINALS_KEY = `mg.impreza.final${slot}`;
+const finals = () => (read(FINALS_KEY) ?? "").split(" ").filter(Boolean);
+/** Czy ten telefon pokazał już finał imprezy; `keepFinal` to zapisuje. Trzy ostatnie kody, tyle co zapamiętanych imprez. */
+export const finalSeen = (code: string) => finals().includes(code);
+export const keepFinal = (code: string) => write(FINALS_KEY, [code, ...finals().filter((c) => c !== code)].slice(0, 3).join(" "));
+
 export const saveNick = (nick: string) => write(NICK_KEY, nick);
 
 /** Pokoje, w których gracz ostatnio był: szybki powrót z ekranu głównego. Pokój żyje najwyżej godzinę bez ruchu, więc starsze niż doba znikają. */

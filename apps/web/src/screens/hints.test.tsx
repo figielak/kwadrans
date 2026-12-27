@@ -10,7 +10,7 @@ vi.hoisted(() => {
   });
 });
 
-const { hintOnce } = await import("../net.ts");
+const { finalSeen, hintOnce, keepFinal } = await import("../net.ts");
 const { Home } = await import("./Home.tsx");
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
@@ -21,6 +21,14 @@ describe("21-06: podpowiedzi raz", () => {
     expect(hintOnce("nick")).toBe(true);
     expect(hintOnce("nick")).toBe(false);
     expect(hintOnce("inna")).toBe(true);
+  });
+
+  test("finał imprezy: raz na kod, pamięta trzy ostatnie", () => {
+    expect(finalSeen("AAAA")).toBe(false);
+    for (const code of ["AAAA", "AAAA", "BBBB", "CCCC"]) keepFinal(code);
+    expect(["AAAA", "BBBB", "CCCC", "DDDD"].map(finalSeen)).toEqual([true, true, true, false]);
+    keepFinal("DDDD");
+    expect(finalSeen("AAAA")).toBe(false);
   });
 
   test("ekran główny gracza, który wraca, nie ma zdania z objaśnieniem", () => {
