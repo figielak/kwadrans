@@ -116,7 +116,8 @@ export interface PartyRoom {
   code: string;
   gameId: string | null;
   phase: Phase;
-  players: { nick: string; connected: boolean }[];
+  /** Kolor jest z pokoju: przy jednym stole się nie powtarza, na całej imprezie już tak. */
+  players: { nick: string; color: string; connected: boolean }[];
   free: number;
   /** Ile trwa partia; null poza partią. */
   elapsedMs: number | null;

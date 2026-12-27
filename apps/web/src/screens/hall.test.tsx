@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { endNote, hallGroups, hallLine, hallRows, personStatus, tableState } from "./hall.ts";
 
-// 35-09: sala imprezy. Ludzi odróżnia nick i inicjał, nie kolor: kolorów graczy jest tylko sześć.
+// 35-09: sala imprezy. Ludzi odróżnia nick i inicjał, nie kolor: kolorów graczy jest tylko sześć, więc mają je tylko krzesła przy stole.
 vi.hoisted(() => {
   Object.assign(globalThis, { location: { hostname: "localhost", origin: "http://localhost", search: "", hash: "" } });
 });
 const { Hall } = await import("./Hall.tsx");
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
-const table = (over: Partial<PartyRoom> = {}): PartyRoom => ({ code: "STOL", gameId: "kapsle", phase: "lobby", players: [{ nick: "Osoba 1", connected: true }], free: 5, elapsedMs: null, ...over });
+const table = (over: Partial<PartyRoom> = {}): PartyRoom => ({ code: "STOL", gameId: "kapsle", phase: "lobby", players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }], free: 5, elapsedMs: null, ...over });
 function view(people: number, tables: PartyRoom[] = [], over: Partial<PartyView> = {}): PartyView {
   const nicks = Array.from({ length: people }, (_, i) => ({ id: i + 1, nick: `Osoba ${i + 1}` }));
   return {
@@ -78,9 +78,12 @@ describe("moje miejsce w nagłówku", () => {
 
 describe("ekran", () => {
   test("stół ma krzesło na każde miejsce, a grupy stoją w kolejności", () => {
-    const html = render(view(5, [table({ code: "PLAY", phase: "playing", elapsedMs: 60_000 }), table({ code: "SIT", players: [{ nick: "Osoba 1", connected: true }, { nick: "Osoba 2", connected: false }], free: 4 })], { matches: 1 }));
+    const html = render(view(5, [table({ code: "PLAY", phase: "playing", elapsedMs: 60_000 }), table({ code: "SIT", players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }, { nick: "Osoba 2", color: "#ffc53d", connected: false }], free: 4 })], { matches: 1 }));
     expect(html.match(/data-seat="free"/g)).toHaveLength(4);
     expect(html.match(/data-seat="taken"/g)).toHaveLength(2);
+    // Obecny ma krzesło w swoim kolorze, rozłączony sam obrys.
+    expect(html).toMatch(/data-seat="taken"[^>]*background-color:#3b9eff[^>]*>Osoba 1/);
+    expect(html).toMatch(/data-seat="taken"[^>]*border-color:#ffc53d[^>]*>Osoba 2/);
     const t = text(html);
     expect(t.indexOf("Możesz usiąść")).toBeLessThan(t.indexOf("Grają"));
     expect(html.indexOf('data-spot="stol-SIT"')).toBeLessThan(html.indexOf('data-spot="stol-PLAY"'));

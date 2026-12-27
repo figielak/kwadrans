@@ -547,7 +547,7 @@ export class LobbyRoom extends Room {
     return {
       code: this.roomId, gameId: this.gameId, phase: this.phase, free: MAX_PLAYERS - players.length,
       elapsedMs: this.phase === "playing" && this.match ? Date.now() - this.match.startedAt : null,
-      players: players.map(({ nick, connected }) => ({ nick, connected })),
+      players: players.map(({ nick, color, connected }) => ({ nick, color, connected })),
       members: players.flatMap(({ id }) => this.members.get(id) ?? []),
     };
   }

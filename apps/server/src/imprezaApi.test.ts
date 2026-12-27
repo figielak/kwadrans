@@ -76,7 +76,7 @@ async function party(...nicks: string[]) {
 }
 const table = (over: Partial<PartyTable> = {}): PartyTable => ({
   code: "STOL", gameId: "kapsle", phase: "playing", free: 4, elapsedMs: 5000,
-  players: [{ nick: "Ala", connected: true }, { nick: "Ola", connected: false }], members: [1, 2], ...over,
+  players: [{ nick: "Ala", color: "#3b9eff", connected: true }, { nick: "Ola", color: "#ffc53d", connected: false }], members: [1, 2], ...over,
 });
 
 describe("założenie i dołączanie", () => {
@@ -154,7 +154,7 @@ describe("sala", () => {
   });
   it("stołu, przy którym nikt nie ma połączenia, nie widać", async () => {
     const { code, ala } = await party();
-    live = [table({ players: [{ nick: "Ola", connected: false }] })];
+    live = [table({ players: [{ nick: "Ola", color: "#ffc53d", connected: false }] })];
     expect((await ala.get(`/${code}/hall`)).json.tables).toEqual([]);
     expect((await phone(null).get(`/${code}/tv`)).json.tables).toEqual([]);
   });
@@ -178,7 +178,7 @@ describe("zaproszenia", () => {
   /** Ala siedzi przy stole, Ola jest na sali. */
   async function invited() {
     const p = await party("Ola", "Kuba");
-    live = [table({ phase: "lobby", players: [{ nick: "Ala", connected: true }], members: [1], free: 5 })];
+    live = [table({ phase: "lobby", players: [{ nick: "Ala", color: "#3b9eff", connected: true }], members: [1], free: 5 })];
     await p.others[0].get(`/${p.code}/hall`);
     const invite = (from = p.ala, body: unknown = { member: 2, table: "STOL" }) => from.post(`/${p.code}/invite`, body);
     const seen = async () => (await p.others[0].get(`/${p.code}/hall`)).json.invites;
@@ -206,7 +206,7 @@ describe("zaproszenia", () => {
     const { invite, seen } = await invited();
     await invite();
     const [open] = live;
-    for (const now of [[], [{ ...open, free: 0 }], [{ ...open, players: [{ nick: "Kuba", connected: true }], members: [3] }], [{ ...open, players: [...open.players, { nick: "Ola", connected: true }], members: [1, 2] }]]) {
+    for (const now of [[], [{ ...open, free: 0 }], [{ ...open, players: [{ nick: "Kuba", color: "#46a758", connected: true }], members: [3] }], [{ ...open, players: [...open.players, { nick: "Ola", color: "#ffc53d", connected: true }], members: [1, 2] }]]) {
       live = now;
       expect(await seen()).toEqual([]);
     }
@@ -219,7 +219,7 @@ describe("zaproszenia", () => {
     expect(await invite(undefined, { member: 99, table: "STOL" })).toMatchObject({ status: 409, json: { refusal: "unknown" } });
     live = [{ ...live[0], free: 0 }];
     expect(await invite()).toMatchObject({ status: 409, json: { refusal: "fullTable" } });
-    live = [{ ...live[0], free: 3 }, table({ code: "DRUG", players: [{ nick: "Ola", connected: true }], members: [2] })];
+    live = [{ ...live[0], free: 3 }, table({ code: "DRUG", players: [{ nick: "Ola", color: "#ffc53d", connected: true }], members: [2] })];
     expect(await invite()).toMatchObject({ status: 409, json: { refusal: "playing" } });
     expect((await invite(phone("Obcy"))).status).toBe(401);
     expect((await invite(undefined, { member: "2" })).status).toBe(400);

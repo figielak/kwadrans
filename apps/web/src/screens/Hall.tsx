@@ -11,7 +11,7 @@ import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
 
 /**
  * Sala imprezy (DESIGN §3.9): kod, stoły, czołówka z moim wierszem i osoby. Widok przychodzi co 3 s, więc kolejność osób i stołów
- * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmTables`). Osoby nie mają kolorów, bo jest ich więcej niż kolorów graczy.
+ * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmTables`). Kolor ma tylko krzesło przy stole; na liście osób jest ich więcej niż kolorów.
  */
 export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: {
   code: string;
@@ -324,7 +324,7 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
       type="button"
       data-spot={`stol-${table.code}`}
       aria-label={`${title}, ${nicks}, ${note}, ${action}`}
-      className={`flex w-full text-left press ${seated ? "flex-col gap-1 py-1" : `items-center gap-3 rounded-btn px-3 py-2 ${open ? "bg-surface" : "border border-line"}`} ${disabled ? "opacity-60" : ""}`}
+      className={`flex w-full text-left press ${seated ? "flex-col gap-1 py-2" : `items-center gap-3 rounded-btn px-3 py-2 ${open ? "bg-surface" : "border border-line"}`} ${disabled ? "opacity-60" : ""}`}
       disabled={disabled || !open}
       onClick={onSit}
     >
@@ -363,13 +363,17 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
   );
 }
 
-/** Krzesło z oparciem od zewnątrz: zajęte ma nick, wolne przerywany obrys; rozłączona osoba trzyma miejsce ciszej. */
+/** Krzesło z oparciem od zewnątrz: zajęte ma nick i kolor gracza z pokoju, wolne przerywany obrys; rozłączona osoba trzyma miejsce samym obrysem. */
 function Chair({ side, player, there }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean }) {
   if (!there) return <span />;
   const back = side === "top" ? "rounded-t-chip rounded-b-pip" : "rounded-t-pip rounded-b-chip";
   if (!player) return <span data-seat="free" className={`h-7 border-[1.5px] border-dashed border-line-2 ${back}`} />;
   return (
-    <span data-seat="taken" className={`h-7 truncate bg-raised px-2 text-center text-xs leading-7 ${back} ${player.connected ? "font-bold" : "text-fg-muted"}`}>
+    <span
+      data-seat="taken"
+      className={`h-7 truncate border-[1.5px] px-2 text-center text-xs leading-[25px] ${back} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
+      style={player.connected ? { borderColor: player.color, backgroundColor: player.color } : { borderColor: player.color }}
+    >
       {player.nick}
     </span>
   );

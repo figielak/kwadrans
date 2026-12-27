@@ -286,7 +286,7 @@ describe("restart, koniec i lista stołów", () => {
     expect(rest).toEqual([]);
     expect(only).toEqual({
       code: seats[0].roomId, gameId: "stoper", phase: "playing", free: 4, elapsedMs: expect.any(Number),
-      players: [{ nick: "Ala", connected: true }, { nick: "Ola", connected: false }],
+      players: [{ nick: "Ala", color: "#3b9eff", connected: true }, { nick: "Ola", color: "#ffc53d", connected: false }],
       members: [p.member("Ala"), p.member("Ola")],
     });
     expect(only.elapsedMs).toBeGreaterThan(0);

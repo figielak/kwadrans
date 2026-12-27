@@ -72,7 +72,7 @@ describe("TV", () => {
     expect(showsAfter(tv(), tv({ top: rows(4, 4), last }))[0].leader).toBeUndefined();
   });
   test("ekran: kod, adres, najwyżej sześć stołów i reszta słowem", () => {
-    const table = { gameId: "kapsle", phase: "playing" as const, players: [{ nick: "Ala", connected: true }], free: 5, elapsedMs: 60_000 };
+    const table = { gameId: "kapsle", phase: "playing" as const, players: [{ nick: "Ala", color: "#3b9eff", connected: true }], free: 5, elapsedMs: 60_000 };
     const t = text(renderToStaticMarkup(<TvScreen view={tv({ tables: Array.from({ length: 9 }, (_, i) => ({ ...table, code: `ST${i}` })) })} silent={false} show={null} />));
     for (const s of ["ABCD", "localhost", "Kapsle", "i jeszcze 3 stoły", "Osoba 1"]) expect(t).toContain(s);
     expect(t).not.toContain("ST0");
