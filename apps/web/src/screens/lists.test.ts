@@ -20,7 +20,7 @@ const read = (file: string) => readFileSync(join(src, file), "utf8");
 
 const lobby = (n: number, me = "p1") => {
   const view: RoomView = {
-    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: null, mode: null,
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, party: null, gameId: null, mode: null,
     players: Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, nick: `Gracz ${i + 1}`, color: PLAYER_COLORS[i], connected: true, ready: false })),
     seats: [], tournament: null, markedBy: {}, scores: {}, game: null, wishes: {}, vote: null,
     evening: { games: 0, played: [], table: [], titles: [] },
@@ -159,7 +159,7 @@ test("F4-048: Sudoku montuje się od nowa po nonce, stara partia bez nonce po pl
 
 const tournament = (must: string[] = [], skip: string[] = []) => {
   const view: RoomView = {
-    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: null, mode: null,
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, party: null, gameId: null, mode: null,
     players: [{ id: "p1", nick: "Ola", color: PLAYER_COLORS[0], connected: true, ready: false }],
     seats: ["p1"], tournament: { config: { length: 8, must, skip }, games: [], index: 0, points: [], extra: false },
     markedBy: Object.fromEntries(must.map((id) => [id, "p1"])), scores: {}, game: null, wishes: {}, vote: null,
@@ -269,7 +269,7 @@ test("08-08: kolor poświaty w Podróbce to własny kolor czekającego, a nie je
 // 15-03: „Jak grać” w kafelku ekranu gry i jako ikona w nagłówku partii.
 const setupHtml = (gameId: string, { me = "p1", ready = [] as string[], seats = ["p1", "p2", "p3"] } = {}) => {
   const view: RoomView = {
-    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId, mode: null,
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, party: null, gameId, mode: null,
     players: Array.from({ length: 3 }, (_, i) => ({ id: `p${i + 1}`, nick: `Gracz ${i + 1}`, color: PLAYER_COLORS[i], connected: true, ready: ready.includes(`p${i + 1}`) })),
     seats, tournament: null, markedBy: {}, scores: {}, game: null, wishes: {}, vote: null,
     evening: { games: 0, played: [], table: [], titles: [] },
@@ -319,7 +319,7 @@ test("W09: gospodarz przenosi gracza dotknięciem awatara, gość nie", () => {
 
 test("22-12: na ekranie gry bilans pojedynku stoi pod awatarem rywala, bez osobnej pigułki pod trybami", () => {
   const view: RoomView = {
-    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: "kropki-i-kreski", mode: null,
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, party: null, gameId: "kropki-i-kreski", mode: null,
     players: Array.from({ length: 4 }, (_, i) => ({ id: `p${i + 1}`, nick: `Gracz ${i + 1}`, color: PLAYER_COLORS[i], connected: true, ready: false })),
     seats: ["p1", "p2", "p3", "p4"], tournament: null, markedBy: {}, scores: {}, game: null, wishes: {}, vote: null,
     evening: { games: 0, played: [], table: [], titles: [] },
@@ -469,7 +469,7 @@ test("31-09: turniej ma zwinięty zestaw, a po rozwinięciu listy z autorami", (
 
 test("31-10: gospodarz widzi życzenia w tacy z liczbą chętnych, gość swoje z „Cofnij”", () => {
   const view: RoomView = {
-    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, gameId: null, mode: null,
+    code: "ABCD", hostId: "p1", phase: "lobby", solo: false, party: null, gameId: null, mode: null,
     players: Array.from({ length: 4 }, (_, i) => ({ id: `p${i + 1}`, nick: ["Ala", "Bob", "Cyd", "Dan"][i], color: PLAYER_COLORS[i], connected: true, ready: false })),
     seats: [], tournament: null, markedBy: {}, scores: {}, game: null, wishes: { p2: "memory", p3: "kapsle", p4: "kapsle" }, vote: null,
     evening: { games: 0, played: [], table: [], titles: [] },

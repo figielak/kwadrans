@@ -38,7 +38,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
   Functions: create, find by code, join, member by key, record result (one transaction), table, summary, grant admin, remove, release nick (next device with that nick takes over the points), end, end stale. Cache the score table and drop it on a write.
   Tests `impreza.test.ts` with `:memory:`: 31st person refused, taken nick refused („Ala”/„ala”), release and takeover keep points, reopening the database keeps everything, stale end after 12 h, last admin cannot drop the role without another.
   Accept: new tests and `pnpm test` pass.
-- [ ] **35-05 Party tables in the room, tests first**
+- [x] **35-05 Party tables in the room, tests first**
   `apps/server/src/LobbyRoom.ts`; tests in a new `LobbyRoom.impreza.test.ts` with the socket harness of `LobbyRoom.lifecycle.test.ts:1-60`.
   - `onCreate` (`:244`): options `party`, `partyKey`; refuse an unknown or ended party, a stranger and the 13th table. Room codes also avoid live party codes (`:254`).
   - `onAuth` (`:603`): a party table needs a member's key, takes the nick from the party and skips the IP limit; entering by code without a key says „To stół imprezy. Wpisz kod imprezy.”

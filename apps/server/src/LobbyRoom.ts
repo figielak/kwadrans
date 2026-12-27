@@ -23,6 +23,7 @@ import {
   type GameDefinition,
   type GameResult,
   type LobbyPlayer,
+  type MemberId,
   mark,
   MAX_PLAYERS,
   QUICK_SERIES_LENGTH,
@@ -35,6 +36,10 @@ import {
   type MoveContext,
   NEXT_SECONDS,
   nickKey,
+  PARTY_ENDED_CLOSE_CODE,
+  PARTY_GAME_IDS,
+  PARTY_MAX_TABLES,
+  type PartyRoom,
   type Phase,
   PLAYER_COLORS,
   placesFromResult,
@@ -45,6 +50,8 @@ import {
   ROOM_MESSAGES,
   roomCode,
   soloState,
+  standings,
+  tablePlaces,
   type RoomView,
   reset,
   TOURNAMENT_ID,
@@ -67,6 +74,8 @@ const ROOMS_PER_IP = 3;
 const SOLO_ROOMS_PER_IP = 20;
 const MESSAGES_PER_SECOND = 10;
 const LIVE_PER_SECOND = 2;
+/** Odmowa dla kogoś, kto zna kod stołu, ale nie jest na imprezie. */
+const STRANGER = "To stół imprezy. Wpisz kod imprezy.";
 
 // ponytail: licznik w pamięci jednego procesu, wystarczy przy jednym kontenerze na Pi
 const roomsByIp = new Map<string, number>();
@@ -91,7 +100,7 @@ const RESTORE_GRACE_MS = 10_000;
 interface Snapshot {
   v: number;
   /** `token` to token powrotu Colyseusa: po restarcie gracz wraca nim pod to samo id. */
-  players: (LobbyPlayer & { token?: string })[];
+  players: (LobbyPlayer & { token?: string; member?: MemberId })[];
   hostId: string;
   creatorIp?: string;
   roomKey: string;
@@ -111,6 +120,9 @@ interface Snapshot {
   /** Od fazy 17; starsze zapisy ich nie mają. */
   quick?: boolean;
   soloSource?: MatchSource;
+  /** Od fazy 35: stół imprezy i czas dotychczasowych gier serii. */
+  party?: { id: number; code: string; name: string };
+  seriesSeconds?: number;
   intro: boolean;
   countdown: boolean;
   skipIntro: boolean;
@@ -159,6 +171,26 @@ export async function restoreRooms() {
   return restored;
 }
 
+/** Stół imprezy: to, co widzi sala, i id osób przy nim (tylko dla serwera). */
+export type PartyTable = PartyRoom & { members: MemberId[] };
+
+const tablesOf = (party: number) => [...liveRooms].filter((room) => room.partyId === party);
+
+/** Czy kod należy do działającego pokoju; impreza nie może dostać takiego samego. */
+export const isRoomCode = (code: string) => [...liveRooms].some((room) => room.roomId === code);
+/** Działające stoły imprezy w kolejności założenia. */
+export const partyTables = (party: number): PartyTable[] => tablesOf(party).map((room) => room.partyTable());
+/** Imprezy, które mają działający stół: takie nie kończą się same. */
+export const partiesWithTables = () => new Set([...liveRooms].flatMap((room) => room.partyId ?? []));
+/** Koniec imprezy: jej stoły znikają, a trwające partie się nie liczą. */
+export function closePartyTables(party: number) {
+  for (const room of tablesOf(party)) room.disconnect(PARTY_ENDED_CLOSE_CODE).catch(() => {});
+}
+/** Zabiera osobie miejsce przy każdym stole imprezy: usunięta z imprezy albo jej nick zwolniono. */
+export function unseatMember(party: number, member: MemberId) {
+  for (const room of tablesOf(party)) room.unseat(member);
+}
+
 const newRng = () => createRng(crypto.getRandomValues(new Uint32Array(1))[0]);
 const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find((m) => m.default) ?? def.modes?.[0])?.id ?? null;
 
@@ -191,6 +223,13 @@ export class LobbyRoom extends Room {
   maxClients: number = MAX_PLAYERS;
   private players = new Map<string, LobbyPlayer>();
   private hostId = "";
+  /** Impreza, do której należy stół, i osoby przy nim: id sesji → id uczestnika. */
+  private party: { id: number; code: string; name: string } | null = null;
+  private members = new Map<string, MemberId>();
+  /** Czas dotychczasowych gier serii: na imprezie seria to jedna partia. */
+  private seriesSeconds = 0;
+  /** Wynik trafił do imprezy: pokój zapisujemy od razu, żeby po awarii ta sama partia nie policzyła się drugi raz. */
+  private saveNow = false;
   private creatorIp: string | undefined;
   private idle?: Timer;
   /** Pokój jest zamykany (disconnect): odpadający gracze niczego nie rozliczają. */
@@ -241,19 +280,24 @@ export class LobbyRoom extends Room {
   /** Kto już otworzył „Jak grać” której gry (nickKey:gameId), żeby jedna osoba liczyła się raz. */
   private howToSeen = new Set<string>();
 
-  async onCreate(options?: { solo?: unknown; from?: unknown; restore?: unknown }) {
+  async onCreate(options?: { solo?: unknown; from?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown }) {
     const saved = typeof options?.restore === "string" ? pendingRestore.get(options.restore) : undefined;
-    if (saved) this.roomId = options!.restore as string;
-    else {
-      if (typeof options?.solo === "string" && SOLO_GAME_IDS.includes(options.solo)) {
+    if (saved) {
+      const found = saved.party && stats.impreza.find(saved.party.code);
+      if (saved.party && (found?.id !== saved.party.id || found.ended)) throw new Error("impreza już się skończyła");
+      this.roomId = options!.restore as string;
+    } else {
+      if (options?.party === undefined && typeof options?.solo === "string" && SOLO_GAME_IDS.includes(options.solo)) {
         this.solo = true;
         this.gameId = options.solo;
         this.maxClients = 1;
         this.soloSource = SOLO_SOURCES.find((s) => s === options.from) ?? "list";
       }
       let code = roomCode(Math.random);
-      while ((await matchMaker.query({ roomId: code })).length > 0) code = roomCode(Math.random);
+      while ((await matchMaker.query({ roomId: code })).length > 0 || stats.impreza.find(code)?.ended === false) code = roomCode(Math.random);
       this.roomId = code;
+      // Po ostatnim await: dwa stoły zakładane naraz nie przejdą razem przez limit.
+      if (options?.party !== undefined) this.party = this.openParty(options.party, options.partyKey);
     }
     liveRooms.add(this);
     this.touch();
@@ -261,7 +305,7 @@ export class LobbyRoom extends Room {
     // gameId null: powrót z ekranu gry do listy gier.
     this.on("pickGame", (client, { gameId }) => {
       const def = gameId === null ? undefined : GAMES[gameId];
-      if (!this.isHost(client) || this.phase !== "lobby" || (gameId !== null && !def)) return;
+      if (!this.isHost(client) || this.phase !== "lobby" || (gameId !== null && (!def || !this.allows(gameId)))) return;
       if (gameId !== this.picked) {
         this.dropPicked();
         if (gameId) this.signal(gameId, "picked");
@@ -321,7 +365,7 @@ export class LobbyRoom extends Room {
     // Życzenie gościa: kropka przy grze, nic więcej; gospodarz wybiera sam. Gra spoza rejestru odpada.
     this.on("wish", (client, { id }) => {
       if (!this.players.has(client.sessionId) || this.isHost(client) || this.phase !== "lobby") return;
-      if (id !== null && !GAMES[id]) return;
+      if (id !== null && (!GAMES[id] || !this.allows(id))) return;
       const { [client.sessionId]: _, ...rest } = this.wishes;
       this.wishes = id === null ? rest : { ...rest, [client.sessionId]: id };
     });
@@ -360,10 +404,7 @@ export class LobbyRoom extends Room {
     // Także rozłączonego, który inaczej trzymałby miejsce i blokował start przez czas powrotu. Wrócić można tym samym kodem.
     this.on("kick", (client, { id }) => {
       if (!this.isHost(client) || this.phase !== "lobby" || id === client.sessionId || !this.players.has(id)) return;
-      this.awaitingReturn.get(id)?.reconnection.reject();
-      this.clients.find((c) => c.sessionId === id)?.leave(KICKED_CLOSE_CODE);
-      // Od razu, bo martwe połączenie zamyka się dopiero po chwili i nie może wtedy przejść w czekanie na powrót.
-      this.removePlayer(id);
+      this.expel(id);
     });
 
     // Kolor zmienia się poza partią; zajętego przez kogoś innego nie da się wziąć.
@@ -440,7 +481,7 @@ export class LobbyRoom extends Room {
     this.on("otherGame", (client) => {
       if (this.phase !== "over" || this.solo || this.vote || !this.seats.includes(client.sessionId)) return;
       if (this.tournament && !isDone(this.tournament)) return;
-      const options = voteOptions(Object.values(GAMES), this.seats.length, this.gameId!, this.eveningView.played, newRng());
+      const options = voteOptions(Object.values(GAMES).filter((game) => this.allows(game.id)), this.seats.length, this.gameId!, this.eveningView.played, newRng());
       if (options.length === 0) return;
       this.vote = { options, votes: {} };
       for (const id of options) this.signal(id, "voteShown");
@@ -480,6 +521,55 @@ export class LobbyRoom extends Room {
     if (saved) this.restore(saved);
   }
 
+  /** Impreza nowego stołu; wyjątek odmawia założenia. */
+  private openParty(code: unknown, key: unknown) {
+    const party = typeof code === "string" ? stats.impreza.find(code) : null;
+    if (!party || party.ended) throw new ServerError(404, "Ta impreza już się skończyła.");
+    if (typeof key !== "string" || !stats.impreza.member(party.id, key)) throw new ServerError(403, STRANGER);
+    if (tablesOf(party.id).length >= PARTY_MAX_TABLES) throw new ServerError(429, "Na imprezie jest już za dużo stołów.");
+    return { id: party.id, code: party.code, name: party.name };
+  }
+
+  /** Przy stole imprezy gra się tylko w krótkie gry dla kilku osób. */
+  private allows(gameId: string) {
+    return !this.party || PARTY_GAME_IDS.includes(gameId);
+  }
+
+  get partyId() {
+    return this.party?.id;
+  }
+
+  partyTable(): PartyTable {
+    const players = [...this.players.values()];
+    return {
+      code: this.roomId, gameId: this.gameId, phase: this.phase, free: MAX_PLAYERS - players.length,
+      elapsedMs: this.phase === "playing" && this.match ? Date.now() - this.match.startedAt : null,
+      players: players.map(({ nick, connected }) => ({ nick, connected })),
+      members: players.flatMap(({ id }) => this.members.get(id) ?? []),
+    };
+  }
+
+  /** Czy osoba siedzi przy tym stole z żywym połączeniem. */
+  holds(member: MemberId) {
+    return [...this.players.values()].some((p) => p.connected && this.members.get(p.id) === member);
+  }
+
+  unseat(member: MemberId) {
+    const seats = [...this.members].filter(([, at]) => at === member);
+    // Stół bez tej osoby zostaje nietknięty: `update` odnawia zegar bezczynności.
+    if (!seats.length) return;
+    for (const [id] of seats) this.expel(id);
+    this.update();
+  }
+
+  /** Usuwa osobę z pokoju: zamyka jej połączenie i anuluje czekanie na powrót. */
+  private expel(id: string) {
+    this.awaitingReturn.get(id)?.reconnection.reject();
+    this.clients.find((c) => c.sessionId === id)?.leave(KICKED_CLOSE_CODE);
+    // Od razu, bo martwe połączenie zamyka się dopiero po chwili i nie może wtedy przejść w czekanie na powrót.
+    this.removePlayer(id);
+  }
+
   /** Publiczne tylko dla `saveRooms`. Błąd zapisu zostaje w pokoju: gra toczy się dalej, najwyżej nie przeżyje restartu. */
   save() {
     this.checkpoint?.clear();
@@ -492,7 +582,7 @@ export class LobbyRoom extends Room {
     const { match, deadline } = this;
     return {
       v: SNAPSHOT_VERSION,
-      players: [...this.players.values()].map((p) => ({ ...p, token: token(p.id) })),
+      players: [...this.players.values()].map((p) => ({ ...p, token: token(p.id), member: this.members.get(p.id) })),
       hostId: this.hostId,
       creatorIp: this.creatorIp,
       roomKey: this.roomKey,
@@ -511,6 +601,8 @@ export class LobbyRoom extends Room {
       match: match && (({ def, rng: _, ...rest }) => ({ stateVersion: def.stateVersion ?? 0, ...rest }))(match),
       quick: this.quick,
       soloSource: this.soloSource,
+      party: this.party ?? undefined,
+      seriesSeconds: this.seriesSeconds,
       intro: this.intro,
       countdown: this.countdown,
       skipIntro: this.skipIntro,
@@ -544,7 +636,12 @@ export class LobbyRoom extends Room {
     this.liveValues = saved.liveValues;
     this.quick = saved.quick ?? false;
     this.soloSource = saved.soloSource ?? "list";
-    for (const { token: _, ...player } of saved.players) this.players.set(player.id, { ...player, connected: false });
+    this.party = saved.party ?? null;
+    this.seriesSeconds = saved.seriesSeconds ?? 0;
+    for (const { token: _, member, ...player } of saved.players) {
+      this.players.set(player.id, { ...player, connected: false });
+      if (member !== undefined) this.members.set(player.id, member);
+    }
 
     const def = saved.gameId ? GAMES[saved.gameId] : undefined;
     if (saved.match && def && (def.stateVersion ?? 0) === saved.match.stateVersion && this.readable(def, saved.match.state)) {
@@ -600,7 +697,8 @@ export class LobbyRoom extends Room {
     }
   }
 
-  onAuth(_client: Client, options: { nick?: unknown }, context: AuthContext) {
+  onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown }, context: AuthContext) {
+    if (this.party) return this.partyAuth(this.party.id, options?.partyKey);
     const nick = cleanNick(options?.nick);
     if (!nick) throw new ServerError(400, "Nick musi mieć od 1 do 16 znaków.");
 
@@ -615,8 +713,21 @@ export class LobbyRoom extends Room {
     return { nick };
   }
 
-  onJoin(client: Client, _options: unknown, auth: { nick: string }) {
+  /** Stół imprezy wpuszcza jej uczestnika pod nickiem z imprezy; jedna osoba siedzi w jednym miejscu. */
+  private partyAuth(party: number, key: unknown) {
+    const member = typeof key === "string" ? stats.impreza.member(party, key) : null;
+    if (!member) throw new ServerError(403, STRANGER);
+    if (tablesOf(party).some((room) => room.holds(member.id))) throw new ServerError(409, "Siedzisz już przy innym stole.");
+    return { nick: member.nick, member: member.id };
+  }
+
+  onJoin(client: Client, _options: unknown, auth: { nick: string; member?: MemberId }) {
     const key = nickKey(auth.nick);
+    if (this.party && auth.member !== undefined) {
+      // Miejsce zostawione przy innym stole zwalnia się od razu, nie po 10 minutach.
+      for (const room of tablesOf(this.party.id)) if (room !== this) room.unseat(auth.member);
+      this.members.set(client.sessionId, auth.member);
+    }
     // Powrót kodem po utracie tokenu: rozłączony o tym samym nicku to ta sama osoba, więc nowa sesja bierze jego miejsce.
     // Obecnego gracza nikt tak nie zastąpi; pokój solo nie ma kodu.
     const ghost = this.solo ? undefined : [...this.players.values()].find((p) => !p.connected && nickKey(p.nick) === key);
@@ -662,6 +773,7 @@ export class LobbyRoom extends Room {
       this.match.state = swap(this.match.state);
       this.match.result = swap(this.match.result);
     }
+    this.members.delete(from);
     this.messageCounts.delete(from);
     this.liveCounts.delete(from);
     this.reactCounts.delete(from);
@@ -709,6 +821,7 @@ export class LobbyRoom extends Room {
   /** Usuwa gracza z pokoju i rozlicza jego miejsce; drugie wywołanie dla tej samej osoby nic nie zmienia. */
   private removePlayer(id: string) {
     this.players.delete(id);
+    this.members.delete(id);
     this.messageCounts.delete(id);
     this.liveCounts.delete(id);
     this.reactCounts.delete(id);
@@ -1069,19 +1182,35 @@ export class LobbyRoom extends Room {
       const scores = this.seats.map((id) => ({ nick: nick(id), score: record.score(state, id), tie: finite(record.tie?.score(state, id)), detail: soloState(state as { players: string[] }, id) }));
       this.guarded("zapis rekordów", () => stats.recordScores(this.gameId!, scores.filter((s) => Number.isFinite(s.score)), record));
     }
+    const seconds = (Date.now() - this.match.startedAt) / 1000;
     if (!this.tournament) {
+      if (outcome === "completed" && eveningPlaces) this.score(this.gameId!, eveningPlaces, seconds);
       if (result.winner) this.scores[result.winner] = (this.scores[result.winner] ?? 0) + 1;
       return;
     }
+    this.seriesSeconds = (this.tournament.index === 0 ? 0 : this.seriesSeconds) + seconds;
     // Turniej: punkty z miejsc (gra przerwana nie ma rankingu, więc nie daje punktów); wygrana w pokoju liczy się za cały turniej.
     this.tournament = advance(this.tournament, this.seats, gamePlaces, this.tournamentPool(), rng);
     if (isDone(this.tournament)) {
+      const rows = standings(this.tournament, this.seats);
+      const seriesPlaces = tablePlaces(rows);
+      this.score(this.tournament.cup ? CUP_ID : TOURNAMENT_ID, Object.fromEntries(rows.map((row, i) => [row.id, seriesPlaces[i]])), this.seriesSeconds);
       const champion = winner(this.tournament, this.seats);
       if (!champion) return;
       this.scores[champion] = (this.scores[champion] ?? 0) + 1;
       return win(this.tournament.cup ? CUP_ID : TOURNAMENT_ID, champion);
     }
     this.arm("next", NEXT_SECONDS * 1000);
+  }
+
+  /** Wynik stołu dla imprezy: pojedyncza partia albo cała seria. Błąd bazy nie zmienia końca partii. */
+  private score(gameId: string, places: Record<string, number>, seconds: number) {
+    const { party } = this;
+    if (!party) return;
+    const rows = this.seats.map((id) => ({ id: this.members.get(id) ?? 0, place: places[id] }));
+    this.guarded("zapis punktów imprezy", () => {
+      if (stats.impreza.record(party.id, { gameId, rows, seconds })) this.saveNow = true;
+    });
   }
 
   /**
@@ -1153,6 +1282,10 @@ export class LobbyRoom extends Room {
     for (const client of this.clients) this.guarded("rozsyłanie stanu", () => client.send("room", this.viewFor(client.sessionId)));
     this.touch();
     this.watchHost();
+    if (this.saveNow) {
+      this.saveNow = false;
+      return this.save();
+    }
     // Punkt kontrolny: zapis niedługo po zmianie, jeden na serię zmian.
     this.checkpoint ??= this.clock.setTimeout(() => this.save(), CHECKPOINT_MS);
   }
@@ -1165,6 +1298,7 @@ export class LobbyRoom extends Room {
       players: [...this.players.values()],
       phase: this.phase,
       solo: this.solo,
+      party: this.party && { code: this.party.code, name: this.party.name },
       gameId: this.gameId,
       mode: this.mode,
       seats: this.seats,

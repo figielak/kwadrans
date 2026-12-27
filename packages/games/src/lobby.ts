@@ -33,6 +33,8 @@ export interface RoomView {
   phase: Phase;
   /** Pokój gry solo z ekranu głównego: jeden gracz, od razu mini-gra, bez lobby, kodu i wpisu w ostatnich pokojach. */
   solo: boolean;
+  /** Impreza, do której należy stół; null w zwykłym pokoju. */
+  party: { code: string; name: string } | null;
   gameId: string | null;
   /** Tryb wybranej gry (id z `modes`); null, gdy gra nie ma trybów. */
   mode: string | null;
@@ -86,6 +88,8 @@ export const QUICK_SERIES_LENGTH = 5;
 
 /** Kod zamknięcia połączenia dla wyrzuconego z lobby; klient nie próbuje wtedy wracać i pokazuje komunikat. */
 export const KICKED_CLOSE_CODE = 4100;
+/** Impreza się skończyła i zamknęła swoje stoły; klient pokazuje jej podsumowanie. */
+export const PARTY_ENDED_CLOSE_CODE = 4101;
 
 export const REACTIONS = ["😂", "💀", "😭", "😡", "👏", "💩"] as const;
 
