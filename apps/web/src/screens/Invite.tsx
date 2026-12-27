@@ -92,7 +92,7 @@ function InviteList({ table, here, onClose, onClosed, onShare }: { table: PartyT
             </span>
             {invited.includes(p.id) && p.status === "hall" ? (
               <span role="status" className="flex items-center gap-1 px-2 text-sm text-fg-muted">
-                <Check size={16} weight="bold" aria-hidden />
+                <Check size={16} weight="bold" className="animate-[stone-pop_0.35s_ease-out]" aria-hidden />
                 Zaproszono
               </span>
             ) : (
