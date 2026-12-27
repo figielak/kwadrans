@@ -1,6 +1,6 @@
-import type { PartyRoom, PartySummary, PartyTvRow, PartyTvView } from "@kwadrans/games";
+import { PARTY_PLAY_POINTS, PARTY_WIN_BONUS, type PartyRoom, type PartySummary, type PartyTvRow, type PartyTvView } from "@kwadrans/games";
 import { ArrowUp, GameController, Trophy, WifiSlash } from "@phosphor-icons/react";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { askTv, fetchTvSummary } from "../net.ts";
 import { usePoll } from "../party.ts";
 import { plural } from "./format.ts";
@@ -8,7 +8,9 @@ import { tableState } from "./hall.ts";
 import { calm, ease } from "./motion.ts";
 import { championLine, playedName, totals } from "./partySummary.ts";
 import { Podium, Titles, useSummary } from "./Podium.tsx";
+import { qrMatrix } from "./qr.ts";
 import { GameScene } from "./scenes.tsx";
+import { partyLink } from "./share.tsx";
 import { ago, showsAfter, type TvLayout, shortStatus, tvLayout, tvPages, type TvShow } from "./tv.ts";
 import { Glow } from "./ui.tsx";
 
@@ -94,7 +96,9 @@ const Message = ({ children }: { children: ReactNode }) => (
 );
 
 export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: boolean; show: TvShow | null }) {
-  const layout = tvLayout(view.tables.length, view.last.length > 0);
+  const layout = tvLayout(view.tables.length);
+  const played = view.last.length > 0;
+  const empty = view.tables.length === 0;
   return (
     <Frame>
       <header className="flex items-center justify-between gap-8">
@@ -110,35 +114,41 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
             Łączenie ponownie…
           </p>
         )}
-        <div className={`shrink-0 items-center gap-6 text-right ${view.tables.length ? "flex" : "hidden"}`}>
+        <div className={`shrink-0 items-center gap-6 text-right ${played && !empty ? "flex" : "hidden"}`}>
           <p className="leading-tight text-fg-muted">
             Dołącz telefonem
             <span className="block font-bold text-fg">{location.host}</span>
           </p>
           <p className="font-mono text-7xl leading-none font-bold tracking-[0.06em] text-accent tabular-nums" aria-label={`Kod imprezy ${view.code}`}>{view.code}</p>
+          <Qr code={view.code} className="-my-3 size-[7.25rem]" />
         </div>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-[1.65fr_1fr] gap-10">
         <div className="flex min-h-0 min-w-0 flex-col gap-6">
           <section className="flex min-h-0 flex-1 flex-col gap-3" aria-labelledby="tv-tables">
-            <h2 id="tv-tables" className={HEADING}>{view.tables.length ? "Stoły" : "Jak zagrać"}</h2>
-            {view.tables.length === 0 ? (
-              <Join code={view.code} />
+            <h2 id="tv-tables" className={HEADING}>{empty ? "Jak zagrać" : "Stoły"}</h2>
+            {empty ? (
+              <Join code={view.code} rows={5} />
             ) : (
               <ul className={`grid min-h-0 flex-1 auto-rows-[minmax(0,15rem)] content-start gap-3 ${COLS[layout.cols]}`}>
                 {view.tables.map((table) => <TvTable key={table.code} table={table} layout={layout} />)}
               </ul>
             )}
           </section>
-          {layout.rows > 0 && (
+          {!played && !empty && (
+            <div className="flex shrink-0" style={{ height: `${2.75 + layout.rows * 3.6}rem` }}>
+              <Join code={view.code} rows={layout.rows} />
+            </div>
+          )}
+          {played && (
             <div className="grid shrink-0 grid-cols-2 gap-10">
               <History results={view.last.slice(0, layout.rows)} />
               <Duels duels={view.duels.slice(0, layout.rows)} />
             </div>
           )}
         </div>
-        {view.matches ? <Standings rows={view.standings} /> : <Guests rows={view.standings} />}
+        {view.matches ? <Standings rows={view.standings} /> : <Guests rows={view.standings} tables={view.tables} />}
       </div>
 
       {show && (
@@ -155,23 +165,41 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
   );
 }
 
-/** Nikt nie gra: miejsce po stołach mówi, jak wejść, dużym kodem. */
-function Join({ code }: { code: string }) {
+/** Jak wejść: zanim padnie pierwszy wynik albo gdy nikt nie siedzi przy stole. `rows` to miejsce, jakie zostawiły stoły. */
+function Join({ code, rows }: { code: string; rows: number }) {
+  const large = rows > 3;
   return (
-    <div className="flex max-h-[31rem] min-h-0 flex-1 flex-col justify-between gap-2 rounded-tile bg-surface px-8 py-6 text-2xl">
-      <p>
-        <span className="text-fg-muted">1. W telefonie wejdź na </span>
-        <b className="wrap-anywhere">{location.host}</b>
-      </p>
-      <p className="text-fg-muted">2. Wpisz kod</p>
-      <p className="font-mono text-9xl leading-none font-bold tracking-[0.06em] text-accent tabular-nums" aria-hidden>{code}</p>
-      <p className="text-fg-muted">3. Otwórz stół albo się dosiądź</p>
+    <div className={`flex min-h-0 flex-1 items-center justify-between gap-8 rounded-tile bg-surface px-8 ${large ? "py-6 text-2xl" : "py-3 text-xl"}`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 leading-snug">
+        <p className="text-balance text-fg-muted">
+          Zeskanuj kod albo wejdź na <b className="wrap-anywhere text-fg">{location.host}</b> i wpisz
+        </p>
+        <p className={`font-mono leading-none font-bold tracking-[0.06em] text-accent tabular-nums ${large ? "text-8xl" : rows === 3 ? "text-7xl" : "text-6xl"}`} aria-label={`Kod imprezy ${code}`}>{code}</p>
+        {rows > 2 && (
+          <p className="text-balance text-fg-muted">
+            Partia to {PARTY_PLAY_POINTS} pkt, wygrana {PARTY_PLAY_POINTS + PARTY_WIN_BONUS} pkt
+          </p>
+        )}
+      </div>
+      <Qr code={code} className={large ? "size-[16.5rem]" : rows === 3 ? "size-[11.5rem]" : "size-[8.4rem]"} />
     </div>
   );
 }
 
+/** Link do imprezy dla aparatu telefonu. Ciemne pola na jasnym tle z marginesem czterech pól: odwrócony kod część aparatów pomija. */
+function Qr({ code, className }: { code: string; className: string }) {
+  const grid = useMemo(() => qrMatrix(partyLink(code).url), [code]);
+  if (!grid) return null;
+  const size = grid.length + 8;
+  return (
+    <svg viewBox={`-4 -4 ${size} ${size}`} className={`shrink-0 rounded-chip bg-fg text-bg ${className}`} shapeRendering="crispEdges" role="img" aria-label="Kod QR z linkiem do imprezy">
+      <path fill="currentColor" d={grid.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ""))).join("")} />
+    </svg>
+  );
+}
+
 /** Trwająca partia stoi na jaśniejszym kaflu z czasem w akcencie, stół w lobby na ciemniejszym. */
-function TvTable({ table, layout: { tile, rows } }: { table: PartyRoom; layout: TvLayout }) {
+function TvTable({ table, layout: { tile } }: { table: PartyRoom; layout: TvLayout }) {
   const { title, note } = tableState(table);
   const playing = table.phase === "playing";
   const name = <span className={`truncate font-bold ${tile === "big" ? "text-3xl leading-tight" : "text-xl leading-snug"} ${table.gameId ? "" : "text-fg-muted"}`}>{title}</span>;
@@ -191,7 +219,7 @@ function TvTable({ table, layout: { tile, rows } }: { table: PartyRoom; layout: 
       {beside ? (
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {name}
-          <Players table={table} lines={tile === "big" && rows ? 1 : 2} big={tile === "big"} />
+          <Players table={table} lines={tile === "big" ? 1 : 2} big={tile === "big"} />
           {status(note)}
         </div>
       ) : (
@@ -284,18 +312,24 @@ function Duels({ duels }: { duels: PartyTvView["duels"] }) {
   );
 }
 
-/** Przed pierwszą partią miejsca z zerem nic nie mówią: zostają same nicki. */
-function Guests({ rows }: { rows: PartyTvRow[] }) {
+/** Przed pierwszą partią miejsca z zerem nic nie mówią: zamiast nich widać, kto gdzie siedzi. */
+function Guests({ rows, tables }: { rows: PartyTvRow[]; tables: PartyRoom[] }) {
   const many = rows.length > 10;
   return (
     <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-labelledby="tv-guests">
       <h2 id="tv-guests" className={HEADING}>Na imprezie</h2>
       <ul className={`grid rounded-tile bg-surface px-6 py-2 ${many ? "grid-cols-2 gap-x-6 text-xl leading-snug" : rows.length <= ROOMY ? "text-4xl" : "text-2xl"}`}>
-        {rows.map((row) => (
-          <li key={row.id} className="flex items-center" style={{ height: many ? "2rem" : rowHeight(rows.length) }}>
-            <span className="truncate">{row.nick}</span>
-          </li>
-        ))}
+        {rows.map((row) => {
+          const table = tables.find((t) => t.players.some((p) => p.nick === row.nick));
+          const color = table?.players.find((p) => p.nick === row.nick)?.color;
+          return (
+            <li key={row.id} className="flex items-center gap-3" style={{ height: many ? "2rem" : rowHeight(rows.length) }}>
+              <span className="size-3 shrink-0 rounded-full border-2 border-line-2" style={color ? { borderColor: color, backgroundColor: color } : undefined} aria-hidden />
+              <span className={`min-w-0 flex-1 truncate ${table ? "" : "text-fg-muted"}`}>{row.nick}</span>
+              {!many && <span className="shrink-0 text-lg text-fg-muted">{table ? (table.gameId ? tableState(table).title : "przy stole") : "bez stołu"}</span>}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

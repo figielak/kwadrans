@@ -2,6 +2,7 @@ import type { PartySummary, PartyTvView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { championLine, podium, shareParty, titleView, totals } from "./partySummary.ts";
+import { qrMatrix } from "./qr.ts";
 import { ago, showsAfter, tvCode, tvLayout, tvPages } from "./tv.ts";
 
 // 35-12 i 35-13: ekran TV i podsumowanie imprezy. TV pokazuje tylko to, co się zmieniło na jego oczach.
@@ -73,19 +74,23 @@ describe("TV", () => {
     expect(showsAfter(tv(), tv({ standings, last }))).toEqual([{ id: 2, title: "Osoba 2 i Osoba 3 wygrywają", sub: "Kapsle", leader: "Osoba 2" }]);
     expect(showsAfter(tv(), tv({ standings: tvRows(4, 4), last }))[0].leader).toBeUndefined();
   });
-  test("przed pierwszą partią są same nicki, bez historii, par i miejsc", () => {
-    const t = text(renderToStaticMarkup(<TvScreen view={tv({ matches: 0, last: [], duels: [], standings: tvRows(0, 0) })} silent={false} show={null} />));
-    expect(t).toContain("Na imprezie");
+  test("przed pierwszą partią widać kod QR i kto gdzie siedzi, bez historii, par i miejsc", () => {
+    const t = text(renderToStaticMarkup(<TvScreen view={tv({ matches: 0, last: [], duels: [], standings: tvRows(0, 0), tables: [{ code: "ST0", gameId: "minigolf", phase: "playing", free: 5, elapsedMs: 0, players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }] }] })} silent={false} show={null} />));
+    for (const s of ["Na imprezie", "Zeskanuj", "ABCD", "Osoba 1 Minigolf", "Osoba 2 bez stołu", "wygrana 4 pkt"]) expect(t).toContain(s);
     for (const s of ["Historia", "Kto z kim", "Punkty", "1. Osoba"]) expect(t).not.toContain(s);
   });
-  test("im więcej stołów, tym krótsza historia; bez wyników jej nie ma", () => {
-    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n, true).rows)).toEqual([2, 5, 4, 3, 3, 3, 2]);
-    for (const n of [0, 3, 12]) expect(tvLayout(n, false).rows).toBe(0);
+  test("im więcej stołów, tym krótsza historia", () => {
+    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n).rows)).toEqual([2, 5, 4, 3, 3, 3, 2]);
   });
   test("do dziesięciu osób cała tabela, dalej stoi piątka, a reszta idzie stronami", () => {
     const list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
     expect(tvPages(list(10))).toEqual({ fixed: list(10), pages: [] });
     expect(tvPages(list(12))).toEqual({ fixed: [1, 2, 3, 4, 5], pages: [[6, 7, 8, 9, 10], [11, 12]] });
+  });
+  test("kod QR: wzorzec odczytany niezależnym czytnikiem (jsQR), za długi adres nie daje kodu", () => {
+    const rows = qrMatrix("https://games.figielak.dev/?kod=H7EF")!.map((row) => parseInt(row.map(Number).join(""), 2).toString(36));
+    expect(rows.join(" ")).toBe("8tergf 4iv0ap 6grrz1 6gb7tp 6grzh9 4jbvb5 8tz2pr 1z40 586s9s oznex 1m28u6 7f4sx2 7l0hu3 3tb6o0 89tw9r 3rwc0q 6s6ao2 286wa1 6ncyk3 1zl3mr 5wpe5w 15h5j 8tn2he 4j1ogu 6gn3lf 6gw3um 6gnoyl 4ihjo2 8uarwa");
+    expect(qrMatrix("x".repeat(107))).toBeNull();
   });
   test("kiedy skończyła się partia", () => {
     expect([20_000, 60_000, 200_000, 3_900_000].map(ago)).toEqual(["przed chwilą", "1 min temu", "3 min temu", "1 h 5 min temu"]);
@@ -97,7 +102,7 @@ describe("TV", () => {
     expect(t.match(/Ala/g)).toHaveLength(12);
     expect(t).not.toContain("ST0");
     const alone = text(renderToStaticMarkup(<TvScreen view={tv()} silent={false} show={null} />));
-    for (const s of ["Jak zagrać", "Wpisz kod", "ABCD"]) expect(alone).toContain(s);
+    for (const s of ["Jak zagrać", "Zeskanuj", "ABCD"]) expect(alone).toContain(s);
     expect(text(renderToStaticMarkup(<TvScreen view={tv()} silent show={null} />))).toContain("Łączenie");
   });
 });

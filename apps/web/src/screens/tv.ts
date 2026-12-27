@@ -40,12 +40,11 @@ export function showsAfter(before: PartyTvView | null, now: PartyTvView): TvShow
 export interface TvLayout {
   cols: 1 | 2 | 3;
   tile: "big" | "row" | "stack" | "text" | "dense";
-  /** Ile wierszy mają „Historia” i „Kto z kim”; 0, gdy jeszcze nic nie rozegrano. */
+  /** Ile wierszy mają „Historia” i „Kto z kim”; przed pierwszą partią to samo miejsce zajmuje kod QR. */
   rows: number;
 }
 /** Im więcej stołów, tym mniejsze kafle i krótsza historia; wszystkie stoły zawsze są w kadrze. */
-export function tvLayout(tables: number, played: boolean): TvLayout {
-  if (!played) return tables <= 3 ? { cols: 1, tile: "big", rows: 0 } : tables <= 6 ? { cols: 2, tile: "row", rows: 0 } : { cols: 3, tile: tables <= 9 ? "stack" : "text", rows: 0 };
+export function tvLayout(tables: number): TvLayout {
   if (tables === 0) return { cols: 1, tile: "big", rows: 2 };
   if (tables === 1) return { cols: 1, tile: "big", rows: 5 };
   if (tables === 2) return { cols: 2, tile: "row", rows: 5 };
