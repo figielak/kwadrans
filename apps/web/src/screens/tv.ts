@@ -36,6 +36,32 @@ export function showsAfter(before: PartyTvView | null, now: PartyTvView): TvShow
   return shows;
 }
 
+/** Ogłoszenia czekające w kolejce i tablica: widok, z którego idą punkty, historia i pary. */
+export interface TvState {
+  view: PartyTvView | null;
+  board: PartyTvView | null;
+  queue: TvShow[];
+  /** Ostatnie ogłoszenie właśnie gaśnie. */
+  leaving: boolean;
+}
+export const TV_START: TvState = { view: null, board: null, queue: [], leaving: false };
+
+/**
+ * Nowy widok. Tablica czeka, aż ogłoszenia zejdą z ekranu, bo pod nimi nikt nie widzi, kto awansował.
+ * Pierwsza partia nie czeka: ogłoszenie zasłania wtedy zmianę całego układu.
+ */
+export function takeView(state: TvState, view: PartyTvView): TvState {
+  const queue = [...state.queue, ...showsAfter(state.view, view)];
+  return { ...state, view, queue, board: queue.length && state.board?.matches ? state.board : view };
+}
+
+/** Koniec czasu ogłoszenia: następne wchodzi od razu, ostatnie najpierw gaśnie, a dopiero potem rusza tablica. */
+export function nextShow(state: TvState): TvState {
+  if (state.queue.length === 1 && !state.leaving) return { ...state, leaving: true };
+  const queue = state.queue.slice(1);
+  return { ...state, queue, leaving: false, board: queue.length ? state.board : state.view };
+}
+
 /** `big` i `row`: obrazek obok opisu; `stack`: obrazek pod nazwą; `text`: bez obrazka, z dwiema liniami nicków; `dense`: dwie linie. */
 export interface TvLayout {
   cols: 1 | 2 | 3;

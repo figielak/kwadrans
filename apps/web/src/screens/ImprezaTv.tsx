@@ -11,10 +11,12 @@ import { Podium, Titles, useSummary } from "./Podium.tsx";
 import { qrMatrix } from "./qr.ts";
 import { GameScene } from "./scenes.tsx";
 import { partyLink } from "./share.tsx";
-import { ago, showsAfter, type TvLayout, shortStatus, tvLayout, tvPages, type TvShow } from "./tv.ts";
+import { ago, nextShow, shortStatus, takeView, TV_START, type TvLayout, tvLayout, tvPages, type TvShow } from "./tv.ts";
 import { Glow } from "./ui.tsx";
 
 const SHOW_MS = 4500;
+/** Tyle gaśnie ogłoszenie (`duration-200`), zanim ruszy tablica. */
+const FADE_MS = 200;
 const PAGE_MS = 12_000;
 /** Wolniej niż w telefonie: droga na telewizorze jest dłuższa, a patrzy się z daleka. */
 const GLIDE_MS = 600;
@@ -32,7 +34,7 @@ export function ImprezaTv({ code }: { code: string }) {
   const [ended, setEnded] = useState(false);
   const [missing, setMissing] = useState(false);
   const { view, silent } = usePoll<PartyTvView>(code, () => askTv(code), (why) => (why === "ended" ? setEnded(true) : setMissing(true)));
-  const show = useShows(view);
+  const { show, leaving, board } = useShows(view);
   useAwake();
   useEffect(() => {
     const root = document.documentElement;
@@ -43,26 +45,21 @@ export function ImprezaTv({ code }: { code: string }) {
   if (missing) return <Message>Nie ma imprezy o kodzie {code}.</Message>;
   if (ended) return <TvSummary code={code} />;
   if (!view) return <Message>Łączenie…</Message>;
-  return <TvScreen view={view} silent={silent} show={show} />;
+  return <TvScreen view={view} board={board ?? view} silent={silent} show={show} leaving={leaving} />;
 }
 
-/** Ogłoszenia po kolei, każde przez `SHOW_MS`. */
-function useShows(view: PartyTvView | null): TvShow | null {
-  const before = useRef<PartyTvView | null>(null);
-  const [queue, setQueue] = useState<TvShow[]>([]);
-  useEffect(() => {
-    if (!view) return;
-    const shows = showsAfter(before.current, view);
-    before.current = view;
-    if (shows.length) setQueue((all) => [...all, ...shows]);
-  }, [view]);
-  const show = queue[0] ?? null;
+/** Ogłoszenia po kolei, każde przez `SHOW_MS`. Stan zmienia się jeszcze w renderze, żeby tablica nie mignęła nowym wynikiem przed ogłoszeniem. */
+function useShows(view: PartyTvView | null) {
+  const [state, setState] = useState(TV_START);
+  if (view && view !== state.view) setState(takeView(state, view));
+  const show = state.queue[0] ?? null;
+  const { board, leaving } = state;
   useEffect(() => {
     if (!show) return;
-    const timer = setTimeout(() => setQueue((all) => all.slice(1)), SHOW_MS);
+    const timer = setTimeout(() => setState(nextShow), leaving ? FADE_MS : SHOW_MS);
     return () => clearTimeout(timer);
-  }, [show]);
-  return show;
+  }, [show, leaving]);
+  return { show, leaving, board };
 }
 
 /** Ekran nie gaśnie, gdy przeglądarka to umie; blokada przepada po ukryciu strony, więc bierzemy ją od nowa. */
@@ -95,9 +92,10 @@ const Message = ({ children }: { children: ReactNode }) => (
   </main>
 );
 
-export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: boolean; show: TvShow | null }) {
+/** `board`: widok dla punktów, historii i par; w czasie ogłoszenia jeszcze sprzed wyniku. Stoły i osoby są zawsze bieżące. */
+export function TvScreen({ view, board = view, silent, show, leaving = false }: { view: PartyTvView; board?: PartyTvView; silent: boolean; show: TvShow | null; leaving?: boolean }) {
   const layout = tvLayout(view.tables.length);
-  const played = view.last.length > 0;
+  const played = board.last.length > 0;
   const empty = view.tables.length === 0;
   return (
     <Frame>
@@ -105,7 +103,7 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
         <div className="min-w-0">
           <h1 className="truncate text-5xl leading-tight font-extrabold tracking-[-0.03em]">{view.name || "Impreza"}</h1>
           <p className="text-fg-muted">
-            {plural(view.people, "osoba", "osoby", "osób")} · {plural(view.matches, "partia", "partie", "partii")}
+            {plural(view.people, "osoba", "osoby", "osób")} · {plural(board.matches, "partia", "partie", "partii")}
           </p>
         </div>
         {silent && (
@@ -143,17 +141,17 @@ export function TvScreen({ view, silent, show }: { view: PartyTvView; silent: bo
           )}
           {played && (
             <div className="grid shrink-0 grid-cols-2 gap-10">
-              <History results={view.last.slice(0, layout.rows)} />
-              <Duels duels={view.duels.slice(0, layout.rows)} />
+              <History results={board.last.slice(0, layout.rows)} />
+              <Duels duels={board.duels.slice(0, layout.rows)} />
             </div>
           )}
         </div>
-        {view.matches ? <Standings rows={view.standings} /> : <Guests rows={view.standings} tables={view.tables} />}
+        {board.matches ? <Standings rows={board.standings} /> : <Guests rows={view.standings} tables={view.tables} />}
       </div>
 
       {show && (
-        <div className="fixed inset-0 z-10 grid place-items-center bg-bg/80 p-16" role="status">
-          <div key={show.id} className="flex max-w-full animate-[card-in_0.35s_ease-out] flex-col items-center gap-3 rounded-sheet bg-raised px-16 py-12 text-center">
+        <div className={`fixed inset-0 z-10 grid place-items-center bg-bg/80 p-16 transition-opacity duration-200 ease-settle starting:opacity-0 ${leaving ? "opacity-0" : ""}`} role="status">
+          <div key={show.id} className={`flex max-w-full animate-[card-in_0.35s_ease-out] flex-col items-center gap-3 rounded-sheet bg-raised px-16 py-12 text-center transition-transform duration-200 ease-settle ${leaving ? "scale-97" : ""}`}>
             <Trophy size="4rem" weight="fill" className="text-accent" aria-hidden />
             <p className="text-6xl leading-tight font-extrabold tracking-[-0.03em] wrap-anywhere">{show.title}</p>
             <p className="text-3xl text-fg-muted">{show.sub}</p>

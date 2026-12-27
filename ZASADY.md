@@ -303,7 +303,7 @@ animacja tylko go dogania na ekranie.
   | `poprawka-last` | Poprawka: ostatnia karta w czyjejś ręce spokojnie rośnie i maleje, w pętli; mówi o niej też napis | `1.2s` |
   | `poprawka-finale` | Poprawka: chwila oddechu po ostatniej karcie zasłania wynik, nie blokuje dotyku i gaśnie | `1.8s` |
   | `poprawka-slam` | Poprawka: ostatnia karta spada na środek ekranu | `0.45s` |
-  | `poprawka-confetti` | konfetti w kolorze zwycięzcy, raz: Poprawka spod ostatniej karty, mistrz Turnieju i Igrzysk przy tytule, mistrz wieczoru spod medalu (`Confetti.tsx`); przy `prefers-reduced-motion` na ekranach platformy go nie ma | `1.2s` |
+  | `poprawka-confetti` | konfetti w kolorze zwycięzcy, raz: Poprawka spod ostatniej karty, mistrz Turnieju i Igrzysk przy tytule, mistrz wieczoru i imprezy spod medalu, a na TV spod nazwiska, większe (`Confetti.tsx`, `spread`); przy `prefers-reduced-motion` na ekranach platformy go nie ma | `1.2s` |
   | `golf-splash` | Minigolf: plusk wody i pył piasku, koło rośnie i gaśnie | `0.5s` |
   | `golf-drop` | Minigolf: piłka wpada do dołka i maleje | `0.25s` |
   | `golf-confetti` | Minigolf: konfetti z dołka w kolorze gracza, najwięcej za pierwszym razem, małe u rywala | `0.8s` |
@@ -314,7 +314,7 @@ animacja tylko go dogania na ekranie.
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy; pole Balonu, gdy balon pęka | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
-  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania, ogłoszenie wyniku na ekranie TV imprezy | `0.35s` |
+  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania, ogłoszenie wyniku na ekranie TV imprezy (tło wchodzi i całość gaśnie przez 200 ms) | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
@@ -357,7 +357,7 @@ animacja tylko go dogania na ekranie.
   | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze i po Liczeniu działanie po działaniu; w Refleksie nowy słupek rundy po trafieniu; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru i imprezy dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru i imprezy wbija się z góry z błyskiem jego koloru; razem z nim konfetti i u mistrza wibracja nagrody | `0.6s` |
-  | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy | `0.45s` |
+  | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy; mistrz imprezy w podsumowaniu na TV, gdy jego słupek już stoi | `0.45s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { championLine, podium, shareParty, titleView, totals } from "./partySummary.ts";
 import { qrMatrix } from "./qr.ts";
-import { ago, showsAfter, tvCode, tvLayout, tvPages } from "./tv.ts";
+import { ago, nextShow, showsAfter, takeView, TV_START, tvCode, tvLayout, tvPages } from "./tv.ts";
 
 // 35-12 i 35-13: ekran TV i podsumowanie imprezy. TV pokazuje tylko to, co się zmieniło na jego oczach.
 vi.hoisted(() => {
@@ -67,6 +67,27 @@ describe("TV", () => {
     expect(showsAfter(tv(), tv())).toEqual([]);
     const next = tv({ matches: 3, last: [{ id: 3, gameId: "statki", players: played("Osoba 2", "Osoba 3"), agoMs: 0 }, { id: 2, gameId: "stoper", players: played("A", "B").map((row) => ({ ...row, place: 1 })), agoMs: 0 }, ...tv().last] });
     expect(showsAfter(tv(), next)).toEqual([{ id: 2, title: "Remis", sub: "Stoper · A i B" }, { id: 3, title: "Osoba 2 wygrywa", sub: "Statki" }]);
+  });
+  test("tablica czeka z punktami, aż zejdzie ostatnie ogłoszenie; pierwsza partia nie czeka", () => {
+    const result = (id: number) => ({ id, gameId: "statki", players: played("Osoba 2", "Osoba 3"), agoMs: 0 });
+    const [one, two, three] = [tv(), tv({ matches: 2, last: [result(2), ...tv().last] }), tv({ matches: 3, last: [result(3), result(2), ...tv().last] })];
+    const quiet = takeView(TV_START, one);
+    expect(quiet).toMatchObject({ board: one, queue: [] });
+    let state = takeView(takeView(quiet, two), three);
+    expect(state.view).toBe(three);
+    expect(state.board).toBe(one);
+    state = nextShow(state);
+    expect(state).toMatchObject({ queue: [{ id: 3 }], leaving: false });
+    expect(state.board).toBe(one);
+    state = nextShow(state);
+    expect(state.leaving).toBe(true);
+    expect(state.board).toBe(one);
+    expect(nextShow(state)).toEqual({ view: three, board: three, queue: [], leaving: false });
+    // Wynik, który przyszedł w czasie gaśnięcia, wraca na ekran, a tablica dalej czeka.
+    const four = tv({ matches: 4, last: [result(4), ...three.last] });
+    expect(nextShow(takeView(state, four))).toMatchObject({ board: one, queue: [{ id: 4 }], leaving: false });
+    const none = tv({ matches: 0, last: [] });
+    expect(takeView(takeView(TV_START, none), one)).toMatchObject({ board: one, queue: [{ id: 1 }] });
   });
   test("zmiana samodzielnego lidera dopisuje się do ostatniego wyniku", () => {
     const standings = tvRows(4, 5).sort((a, b) => b.points - a.points);

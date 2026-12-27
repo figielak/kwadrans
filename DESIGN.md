@@ -266,9 +266,9 @@ Stoły są w kadrze wszystkie, do dwunastu: trwająca partia na `raised` z czase
 Wiersz historii to gra, ile temu i osoby od pierwszego miejsca z punktami; zwycięzca jest pogrubiony. W parze stoi bilans, a lepszy jest pogrubiony.
 Punkty: lider w akcencie, awans po ostatniej partii strzałką `success`, wiersze przejeżdżają na nowe miejsce w 600 ms. Powyżej dziesięciu osób pierwsza piątka stoi, a dalsze miejsca zmieniają się po pięć co 12 s; do sześciu osób wiersze rosną do 112 px, tekst 36 px.
 Przed pierwszą partią miejsce historii i par zajmuje zaproszenie: duży kod QR (do 264 px), kod i zasada punktów, a zamiast punktów stoi lista osób z grą, przy której siedzą; nagłówek nie powtarza wtedy kodu. Gdy nikt nie gra, to samo zaproszenie stoi w miejscu stołów.
-Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei. Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
+Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei, a ostatni gaśnie w 200 ms. Punkty, historia i pary czekają pod spodem ze starym stanem i ruszają dopiero wtedy, żeby awans było widać (po pierwszej partii od razu, bo zmienia się cały układ). Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
 Podsumowanie w telefonie: medal, mistrz 34 px, podium trzech pierwszych (pierwszy w środku i w akcencie, bo osoby nie mają kolorów; remis ma równe słupki), „Twój wynik”, tytuły i cała tabela. Impreza bez partii to jedno zdanie.
-Na TV to samo podium na pół ekranu, obok tytuły.
+Na TV to samo podium na pół ekranu, obok tytuły; nazwisko mistrza wpada z konfetti, gdy podium już stoi.
 
 ## 4. Stany
 
