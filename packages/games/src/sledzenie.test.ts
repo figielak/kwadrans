@@ -348,3 +348,47 @@ describe("P4-032/F4-050: pełne gwarancje ruchu kulek", () => {
     }
   });
 });
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const progress = (rounds: number, last?: number[]): Move => ({ ...play(rounds, last), type: "progress" });
+  const timeout = (s: State) => send(s, A, game.timeoutMove!(s, A, createRng(1))).results[A];
+
+  test("zaliczone rundy zostają, bez trafionych w następnej", () => {
+    expect(timeout(send(fresh(), A, progress(6)))).toEqual({ rounds: 6, hits: 0 });
+  });
+
+  test("limit w trakcie powtórki pomyłki daje ten sam wynik co jej oddanie", () => {
+    expect(timeout(send(fresh(), A, progress(6, MISS[2])))).toEqual({ rounds: 6, hits: 2 });
+  });
+
+  test("liczy się ostatni postęp, a postęp rywala nic nie zmienia", () => {
+    expect(timeout(send(send(send(fresh(), A, progress(6)), B, progress(9)), A, progress(1)))).toEqual({ rounds: 1, hits: 0 });
+  });
+
+  test("wskazania w postępie mają te same reguły co w wyniku", () => {
+    expect(accepts(fresh(), A, progress(0, [0, 0, 1]))).toBe(false);
+    expect(accepts(fresh(), A, progress(0, [0, 1, 8]))).toBe(false);
+  });
+
+  test("postęp nie odnawia limitu i nie kończy gry", () => {
+    const s = fresh();
+    const after = send(s, A, progress(2));
+    expect(game.turn!(after)).toEqual(game.turn!(s));
+    expect(game.turn!(s).seconds).toBe(game.turnSeconds);
+    expect(game.waitingFor(after)).toEqual([A, B]);
+    expect(after.results).toEqual({});
+  });
+
+  test("postępu nie wysyła obcy ani gracz po oddaniu wyniku", () => {
+    const s = fresh();
+    expect(accepts(s, C, progress(2))).toBe(false);
+    expect(accepts(send(s, A, game.timeoutMove!(s, A, createRng(1))), A, progress(2))).toBe(false);
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje zero", () => {
+    const { partial: _, ...old } = fresh();
+    expect(game.timeoutMove!(old, A, createRng(1))).toEqual({ type: "result", picks: [] });
+    expect(send(old, A, progress(2)).partial).toBeDefined();
+  });
+});

@@ -63,7 +63,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Wyzwanie losuje serwer w `setup` (to samo dla wszystkich) i od razu wysyła w widoku. `playerView` zwraca cały stan,
   więc nic nie jest ukryte (da się podejrzeć; świadoma decyzja, komentarze `ponytail:`).
 - Partia toczy się na kliencie. Każdy gracz wysyła jeden ruch `{ type: "result", ... }`; drugi ruch tego samego gracza jest odrzucany.
-  Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku i Sekwencja (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
+  Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku, Sekwencja, W pamięci, Trzy kubki, Śledzenie i Mapa (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
 - Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik, Klocki),
   w reszcie ufa klientowi.
 - Partia zaczyna się ekranem instrukcji (platforma, nie zasady gry): przy co najmniej dwóch grających „Start” zgłasza gotowość (wiadomość pokoju `begin`).
@@ -73,6 +73,9 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   Jeden grający czeka na „Start” bez limitu instrukcji i rusza od razu bez odliczania, także w zwykłym pokoju i turnieju.
   „Jeszcze raz” w pokoju `solo` pomija instrukcję i od razu zaczyna nową partię po decyzji gracza. Pierwsza partia, zwykły rewanż oraz kolejna gra turnieju pokazują instrukcję.
 - `waitingFor` = gracze bez wyniku. Po limicie `timeoutMove` wpisuje najgorszy możliwy wynik.
+  Wyjątki: Sekwencja, W pamięci, Trzy kubki, Śledzenie, Wieża i Mapa liczą to, co gracz zdążył zrobić. Ruch `progress` niesie tam dotychczasowe odpowiedzi (w Sekwencji długość serii),
+  serwer trzyma ostatnie (`partial`) i po limicie liczy z nich wynik jak z oddanych. Zwlekanie nic nie daje: brak odpowiedzi nigdy nie jest lepszy od pomyłki.
+  Po odświeżeniu partia idzie od nowa, a pierwsza nowa odpowiedź zastępuje zapisany postęp (w Sekwencji postęp zostaje i gra idzie dalej od niego).
 - Koniec, gdy wszyscy oddali wynik. Ranking liczy `rankResults` (core.ts): zwycięzca tylko przy 2+ graczach i bez remisu
   na pierwszym miejscu; gra solo nie ma zwycięzcy (nie nabija statystyk).
 - Gry rozstrzygające remis średnim czasem (Kolor liter, Liczenie, Inny element, Obrót, Literówka, Dziesiątki, Stój!) porównują średnią
@@ -388,8 +391,9 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Wynik liczy serwer: `rounds` = liczba rund od początku z kompletem celów, `hits` = trafione cele (0-2) w pierwszej rundzie z błędem.
   Wszystko po pierwszym błędzie jest ignorowane.
 - Ranking: więcej rund wyżej, przy równych więcej `hits` („prawie się udało” wygrywa z pudłem); równe oba to remis.
-- Walidacja: najwyżej 20 rund, każda to 3 różne liczby całkowite 0-7. Pusta lista = limit czasu = 0 rund i 0 trafionych.
-- Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Sekwencji).
+- Walidacja: najwyżej 20 rund, każda to 3 różne liczby całkowite 0-7. Pusta lista = 0 rund i 0 trafionych.
+- Ruch `progress` z dotychczasowymi `picks` po każdym zatwierdzeniu, także złym. Po limicie zostają zaliczone rundy, a bez wskazań w następnej 0 trafionych.
+  Limit przez `turn()` ze stałym kluczem: postęp nie odnawia 360 s.
 - Ekran: kwadratowy kafel na całą szerokość; cele podświetlone kolorem gracza, w ruchu wszystkie jednakowe, z obrysem i połyskiem, żeby przy mijaniu było widać dwie kulki.
   Która jest na wierzchu, zależy od pozycji startowej, nie od tego, czy jest celem. Po zatrzymaniu gracz dotyka kulek: wybiera się najbliższa dotknięciu (do 0,12 boku), ponowne dotknięcie odznacza,
   trzeci wybór zatwierdza. Dla klawiatury i czytnika kulki to przyciski „Kulka 1” do „Kulka 8” według końcowej pozycji (od góry, przy równym y od lewej).
@@ -413,8 +417,9 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Jeden ruch z `picks`: wskazane miejsce (int 0-2) w kolejnych rozegranych rundach.
   Wynik liczy serwer: liczba rund od początku, w których `picks[i] === ballAt(rounds[i])`. Wszystko po pierwszym błędzie jest ignorowane.
 - Ranking: więcej rund wyżej, bez drugiego kryterium (przy trzech kubkach nie ma „prawie”); równe to remis bez zwycięzcy.
-- Walidacja: najwyżej 20 wskazań, każde to liczba całkowita 0-2. Pusta lista = limit czasu = 0 rund.
-- Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Śledzeniu).
+- Walidacja: najwyżej 20 wskazań, każde to liczba całkowita 0-2. Pusta lista = 0 rund.
+- Ruch `progress` z dotychczasowymi `picks` po każdym wskazaniu, także złym. Po limicie zostają zaliczone rundy.
+  Limit przez `turn()` ze stałym kluczem: postęp nie odnawia 180 s.
 - Ekran: trzy identyczne kubki z krawędzią i cieniem na kaflu, kulka w kolorze gracza, pod kaflem pasek 20 rund. W zamianie jeden kubek idzie łukiem z tyłu (górą, mniejszy),
   drugi z przodu (dołem, większy); w karuzeli z tyłu idzie ten, który przechodzi przez całą szerokość.
   Dotknięcie kafla wybiera najbliższy kubek. Trafienie: kubek się unosi, kulka wyskakuje i po 0,6 s rusza następna runda.
@@ -442,9 +447,9 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Czasy po pudle są ignorowane. Stan trzyma też czasy każdego gracza (`stops`), z których ekran końcowy i rekordowa partia rysują wieżę.
 - Rekordy sprzed serii (limit 30 pięter, bez poszerzania) zostają bez przeliczania, choć dziś łatwiej o wyższą wieżę; ich rekordowa partia nie ma rysunku.
 - Ranking: wyższa wieża wyżej, przy równych szerszy ostatni klocek; równe oba to remis.
-- Walidacja: najwyżej 60 czasów, każdy całkowity 0-5000. Pusta lista = limit czasu = 0 pięter.
-- Ruch `progress` (`height` = wysokość wieży, int 1-59) po każdym położonym klocku poza sześćdziesiątym: tylko do podglądu u rywali
-  (pierścień na kropkach graczy, po ich dotknięciu pasek i `10/60`), nie wpływa na wynik. Po oddaniu wyniku pierścień jest pełny, a pigułka pokazuje wysokość z wyniku.
+- Walidacja: najwyżej 60 czasów, każdy całkowity 0-5000. Pusta lista = 0 pięter.
+- Ruch `progress` (dotychczasowe `stops`, od 1 do 59) po każdym położonym klocku poza sześćdziesiątym. Wysokość liczy serwer i pokazuje rywalom
+  (pierścień na kropkach graczy, po ich dotknięciu pasek i `10/60`), a po limicie z tych czasów powstaje wynik: postawione piętra i szerokość ostatniego klocka. Po oddaniu wyniku pierścień jest pełny, a pigułka pokazuje wysokość z wyniku.
   Limit przez `turn()` ze stałym kluczem: ruch `progress` nie odnawia 180 s, nawet gdy gra już tylko jedna osoba.
   Zapas (model, nie pomiar): przy jednym pełnym przejeździe klocka tam i z powrotem na każde piętro wszystkie 60 trwa około 71 s, a z końcem partii 72 s.
 - Ekran: kwadratowy kafel, widać 8 górnych pięter, klocki w kolorze gracza. Dotknięcie kafla zatrzymuje klocek, który krótko osiada (wibracja 8).
@@ -645,14 +650,17 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
 - Błąd rundy = odległość po ortodromie (haversine, R = 6371 km) od wskazanego punktu do miasta, zaokrąglona do pełnych km.
   Wynik = suma z 10 rund w km (int), mniej lepiej.
 - Punkt poza konturem Polski jest ważną odpowiedzią (liczy się sama odległość). Punkt poza polem (`x` albo `y` poza 0-1) odrzuca cały ruch.
-- Pusta lista = limit czasu = 10 × 1000 km (`MAX_ERROR`, więcej niż przekątna pola, czyli niż najgorsza uczciwa runda).
-- Limit 180 s na całą partię, bez limitu na rundę.
+- Runda bez odpowiedzi po limicie czasu kosztuje 1000 km (`MAX_ERROR`, więcej niż przekątna pola, czyli niż najgorsza uczciwa runda), oddane rundy liczą się normalnie.
+  Pusta lista = 10 × 1000 km. Listę krótszą niż 10 przyjmuje tylko ruch zegara (`source: "timeout"`), nie klient.
+- Ruch `progress` z dotychczasowymi `taps` (1-10 punktów w polu) po każdym „Zatwierdź”.
+- Limit 180 s na całą partię, bez limitu na rundę; `turn()` ze stałym kluczem, więc postęp go nie odnawia.
 - Kontur (`OUTLINE`) pochodzi z Natural Earth 1:50m (domena publiczna), uproszczony do 126 punktów (dokładność ok. 2 km).
 - Ekran: nazwa miasta nad mapą, dotknięcie stawia znacznik w kolorze gracza, kolejne dotknięcie albo przeciągnięcie go przenosi,
   „Zatwierdź” kończy rundę. Potem przez 1,5 s widać prawdziwe miejsce (pierścień), linię do znacznika i odległość w km:
   do 20 km na zielono z „Idealnie!”, do 50 km „Blisko!”, ponad 150 km kolorem ostrzeżenia. Od dwóch strzałów do 50 km z rzędu stoi obok „Seria 2”; seria to tylko napis, nie punkty.
 - Ekran końcowy: suma i mapa z 10 miastami, ich nazwami, moimi strzałami i odległością przy każdym (w solo zamiast tabeli). W pokoju pod mapą jest tabela rund (miasto, km każdego gracza, najlepszy w rundzie na tle w swoim kolorze).
   Ponad 999 km komórka pokazuje „999+” (cztery cyfry nie mieszczą się na 360 px); pełna odległość jest w podpowiedzi komórki i w sumie.
+  Runda bez odpowiedzi ma w tabeli „–”, a pod mapą stoi, ile takich rund doliczono; na mapie są tylko miasta z odpowiedzią.
 
 ### Przytrzymaj (`przytrzymaj`)
 - 5 rund (`ROUNDS`). W każdej po 1 s przerwy pole świeci się przez czas celu i gaśnie, potem gracz przykłada palec i trzyma go tak długo,
@@ -714,12 +722,13 @@ Przebieg, walidacja, punktacja i ekran końcowy jak w Obrocie (`quiz.ts`, `Quiz.
   `rounds` = liczba poprawnych odpowiedzi od początku, `diff` = odchyłka odpowiedzi od wyniku w pierwszej rundzie niezaliczonej
   (brak odpowiedzi w tej rundzie = 999, komplet 12 rund = 0). Wszystko po pierwszym błędzie jest ignorowane.
 - Ranking: więcej rund wyżej, przy równych mniejsza odchyłka („prawie dobrze” wygrywa ze strzałem na oślep); równe oba to remis.
-- Walidacja: najwyżej 12 liczb całkowitych 0-999. Pusta lista = limit czasu = 0 rund i odchyłka 999.
-- Bez ruchu `progress`: rywale nie widzą numeru rundy (jak w Śledzeniu).
+- Walidacja: najwyżej 12 liczb całkowitych 0-999. Pusta lista = 0 rund i odchyłka 999.
+- Ruch `progress` z dotychczasowymi `answers` po każdej odpowiedzi, także złej. Po limicie zostają zaliczone rundy, a odchyłka to 999, jeśli następnej odpowiedzi nie było.
+  Limit przez `turn()` ze stałym kluczem: postęp nie odnawia 300 s.
 - Ekran: kafel, pozycje ciągu wskakują jedna po drugiej (dwa takie same działania z rzędu widać jako dwa), nad nim numer rundy
   i działania, pod nim pasek 12 rund i własna klawiatura cyfr, zawsze w tym samym miejscu (działa też klawiatura komputera). Po dobrej odpowiedzi liczba z fajką zostaje
   na kaflu, który krótko błyska na zielono (bez wibracji), i od razu następna runda. Po złej wibracja 60: odpowiedź drży, zaraz po niej widać prawdziwy wynik.
-  Po 1 s plansza gaśnie (180 ms) i wynik idzie sam, bez potwierdzenia; w ostatnich sekundach limitu idzie od razu, bo limit oddaje pustą listę. Komplet rund wysyła wynik natychmiast.
+  Po 1 s plansza gaśnie (180 ms) i wynik idzie sam, bez potwierdzenia. Komplet rund wysyła wynik natychmiast.
   Pod wynikiem gracz ma cały ciąg z wartością po każdym działaniu (tylko lokalnie). Odświeżenie pokazuje zapisany wynik.
 
 ### Dziesiątki (`dziesiatki`)

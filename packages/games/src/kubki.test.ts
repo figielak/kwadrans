@@ -295,3 +295,41 @@ describe("karuzela i krótszy pokaz", () => {
     expect([showMs(0), showMs(1), showMs(19)]).toEqual([SHOW_MS, 600, 600]);
   });
 });
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const progress = (s: State, rounds: number, miss = false): Move => ({ ...play(s, rounds, miss), type: "progress" });
+  const timeout = (s: State) => send(s, A, game.timeoutMove!(s, A, createRng(1))).results[A];
+
+  test("zaliczone rundy zostają, także gdy limit minie w odsłonie pomyłki", () => {
+    const s = fresh();
+    expect(timeout(send(s, A, progress(s, 6)))).toBe(6);
+    expect(timeout(send(s, A, progress(s, 6, true)))).toBe(6);
+  });
+
+  test("liczy się ostatni postęp, a postęp rywala nic nie zmienia", () => {
+    const s = fresh();
+    expect(timeout(send(send(send(s, A, progress(s, 6)), B, progress(s, 9)), A, progress(s, 1)))).toBe(1);
+  });
+
+  test("postęp nie odnawia limitu i nie kończy gry", () => {
+    const s = fresh();
+    const after = send(s, A, progress(fresh(), 2));
+    expect(game.turn!(after)).toEqual(game.turn!(s));
+    expect(game.turn!(s).seconds).toBe(game.turnSeconds);
+    expect(game.waitingFor(after)).toEqual([A, B]);
+    expect(after.results).toEqual({});
+  });
+
+  test("postępu nie wysyła obcy ani gracz po oddaniu wyniku", () => {
+    const s = fresh();
+    expect(accepts(s, C, progress(fresh(), 2))).toBe(false);
+    expect(accepts(send(s, A, game.timeoutMove!(s, A, createRng(1))), A, progress(fresh(), 2))).toBe(false);
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje zero", () => {
+    const { partial: _, ...old } = fresh();
+    expect(game.timeoutMove!(old, A, createRng(1))).toEqual({ type: "result", picks: [] });
+    expect(send(old, A, progress(fresh(), 2)).partial).toBeDefined();
+  });
+});
