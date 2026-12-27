@@ -174,6 +174,57 @@ describe("sala", () => {
   });
 });
 
+describe("zaproszenia", () => {
+  /** Ala siedzi przy stole, Ola jest na sali. */
+  async function invited() {
+    const p = await party("Ola", "Kuba");
+    live = [table({ phase: "lobby", players: [{ nick: "Ala", connected: true }], members: [1], free: 5 })];
+    await p.others[0].get(`/${p.code}/hall`);
+    const invite = (from = p.ala, body: unknown = { member: 2, table: "STOL" }) => from.post(`/${p.code}/invite`, body);
+    const seen = async () => (await p.others[0].get(`/${p.code}/hall`)).json.invites;
+    return { ...p, invite, seen };
+  }
+  it("zaproszona osoba widzi kto, dokąd i w co, przez dwie minuty", async () => {
+    const { invite, seen } = await invited();
+    expect((await invite()).status).toBe(204);
+    expect(await seen()).toEqual([{ id: expect.any(Number), from: "Ala", table: "STOL", gameId: "kapsle", msLeft: 120_000 }]);
+    now += 119_000;
+    expect((await seen())[0].msLeft).toBe(1000);
+    now += 1001;
+    expect(await seen()).toEqual([]);
+  });
+  it("powtórka od tej samej osoby to dalej jedno zaproszenie z tym samym numerem", async () => {
+    const { invite, seen } = await invited();
+    await invite();
+    const [first] = await seen();
+    now += 60_000;
+    await invite();
+    expect(await seen()).toEqual([{ ...first, msLeft: 120_000 }]);
+  });
+  it("znika, gdy stół się zamknie, zapełni albo zapraszający od niego odejdzie, i gdy zaproszona osoba usiądzie", async () => {
+    const { invite, seen } = await invited();
+    await invite();
+    const [open] = live;
+    for (const now of [[], [{ ...open, free: 0 }], [{ ...open, players: [{ nick: "Kuba", connected: true }], members: [3] }], [{ ...open, players: [...open.players, { nick: "Ola", connected: true }], members: [1, 2] }]]) {
+      live = now;
+      expect(await seen()).toEqual([]);
+    }
+  });
+  it("odmawia z powodem: poza salą, przy stole, pełny stół, nie mój stół", async () => {
+    const { invite, others: [ola] } = await invited();
+    expect(await invite(undefined, { member: 3, table: "STOL" })).toMatchObject({ status: 409, json: { refusal: "away" } });
+    expect(await invite(ola, { member: 3, table: "STOL" })).toMatchObject({ status: 409, json: { refusal: "closed" } });
+    expect(await invite(undefined, { member: 2, table: "BRAK" })).toMatchObject({ status: 409, json: { refusal: "closed" } });
+    expect(await invite(undefined, { member: 99, table: "STOL" })).toMatchObject({ status: 409, json: { refusal: "unknown" } });
+    live = [{ ...live[0], free: 0 }];
+    expect(await invite()).toMatchObject({ status: 409, json: { refusal: "fullTable" } });
+    live = [{ ...live[0], free: 3 }, table({ code: "DRUG", players: [{ nick: "Ola", connected: true }], members: [2] })];
+    expect(await invite()).toMatchObject({ status: 409, json: { refusal: "playing" } });
+    expect((await invite(phone("Obcy"))).status).toBe(401);
+    expect((await invite(undefined, { member: "2" })).status).toBe(400);
+  });
+});
+
 describe("TV i podsumowanie", () => {
   it("TV bez klucza widzi dziesiątkę, wyniki i liczby", async () => {
     const { code, id } = await party(...Array.from({ length: 11 }, (_, i) => `Gosc${i}`));
