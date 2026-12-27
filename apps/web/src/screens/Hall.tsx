@@ -2,8 +2,8 @@ import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction
 import { CaretDown, CaretRight, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
-import { endNote, hallGroups, hallLine, hallRows, newSeats, personStatus, seatKey, tableState } from "./hall.ts";
-import { calm, ease } from "./motion.ts";
+import { endNote, hallGroups, hallLine, hallRows, newAtTables, personStatus, seatKey, tableState } from "./hall.ts";
+import { calm, ease, FLY_MS } from "./motion.ts";
 import { Podium } from "./Podium.tsx";
 import { GameScene } from "./scenes.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -32,7 +32,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   const personSheet = useRef<HTMLDialogElement>(null);
   const endSheet = useRef<HTMLDialogElement>(null);
   const fresh = useFresh(view ? view.people.map((p) => p.id) : null);
-  const arrived = useNewSeats(view);
+  const arrived = useArrivals(view);
   /** „Nie teraz”: numery zaproszeń schowanych w tym telefonie. */
   const [declined, setDeclined] = useState<number[]>([]);
   const invites = (view?.invites ?? []).filter((invite) => !declined.includes(invite.id));
@@ -159,7 +159,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
             <details className="group flex flex-col" onToggle={measure}>
               <summary data-glide="everyone" className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-btn bg-surface px-3.5 py-2 text-sm font-bold press [&::-webkit-details-marker]:hidden">
                 Wszyscy · {view.people.length}
-                <CaretDown size={18} className="text-fg-muted group-open:rotate-180" aria-hidden />
+                <CaretDown size={18} className="text-fg-muted transition-transform duration-180 group-open:rotate-180" aria-hidden />
               </summary>
               <ul className="mt-2 grid grid-cols-2 gap-2">{view.people.map((p) => personTile(p, "osoba", p.id === view.me ? "ty" : personStatus(p, view.tables)))}</ul>
             </details>
@@ -204,6 +204,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
 function Header({ code, name, line, big, onLeave }: { code: string; name: string; line: string | null; big?: boolean; onLeave: () => void }) {
   const { element, share, copy } = useShare();
   const send = () => share(partyLink(code), "Skopiowano link do imprezy");
+  const text = useCodeFlight(big);
   return (
     <header className="flex flex-col gap-1">
       {element}
@@ -218,7 +219,7 @@ function Header({ code, name, line, big, onLeave }: { code: string; name: string
           </button>
         ) : (
           <button type="button" className="flex min-h-12 shrink-0 items-center gap-2 px-2" aria-label={`Kod imprezy ${code}, udostępnij link`} onClick={send}>
-            <span className="font-mono text-lg font-bold tracking-[0.06em] tabular-nums">{code}</span>
+            <span ref={text} className="font-mono text-lg font-bold tracking-[0.06em] tabular-nums">{code}</span>
             <ShareNetwork size={16} weight="bold" aria-hidden />
           </button>
         )}
@@ -228,13 +229,31 @@ function Header({ code, name, line, big, onLeave }: { code: string; name: string
       {big && (
         <div className="flex flex-col items-center text-center">
           <button type="button" className="px-3 font-mono text-[46px] leading-tight font-bold tracking-[0.06em] tabular-nums" aria-label={`Kod imprezy ${code}, kopiuj`} onClick={() => copy(code, "Skopiowano kod imprezy")}>
-            {code}
+            <span ref={text} className="inline-block">{code}</span>
           </button>
           <p className="text-sm text-fg-muted">Podaj ten kod gościom. Wpisują go na ekranie głównym, tak jak kod pokoju.</p>
         </div>
       )}
     </header>
   );
+}
+
+/** Pierwszy gość zwija duży kod do rogu: mały startuje z miejsca i wielkości dużego. Odwrotnie (wejście na pustą salę, wyjście gości) kod od razu stoi. */
+function useCodeFlight(big = false) {
+  const text = useRef<HTMLSpanElement>(null);
+  const large = useRef<{ x: number; y: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const node = text.current;
+    if (!node) return;
+    const box = node.getBoundingClientRect();
+    // Środek w układzie strony, żeby przewinięcie między odpytaniami nie przesunęło startu.
+    const at = { x: box.left + box.width / 2, y: box.top + box.height / 2 + scrollY, width: box.width };
+    const from = large.current;
+    large.current = big ? at : null;
+    if (big || !from || calm()) return;
+    node.animate([{ transform: `translate(${from.x - at.x}px, ${from.y - at.y}px) scale(${from.width / at.width})` }, { transform: "none" }], { duration: FLY_MS, easing: ease("travel") });
+  });
+  return text;
 }
 
 function Avatar({ label, admin, away }: { label: string; admin: boolean; away: boolean }) {
@@ -310,10 +329,10 @@ function useCalmView(latest: PartyView | null) {
   return { view: shown.current, spots, settled: () => performance.now() - movedAt.current > SETTLE_MS, measure };
 }
 
-/** Krzesła zajęte w ostatnim widoku; przy następnym nikt z nich nie jest już nowy, więc przesiadka po czyimś wyjściu ani powrót stołu z partii nie udaje dosiadania. */
-function useNewSeats(view: PartyView | null) {
+/** Nowe stoły i krzesła z ostatniego widoku; przy następnym nic z nich nie jest już nowe, więc przesiadka po czyimś wyjściu ani powrót stołu z partii nie udaje dosiadania. */
+function useArrivals(view: PartyView | null) {
   const last = useRef<{ view: PartyView; arrived: Set<string> } | null>(null);
-  if (view && last.current?.view !== view) last.current = { view, arrived: newSeats(last.current?.view.tables ?? null, view.tables) };
+  if (view && last.current?.view !== view) last.current = { view, arrived: newAtTables(last.current?.view.tables ?? null, view.tables) };
   return last.current?.arrived ?? NOBODY;
 }
 
@@ -346,7 +365,7 @@ function TableTile({ table, arrived, disabled, onSit }: { table: PartyRoom; arri
       type="button"
       data-spot={`stol-${table.code}`}
       aria-label={`${title}, ${nicks}, ${note}, ${action}`}
-      className={`flex w-full text-left press ${seated ? "flex-col gap-1 py-2" : `items-center gap-3 rounded-btn px-3 py-2 ${open ? "bg-surface" : "border border-line"}`} ${disabled ? "opacity-60" : ""}`}
+      className={`flex w-full text-left press ${arrived.has(table.code) ? "animate-[row-in_0.22s_var(--ease-settle)]" : ""} ${seated ? "flex-col gap-1 py-2" : `items-center gap-3 rounded-btn px-3 py-2 ${open ? "bg-surface" : "border border-line"}`} ${disabled ? "opacity-60" : ""}`}
       disabled={disabled || !open}
       onClick={onSit}
     >

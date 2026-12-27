@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /** Wspólny ruch ekranów platformy: lot miniatury i pokaz, który dotknięcie kończy. */
-const FLY_MS = 260;
+export const FLY_MS = 260;
 const LAND_MS = 180;
 const WINNER_MS = 900;
 

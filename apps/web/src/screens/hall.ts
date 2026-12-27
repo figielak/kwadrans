@@ -40,11 +40,15 @@ export function personStatus({ status, table }: PartyPerson, tables: PartyRoom[]
   return (gameId && GAMES[gameId]?.name) || "przy stole";
 }
 
-/** Kto usiadł od poprzedniego widoku: klucze `seatKey`. Bez poprzedniego widoku wszyscy są zastani. */
-export function newSeats(before: PartyRoom[] | null, now: PartyRoom[]): Set<string> {
-  const keys = (tables: PartyRoom[]) => tables.flatMap((t) => t.players.map((p) => seatKey(t.code, p.nick)));
-  const seated = new Set(before ? keys(before) : keys(now));
-  return new Set(keys(now).filter((key) => !seated.has(key)));
+/**
+ * Co przybyło od poprzedniego widoku: kody nowych stołów i klucze `seatKey` osób, które usiadły. Bez poprzedniego widoku wszystko jest zastane.
+ * Nowy stół wchodzi cały razem z krzesłami, więc jego osoby nie są liczone osobno.
+ */
+export function newAtTables(before: PartyRoom[] | null, now: PartyRoom[]): Set<string> {
+  if (!before) return new Set();
+  const tables = new Set(before.map((t) => t.code));
+  const seated = new Set(before.flatMap((t) => t.players.map((p) => seatKey(t.code, p.nick))));
+  return new Set(now.flatMap((t) => (tables.has(t.code) ? t.players.map((p) => seatKey(t.code, p.nick)).filter((key) => !seated.has(key)) : [t.code])));
 }
 export const seatKey = (table: string, nick: string) => `${table}/${nick}`;
 

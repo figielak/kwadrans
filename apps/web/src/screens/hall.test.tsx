@@ -1,7 +1,7 @@
 import type { PartyRoom, PartyView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import { endNote, hallGroups, hallLine, hallRows, newSeats, personStatus, tableState } from "./hall.ts";
+import { endNote, hallGroups, hallLine, hallRows, newAtTables, personStatus, tableState } from "./hall.ts";
 
 // 35-09: sala imprezy. Ludzi odróżnia nick i inicjał, nie kolor: kolorów graczy jest tylko sześć, więc mają je tylko krzesła przy stole.
 vi.hoisted(() => {
@@ -25,13 +25,18 @@ describe("nowi przy stole", () => {
   const seats = (...nicks: string[]) => nicks.map((nick) => ({ nick, color: "#3b9eff", connected: true }));
   test("pierwszy widok jest zastany, potem nowy jest tylko ten, kto usiadł", () => {
     const before = [table({ players: seats("Ola", "Kuba") })];
-    expect([...newSeats(null, before)]).toEqual([]);
-    expect([...newSeats(before, [table({ players: seats("Ola", "Kuba", "Iga") })])]).toEqual(["STOL/Iga"]);
+    expect([...newAtTables(null, before)]).toEqual([]);
+    expect([...newAtTables(before, [table({ players: seats("Ola", "Kuba", "Iga") })])]).toEqual(["STOL/Iga"]);
   });
   test("przesunięcie po czyimś wyjściu i start partii nie udają dosiadania, przejście do innego stołu tak", () => {
     const before = [table({ players: seats("Ola", "Kuba") }), table({ code: "DRUG", players: [] })];
-    expect([...newSeats(before, [table({ phase: "playing", players: seats("Kuba") })])]).toEqual([]);
-    expect([...newSeats(before, [table({ players: seats("Kuba") }), table({ code: "DRUG", players: seats("Ola") })])]).toEqual(["DRUG/Ola"]);
+    expect([...newAtTables(before, [table({ phase: "playing", players: seats("Kuba") })])]).toEqual([]);
+    expect([...newAtTables(before, [table({ players: seats("Kuba") }), table({ code: "DRUG", players: seats("Ola") })])]).toEqual(["DRUG/Ola"]);
+  });
+  test("nowy stół wchodzi cały, bez osobnych krzeseł; zmiana grupy nie robi z niego nowego", () => {
+    const before = [table({ players: seats("Ola") })];
+    expect([...newAtTables(before, [...before, table({ code: "DRUG", players: seats("Kuba") })])]).toEqual(["DRUG"]);
+    expect([...newAtTables(before, [table({ free: 0, players: seats("Ola") })])]).toEqual([]);
   });
 });
 

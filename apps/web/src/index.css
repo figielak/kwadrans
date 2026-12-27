@@ -561,7 +561,7 @@ html {
   }
 }
 
-/* Odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem. */
+/* Odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem. Na sali imprezy tak samo wchodzi nowy stół. */
 @keyframes row-in {
   from {
     transform: translateY(8px);
