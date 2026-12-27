@@ -17,6 +17,7 @@ Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki
 - `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`; `VERSION`; history starts at 2.0.0
 
 - `apps/web/src/screens/Home.tsx` `go("ryby")` — Na ryby without a room; `/#ryby` brings a reload back to the game
+- Impreza: `apps/web/src/screens/Hall.tsx`, `PartySheet.tsx` (create, return row), `Invite.tsx` `useInvite`, `ImprezaSummary.tsx`, `ImprezaTv.tsx` with `tv.ts` (`showsAfter`, `tvLayout`), shared `Podium.tsx` and `partySummary.ts`
 
 ## Invariants
 - A new main game (`isMainGame`) is wired in `Game.tsx` (score, simultaneous phases, mount), `Lobby.tsx` (`ICONS`, `BLURBS`) and `howToPlay.ts` (`ZASADY.md` §6).
@@ -32,6 +33,7 @@ Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki
 - Colour per game category for tile identity — colour means a player; shape and preview carry the game (19).
 
 ## Pitfalls
+- The TV sets the root font size, so its sizes are `rem`; check it with a full party (30 people, 12 tables, five titles), not after one match: the summary overflowed only with titles (35-15).
 - Home has 5 px to spare above the tray at 360×640 for a returning player with two goals; `start.mjs` measures it (27-13).
 - Every platform `Screen` needs a `name`, and whatever opens a next screen a `data-spot`; without them „Wróć” loses the place and focus.
 - The host tray grows on a mini-game pick; `revealPick` scrolls the tapped tile above it. The tray is sticky in flow, so no bottom padding.

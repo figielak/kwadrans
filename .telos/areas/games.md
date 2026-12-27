@@ -6,7 +6,8 @@ Game rules as pure functions, registry, room messages, tournament, evening, hist
 
 ## Entry points
 - `packages/games/src/core.ts:14` — `GameDefinition` contract; helpers below it (`createRng`, `ranked`, `standing`, `soloState`, `dailyGame`, `renameId`, `withSum`)
-- `packages/games/src/index.ts:374` — `GAMES` registry, `:428` `MINI_GAME_IDS`, `ZAWODY_IDS` below
+- `packages/games/src/impreza.ts` — party points, table, titles, view types; `PARTY_GAME_IDS` in `packages/games/src/index.ts:435`
+- `packages/games/src/index.ts:375` — `GAMES` registry, `:428` `MINI_GAME_IDS`, `ZAWODY_IDS` below
 - `packages/games/src/lobby.ts:29-74` — `RoomView`; `ROOM_MESSAGES` further down
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - Server replays: `wyscig-kurczakow.ts` `replayRun`, `minigolf.ts` `roll`, `klocki.ts` `replay`, `ryby.ts` `replayHaul`
