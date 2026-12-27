@@ -7,6 +7,7 @@ import { type GameDefinition, type PlayerId, ranked } from "./core.ts";
  * więc każdy kształt to jeden wielokąt, a mostek nie ma pola i nie widać go (wypełnienie bez obrysu).
  */
 export const KINDS = ["plama", "plama", "dziura", "wyspy", "dlugi"] as const;
+const TURN_SECONDS = 60;
 export const SHAPES = KINDS.length;
 /** Wierzchołki plamy: tyle, żeby brzeg wyglądał gładko, a stan został mały. */
 const VERTICES = 64;
@@ -32,8 +33,8 @@ export type Point = { x: number; y: number };
 /** Prosta przez punkt dotknięcia i punkt puszczenia palca. */
 export type Cut = { a: Point; b: Point };
 
-/** Pusta lista = limit czasu (MAX_ERROR za każdy kształt). */
-export type Move = { type: "result"; cuts: Cut[] };
+/** `progress` niesie dotychczasowe odpowiedzi, na wypadek limitu czasu; brakująca runda to MAX_ERROR. */
+export type Move = { type: "result" | "progress"; cuts: Cut[] };
 
 export interface State {
   players: PlayerId[];
@@ -41,6 +42,8 @@ export interface State {
   /** Suma błędów w dziesiątych częściach punktu procentowego (int). */
   results: Record<PlayerId, number>;
   cuts: Record<PlayerId, Cut[]>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, Cut[]>;
 }
 
 export type View = State;
@@ -158,21 +161,33 @@ export const nozyczki: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "round", total: SHAPES },
-  turnSeconds: 60,
-  moveSchema: z.object({ type: z.literal("result"), cuts: z.array(z.object({ a: point, b: point })).max(SHAPES) }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), cuts: z.array(z.object({ a: point, b: point })).max(SHAPES) }),
+    z.object({ type: z.literal("progress"), cuts: z.array(z.object({ a: point, b: point })).min(1).max(SHAPES) }),
+  ]),
 
   setup: (players, rng) => ({
     players,
     shapes: KINDS.map((kind) => shape(kind, rng)),
     results: {},
+    partial: {},
     cuts: {},
   }),
 
-  validateMove: (state, player, { cuts }) =>
-    state.players.includes(player) && !(player in state.results) && (cuts.length === 0 || (cuts.length === SHAPES && cuts.every((cut, i) => accepts(state.shapes[i], cut)))),
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem rund.
+  validateMove: (state, player, { type, cuts }, context) =>
+    state.players.includes(player) &&
+    !(player in state.results) &&
+    cuts.length <= SHAPES &&
+    cuts.every((cut, i) => accepts(state.shapes[i], cut)) &&
+    (type === "progress" ? cuts.length > 0 : cuts.length === 0 || cuts.length === SHAPES || context?.source === "timeout"),
 
-  applyMove: (state, player, { cuts }) => {
-    const sum = cuts.length ? state.shapes.reduce((s, sh, i) => s + error(sh, cuts[i]), 0) : SHAPES * MAX_ERROR;
+  applyMove: (state, player, { type, cuts }) => {
+    if (type === "progress") return { ...state, partial: { ...state.partial, [player]: cuts } };
+    const sum = state.shapes.reduce((s, sh, i) => s + (cuts[i] ? error(sh, cuts[i]) : MAX_ERROR), 0);
     return {
       ...state,
       results: { ...state.results, [player]: Math.round(sum * 10) },
@@ -186,5 +201,5 @@ export const nozyczki: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", cuts: [] }),
+  timeoutMove: (state, player) => ({ type: "result", cuts: state.partial?.[player] ?? [] }),
 };

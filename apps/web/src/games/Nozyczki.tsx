@@ -1,6 +1,6 @@
-import { GAMES, initials, type LobbyPlayer, NOZYCZKI_MIN_CUT, nozyczkiAccepts, type NozyczkiCut, nozyczkiError, nozyczkiHalf, type NozyczkiPoint, NOZYCZKI_SHAPES, nozyczkiShare, nozyczkiSplit, type NozyczkiView } from "@kwadrans/games";
+import { GAMES, initials, type LobbyPlayer, NOZYCZKI_MAX_ERROR, NOZYCZKI_MIN_CUT, nozyczkiAccepts, type NozyczkiCut, nozyczkiError, nozyczkiHalf, type NozyczkiPoint, NOZYCZKI_SHAPES, nozyczkiShare, nozyczkiSplit, type NozyczkiView } from "@kwadrans/games";
 import { Fragment, type PointerEvent, useEffect, useState } from "react";
-import { grade, Intro, RoundTable, Scores, Stats, tenth, upTo } from "../screens/ui.tsx";
+import { grade, Intro, NO_ANSWER, RoundTable, Scores, Stats, tenth, TimeUp, upTo, withMissing } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { NOZYCZKI_PAPER } from "./colors.ts";
@@ -12,7 +12,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; cuts: NozyczkiCut[] }) => void;
+  onMove: (move: { type: "result" | "progress"; cuts: NozyczkiCut[] }) => void;
 }
 
 /** Tyle ms widać rozsunięte części i błąd, zanim wskoczy następny kształt. */
@@ -151,7 +151,10 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
     }
     navigator.vibrate?.(VIBRATE.line);
     setMiss(0);
-    setCuts([...cuts, cut]);
+    const all = [...cuts, cut];
+    setCuts(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatnia runda.
+    onMove({ type: "progress", cuts: all });
     setPhase("reveal");
   }
 
@@ -163,15 +166,16 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
 
   if (!playing || phase === "sent") {
     // Na koniec cięcia wszystkich w jednej tabeli; w trakcie tylko własne.
-    const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: errors(view.cuts[r.id]) }));
+    const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: withMissing(errors(view.cuts[r.id]), NOZYCZKI_SHAPES, NOZYCZKI_MAX_ERROR) }));
     const built = shown.filter((r) => r.errors.length > 0);
     const labels = initials(built.map((r) => r.nick));
     return (
       <>
         <Scores rows={rows} />
         {rows.length > 1 && <p className="text-sm text-fg-muted">Suma błędów z {NOZYCZKI_SHAPES} kształtów, mniej znaczy lepiej.</p>}
+        <TimeUp answered={view.cuts[view.players.length === 1 ? view.players[0] : me]?.length} rounds={NOZYCZKI_SHAPES} cost="każda po 50%" />
         {shown.length > 0 && (
-          <RoundTable heads={view.shapes.map((_, i) => i + 1)} rows={shown} perfect={PERFECT} close={CLOSE} unit="o ile % części odbiegają od połowy" shortUnit="%">
+          <RoundTable heads={view.shapes.map((_, i) => i + 1)} rows={shown} perfect={PERFECT} close={CLOSE} unit="o ile % części odbiegają od połowy" shortUnit="%" format={(d) => (d >= NOZYCZKI_MAX_ERROR ? NO_ANSWER : tenth(d))}>
             {built.map((r, n) => (
               <div key={r.id} className="flex items-center gap-1" role="img" aria-label={`Kształty: ${r.nick}`}>
                 {built.length > 1 && (
@@ -181,7 +185,7 @@ export function Nozyczki({ view, me, players, ranking, onMove }: Props) {
                 )}
                 {view.shapes.map((sh, i) => (
                   <svg key={i} viewBox="0 0 100 100" className="h-12 min-w-0 flex-1">
-                    <Snipped shape={sh} cut={view.cuts[r.id][i]} index={i} />
+                    {view.cuts[r.id][i] && <Snipped shape={sh} cut={view.cuts[r.id][i]} index={i} />}
                   </svg>
                 ))}
               </div>

@@ -1,8 +1,8 @@
-import { type LobbyPlayer, ROK_MAX_YEAR as MAX_YEAR, ROK_MIN_YEAR as MIN_YEAR, ROK_REVEAL_MS, ROK_ROUND_MS, ROK_ROUNDS, type RokView } from "@kwadrans/games";
+import { type LobbyPlayer, ROK_MAX_YEAR as MAX_YEAR, ROK_MIN_YEAR as MIN_YEAR, ROK_REVEAL_MS, ROK_ROUND_MS, ROK_ROUNDS, type RokView, rokWorst } from "@kwadrans/games";
 import { type CSSProperties, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatBest, plural } from "../screens/format.ts";
-import { bestRoundLine, HeroSlot, Intro, Scores, Stats } from "../screens/ui.tsx";
+import { bestRoundLine, HeroSlot, Intro, NO_ANSWER, Scores, Stats, TimeUp } from "../screens/ui.tsx";
 import { Art, ArtText, FIRST } from "./art.tsx";
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; answers: number[] } | { type: "progress"; done: number }) => void;
+  onMove: (move: { type: "result" | "progress"; answers: number[] }) => void;
 }
 
 /** Suwak startuje na środku zakresu. */
@@ -70,8 +70,10 @@ interface Shown { id: string; nick: string; color?: string; me: boolean; answers
 /** Koniec partii: wydarzenia po kolei, prawdziwy rok i pomyłka każdego gracza; u mnie wyróżniony najlepszy i najgorszy strzał. */
 function Events({ view, rows }: { view: RokView; rows: Shown[] }) {
   const slot = useContext(HeroSlot);
-  const errors = (r: Shown) => r.answers.map((a, i) => Math.abs(a - view.events[i].year));
-  const diff = (r: Shown, i: number) => r.answers[i] - view.events[i].year;
+  const errors = (r: Shown) => view.events.map(({ year }, i) => (i in r.answers ? Math.abs(r.answers[i] - year) : rokWorst(year)));
+  /** Pomyłka ze znakiem; null po limicie czasu, bez odpowiedzi. */
+  const diff = (r: Shown, i: number) => (i in r.answers ? r.answers[i] - view.events[i].year : null);
+  const cell = (d: number | null) => (d === null ? NO_ANSWER : d === 0 ? "0" : signed(d));
   const many = rows.length > 1;
   const line = slot && bestRoundLine({
     rows: rows.map((r) => ({ ...r, errors: errors(r) })),
@@ -82,7 +84,7 @@ function Events({ view, rows }: { view: RokView; rows: Shown[] }) {
   });
   // W rekordowej partii nie ma mnie, jest jej jedyny gracz.
   const owner = rows.find((r) => r.me) ?? (many ? undefined : rows[0]);
-  const mine = owner ? errors(owner) : [];
+  const mine = owner ? errors(owner).slice(0, owner.answers.length) : [];
   const best = mine.indexOf(Math.min(...mine));
   const worst = mine.indexOf(Math.max(...mine));
   return (
@@ -113,7 +115,7 @@ function Events({ view, rows }: { view: RokView; rows: Shown[] }) {
                 <span className="font-semibold">{event.year}</span>
                 {!many && (
                   <span className={`ml-2 inline-block w-9 ${i === best || diff(rows[0], i) === 0 ? "font-semibold text-success" : i === worst ? "font-semibold text-warning-text" : "text-fg-muted"}`}>
-                    {diff(rows[0], i) === 0 ? "0" : signed(diff(rows[0], i))}
+                    {cell(diff(rows[0], i))}
                   </span>
                 )}
               </span>
@@ -122,7 +124,7 @@ function Events({ view, rows }: { view: RokView; rows: Shown[] }) {
                   {rows.map((r) => {
                     const d = diff(r, i);
                     // Jedyny najbliższy w rundzie ma tło w swoim kolorze, jak w `RoundTable`.
-                    const top = Math.abs(d) === sorted[0] && sorted[0] < sorted[1];
+                    const top = d !== null && Math.abs(d) === sorted[0] && sorted[0] < sorted[1];
                     return (
                       <span
                         key={r.id}
@@ -131,7 +133,7 @@ function Events({ view, rows }: { view: RokView; rows: Shown[] }) {
                       >
                         <span className="size-1.5 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
                         <span className="sr-only">{r.nick}: </span>
-                        {d === 0 ? "0" : signed(d)}
+                        {cell(d)}
                       </span>
                     );
                   })}
@@ -169,7 +171,8 @@ export function Rok({ view, me, players, ranking, onMove }: Props) {
     setAnswers(all);
     setLanded(false);
     setPhase("reveal");
-    if (all.length < ROK_ROUNDS) onMove({ type: "progress", done: all.length });
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatnia runda.
+    onMove({ type: "progress", answers: all });
   }
 
   function next() {
@@ -214,12 +217,13 @@ export function Rok({ view, me, players, ranking, onMove }: Props) {
   });
 
   if (!playing) {
-    // Na koniec odpowiedzi wszystkich przy każdym wydarzeniu; w trakcie tylko własne. Po limicie partii gracz nie ma odpowiedzi.
+    // Na koniec odpowiedzi wszystkich przy każdym wydarzeniu; w trakcie tylko własne. Po limicie partii mogą być niepełne.
     const shown = rows.filter((r) => (over || r.me) && view.answers[r.id]?.length).map(({ score: _, ...r }) => ({ ...r, answers: view.answers[r.id] }));
     return (
       <>
         <Scores rows={rows} />
         <p className="text-sm text-fg-muted">Suma pomyłek w latach z {ROK_ROUNDS} rund, mniej znaczy lepiej.</p>
+        <TimeUp answered={(shown.find((r) => r.me) ?? (view.players.length === 1 ? shown[0] : undefined))?.answers.length} rounds={ROK_ROUNDS} cost="każda z największą możliwą pomyłką" />
         {shown.length > 0 && <Events view={view} rows={shown} />}
       </>
     );

@@ -3,6 +3,7 @@ import { type GameDefinition, type PlayerId, ranked, shuffle } from "./core.ts";
 
 /** Liczby kawałków kolejnych tortów; każda raz w partii, w losowej kolejności. */
 const PIECES = [3, 4, 5, 6, 7];
+const TURN_SECONDS = 120;
 export const CAKES = PIECES.length;
 /** Torty na tyle kawałków mają podwójną porcję: zawsze te same, żeby każda partia była tak samo trudna. */
 export const DOUBLE = [4, 6];
@@ -14,8 +15,8 @@ export type Cake = { pieces: number; first: number; double: boolean };
 /** Kawałek: od którego kąta, jak duży i jaki miał być (stopnie). */
 export type Slice = { from: number; size: number; want: number };
 
-/** Dla każdego tortu `pieces − 1` kątów cięć w stopniach. Pusta lista = limit czasu (MAX_ERROR za każdy tort). */
-export type Move = { type: "result"; cuts: number[][] };
+/** Dla każdego tortu `pieces − 1` kątów cięć w stopniach. `progress` niesie dotychczasowe torty, na wypadek limitu czasu; brakujący to MAX_ERROR. */
+export type Move = { type: "result" | "progress"; cuts: number[][] };
 
 export interface State {
   players: PlayerId[];
@@ -23,6 +24,8 @@ export interface State {
   /** Suma błędów w dziesiątych częściach procenta (int). */
   results: Record<PlayerId, number>;
   cuts: Record<PlayerId, number[][]>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, number[][]>;
 }
 
 export type View = State;
@@ -44,25 +47,34 @@ export const tort: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "round", total: CAKES },
-  turnSeconds: 120,
-  moveSchema: z.object({
-    type: z.literal("result"),
-    cuts: z.array(z.array(z.number()).max(Math.max(...PIECES) - 1)).max(CAKES),
-  }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), cuts: z.array(z.array(z.number()).max(Math.max(...PIECES) - 1)).max(CAKES) }),
+    z.object({ type: z.literal("progress"), cuts: z.array(z.array(z.number()).max(Math.max(...PIECES) - 1)).min(1).max(CAKES) }),
+  ]),
 
   setup: (players, rng) => ({
     players,
     cakes: shuffle(PIECES, rng).map((pieces) => ({ pieces, first: Math.floor(rng() * 360), double: DOUBLE.includes(pieces) })),
     results: {},
+    partial: {},
     cuts: {},
   }),
 
-  validateMove: (state, player, { cuts }) =>
-    state.players.includes(player) && !(player in state.results) && // NaN i nieskończoność też tu odpadają: porównanie z NaN jest fałszywe.
-    (cuts.length === 0 || (cuts.length === CAKES && cuts.every((list, i) => list.length === state.cakes[i].pieces - 1 && list.every((a) => a >= 0 && a < 360)))),
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem rund.
+  validateMove: (state, player, { type, cuts }, context) =>
+    state.players.includes(player) &&
+    !(player in state.results) &&
+    cuts.length <= CAKES &&
+    // NaN i nieskończoność też tu odpadają: porównanie z NaN jest fałszywe.
+    cuts.every((list, i) => list.length === state.cakes[i].pieces - 1 && list.every((a) => a >= 0 && a < 360)) &&
+    (type === "progress" ? cuts.length > 0 : cuts.length === 0 || cuts.length === CAKES || context?.source === "timeout"),
 
-  applyMove: (state, player, { cuts }) => {
-    const sum = cuts.length ? state.cakes.reduce((s, cake, i) => s + error(cake, cuts[i]), 0) : CAKES * MAX_ERROR;
+  applyMove: (state, player, { type, cuts }) => {
+    if (type === "progress") return { ...state, partial: { ...state.partial, [player]: cuts } };
+    const sum = state.cakes.reduce((s, cake, i) => s + (cuts[i] ? error(cake, cuts[i]) : MAX_ERROR), 0);
     return {
       ...state,
       results: { ...state.results, [player]: Math.round(sum * 10) },
@@ -76,5 +88,5 @@ export const tort: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", cuts: [] }),
+  timeoutMove: (state, player) => ({ type: "result", cuts: state.partial?.[player] ?? [] }),
 };

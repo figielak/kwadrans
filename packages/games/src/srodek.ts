@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked, type Rng, shuffle } from "./core.ts";
 
+const TURN_SECONDS = 60;
 export const ROUNDS = 10;
 /** Tyle rund się liczy: najgorsza odpada, żeby jedna wpadka nie przekreślała partii. */
 export const COUNTED = ROUNDS - 1;
@@ -28,8 +29,8 @@ export type Point = { x: number; y: number };
 /** Linia jako łamana: prosta ma 2 punkty, łamana 4, łuk to gęsta łamana. */
 export type Line = Point[];
 
-/** Pusta lista = limit czasu (MAX_ERROR za każdą liczoną rundę). */
-export type Move = { type: "result"; taps: Point[] };
+/** `progress` niesie dotychczasowe odpowiedzi, na wypadek limitu czasu; brakująca runda to MAX_ERROR. */
+export type Move = { type: "result" | "progress"; taps: Point[] };
 
 export interface State {
   players: PlayerId[];
@@ -37,6 +38,8 @@ export interface State {
   /** Suma 9 najmniejszych błędów w dziesiątych częściach procenta (int). */
   results: Record<PlayerId, number>;
   taps: Record<PlayerId, Point[]>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, Point[]>;
 }
 
 export type View = State;
@@ -155,25 +158,34 @@ export const srodek: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "round", total: ROUNDS },
-  turnSeconds: 60,
-  moveSchema: z.object({
-    type: z.literal("result"),
-    taps: z.array(z.object({ x: z.number(), y: z.number() })).max(ROUNDS),
-  }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), taps: z.array(z.object({ x: z.number(), y: z.number() })).max(ROUNDS) }),
+    z.object({ type: z.literal("progress"), taps: z.array(z.object({ x: z.number(), y: z.number() })).min(1).max(ROUNDS) }),
+  ]),
 
   setup: (players, rng) => ({
     players,
     segments: KINDS.map((kind) => DRAW[kind](rng)),
     results: {},
+    partial: {},
     taps: {},
   }),
 
-  validateMove: (state, player, { taps }) =>
-    state.players.includes(player) && !(player in state.results) && // NaN i nieskończoność też tu odpadają: porównanie z NaN jest fałszywe.
-    (taps.length === 0 || (taps.length === ROUNDS && taps.every((t, i) => offset(state.segments[i], t) <= ACCEPT_PX))),
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem rund.
+  validateMove: (state, player, { type, taps }, context) =>
+    state.players.includes(player) &&
+    !(player in state.results) &&
+    taps.length <= ROUNDS &&
+    // NaN i nieskończoność też tu odpadają: porównanie z NaN jest fałszywe.
+    taps.every((t, i) => offset(state.segments[i], t) <= ACCEPT_PX) &&
+    (type === "progress" ? taps.length > 0 : taps.length === 0 || taps.length === ROUNDS || context?.source === "timeout"),
 
-  applyMove: (state, player, { taps }) => {
-    const errors = state.segments.map((line, i) => (taps.length ? error(line, taps[i]) : MAX_ERROR));
+  applyMove: (state, player, { type, taps }) => {
+    if (type === "progress") return { ...state, partial: { ...state.partial, [player]: taps } };
+    const errors = state.segments.map((line, i) => (taps[i] ? error(line, taps[i]) : MAX_ERROR));
     return {
       ...state,
       results: { ...state.results, [player]: total(errors) },
@@ -187,5 +199,5 @@ export const srodek: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", taps: [] }),
+  timeoutMove: (state, player) => ({ type: "result", taps: state.partial?.[player] ?? [] }),
 };

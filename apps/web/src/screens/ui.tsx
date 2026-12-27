@@ -1049,6 +1049,19 @@ export function RoundTable({
 /** Komórka rundy bez odpowiedzi po limicie czasu: mniejsze pismo, bo kolumna na 360 px mieści trzy cyfry. */
 export const NO_ANSWER = <span className="font-sans text-[11px]">brak</span>;
 
+/** Błędy wszystkich rund: brakująca po limicie czasu ma błąd `worst`; bez żadnej odpowiedzi lista zostaje pusta. */
+export const withMissing = (errors: number[], rounds: number, worst: number) => (errors.length ? [...errors, ...Array<number>(rounds - errors.length).fill(worst)] : []);
+
+/** Zdanie pod wynikiem, gdy limit czasu uciął partię: ilu rund zabrakło i ile każda kosztuje. */
+export function TimeUp({ answered = 0, rounds, cost }: { answered?: number; rounds: number; cost: string }) {
+  if (!answered || answered >= rounds) return null;
+  return (
+    <p className="text-sm text-fg-muted">
+      Czas minął. Rundy bez odpowiedzi: {rounds - answered}, {cost}.
+    </p>
+  );
+}
+
 /** Ref dla `.top-bar`: znacznik `data-stuck`, dopóki pasek stoi przyklejony do góry okna. */
 export function useStuck<T extends HTMLElement>() {
   const bar = useRef<T>(null);

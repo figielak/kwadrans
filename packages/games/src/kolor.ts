@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked, type Rng } from "./core.ts";
 
+const TURN_SECONDS = 180;
 export const COUNT = 5;
 /** Tyle ms widać kolor przed odtwarzaniem. */
 export const SHOW_MS = 2000;
@@ -16,8 +17,8 @@ const MAX_DISTANCE = 100;
 /** Barwa 0-359, nasycenie i jasność 0-100. */
 export type Hsb = { h: number; s: number; b: number };
 
-/** Pusta lista = limit czasu (kara jak za same złe kolory). */
-export type Move = { type: "result"; guesses: Hsb[] };
+/** `progress` niesie dotychczasowe odpowiedzi, na wypadek limitu czasu; brakująca runda to kara jak za zupełnie inny kolor. */
+export type Move = { type: "result" | "progress"; guesses: Hsb[] };
 
 export interface State {
   players: PlayerId[];
@@ -27,6 +28,8 @@ export interface State {
   /** Suma odległości w dziesiątych częściach (int). */
   results: Record<PlayerId, number>;
   guesses: Record<PlayerId, Hsb[]>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, Hsb[]>;
 }
 
 export type View = State;
@@ -121,11 +124,13 @@ export const kolor: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "round", total: COUNT },
-  turnSeconds: 180,
-  moveSchema: z.object({
-    type: z.literal("result"),
-    guesses: z.array(z.object({ h: z.number(), s: z.number(), b: z.number() })).max(COUNT),
-  }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), guesses: z.array(z.object({ h: z.number(), s: z.number(), b: z.number() })).max(COUNT) }),
+    z.object({ type: z.literal("progress"), guesses: z.array(z.object({ h: z.number(), s: z.number(), b: z.number() })).min(1).max(COUNT) }),
+  ]),
 
   setup: (players, rng) => {
     const targets = Array.from({ length: COUNT }, () => color(rng));
@@ -134,15 +139,22 @@ export const kolor: GameDefinition<State, Move> = {
       targets,
       decoys: targets.map((t, i) => (i < PAIR_FROM ? null : { color: decoy(t, rng), left: rng() < 0.5 })),
       results: {},
+      partial: {},
       guesses: {},
     };
   },
 
-  validateMove: (state, player, { guesses }) =>
-    state.players.includes(player) && !(player in state.results) && (guesses.length === 0 || (guesses.length === COUNT && guesses.every(valid))),
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem rund.
+  validateMove: (state, player, { type, guesses }, context) =>
+    state.players.includes(player) &&
+    !(player in state.results) &&
+    guesses.length <= COUNT &&
+    guesses.every(valid) &&
+    (type === "progress" ? guesses.length > 0 : guesses.length === 0 || guesses.length === COUNT || context?.source === "timeout"),
 
-  applyMove: (state, player, { guesses }) => {
-    const sum = guesses.length ? state.targets.reduce((s, t, i) => s + distance(t, guesses[i]), 0) : COUNT * MAX_DISTANCE;
+  applyMove: (state, player, { type, guesses }) => {
+    if (type === "progress") return { ...state, partial: { ...state.partial, [player]: guesses } };
+    const sum = state.targets.reduce((s, t, i) => s + (guesses[i] ? distance(t, guesses[i]) : MAX_DISTANCE), 0);
     return {
       ...state,
       results: { ...state.results, [player]: Math.round(sum * 10) },
@@ -156,5 +168,5 @@ export const kolor: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", guesses: [] }),
+  timeoutMove: (state, player) => ({ type: "result", guesses: state.partial?.[player] ?? [] }),
 };
