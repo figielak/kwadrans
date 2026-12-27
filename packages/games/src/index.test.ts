@@ -367,7 +367,7 @@ test.each(["schulte", "kropki", "kat", "rok", "wieza", "balon", "sudoku", "kolo"
       send(player, { type: "result", points: [] });
     } else {
       const so = Array(i + 1).fill(3);
-      const progress = { schulte: { found: i + 1 }, sudoku: { filled: i + 1 }, rok: { done: i + 1 }, kropki: { answers: so }, kat: { answers: so }, balon: { pumps: so }, wieza: { stops: [600] } }[id];
+      const progress = { schulte: { found: i + 1 }, sudoku: { filled: i + 1 }, rok: { answers: Array(i + 1).fill(1962) }, kropki: { answers: so }, kat: { answers: so }, balon: { pumps: so }, wieza: { stops: [600] } }[id];
       send(player, { type: "progress", ...progress });
       if (id === "schulte" || id === "sudoku") send(player, { type: "result", ms: 20000 + i * 1000, mistakes: i, ...(id === "schulte" ? { splits: Array(25).fill((20000 + i * 1000) / 25) } : {}) });
       else if (id === "wieza") send(player, { type: "result", stops: [600, 566] });

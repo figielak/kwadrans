@@ -1,7 +1,7 @@
 import { type Hsb, KOLOR_COUNT, KOLOR_SHOW_MS, kolorDistance, kolorHints, type KolorView, type LobbyPlayer } from "@kwadrans/games";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm } from "../screens/motion.ts";
-import { Intro, Scores, Stats } from "../screens/ui.tsx";
+import { Intro, NO_ANSWER, Scores, Stats, TimeUp } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { hsbCss as css, KOLOR_PREVIEW } from "./colors.ts";
@@ -12,7 +12,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; guesses: Hsb[] }) => void;
+  onMove: (move: { type: "result" | "progress"; guesses: Hsb[] }) => void;
 }
 
 const rand = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
@@ -60,9 +60,10 @@ function Pairs({ targets, guesses, old }: { targets: Hsb[]; guesses: Hsb[]; old:
         <div key={i} className="flex flex-col items-center gap-1">
           <div className="flex h-14 w-full overflow-hidden rounded-chip border border-line">
             <span className="flex-1" style={{ backgroundColor: css(t) }} />
-            <span className="flex-1" style={{ backgroundColor: css(guesses[i]) }} />
+            {/* Po limicie czasu ostatnie kolory nie mają odpowiedzi. */}
+            <span className="flex-1" style={guesses[i] && { backgroundColor: css(guesses[i]) }} />
           </div>
-          {!old && <span className="font-mono text-xs text-fg-muted tabular-nums">{match(t, guesses[i])}</span>}
+          {!old && <span className="font-mono text-xs text-fg-muted tabular-nums">{guesses[i] ? match(t, guesses[i]) : NO_ANSWER}</span>}
         </div>
       ))}
     </div>
@@ -160,7 +161,10 @@ export function Kolor({ view, me, players, ranking, onMove }: Props) {
   function confirm() {
     confirmed.current = performance.now();
     setCounted(false);
-    setGuesses([...guesses, current]);
+    const all = [...guesses, current];
+    setGuesses(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatnia runda.
+    onMove({ type: "progress", guesses: all });
     setPhase("reveal");
   }
 
@@ -189,6 +193,7 @@ export function Kolor({ view, me, players, ranking, onMove }: Props) {
       <>
         <Scores rows={rows} />
         <p className="text-sm text-fg-muted">Średnia zgodność z wzorami, więcej znaczy lepiej.</p>
+        <TimeUp answered={view.guesses[view.players.length === 1 ? view.players[0] : me]?.length} rounds={KOLOR_COUNT} cost="każda ze zgodnością 0%" />
         {shown.map((id) => (
           <section key={id} className="tile flex flex-col gap-2 p-3">
             <span className="text-sm">

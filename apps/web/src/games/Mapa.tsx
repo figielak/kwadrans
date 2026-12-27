@@ -1,6 +1,6 @@
 import { GAMES, type LobbyPlayer, MAPA_ASPECT, MAPA_MAX_ERROR, MAPA_OUTLINE, MAPA_ROUNDS, mapaError, type MapaPoint, mapaPlace, type MapaView } from "@kwadrans/games";
 import { type PointerEvent, useEffect, useMemo, useState } from "react";
-import { grade as gradeBy, Intro, NO_ANSWER, RoundTable, Scores, Stats, upTo } from "../screens/ui.tsx";
+import { grade as gradeBy, Intro, NO_ANSWER, RoundTable, Scores, Stats, TimeUp, upTo, withMissing } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { Art, FIRST } from "./art.tsx";
 
@@ -181,19 +181,14 @@ export function Mapa({ view, me, players, ranking, onMove }: Props) {
     // Na koniec rundy wszystkich w jednej tabeli; w trakcie tylko własne.
     const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map(({ score: _, ...r }) => ({
       ...r,
-      errors: view.taps[r.id].length ? [...distances(view.taps[r.id]), ...Array<number>(MAPA_ROUNDS - view.taps[r.id].length).fill(MAPA_MAX_ERROR)] : [],
+      errors: withMissing(distances(view.taps[r.id]), MAPA_ROUNDS, MAPA_MAX_ERROR),
     }));
-    const missing = view.taps[owner]?.length ? MAPA_ROUNDS - view.taps[owner].length : 0;
     return (
       <div className="flex flex-col gap-2">
         <Scores rows={rows} />
         {!solo && <p className="text-sm text-fg-muted">Suma odległości z {MAPA_ROUNDS} rund, mniej znaczy lepiej.</p>}
         {view.taps[owner]?.length > 0 && <ResultMap view={view} owner={owner} color={players.find((p) => p.id === owner)?.color} />}
-        {missing > 0 && (
-          <p className="text-sm text-fg-muted">
-            Czas minął. Rundy bez odpowiedzi: {missing}, każda po {km(MAPA_MAX_ERROR)}.
-          </p>
-        )}
+        <TimeUp answered={view.taps[owner]?.length} rounds={MAPA_ROUNDS} cost={`każda po ${km(MAPA_MAX_ERROR)}`} />
         {!solo && over && shown.length > 0 && (
           <RoundTable
             heads={view.cities.map((_, i) => i + 1)}

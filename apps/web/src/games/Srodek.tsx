@@ -1,6 +1,6 @@
-import { GAMES, type LobbyPlayer, SRODEK_ACCEPT_PX, SRODEK_COUNTED, SRODEK_KINDS, srodekDropped, srodekError, type SrodekLine, srodekLines, srodekNearest, srodekOffset, srodekPointAt, srodekProject, SRODEK_ROUNDS, type SrodekPoint, srodekTotal, type SrodekView } from "@kwadrans/games";
+import { GAMES, type LobbyPlayer, SRODEK_ACCEPT_PX, SRODEK_COUNTED, SRODEK_KINDS, srodekDropped, srodekError, type SrodekLine, srodekLines, SRODEK_MAX_ERROR, srodekNearest, srodekOffset, srodekPointAt, srodekProject, SRODEK_ROUNDS, type SrodekPoint, srodekTotal, type SrodekView } from "@kwadrans/games";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { grade as gradeBy, Intro, RoundTable, Scores, Stats, upTo } from "../screens/ui.tsx";
+import { grade as gradeBy, Intro, NO_ANSWER, RoundTable, Scores, Stats, TimeUp, upTo, withMissing } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { beside, habit, shot, slice, streak } from "./srodekShow.ts";
@@ -11,7 +11,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; taps: SrodekPoint[] }) => void;
+  onMove: (move: { type: "result" | "progress"; taps: SrodekPoint[] }) => void;
 }
 
 /** Tyle ms widać odsłonę, zanim wskoczy następna runda; dotknięcie kafla kończy ją wcześniej. */
@@ -78,7 +78,8 @@ function Flash({ line }: { line: SrodekLine }) {
 /** Wszystkie strzały partii na jednej linii i zdanie o nawyku; runda, która odpadła, jest pusta w środku. */
 function Eye({ list, taps, color }: { list: SrodekLine[]; taps: SrodekPoint[]; color?: string }) {
   const shots = taps.map((tap, i) => shot(list[i], srodekNearest(list[i], tap).t));
-  const out = srodekDropped(shots.map((s) => Math.abs(s.off)));
+  // Po limicie czasu odpada runda bez odpowiedzi, nie najgorszy strzał.
+  const out = taps.length < list.length ? -1 : srodekDropped(shots.map((s) => Math.abs(s.off)));
   const reach = Math.max(10, ...shots.map((s) => Math.abs(s.off)));
   return (
     <div className="flex flex-col border-t border-line pt-1.5">
@@ -160,7 +161,10 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
       return setMiss(miss + 1);
     }
     setMiss(0);
-    setTaps([...taps, p]);
+    const all = [...taps, p];
+    setTaps(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatnia runda.
+    onMove({ type: "progress", taps: all });
     shownAt.current = performance.now();
     if (srodekError(list[index], p) <= PERFECT) navigator.vibrate?.(VIBRATE.line);
     setPhase("reveal");
@@ -176,7 +180,7 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
     // Rekordowe partie sprzed łuków: same proste i suma wszystkich rund.
     const old = !Array.isArray(view.segments[0]);
     // Na koniec rundy wszystkich w jednej tabeli; w trakcie tylko własne.
-    const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: distances(view.taps[r.id]) }));
+    const shown = rows.filter((r) => (over || r.me) && view.taps[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: withMissing(distances(view.taps[r.id]), SRODEK_ROUNDS, SRODEK_MAX_ERROR) }));
     const out = Object.fromEntries(shown.map((r) => [r.id, old ? -1 : srodekDropped(r.errors)]));
     const own = view.taps[me];
     return (
@@ -185,6 +189,7 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
         <p className="text-sm text-fg-muted">
           {old ? `Suma błędów z ${SRODEK_ROUNDS} rund, mniej znaczy lepiej.` : `Suma ${SRODEK_COUNTED} najlepszych rund, mniej znaczy lepiej.`}
         </p>
+        <TimeUp answered={view.taps[view.players.length === 1 ? view.players[0] : me]?.length} rounds={SRODEK_ROUNDS} cost="każda po 100%, jedna odpada" />
         {shown.length > 0 && (
           <RoundTable
             heads={view.segments.map((_, i) => i + 1)}
@@ -195,7 +200,7 @@ export function Srodek({ view, me, players, ranking, onMove }: Props) {
             shortUnit="%"
             // Na ekranie 360 px komórka mieści trzy znaki.
             format={(d, round, row) => {
-              const text = d < 10 ? num(d) : `${Math.round(d)}`;
+              const text = d >= SRODEK_MAX_ERROR ? NO_ANSWER : d < 10 ? num(d) : `${Math.round(d)}`;
               return out[row] === round ? <s>{text}</s> : text;
             }}
             legend={old ? undefined : "Przekreślona odpada."}

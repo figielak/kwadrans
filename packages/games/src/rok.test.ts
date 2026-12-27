@@ -7,7 +7,7 @@ import { EPOCHS, EVENTS, MIN_YEAR, MAX_YEAR, rok as game, type Move, REVEAL_MS, 
 // - w każdej partii 3 wydarzenia sprzed 1950, 2 z lat 1950-1979, 2 z lat 1980-1999 i 3 od 2000, w losowej kolejności,
 // - odpowiedź to 10 lat całkowitych z zakresu; wynik = suma |odpowiedź − rok|, mniejsza suma wyżej,
 // - pusta odpowiedź (limit czasu) liczy się w każdej rundzie jak najgorszy możliwy błąd,
-// - ruch progress zgłasza liczbę odpowiedzianych rund (1-9) do podglądu u rywali i nie odnawia limitu.
+// - ruch progress niesie dotychczasowe odpowiedzi (1-10): do podglądu u rywali i do wyniku po limicie; nie odnawia limitu,
 // - limit 270 s: 10 rund po 20 s i 2,5 s odsłony oraz 3 s sieci = 228 s, zapas 42 s (wyjątek progu 20%).
 
 const A = "ania";
@@ -15,7 +15,8 @@ const B = "bartek";
 const C = "celina";
 
 const result = (answers: number[]): Move => ({ type: "result", answers });
-const progress = (done: number): Move => ({ type: "progress", done });
+/** Postęp po `done` rundach; same lata są tu bez znaczenia. */
+const progress = (done: number): Move => ({ type: "progress", answers: Array<number>(done).fill(1962) });
 const years = (s: State) => s.events.map((e) => e.year);
 
 function send(s: State, player: string, move: Move): State {
@@ -175,8 +176,8 @@ describe("progress i schemat", () => {
 
   test.each([
     ["zero", progress(0)],
-    ["dziesięć", progress(10)],
-    ["ułamek", progress(1.5)],
+    ["jedenaście", progress(11)],
+    ["ułamek", { type: "progress", answers: [1962.5] } as Move],
   ])("odrzucony: %s", (_, move) => expect(game.validateMove(s, A, move)).toBe(false));
 
   test("obcy gracz i po wyniku", () => {
@@ -194,7 +195,7 @@ describe("progress i schemat", () => {
     expect(ok(progress(3))).toBe(true);
     expect(ok(result([]))).toBe(true);
     expect(ok({ type: "progress" })).toBe(false);
-    expect(ok({ type: "progress", done: "3" })).toBe(false);
+    expect(ok({ type: "progress", answers: ["1962"] })).toBe(false);
     expect(ok({ type: "result", answers: Array(ROUNDS + 1).fill(1) })).toBe(false);
     expect(ok({ type: "skok" })).toBe(false);
   });
@@ -231,5 +232,58 @@ describe("równy zestaw epok", () => {
   test("każde wydarzenie z puli może wypaść", () => {
     const drawn = new Set(Array.from({ length: 800 }, (_, seed) => game.setup([A], createRng(seed + 1)).events.map((e) => e.text)).flat());
     expect(drawn.size).toBe(EVENTS.length);
+  });
+});
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const s = game.setup([A, B], createRng(1));
+  const part = years(s).map((y) => (y > 1962 ? y - 5 : y + 5)).slice(0, 7);
+  const sofar = (answers: typeof part): Move => ({ type: "progress", answers });
+  const timeout = (state: State) => {
+    const move = game.timeoutMove!(state, A, createRng(1));
+    expect(game.moveSchema.safeParse(move).success).toBe(true);
+    expect(game.validateMove(state, A, move, { source: "timeout" })).toBe(true);
+    return game.applyMove(state, A, move, createRng(1));
+  };
+
+  test("błędy z oddanych rund i najgorszy błąd za każdą brakującą", () => {
+    const after = timeout(send(s, A, sofar(part)));
+    expect(after.results[A]).toBe(7 * 5 + years(s).slice(7).reduce((sum, y) => sum + Math.max(y - MIN_YEAR, MAX_YEAR - y), 0));
+    expect(after.answers[A]).toEqual(part);
+  });
+
+  test("limit w odsłonie ostatniej rundy daje pełny wynik", () => {
+    expect(timeout(send(s, A, sofar(years(s)))).results[A]).toBe(0);
+  });
+
+  test("niepełny wynik przyjmuje tylko zegar serwera", () => {
+    expect(game.validateMove(s, A, result(part))).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "client" })).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "timeout" })).toBe(true);
+  });
+
+  test("postęp: te same reguły odpowiedzi co w wyniku, tylko od grającego bez wyniku", () => {
+    const bad: unknown[] = [[], [1899], [...years(s), years(s)[0]]];
+    for (const answers of bad) {
+      const move = { type: "progress", answers };
+      const parsed = game.moveSchema.safeParse(move);
+      expect(parsed.success && game.validateMove(s, A, parsed.data), JSON.stringify(answers).slice(0, 80)).toBe(false);
+    }
+    expect(game.validateMove(s, C, sofar(part))).toBe(false);
+    expect(game.validateMove(timeout(s), A, sofar(part))).toBe(false);
+  });
+
+  test("liczy się ostatni postęp; nie odnawia on limitu ani nie kończy gry", () => {
+    const after = send(send(send(s, A, sofar(part)), B, sofar(years(s))), A, sofar(part.slice(0, 1)));
+    expect(game.turn!(after)).toEqual({ key: "run", seconds: game.turnSeconds });
+    expect(game.turn!(s)).toEqual(game.turn!(after));
+    expect(game.waitingFor(after)).toEqual([A, B]);
+    expect(timeout(after).answers[A]).toEqual(part.slice(0, 1));
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje najgorszy wynik", () => {
+    const { partial: _, ...old } = s;
+    expect(timeout(old).answers[A]).toEqual([]);
   });
 });

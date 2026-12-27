@@ -222,3 +222,56 @@ test("P4-032/F4-007: barwa -1 odpada", () => {
   const s = game.setup([A, B], createRng(1));
   expect(game.validateMove(s, A, result([...s.targets.slice(0, 4), { h: -1, s: 50, b: 50 }]))).toBe(false);
 });
+
+// Zmiana zasad 2026-12-27: po limicie liczy się to, co gracz zdążył zrobić (ruch progress niesie dotychczasowe odpowiedzi).
+describe("limit czasu po rozegranych rundach", () => {
+  const s = game.setup([A, B], createRng(1));
+  const part = s.targets.map((t) => ({ ...t, b: t.b > 60 ? t.b - 20 : t.b + 20 })).slice(0, 3);
+  const sofar = (guesses: typeof part): Move => ({ type: "progress", guesses });
+  const timeout = (state: State) => {
+    const move = game.timeoutMove!(state, A, createRng(1));
+    expect(game.moveSchema.safeParse(move).success).toBe(true);
+    expect(game.validateMove(state, A, move, { source: "timeout" })).toBe(true);
+    return game.applyMove(state, A, move, createRng(1));
+  };
+
+  test("błędy z oddanych rund i najgorszy błąd za każdą brakującą", () => {
+    const after = timeout(send(s, A, sofar(part)));
+    expect(after.results[A]).toBe(Math.round((part.reduce((sum, g, i) => sum + distance(s.targets[i], g), 0) + 2 * 100) * 10));
+    expect(after.guesses[A]).toEqual(part);
+  });
+
+  test("limit w odsłonie ostatniej rundy daje pełny wynik", () => {
+    expect(timeout(send(s, A, sofar(s.targets))).results[A]).toBe(0);
+  });
+
+  test("niepełny wynik przyjmuje tylko zegar serwera", () => {
+    expect(game.validateMove(s, A, result(part))).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "client" })).toBe(false);
+    expect(game.validateMove(s, A, result(part), { source: "timeout" })).toBe(true);
+  });
+
+  test("postęp: te same reguły odpowiedzi co w wyniku, tylko od grającego bez wyniku", () => {
+    const bad: unknown[] = [[], [{ h: 360, s: 50, b: 50 }], [...s.targets, s.targets[0]]];
+    for (const guesses of bad) {
+      const move = { type: "progress", guesses };
+      const parsed = game.moveSchema.safeParse(move);
+      expect(parsed.success && game.validateMove(s, A, parsed.data), JSON.stringify(guesses).slice(0, 80)).toBe(false);
+    }
+    expect(game.validateMove(s, C, sofar(part))).toBe(false);
+    expect(game.validateMove(timeout(s), A, sofar(part))).toBe(false);
+  });
+
+  test("liczy się ostatni postęp; nie odnawia on limitu ani nie kończy gry", () => {
+    const after = send(send(send(s, A, sofar(part)), B, sofar(s.targets)), A, sofar(part.slice(0, 1)));
+    expect(game.turn!(after)).toEqual({ key: "run", seconds: game.turnSeconds });
+    expect(game.turn!(s)).toEqual(game.turn!(after));
+    expect(game.waitingFor(after)).toEqual([A, B]);
+    expect(timeout(after).guesses[A]).toEqual(part.slice(0, 1));
+  });
+
+  test("partia zapisana przed tą zmianą nie ma postępu, limit daje najgorszy wynik", () => {
+    const { partial: _, ...old } = s;
+    expect(timeout(old).guesses[A]).toEqual([]);
+  });
+});

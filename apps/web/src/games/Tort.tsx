@@ -1,6 +1,6 @@
-import { GAMES, initials, type LobbyPlayer, TORT_CAKES, type TortCake, tortError, type TortSlice, tortSlices, type TortView } from "@kwadrans/games";
+import { GAMES, initials, type LobbyPlayer, TORT_CAKES, type TortCake, tortError, TORT_MAX_ERROR, type TortSlice, tortSlices, type TortView } from "@kwadrans/games";
 import { type PointerEvent, type SVGProps, useEffect, useState } from "react";
-import { grade, Intro, RoundTable, Scores, Stats, tenth, upTo } from "../screens/ui.tsx";
+import { grade, Intro, NO_ANSWER, RoundTable, Scores, Stats, tenth, TimeUp, upTo, withMissing } from "../screens/ui.tsx";
 import { useLive } from "../live.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { TORT } from "./colors.ts";
@@ -11,7 +11,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; cuts: number[][] }) => void;
+  onMove: (move: { type: "result" | "progress"; cuts: number[][] }) => void;
 }
 
 /** Tyle ms widać rozsunięte kawałki i błąd, zanim wskoczy następny tort. */
@@ -194,7 +194,10 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
   function confirm() {
     navigator.vibrate?.(VIBRATE.line);
     setHeld(null);
-    setDone([...done, cuts]);
+    const all = [...done, cuts];
+    setDone(all);
+    // Po limicie czasu serwer liczy wynik z ostatniego postępu, więc idzie też ostatnia runda.
+    onMove({ type: "progress", cuts: all });
     setPhase("reveal");
   }
 
@@ -206,15 +209,16 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
 
   if (!playing || phase === "sent") {
     // Na koniec torty wszystkich w jednej tabeli; w trakcie tylko własne.
-    const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: errors(view.cuts[r.id]) }));
+    const shown = rows.filter((r) => (over || r.me) && view.cuts[r.id]).map(({ score: _, ...r }) => ({ ...r, errors: withMissing(errors(view.cuts[r.id]), TORT_CAKES, TORT_MAX_ERROR) }));
     const built = shown.filter((r) => r.errors.length > 0);
     const labels = initials(built.map((r) => r.nick));
     return (
       <>
         <Scores rows={rows} />
         {rows.length > 1 && <p className="text-sm text-fg-muted">Suma błędów z {TORT_CAKES} tortów, mniej znaczy lepiej.</p>}
+        <TimeUp answered={view.cuts[view.players.length === 1 ? view.players[0] : me]?.length} rounds={TORT_CAKES} cost="każda po 100%" />
         {shown.length > 0 && (
-          <RoundTable heads={view.cakes.map((c) => (c.double ? `${c.pieces} (×2)` : `${c.pieces} kaw.`))} rows={shown} perfect={PERFECT} close={CLOSE} unit="% tortu do przełożenia" shortUnit="%">
+          <RoundTable heads={view.cakes.map((c) => (c.double ? `${c.pieces} (×2)` : `${c.pieces} kaw.`))} rows={shown} perfect={PERFECT} close={CLOSE} unit="% tortu do przełożenia" shortUnit="%" format={(d) => (d >= TORT_MAX_ERROR ? NO_ANSWER : tenth(d))}>
             {built.map((r, n) => (
               <div key={r.id} className="flex items-center gap-1" role="img" aria-label={`Torty: ${r.nick}`}>
                 {built.length > 1 && (
@@ -224,7 +228,7 @@ export function Tort({ view, me, players, ranking, onMove }: Props) {
                 )}
                 {view.cakes.map((cake, i) => (
                   <svg key={i} viewBox="0 0 100 100" className="h-12 min-w-0 flex-1">
-                    <Sliced cake={cake} cuts={view.cuts[r.id][i]} index={i} />
+                    {view.cuts[r.id][i] && <Sliced cake={cake} cuts={view.cuts[r.id][i]} index={i} />}
                   </svg>
                 ))}
               </div>

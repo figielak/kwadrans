@@ -3,7 +3,7 @@ import { Backspace, Check } from "@phosphor-icons/react";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { formatBest } from "../screens/format.ts";
 import { calm } from "../screens/motion.ts";
-import { Intro, NO_ANSWER, RoundTable, Scores, Stats } from "../screens/ui.tsx";
+import { Intro, NO_ANSWER, RoundTable, Scores, Stats, TimeUp } from "../screens/ui.tsx";
 import { habit, signed } from "./szacowanieShow.ts";
 
 /** Wspólny ekran gier „zobacz przez chwilę, wpisz liczbę”: Policz kropki i Kąt. */
@@ -141,9 +141,7 @@ export function Szacowanie({ gameId, view, me, players, ranking, onMove, truths,
     const solo = view.players.length === 1 ? rows[0] : undefined;
     const mine = (view.answers[solo?.id ?? me] ?? []).map((a, i) => a - truths[i]);
     const sentence = summary?.(mine, truths) ?? habit(mine, unit);
-    // Po limicie czasu ostatnie rundy nie mają odpowiedzi.
-    const missing = mine.length ? rounds - mine.length : 0;
-    const late = missing > 0 && <p className="text-sm text-fg-muted">Czas minął. Rundy bez odpowiedzi: {missing}, każda z największą możliwą pomyłką.</p>;
+    const late = <TimeUp answered={mine.length} rounds={rounds} cost="każda z największą możliwą pomyłką" />;
     if (solo)
       return (
         <>

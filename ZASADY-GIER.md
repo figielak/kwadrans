@@ -63,7 +63,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Wyzwanie losuje serwer w `setup` (to samo dla wszystkich) i od razu wysyła w widoku. `playerView` zwraca cały stan,
   więc nic nie jest ukryte (da się podejrzeć; świadoma decyzja, komentarze `ponytail:`).
 - Partia toczy się na kliencie. Każdy gracz wysyła jeden ruch `{ type: "result", ... }`; drugi ruch tego samego gracza jest odrzucany.
-  Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku, Sekwencja, W pamięci, Trzy kubki, Śledzenie i Mapa (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
+  Wyjątki: Narysuj koło (do 10 ruchów na gracza), Tabela Schultego, Policz kropki, Kąt, Który rok?, Wieża, Balon, Sudoku, Sekwencja, W pamięci, Trzy kubki, Śledzenie, Mapa, Odcień, Środek, Tort i Nożyczki (dodatkowy ruch `progress` po każdym trafieniu, rundzie, klocku, balonie albo wpisanej cyfrze).
 - Serwer odrzuca tylko nierealne wartości. Wynik liczy serwer tam, gdzie się da (Refleks, Narysuj koło, Odcień, Policz kropki, Który rok?, Środek, Stój!, Śledzenie, Wieża, Rytm, Mapa, Kąt, Przytrzymaj, Balon, W pamięci, Tort, Zakupy, Za zasłoną, Nożyczki, Trzy kubki, Owocowy słoik, Klocki),
   w reszcie ufa klientowi.
 - Partia zaczyna się ekranem instrukcji (platforma, nie zasady gry): przy co najmniej dwóch grających „Start” zgłasza gotowość (wiadomość pokoju `begin`).
@@ -73,7 +73,8 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
   Jeden grający czeka na „Start” bez limitu instrukcji i rusza od razu bez odliczania, także w zwykłym pokoju i turnieju.
   „Jeszcze raz” w pokoju `solo` pomija instrukcję i od razu zaczyna nową partię po decyzji gracza. Pierwsza partia, zwykły rewanż oraz kolejna gra turnieju pokazują instrukcję.
 - `waitingFor` = gracze bez wyniku. Po limicie `timeoutMove` wpisuje najgorszy możliwy wynik.
-  Wyjątki: Sekwencja, W pamięci, Trzy kubki, Śledzenie, Wieża, Mapa, Policz kropki, Kąt i Balon liczą to, co gracz zdążył zrobić. Ruch `progress` niesie tam dotychczasowe odpowiedzi (w Sekwencji długość serii),
+  Wyjątki: Sekwencja, W pamięci, Trzy kubki, Śledzenie, Wieża, Mapa, Policz kropki, Kąt, Balon, Który rok?, Odcień, Środek, Tort i Nożyczki liczą to, co gracz zdążył zrobić.
+  W grach na sumę błędów brakująca runda dostaje najgorszy błąd, w tabeli rund stoi tam „brak”, a ekran mówi, ilu odpowiedzi zabrakło. Ruch `progress` niesie tam dotychczasowe odpowiedzi (w Sekwencji długość serii),
   serwer trzyma ostatnie (`partial`) i po limicie liczy z nich wynik jak z oddanych. Zwlekanie nic nie daje: brak odpowiedzi nigdy nie jest lepszy od pomyłki.
   Po odświeżeniu partia idzie od nowa, a pierwsza nowa odpowiedź zastępuje zapisany postęp (w Sekwencji postęp zostaje i gra idzie dalej od niego).
 - Koniec, gdy wszyscy oddali wynik. Ranking liczy `rankResults` (core.ts): zwycięzca tylko przy 2+ graczach i bez remisu
@@ -89,7 +90,7 @@ Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, wi�
 - Ranking, miejsca i rekord mini-gry składa `ranked` (core.ts). Wyjątek: Narysuj koło ma własne `isOver`, bo gracz oddaje do 10 wyników
   i partia kończy się dopiero po próbach wszystkich (`waitingFor`), a nie po pierwszym wyniku każdego; komparator jest ten sam.
 - Policz kropki, Kąt i Który rok? mają trzy świadome kopie szkieletu zasad rund (pokaz, odpowiedź, `progress`, wynik po limicie).
-  Różnią się zakresem odpowiedzi, wynikiem po limicie i odsłoną, a w Który rok? `progress` niesie tylko liczbę rund, więc wspólny moduł zasad powstanie dopiero przy czwartej takiej grze
+  Różnią się zakresem odpowiedzi, wynikiem po limicie i odsłoną, więc wspólny moduł zasad powstanie dopiero przy czwartej takiej grze
   albo zmianie kształtu ruchu; wspólny jest już ekran (`Szacowanie.tsx` dla Policz kropki i Kąta).
 
 ### Refleks (`refleks`)
@@ -241,7 +242,8 @@ Wspólne zasady w `quiz.ts` (dzielą je też Inny element, Obrót i Literówka).
 - Jeden ruch z 5 kolorami (wszystkie składowe int). Wynik liczy serwer: suma odległości, czyli podwojonych ΔE (CIEDE2000), każda ucięta do 100,
   zapisana w dziesiątych częściach (int). Mniej lepiej. CIEDE2000 jest bliższe temu, co widzi oko: dawne CIE76 za tę samą widoczną różnicę odejmowało od 9 do 25 punktów.
   Podwojenie trzyma typowy wynik z pamięci tam, gdzie był (około 85%), a losowy strzał daje około 30%.
-- Pusta lista = limit czasu = 5 × 100.
+- Po limicie czasu oddane kolory liczą się normalnie, a każdy brakujący kosztuje 100. Dotychczasowe `guesses` niesie ruch `progress` po każdym „Zatwierdź kolor”;
+  nie odnawia limitu 180 s (`turn` ma stały klucz). Na ekranie końcowym brakująca odpowiedź to puste pole z podpisem „brak”.
 - Rekordy sprzed zmiany (pięć pojedynczych kolorów, CIE76) skasowano, bo nie są porównywalne.
 - Ekran: pasek `Stats` z licznikiem „Kolor 1/5” i średnią dotychczasowych, wzór i podgląd mają ten sam rozmiar (duże pole wydaje się jaśniejsze i bardziej nasycone), suwaki startują losowo,
   przycisk „Zatwierdź kolor” w kolorze gracza; wszystko mieści się na 360×640. Po zatwierdzeniu, także ostatniego koloru, wzór i odpowiedź stoją obok siebie, a suwaki zostają na miejscu:
@@ -298,7 +300,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Serwer losuje z niej 10 różnych wydarzeń, te same dla wszystkich: 3 sprzed 1950, 2 z lat 1950-1979, 2 z lat 1980-1999 i 3 od 2000 (`EPOCHS`),
   w losowej kolejności. To proporcje całej puli, więc partie są podobnie trudne; rekordy sprzed tej zmiany (losowanie z całej puli) zostają w tym samym rankingu.
 - Jeden ruch z 10 odpowiedziami (int 1900-2025). Wynik liczy serwer: suma |odpowiedź − rok|, mniej lepiej.
-- Pusta lista = limit czasu partii = w każdej rundzie najgorszy możliwy błąd, czyli `max(rok − 1900, 2025 − rok)`.
+- Po limicie czasu partii oddane odpowiedzi liczą się normalnie, a każda brakująca dostaje najgorszy możliwy błąd, czyli `max(rok − 1900, 2025 − rok)`.
+  Listę krótszą niż 10 (poza pustą) przyjmuje tylko ruch zegara (`source: "timeout"`), nie klient; tak samo w Odcieniu, Środku, Torcie i Nożyczkach.
 - Limit rundy 20 s jest na kliencie: po czasie zatwierdza się rok ustawiony na suwaku. Suwak startuje na środku (1962).
   Limit partii na serwerze: 270 s. Model pełnej partii: 10 × (20 s + 2,5 s odsłony) + 3 s na dostarczenie wyniku
   = 228 s; zapas 42 s (około 18,4%), co przekracza minimum 10 s. To zatwierdzony wyjątek od progu 20%
@@ -307,8 +310,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
 - Limit zwiększono z 240 do 270 s; liczba rund, zakres lat i punktacja pozostają bez zmian. Dawne rekordy,
   wygrane i zapisane partie pozostają bez przeliczania i kasowania. Nowe wyniki trafiają do tego samego rankingu,
   który obejmuje partie o różnych limitach czasu; nie gwarantuje to pełnej porównywalności historii.
-- Ruch `progress` (`done` = liczba odpowiedzianych rund, int 1-9) po każdej odpowiedzi poza ostatnią: tylko do podglądu u rywali
-  (pasek „3/10” w pigułce gracza), nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
+- Ruch `progress` (dotychczasowe `answers`, od 1 do 10) po każdej odpowiedzi, także ostatniej: rywale widzą z niego pasek „3/10” w pigułce gracza,
+  a po limicie powstaje z niego wynik. Nie odnawia limitu (`turn` ma stały klucz), może spaść po odświeżeniu strony.
 - Ekran: kafel z tekstem wydarzenia, dużym rokiem między przyciskami −1 / +1 i suwakiem na całą szerokość z kreskami co 5 lat i podpisami co 25,
   nad nim pasek czasu rundy w kolorze gracza (ostatnie 10 s ostrzegawczy, jak pasek limitu).
   Po zatwierdzeniu, najwyżej przez 2,5 s, na torze stoi własny rok (kolor gracza), a pierścień i duży rok jadą od niego do prawdziwego (do 0,7 s, dłużej przy większej pomyłce).
@@ -330,7 +333,8 @@ Przebieg i ekran jak w Policz kropki (`Szacowanie.tsx`); inny jest rysunek, zakr
   Strefa jest szeroka, żeby dało się celować obok linii i nie zasłaniać jej palcem (lupa nad kaflem tego nie załatwiała).
   Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim punktem. Dzięki temu przypadkowe stuknięcie w puste pole nie psuje rundy.
 - Wynik = suma 9 najmniejszych błędów (`COUNTED`), zapisana w dziesiątych częściach procenta (int), mniej lepiej. Najgorsza runda odpada, więc jedna wpadka nie przekreśla partii.
-- Pusta lista = limit czasu = 9 × 100% (więcej niż najgorsza uczciwa partia).
+- Po limicie czasu oddane rundy liczą się normalnie, a każda brakująca kosztuje 100% (`MAX_ERROR`, dwa razy więcej niż najgorsza uczciwa runda). Najgorsza runda dalej odpada,
+  więc pierwsza brakująca nic nie kosztuje. Pusta lista = 9 × 100%. Dotychczasowe `taps` niesie ruch `progress` po każdej rundzie; nie odnawia limitu 60 s (`turn` ma stały klucz).
 - Rekordy sprzed zmiany (10 prostych, suma wszystkich rund) skasowano, bo nie są porównywalne.
 - Ekran: kwadratowy kafel z linią (poprzeczne kreski na końcach). Liczy się miejsce podniesienia palca: punkt można przytrzymać
   i przesunąć. W trakcie celowania pierścień pokazuje najbliższy punkt linii
@@ -769,8 +773,8 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Kolejność cięć na liście nie ma znaczenia. Dwa cięcia w tym samym miejscu to kawałek o zerowej szerokości (dozwolone, po prostu drogie).
 - Najgorszy uczciwy tort to wszystkie cięcia na gotowym: (n − 1)/n tortu, a z podwójną porcją n/(n + 1); najwyżej 85,7% (7 kawałków albo 6 z podwójnym).
 - Wynik = suma błędów z 5 tortów, zapisana w dziesiątych częściach procenta (int), mniej lepiej.
-- Pusta lista = limit czasu = 5 × 100% (`MAX_ERROR`, więcej niż najgorsza uczciwa partia).
-- Bez ruchu `progress` (5 krótkich rund).
+- Po limicie czasu pokrojone torty liczą się normalnie, a każdy brakujący, także niedokończony, kosztuje 100% (`MAX_ERROR`, więcej niż najgorszy uczciwy tort).
+- Ruch `progress` z dotychczasowymi `cuts` po każdym „Pokrój”; nie odnawia limitu 120 s (`turn` ma stały klucz).
 - Ekran: kwadratowy kafel z tortem, nad nim liczba kawałków. Gotowe cięcie jest w kolorze tekstu, własne w kolorze gracza.
   Dotknięcie tortu stawia cięcie pod kątem palca (dopóki brakuje) i można je od razu przeciągnąć; dotknięcie do 24 px ekranu (`GRAB_PX`) od odcinka
   własnego cięcia łapie najbliższe z nich i przesuwa (odległość od odcinka, nie kąt, więc tak samo przy środku i przy brzegu);
@@ -860,8 +864,8 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   albo mniejsza część ma poniżej 1% pola kształtu (`MIN_PART`: prosta minęła kształt albo ledwie go drasnęła).
   Ekran je ignoruje bez kary, serwer odrzuca cały ruch z takim cięciem (jak strefa akceptacji w Środku).
 - Jeden ruch z 5 cięciami. Wynik = suma błędów, zapisana w dziesiątych częściach punktu procentowego (int), mniej lepiej.
-- Pusta lista = limit czasu = 5 × 50% (`MAX_ERROR`, tyle co cięcie obok kształtu; każda uczciwa runda kosztuje mniej).
-- Bez ruchu `progress` (5 krótkich rund).
+- Po limicie czasu oddane cięcia liczą się normalnie, a każdy nieprzecięty kształt kosztuje 50 punktów (`MAX_ERROR`, tyle co cięcie obok kształtu; każda uczciwa runda kosztuje mniej).
+- Ruch `progress` z dotychczasowymi `cuts` po każdym cięciu; nie odnawia limitu 60 s (`turn` ma stały klucz).
 - Ekran: kwadratowy kafel z wycinanką z papieru, w każdej rundzie w innym kolorze. Przeciąganie pokazuje prostą przez cały kafel w kolorze gracza i kropkę tam, gdzie zaczął się ruch; puszczenie tnie.
   Ruch, który nie jest cięciem: potrząśnięcie i powód („Za krótki ruch…” albo „Linia minęła kształt”), bez wibracji (to nie pomyłka), runda trwa dalej.
   Po cięciu (wibracja 25) biegnie iskra, a przez 1,5 s części stoją rozsunięte, każda ze swoim udziałem („53,0%”). Na większej w kolorze ostrzeżenia zaznaczony jest nadmiar,
