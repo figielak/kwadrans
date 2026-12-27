@@ -307,7 +307,7 @@ export function Kubki({ view, me, players, ranking, onMove }: Props) {
         ]}
       />
       <Table
-        className={`mx-auto aspect-square max-w-[calc(100dvh-18.5rem)] touch-none ${failed ? "animate-[tile-miss_0.35s_ease-out]" : ""}`}
+        className={`mx-auto aspect-square max-w-[calc(var(--view-h)-18.5rem)] touch-none ${failed ? "animate-[tile-miss_0.35s_ease-out]" : ""}`}
         slots={slots}
         ball={falling ? falling.ball : ball}
         lifted={lifted}

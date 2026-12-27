@@ -84,7 +84,7 @@ function ResultMap({ view, owner, color }: { view: MapaView; owner: string; colo
   // Po limicie czasu ostatnie miasta nie mają strzału.
   const rounds = view.cities.slice(0, view.taps[owner].length).map((city, i) => ({ city, target: at(mapaPlace(city)), tap: at(view.taps[owner][i]), error: mapaError(city, view.taps[owner][i]) }));
   return (
-    <div className="tile relative mx-auto w-full overflow-hidden" style={{ aspectRatio: MAPA_ASPECT, maxWidth: `calc(max(15.5rem, 100dvh - 24.5rem) * ${MAPA_ASPECT})` }}>
+    <div className="tile relative mx-auto w-full overflow-hidden" style={{ aspectRatio: MAPA_ASPECT, maxWidth: `calc(max(15.5rem, var(--view-h) - 24.5rem) * ${MAPA_ASPECT})` }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" role="img" aria-label={rounds.map((r) => `${r.city.name} ${km(r.error)}`).join(", ")}>
         <Contour />
         {rounds.map(({ city, target, tap, error }) => (
@@ -249,7 +249,7 @@ export function Mapa({ view, me, players, ranking, onMove }: Props) {
       <h2 className="text-center text-2xl leading-tight font-semibold">{city.name}</h2>
       <div
         className="tile relative mx-auto w-full touch-none select-none"
-        style={{ aspectRatio: MAPA_ASPECT, maxWidth: `calc((100dvh - 23rem) * ${MAPA_ASPECT})` }}
+        style={{ aspectRatio: MAPA_ASPECT, maxWidth: `calc((var(--view-h) - 23rem) * ${MAPA_ASPECT})` }}
         onPointerDown={down}
         onPointerMove={(e) => dragging && phase === "play" && setPin(point(e))}
         onPointerUp={() => setDragging(false)}

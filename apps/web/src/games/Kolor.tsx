@@ -21,7 +21,7 @@ const randomStart = (): Hsb => ({ h: rand(0, 359), s: rand(20, 80), b: rand(30, 
 
 /** Wzór i podgląd mają ten sam rozmiar: duże pole wydaje się jaśniejsze i bardziej nasycone niż małe. */
 // Reszta ekranu z suwakami zajmuje 35,5rem, więc na 360×640 zostają 72 px, a na wyższych ekranach pole rośnie.
-const SWATCH = "h-[clamp(4.5rem,calc(100dvh-35.5rem),9rem)] rounded-tile border border-line";
+const SWATCH = "h-[clamp(4.5rem,calc(var(--view-h)-35.5rem),9rem)] rounded-tile border border-line";
 
 /** Tyle dobiega procent zgodności. */
 const COUNT_MS = 500;

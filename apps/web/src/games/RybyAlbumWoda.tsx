@@ -11,6 +11,7 @@ import { easeOut, reducedMotion } from "./rybyFx.ts";
 import { drawDepths } from "./rybyGlebia.ts";
 import { RybyMedal } from "./RybyMedal.tsx";
 import { cm, WATER_NAME } from "./rybyShow.ts";
+import { cssPx } from "../screens/ui.tsx";
 
 /** Wysokość rzędu i przesunięcie prawej kolumny: ryby pływają na różnych głębokościach, a nie w kratce. */
 const ROW = 142;
@@ -31,7 +32,8 @@ function Fishery({ water, first, ...props }: AlbumProps & { water: RybyWater; fi
   const { mine, hidden, gear, header, onLit, onOpen, onSail, onShop } = props;
   const species = speciesIn(water);
   const entries = species.flatMap((s): RybyAlbumEntry[] => (mine.has(s.id) && !hidden.has(s.id) ? [mine.get(s.id)!] : []));
-  const horizon = first ? FIRST_SKY : SKY;
+  // Nagłówek zaczyna się pod paskiem stanu, więc niebo pierwszego łowiska rośnie razem z nim.
+  const horizon = first ? FIRST_SKY + Math.max(0, cssPx("--top") - 24) : SKY;
   const height = horizon + 4 * ROW + STAGGER + FOOT;
   const now = useRef({ mine, hidden });
   useEffect(() => {
@@ -102,9 +104,9 @@ function Fishery({ water, first, ...props }: AlbumProps & { water: RybyWater; fi
 
   const missing = species.length - entries.length;
   return (
-    <section className={`relative -mx-4 ${first ? "-mt-6" : "-mt-3.5"}`} style={{ height }} aria-label={WATER_NAME[water]}>
+    <section className={`relative -mx-4 ${first ? "-mt-[var(--top)]" : "-mt-3.5"}`} style={{ height }} aria-label={WATER_NAME[water]}>
       <Film draw={draw} still={reducedMotion} at={4} className="absolute inset-0 size-full" />
-      {first && <div className="relative flex flex-col gap-1 px-4 pt-6">{header}</div>}
+      {first && <div className="relative flex flex-col gap-1 px-4 pt-[var(--top)]">{header}</div>}
       <div className="absolute left-4 flex items-baseline gap-2.5 rounded-chip bg-bg/80 px-3 py-1.5" style={{ top: horizon - 58 }}>
         <h2 className="text-xl font-extrabold">{WATER_NAME[water]}</h2>
         <p className="font-mono text-sm font-bold tabular-nums" aria-label={`Gatunki: ${entries.length} z ${species.length}`}>

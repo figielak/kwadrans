@@ -297,7 +297,7 @@ function Play({ queue: received, color, onScore, onRound, onEnd }: { queue: numb
         }}
         onPointerCancel={() => (hand.current.down = false)}
       >
-        <canvas ref={canvasRef} className="w-full max-w-[calc((100dvh-17.75rem)*0.7)] font-mono tabular-nums" style={{ aspectRatio: `${FRAME.width} / ${FRAME.height}` }} role="img" aria-label="Słoik z owocami" />
+        <canvas ref={canvasRef} className="w-full max-w-[calc((var(--view-h)-17.75rem)*0.7)] font-mono tabular-nums" style={{ aspectRatio: `${FRAME.width} / ${FRAME.height}` }} role="img" aria-label="Słoik z owocami" />
         {ended && (
           <p className="absolute inset-x-4 top-[38%] rounded-card bg-bg/85 p-3 text-center text-lg font-bold" role="status">
             {ended}
@@ -327,7 +327,7 @@ export function Sloik({ view, me, players, ranking, onMove, onRound }: Props) {
     const main = done.includes(me) ? me : done[0];
     return (
       <>
-        {main && <FinalJar bodies={view.results[main].bodies} className="mx-auto h-[clamp(9rem,calc(100dvh-29.75rem),18rem)]" />}
+        {main && <FinalJar bodies={view.results[main].bodies} className="mx-auto h-[clamp(9rem,calc(var(--view-h)-29.75rem),18rem)]" />}
         <Scores rows={rows} />
         {done.length > 1 && (
           <ul className="grid grid-cols-3 gap-2">

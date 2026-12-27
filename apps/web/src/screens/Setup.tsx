@@ -306,7 +306,7 @@ export function TournamentSetup({ view, me, dropped, send, onLeave }: Props) {
               ),
           )}
       {/* Przyklejony, bo lista jest dłuższa niż ekran, a dotknięcie kafla zależy od tego wyboru. */}
-      <div ref={bar} className="top-bar -mx-4 flex items-center gap-2 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+      <div ref={bar} className="top-bar -mx-4 flex items-center gap-2 px-4 pt-2 pb-2">
         <span className="shrink-0 text-sm text-fg-muted">Dotknij, aby:</span>
         {(
           [

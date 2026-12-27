@@ -425,7 +425,7 @@ export function Kapsle(props: Props) {
     );
   }
   // Obserwator ma w nagłówku dodatkowy wiersz. Rozmiar stołu pozostaje stały w obu fazach.
-  const boardLimit = view.players.includes(me) ? "51dvh" : "46dvh";
+  const boardLimit = view.players.includes(me) ? "calc(var(--view-h) * 0.51)" : "calc(var(--view-h) * 0.46)";
   return (
     <div className="flex flex-1 flex-col gap-2.5" style={{ "--board-limit": boardLimit } as CSSProperties}>
       {view.phase === "aim" && <Aim key={key} {...props} seats={seats} fresh={fresh} />}

@@ -10,7 +10,7 @@ import { forYouNow, type ForYouReason } from "./forYou.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordList } from "./Records.tsx";
 import { calm, ease, useFlight, useShow } from "./motion.ts";
 import { GuestWish } from "./Wishes.tsx";
-import { PlayerDots, Screen, type Send, TopBar, useStuck } from "./ui.tsx";
+import { cssPx, PlayerDots, Screen, type Send, TopBar, useStuck } from "./ui.tsx";
 
 interface Props {
   view: RoomView;
@@ -117,7 +117,7 @@ export function MiniGameGrid({ records, nick, color, picked, hop, disabled, wish
     const onScroll = () => {
       // Ostatnia kategoria bywa za krótka, żeby dojechać pod skróty, więc na końcu strony wygrywa ona.
       const end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-      const seen = SECTIONS.filter(([title]) => (document.getElementById(`s-${title}`)?.getBoundingClientRect().top ?? Infinity) < 110);
+      const seen = SECTIONS.filter(([title]) => (document.getElementById(`s-${title}`)?.getBoundingClientRect().top ?? Infinity) < 110 + cssPx("--notch"));
       setSection((end ? SECTIONS : seen).at(-1)?.[0] ?? SECTIONS[0][0]);
     };
     addEventListener("scroll", onScroll, { passive: true });
@@ -126,7 +126,7 @@ export function MiniGameGrid({ records, nick, color, picked, hop, disabled, wish
 
   return (
     <>
-      <nav ref={bar} data-chips aria-label="Kategorie" className="top-bar -mx-4 flex gap-1 px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1">
+      <nav ref={bar} data-chips aria-label="Kategorie" className="top-bar -mx-4 flex gap-1 px-4 pt-1 pb-1">
         {SECTIONS.map(([title]) => (
           <button
             key={title}

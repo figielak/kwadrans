@@ -110,6 +110,25 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Pasek stanu telefonu w aplikacji z ekranu głównego. Zarejestrowane jako długość, żeby JS odczytał piksele (`cssPx` w ui.tsx). */
+@property --notch {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --top {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 24px;
+}
+:root {
+  --notch: env(safe-area-inset-top, 0px);
+  /* Górny odstęp każdego ekranu; ujemne marginesy nagłówków (do 12 px) dalej zostają pod paskiem stanu. */
+  --top: max(1.5rem, calc(var(--notch) + 0.75rem));
+  /* Wysokość ekranu bez tego, co zabierają pasek stanu i pasek gestów: od niej liczą się plansze. Bez nich to 100dvh. */
+  --view-h: calc(100dvh - (var(--top) - 1.5rem) - max(0px, env(safe-area-inset-bottom, 0px) - 1rem));
+}
+
 html {
   /* Tylko ciemny motyw: natywne kontrolki (suwaki, przewijanie, autouzupełnianie) też ciemne. */
   color-scheme: dark;
@@ -211,13 +230,13 @@ html {
   /* Pasek przyklejany do góry (`useStuck` w ui.tsx): w treści bez tła, żeby nie odcinał się od poświaty, a przyklejony zakrywa listę na całą szerokość okna. */
   .top-bar {
     position: sticky;
-    top: 0;
+    top: var(--notch);
     z-index: 10;
   }
   .top-bar[data-stuck] {
     background: var(--color-bg);
     box-shadow: 0 0 0 100vmax var(--color-bg);
-    clip-path: inset(0 -100vmax);
+    clip-path: inset(calc(-1 * var(--notch)) -100vmax 0);
   }
 
   /* Taca: stały dół ekranu z akcjami (`StickyBar` w ui.tsx); treść przewija się nad nią. */
@@ -494,14 +513,16 @@ html {
 /* Gry poziome (Kampus Tour): cały ekran, a w pionie obrót o 90°, żeby nie wymagać autoobrotu. */
 .landscape {
   position: fixed;
-  inset: 0;
+  /* Pasek stanu jest z boku planszy, więc skraca ją, a górę zostawia bez zmian. */
+  inset: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  --top: 1.5rem;
 }
 @media (orientation: portrait) {
   .landscape {
     inset: auto;
-    top: 0;
+    top: var(--notch);
     left: 100dvw;
-    width: 100dvh;
+    width: calc(100dvh - var(--notch) - env(safe-area-inset-bottom, 0px));
     height: 100dvw;
     transform-origin: top left;
     transform: rotate(90deg);

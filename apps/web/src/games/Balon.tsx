@@ -222,7 +222,7 @@ export function Balon({ view, me, players, ranking, onMove }: Props) {
       <button
         type="button"
         aria-label="Pompuj balon"
-        className={`tile relative mx-auto aspect-square w-full max-w-[calc(100dvh-25rem)] touch-none overflow-hidden select-none ${popped ? "animate-[kapsle-jolt_0.18s_ease-out]" : ""}`}
+        className={`tile relative mx-auto aspect-square w-full max-w-[calc(var(--view-h)-25rem)] touch-none overflow-hidden select-none ${popped ? "animate-[kapsle-jolt_0.18s_ease-out]" : ""}`}
         style={{ "--jolt-x": "4px", "--jolt-y": "-5px" } as CSSProperties}
         onPointerDown={pump}
       >

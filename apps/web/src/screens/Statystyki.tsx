@@ -48,7 +48,7 @@ export function Statystyki() {
   }, [days]);
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col gap-6 px-4 py-6 md:px-8">
+    <main className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col gap-6 px-4 pt-[var(--top)] pb-6 md:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Statystyki</h1>

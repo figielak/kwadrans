@@ -83,7 +83,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
-    <Screen name="hall" notch dropped={silent}>
+    <Screen name="hall" dropped={silent}>
       <Toast text={toast} />
       {copied}
       <Header code={code} name={view?.name || "Impreza"} line={view?.matches ? hallLine(view.standings, view.me) : null} big={alone} onLeave={onLeave} />

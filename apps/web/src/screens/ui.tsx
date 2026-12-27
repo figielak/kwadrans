@@ -132,11 +132,11 @@ export function Glow({ color, frame = false }: { color?: string; frame?: boolean
 
 /** Wspólny układ ekranu: jedna kolumna, akcje w tacy przy dolnej krawędzi (strefa kciuka). `glow` i `myTurn`: patrz `Glow`. */
 /** `name`: ekran na ścieżce (`useTrail`): nowy otwiera się od góry, „Wróć” oddaje poprzednie miejsce. */
-/** `notch`: treść zaczyna się pod paskiem stanu telefonu (aplikacja z ekranu głównego); ekrany z obrazem od krawędzi robią to same. */
-export function Screen({ name, dropped, notch, glow, myTurn = false, children }: { name?: string; dropped: boolean; notch?: boolean; glow?: string; myTurn?: boolean; children: ReactNode }) {
+/** Treść zaczyna się pod paskiem stanu telefonu (`--top` w index.css); obraz od krawędzi cofa się o ten sam odstęp. */
+export function Screen({ name, dropped, glow, myTurn = false, children }: { name?: string; dropped: boolean; glow?: string; myTurn?: boolean; children: ReactNode }) {
   useTrail(name);
   return (
-    <main className={`screen ${name === "game" ? "" : "taps"} mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3.5 px-4 ${notch ? "pt-[max(1.5rem,calc(env(safe-area-inset-top)+0.25rem))]" : "pt-6"}`}>
+    <main className={`screen ${name === "game" ? "" : "taps"} mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3.5 px-4 pt-[var(--top)]`}>
       <Glow color={glow} frame={myTurn} />
       {dropped && (
         <p role="status" className="flex items-center gap-2 rounded-chip bg-raised px-4 py-3 text-sm">
@@ -152,7 +152,7 @@ export function Screen({ name, dropped, notch, glow, myTurn = false, children }:
 /** Komunikat u góry ekranu na 2 s, jeden naraz; zdejmuje go właściciel (np. „Skopiowano link do pokoju”). */
 export function Toast({ text }: { text: string | null }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[max(0.875rem,calc(env(safe-area-inset-top)+0.5rem))] z-50 mx-auto max-w-md px-4" role="status">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--top)-0.625rem)] z-50 mx-auto max-w-md px-4" role="status">
       {text && (
         <p key={text} className="animate-[toast-in_2s_ease-out_forwards] rounded-icon bg-raised px-4 py-3 text-center text-sm font-semibold">
           {text}
@@ -510,7 +510,7 @@ export function LiveBoard({ store, def, room, progressOf, nick, color, me }: Liv
 export function Moment({ store, color }: { store: MomentStore; color: (id: string) => string | undefined }) {
   const moment = useSyncExternalStore(store.subscribe, store.get);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4" role="status">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--top)-0.75rem)] z-50 flex justify-center px-4" role="status">
       {moment && (
         <span key={moment.id} className="animate-[moment-in_1.2s_ease-out_forwards] rounded-icon bg-raised px-4 py-1.5 text-sm font-semibold" style={{ color: color(moment.playerId) }}>
           {moment.text}
@@ -1067,11 +1067,14 @@ export function TimeUp({ answered = 0, rounds, cost }: { answered?: number; roun
   );
 }
 
+/** Długość z index.css (`--notch`, `--top`) w pikselach. */
+export const cssPx = (name: "--notch" | "--top") => (typeof document === "undefined" ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0);
+
 /** Ref dla `.top-bar`: znacznik `data-stuck`, dopóki pasek stoi przyklejony do góry okna. */
 export function useStuck<T extends HTMLElement>() {
   const bar = useRef<T>(null);
   useEffect(() => {
-    const check = () => bar.current?.toggleAttribute("data-stuck", scrollY > 0 && bar.current.getBoundingClientRect().top <= 0);
+    const check = () => bar.current?.toggleAttribute("data-stuck", scrollY > 0 && bar.current.getBoundingClientRect().top <= cssPx("--notch") + 0.5);
     check();
     addEventListener("scroll", check, { passive: true });
     return () => removeEventListener("scroll", check);

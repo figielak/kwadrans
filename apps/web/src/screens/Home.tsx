@@ -491,8 +491,8 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   );
 
   return (
-    <Screen name="home" notch dropped={false}>
-      <header className="pt-[min(0.75rem,env(safe-area-inset-top))] -mt-3 -mr-2 flex items-center gap-2">
+    <Screen name="home" dropped={false}>
+      <header className="-mt-3 -mr-2 flex items-center gap-2">
         <Logo />
         <h1 className="flex-1 text-[22px] font-extrabold tracking-[-0.03em] lowercase">Kwadrans</h1>
         {!editing && (

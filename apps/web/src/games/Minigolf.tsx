@@ -429,7 +429,7 @@ function Hole({ view, me, players, waitingFor, dropped, onMove, onRolling, onHig
       if (outcome === "holed") navigator.vibrate?.(VIBRATE.cup);
     } else if (outcome === "holed") moments.show({ text: n === 1 ? `${s.nick}: za pierwszym razem!` : `${s.nick}: w dołku za ${view.balls[s.id].score}`, playerId: s.id });
   }
-  const limit = `calc((100dvh - ${taken}px) * ${(MINIGOLF_COURSE_WIDTH + 2 * PAD) / (MINIGOLF_COURSE_HEIGHT + 2 * PAD)})`;
+  const limit = `calc((var(--view-h) - ${taken}px) * ${(MINIGOLF_COURSE_WIDTH + 2 * PAD) / (MINIGOLF_COURSE_HEIGHT + 2 * PAD)})`;
   return (
     <div className="flex flex-1 flex-col gap-2" style={{ "--board-limit": limit } as CSSProperties}>
       <div className="flex min-h-6 items-center justify-between gap-3">

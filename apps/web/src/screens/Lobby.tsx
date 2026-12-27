@@ -98,7 +98,7 @@ interface Props {
 export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   if (!view) {
     return (
-      <Screen notch dropped={dropped}>
+      <Screen dropped={dropped}>
         <p role="status" className="py-6 text-center text-fg-muted">
           Wczytywanie…
         </p>
@@ -123,7 +123,7 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
   const note = tooManyNote(main.filter((g) => count > g.maxPlayers), count);
 
   return (
-    <Screen name="lobby" notch dropped={dropped}>
+    <Screen name="lobby" dropped={dropped}>
       {/* Tytuł tylko dla czytników: od niego zaczyna się nowe lobby. */}
       <h1 className="sr-only">{view.party ? "Stół imprezy" : `Pokój ${view.code}`}</h1>
       {/* Sam w pokoju kod jest treścią ekranu (trzeba go przekazać); od dwóch osób zwija się do paska, a gry wchodzą w pierwszy ekran. */}

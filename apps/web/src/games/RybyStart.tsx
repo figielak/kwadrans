@@ -54,10 +54,10 @@ export function RybyStart({ state, loading, slow, gone, news, onGo, onCode, onFr
   return (
     <>
       {element}
-      <section className="relative -mx-4 -mt-6 flex min-h-56 grow flex-col px-4 pt-6" aria-label={WATER_NAME[water]}>
+      <section className="relative -mx-4 -mt-[var(--top)] flex min-h-56 grow flex-col px-4 pt-[var(--top)]" aria-label={WATER_NAME[water]}>
         <Widok water={water} gear={gear} caught={caught} sailing={false} label={WATER_NAME[water]} />
         <h1 className={`pointer-events-none relative pt-14 text-center text-6xl leading-none font-extrabold tracking-tighter ${PANEL_IN} ${leaving ? "opacity-0" : ""}`}>Na ryby</h1>
-        <button type="button" className="press absolute top-3 left-4 flex min-h-12 items-center gap-1.5 rounded-btn bg-bg px-3.5 text-sm font-semibold" onClick={onExit}>
+        <button type="button" className="press absolute top-[calc(var(--top)-0.75rem)] left-4 flex min-h-12 items-center gap-1.5 rounded-btn bg-bg px-3.5 text-sm font-semibold" onClick={onExit}>
           <ArrowLeft size={16} weight="bold" aria-hidden />
           Wróć
         </button>
