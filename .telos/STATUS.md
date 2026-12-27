@@ -11,7 +11,6 @@ Awaiting user: none
 ## Carry-over
 <!-- max 5: "- NN: item → source". plan moves matching items into phase NN
      CONTEXT §Carried over (std+) or its task files (minimal). -->
-- 06: odbiory U03, U04, U09, U14 (po fakcie), P11 → git show 53da0f3:.telos/AUDIT.md §Otwarte po audycie
 - 28: przegląd danych Na ryby ok. 2027-01-20, potem wybór: zlecenia, wygląd (34) przed wymianą (33) albo nic → .telos/HISTORY.md (decision 28)
 
 ## Recent
