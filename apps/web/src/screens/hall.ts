@@ -13,6 +13,26 @@ export function tableState({ gameId, phase, free, elapsedMs }: PartyRoom): { tit
   return { title, note, action: free === 0 ? "Pełny" : playing ? "Oglądaj" : "Dosiądź się", open: free > 0 };
 }
 
+/** Najpierw stoły, przy których można usiąść; potem trwające partie, a na końcu te bez miejsca. W grupie zostaje kolejność założenia. */
+export function hallGroups(tables: PartyRoom[]): { sit: PartyRoom[]; busy: PartyRoom[] } {
+  const watch = tables.filter((t) => t.free > 0 && t.phase === "playing");
+  const full = tables.filter((t) => t.free === 0);
+  return { sit: tables.filter((t) => t.free > 0 && t.phase !== "playing"), busy: [...watch, ...full] };
+}
+
+/** Moje miejsce pod nazwą imprezy: ile brakuje do podium albo do lidera, a liderowi, ile ma przewagi. */
+export function hallLine(standings: PartyTableRow[], me: MemberId): string | null {
+  const mine = standings.find((row) => row.id === me);
+  if (!mine) return null;
+  const others = standings.filter((row) => row !== mine);
+  const [goal, gap] =
+    mine.place === 1 ? ["", mine.points - (others[0]?.points ?? mine.points)]
+    : mine.place <= 3 ? ["do 1. miejsca ", standings[0].points - mine.points]
+    : ["do podium ", standings[2].points - mine.points];
+  const more = gap > 0 ? ` · ${goal}${gap} pkt${goal ? "" : " przewagi"}` : "";
+  return `${mine.place}. miejsce · ${mine.points} pkt${more}`;
+}
+
 export function personStatus({ status, table }: PartyPerson, tables: PartyRoom[]): string {
   if (status === "away") return "poza salą";
   if (status === "hall") return "na sali";

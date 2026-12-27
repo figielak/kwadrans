@@ -1,16 +1,17 @@
 import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
 import { CaretRight, Crown, GameController, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
-import { endNote, hallRows, personStatus, tableState } from "./hall.ts";
+import { endNote, hallGroups, hallLine, hallRows, personStatus, tableState } from "./hall.ts";
+import { calm, ease } from "./motion.ts";
 import { GameScene } from "./scenes.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { partyLink, useShare } from "./share.tsx";
 import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
 
 /**
- * Sala imprezy (DESIGN §3.9): kod, stoły, czołówka z moim wierszem i osoby. Widok przychodzi co 3 s, więc kolejność stołów i osób
- * jest stała (założenia i dołączenia): nic nie ucieka spod palca. Osoby nie mają kolorów, bo jest ich więcej niż kolorów graczy.
+ * Sala imprezy (DESIGN §3.9): kod, stoły, czołówka z moim wierszem i osoby. Widok przychodzi co 3 s, więc kolejność osób i stołów
+ * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmTables`). Osoby nie mają kolorów, bo jest ich więcej niż kolorów graczy.
  */
 export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: {
   code: string;
@@ -51,14 +52,17 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   const alone = view?.people.length === 1;
   const labels = initials(view?.people.map((p) => p.nick) ?? []);
   const person = view?.people.find((p) => p.id === picked);
-  const playing = view?.tables.filter((t) => t.phase === "playing").length ?? 0;
+  const { tables, list, settled } = useCalmTables(view?.tables ?? NO_TABLES);
+  const { sit: open, busy: taken } = hallGroups(tables);
+  const playing = taken.filter((t) => t.phase === "playing").length;
+  const tile = (table: PartyRoom) => <TableTile key={table.code} table={table} disabled={busy} onSit={() => settled() && sit(table.code)} />;
   const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
     <Screen name="hall" dropped={silent}>
       <Toast text={toast} />
       {copied}
-      <Header code={code} name={view?.name || "Impreza"} big={alone} onLeave={onLeave} />
+      <Header code={code} name={view?.name || "Impreza"} line={view?.matches ? hallLine(view.standings, view.me) : null} big={alone} onLeave={onLeave} />
       {notice && <p role="status" className="rounded-chip bg-raised px-4 py-3 text-sm">{notice}</p>}
       {invites.map((invite) => (
         <section key={invite.id} role="status" className="flex animate-[stone-pop_0.35s_ease-out] flex-col gap-3 rounded-tile bg-raised p-4">
@@ -76,18 +80,28 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
 
       {view && (
         <>
-          <section className="flex flex-col gap-2" aria-labelledby="hall-tables">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="hall-tables" className="section-title">Stoły</h2>
-              {playing > 0 && <span className="label">{playing === 1 ? "trwa" : "trwają"} {plural(playing, "partia", "partie", "partii")}</span>}
-            </div>
-            {view.tables.length === 0 && (
-              <p className="tile flex items-center gap-3 p-4 text-sm text-fg-muted">
-                <GameController size={24} className="shrink-0" aria-hidden />
-                Nikt teraz nie gra. {view.matches ? "Otwórz stół, a inni się dosiądą." : "Otwórz pierwszy stół, a inni się dosiądą."}
-              </p>
+          {/* Obie grupy to jedna lista: stół, który zmienia grupę, zostaje tym samym przyciskiem. */}
+          <section ref={list} className="flex flex-col gap-2" aria-label="Stoły">
+            {tables.length === 0 && (
+              <>
+                <h2 className="section-title">Stoły</h2>
+                <p className="tile flex items-center gap-3 p-4 text-sm text-fg-muted">
+                  <GameController size={24} className="shrink-0" aria-hidden />
+                  Nikt teraz nie gra. {view.matches ? "Otwórz stół, a inni się dosiądą." : "Otwórz pierwszy stół, a inni się dosiądą."}
+                </p>
+              </>
             )}
-            {view.tables.map((table) => <TableTile key={table.code} table={table} disabled={busy} onSit={() => sit(table.code)} />)}
+            {open.length > 0 && <h2 key="open" className="section-title">Możesz usiąść</h2>}
+            {[
+              ...open.map(tile),
+              taken.length > 0 && (
+                <div key="taken" className={`flex items-baseline justify-between gap-3 ${open.length ? "mt-2" : ""}`}>
+                  <h2 className="section-title">{playing ? "Grają" : "Pełne stoły"}</h2>
+                  {playing > 0 && <span className="label">{plural(playing, "partia", "partie", "partii")}</span>}
+                </div>
+              ),
+              ...taken.map(tile),
+            ]}
           </section>
 
           {view.matches > 0 && (
@@ -176,18 +190,18 @@ export function Hall({ code, view, silent, notice, onTable, onAdmin, onLeave }: 
   );
 }
 
-/** Pierwsza osoba ma duży kod do podania; gdy są goście, kod zwija się obok udostępniania. */
-function Header({ code, name, big, onLeave }: { code: string; name: string; big?: boolean; onLeave: () => void }) {
+/** Szyld sali: nazwa i moje miejsce. Pierwsza osoba ma duży kod do podania; gdy są goście, kod zwija się obok udostępniania. */
+function Header({ code, name, line, big, onLeave }: { code: string; name: string; line: string | null; big?: boolean; onLeave: () => void }) {
   const { element, share, copy } = useShare();
   const send = () => share(partyLink(code), "Skopiowano link do imprezy");
   return (
-    <header className="flex flex-col gap-2">
+    <header className="flex flex-col gap-1">
       {element}
-      <div className="-mx-2 flex items-center gap-1">
+      <div className="-mx-2 flex items-center justify-between">
         <button type="button" className="btn-icon" aria-label="Wyjdź z imprezy" onClick={onLeave}>
           <SignOut size={22} aria-hidden />
         </button>
-        <h1 className={`min-w-0 flex-1 text-xl leading-tight font-extrabold tracking-[-0.02em] wrap-anywhere ${big ? "text-center" : ""}`}>{name}</h1>
+        {big && <h1 className="min-w-0 flex-1 text-center text-xl leading-tight font-extrabold tracking-[-0.02em] wrap-anywhere">{name}</h1>}
         {big ? (
           <button type="button" className="btn-icon" aria-label="Udostępnij link do imprezy" onClick={send}>
             <ShareNetwork size={22} aria-hidden />
@@ -199,6 +213,8 @@ function Header({ code, name, big, onLeave }: { code: string; name: string; big?
           </button>
         )}
       </div>
+      {!big && <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">{name}</h1>}
+      {!big && line && <p className="text-sm font-semibold text-fg-muted tabular-nums">{line}</p>}
       {big && (
         <div className="flex flex-col items-center text-center">
           <button type="button" className="px-3 font-mono text-[46px] leading-tight font-bold tracking-[0.06em] tabular-nums" aria-label={`Kod imprezy ${code}, kopiuj`} onClick={() => copy(code, "Skopiowano kod imprezy")}>
@@ -226,42 +242,136 @@ function Avatar({ label, admin, away }: { label: string; admin: boolean; away: b
   );
 }
 
-/** Stół, przy którym trwa partia, ma obrazek gry, jaśniejsze tło i czas w akcencie; czekający stoi ciszej. */
+const NO_TABLES: PartyRoom[] = [];
+/** Tyle ms po przestawieniu stołów dotknięcie jeszcze celuje w poprzedni układ, więc się nie liczy. */
+const SETTLE_MS = 300;
+
+/** Stoły zmieniają grupę same, co odpytanie sali: pod palcem stoją, a po puszczeniu przejeżdżają na nowe miejsce. */
+function useCalmTables(latest: PartyRoom[]) {
+  const [held, setHeld] = useState(false);
+  const shown = useRef(latest);
+  if (!held) shown.current = latest;
+  const list = useRef<HTMLElement>(null);
+  const tops = useRef(new Map<string, number>());
+  const movedAt = useRef(-SETTLE_MS);
+  useEffect(() => {
+    let timer = 0;
+    const hold = () => {
+      clearTimeout(timer);
+      setHeld(true);
+    };
+    // Kliknięcie przychodzi tuż po puszczeniu, więc układ czeka jeszcze chwilę.
+    const release = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setHeld(false), 100);
+    };
+    const events = [["pointerdown", hold], ["pointerup", release], ["pointercancel", release]] as const;
+    for (const [type, act] of events) window.addEventListener(type, act);
+    return () => {
+      clearTimeout(timer);
+      for (const [type, act] of events) window.removeEventListener(type, act);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    const from = tops.current;
+    // `offsetTop`, nie prostokąt: trwający przejazd nie zmienia pomiaru.
+    const nodes = [...box.querySelectorAll<HTMLElement>("[data-spot]")];
+    const start = box.offsetTop;
+    tops.current = new Map(nodes.map((node) => [node.dataset.spot!, node.offsetTop - start]));
+    for (const node of nodes) {
+      const before = from.get(node.dataset.spot!);
+      const by = before === undefined ? 0 : before - tops.current.get(node.dataset.spot!)!;
+      if (!by) continue;
+      movedAt.current = performance.now();
+      if (!calm()) node.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 260, easing: ease("settle") });
+    }
+  });
+  return { tables: shown.current, list, settled: () => performance.now() - movedAt.current > SETTLE_MS };
+}
+
+/** Krzesła w kolejności siadania: naprzeciw siebie, najpierw środkowe. Liczby to numery miejsc przy stole. */
+const CHAIRS = { top: [2, 0, 4], bottom: [5, 1, 3] };
+
+/** Stół z wolnym miejscem widziany z góry: blat z grą i krzesła dookoła. Trwająca partia i komplet to niższy wiersz. */
 function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boolean; onSit: () => void }) {
   const { title, note, action, open } = tableState(table);
   const playing = table.phase === "playing";
-  const labels = initials(table.players.map((p) => p.nick));
+  const seated = open && !playing;
+  const nicks = table.players.map((p) => p.nick).join(", ");
+  const scene = `${seated ? "w-20" : "w-16"} shrink-0`;
+  const picture = table.gameId ? (
+    <GameScene id={table.gameId} className={scene} />
+  ) : (
+    <span className={`grid aspect-[8/5] place-items-center rounded-card bg-bg text-fg-muted ${scene}`} aria-hidden>
+      <GameController size={24} />
+    </span>
+  );
+  const act = (
+    <span className={`flex shrink-0 items-center gap-1 text-sm font-semibold ${open ? "" : "text-fg-muted"}`}>
+      {action}
+      {open && <CaretRight size={14} className="text-fg-muted" aria-hidden />}
+    </span>
+  );
+  const chairs = (side: keyof typeof CHAIRS) => (
+    <span className="grid grid-cols-3 gap-2 px-4">
+      {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={table.players[seat]} there={seat < table.players.length + table.free} />)}
+    </span>
+  );
   return (
-    <button type="button" data-spot={`stol-${table.code}`} className={`flex w-full items-center gap-3 rounded-tile p-3 text-left press disabled:opacity-60 ${playing ? "bg-raised" : "bg-surface"}`} disabled={disabled || !open} onClick={onSit}>
-      {table.gameId ? (
-        <GameScene id={table.gameId} className={`w-20 shrink-0 ${playing ? "" : "opacity-60"}`} />
+    <button
+      type="button"
+      data-spot={`stol-${table.code}`}
+      aria-label={`${title}, ${nicks}, ${note}, ${action}`}
+      className={`flex w-full text-left press ${seated ? "flex-col gap-1 py-1" : `items-center gap-3 rounded-btn px-3 py-2 ${open ? "bg-surface" : "border border-line"}`} ${disabled ? "opacity-60" : ""}`}
+      disabled={disabled || !open}
+      onClick={onSit}
+    >
+      {seated ? (
+        <>
+          {chairs("top")}
+          <span className="flex items-center gap-3 rounded-tile bg-raised p-3">
+            {picture}
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5 leading-tight">
+              <span className="truncate text-[17px] font-bold">{title}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs text-fg-muted">{note}</span>
+                {act}
+              </span>
+            </span>
+          </span>
+          {chairs("bottom")}
+        </>
       ) : (
-        <span className="grid aspect-[8/5] w-20 shrink-0 place-items-center rounded-card bg-bg text-fg-muted" aria-hidden>
-          <GameController size={24} />
-        </span>
+        <>
+          {picture}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0 truncate text-[15px] font-bold">{title}</span>
+              {act}
+            </span>
+            <span className="line-clamp-2 text-[13px] text-fg-muted wrap-anywhere">{nicks}</span>
+            <span className={`flex items-center gap-1.5 text-xs ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>
+              {playing && <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
+              {note}
+            </span>
+          </span>
+        </>
       )}
-      <span className="flex min-w-0 flex-1 flex-col gap-1 leading-tight">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 truncate text-base font-bold">{title}</span>
-          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
-            {action}
-            {open && <CaretRight size={14} className="text-fg-muted" aria-hidden />}
-          </span>
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="flex shrink-0 -space-x-1.5" aria-hidden>
-            {labels.map((label, i) => (
-              <span key={i} className={`grid size-6 place-items-center rounded-full border-2 text-[10px] font-extrabold ${playing ? "border-raised bg-surface" : "border-surface bg-raised"} ${table.players[i].connected ? "" : "text-fg-subtle"}`}>{label}</span>
-            ))}
-          </span>
-          <span className="truncate text-sm">{table.players.map((p) => p.nick).join(", ")}</span>
-        </span>
-        <span className={`flex items-center gap-1.5 text-xs ${playing ? "font-semibold text-accent" : "text-fg-muted"}`}>
-          {playing && <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
-          <span className="truncate">{note}</span>
-        </span>
-      </span>
     </button>
+  );
+}
+
+/** Krzesło z oparciem od zewnątrz: zajęte ma nick, wolne przerywany obrys; rozłączona osoba trzyma miejsce ciszej. */
+function Chair({ side, player, there }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean }) {
+  if (!there) return <span />;
+  const back = side === "top" ? "rounded-t-chip rounded-b-pip" : "rounded-t-pip rounded-b-chip";
+  if (!player) return <span data-seat="free" className={`h-7 border-[1.5px] border-dashed border-line-2 ${back}`} />;
+  return (
+    <span data-seat="taken" className={`h-7 truncate bg-raised px-2 text-center text-xs leading-7 ${back} ${player.connected ? "font-bold" : "text-fg-muted"}`}>
+      {player.nick}
+    </span>
   );
 }
 

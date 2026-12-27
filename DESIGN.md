@@ -246,12 +246,12 @@ Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym t
 
 ### 3.9 Sala imprezy
 
-Nagłówek: wyjście, nazwa imprezy 20 px i kod mono z udostępnianiem; pierwsza osoba, dopóki jest sama, ma kod 46 px na środku, jak w lobby.
-Stoły to kafle na całą szerokość: obrazek gry 80 px (`GameScene`), gra 700 z akcją po prawej („Dosiądź się”, „Oglądaj”, „Pełny”), inicjały i nicki, stan 12 px. Cały kafel jest przyciskiem.
-Trwająca partia wybija się na pierwszy rzut oka: tło `raised`, pełny obrazek, kropka i czas w akcencie; czekający stół ma `surface` i przygaszony obrazek. Obok tytułu stoi, ile partii trwa. Lider punktów ma koronę `gold`.
+Nagłówek to szyld: w pierwszym rzędzie wyjście i kod mono z udostępnianiem, pod nim nazwa imprezy 28 px, a od pierwszej partii moje miejsce jednym zdaniem 14 px („7. miejsce · 0 pkt · do podium 1 pkt”). Pierwsza osoba, dopóki jest sama, ma nazwę 20 px między ikonami i kod 46 px na środku, jak w lobby.
+Stoły stoją w dwóch grupach. „Możesz usiąść”: stół widziany z góry, czyli blat `raised` z obrazkiem gry 80 px (`GameScene`), nazwą, liczbą wolnych miejsc i „Dosiądź się”, a nad nim i pod nim po trzy krzesła 28 px. Zajęte krzesło jest `raised` z nickiem 12 px 700, wolne ma przerywany obrys `line-2`; siada się naprzeciw siebie, od środka.
+„Grają”: niższe wiersze `surface` z obrazkiem 64 px, nickami do dwóch linii oraz kropką i czasem w akcencie; obok tytułu stoi, ile partii trwa. Stoły bez miejsca są na końcu, bez tła, z obrysem `line` („Pełne stoły”, gdy żadna partia nie trwa). Cały stół jest przyciskiem. Lider punktów ma koronę `gold`.
 Po partii przy stole nagroda to kafel z „+4” 28 px w kwadracie 64 px (premia za wygraną na `accent`, sam punkt za grę na `raised`), obok suma 20 px i awans w akcencie ze strzałką; wskakuje (`stone-pop`) po odsłonie wyniku.
 „Punkty” pojawiają się po pierwszej partii: pięć wierszy i mój, jeśli stoję niżej. Osoby to dwie kolumny kafli 52 px z inicjałem w szarym kółku; nieobecna ma kółko przygaszone, administrator koronę `gold`.
-Osoby nie mają kolorów (jest ich do 30, a kolorów sześć). Sala odświeża się co 3 s, więc kolejność stołów i osób jest stała i nic nie ucieka spod palca.
+Osoby nie mają kolorów (jest ich do 30, a kolorów sześć). Sala odświeża się co 3 s, więc kolejność osób i stołów w grupie jest stała. Stół zmienia grupę dopiero po puszczeniu palca, przejeżdża na nowe miejsce w 260 ms, a dotknięcie w ciągu 300 ms od przestawienia się nie liczy.
 Dotknięcie osoby otwiera okno z punktami, wygranymi i partiami; administrator ma tam też rolę, zwolnienie nicku i usunięcie, z potwierdzeniem w tym samym oknie. Odmowa serwera staje w oknie, bo toast byłby pod nim.
 Taca: jedno wypełnione „Nowy stół”. „Zakończ imprezę” to podkreślony tekst na końcu listy, tylko u administratora.
 Zaproszenie to pasek `raised` nad stołami: kto, w co, „Nie teraz” z obrysem i wypełnione „Dosiądź się”; wskakuje (`stone-pop`) z jedną wibracją.

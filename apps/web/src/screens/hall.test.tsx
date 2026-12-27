@@ -1,7 +1,7 @@
 import type { PartyRoom, PartyView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import { endNote, hallRows, personStatus, tableState } from "./hall.ts";
+import { endNote, hallGroups, hallLine, hallRows, personStatus, tableState } from "./hall.ts";
 
 // 35-09: sala imprezy. Ludzi odróżnia nick i inicjał, nie kolor: kolorów graczy jest tylko sześć.
 vi.hoisted(() => {
@@ -30,6 +30,12 @@ describe("stół na sali", () => {
     expect(tableState(table({ free: 0, phase: "playing", elapsedMs: 60_000 }))).toMatchObject({ action: "Pełny", open: false });
     expect(tableState(table({ phase: "over", free: 3 })).note).toBe("3 wolne miejsca");
   });
+  test("najpierw stoły z miejscem, potem trwające partie, pełne na końcu; w grupie kolejność założenia", () => {
+    const list = [table({ code: "FULL", free: 0 }), table({ code: "PLAY", phase: "playing" }), table({ code: "A" }), table({ code: "BOTH", phase: "playing", free: 0 }), table({ code: "B", phase: "over" })];
+    const { sit, busy } = hallGroups(list);
+    expect(sit.map((t) => t.code)).toEqual(["A", "B"]);
+    expect(busy.map((t) => t.code)).toEqual(["PLAY", "FULL", "BOTH"]);
+  });
   test("koniec imprezy mówi, ile partii przepadnie", () => {
     const playing = table({ phase: "playing" });
     expect(endNote([table()])).toBe("Zobaczycie podsumowanie, a nowych partii już nie będzie.");
@@ -55,7 +61,34 @@ describe("osoby i tabela", () => {
   });
 });
 
+describe("moje miejsce w nagłówku", () => {
+  const rows = (...points: number[]) => points.map((n, i) => ({ id: i + 1, nick: `Osoba ${i + 1}`, points: n, wins: 0, matches: 1, place: points.indexOf(n) + 1 }));
+  test("mówi, ile brakuje do podium, do lidera albo ile mam przewagi", () => {
+    expect(hallLine(rows(9, 6, 5, 2), 4)).toBe("4. miejsce · 2 pkt · do podium 3 pkt");
+    expect(hallLine(rows(9, 6, 5, 2), 2)).toBe("2. miejsce · 6 pkt · do 1. miejsca 3 pkt");
+    expect(hallLine(rows(9, 6, 5, 2), 1)).toBe("1. miejsce · 9 pkt · 3 pkt przewagi");
+    expect(hallLine(rows(9, 9, 5), 1)).toBe("1. miejsce · 9 pkt");
+  });
+  test("równe punkty przy gorszym miejscu: bez zera w różnicy; bez mojego wiersza nic", () => {
+    const tied = rows(9, 6, 5, 5).map((r, i) => ({ ...r, place: i + 1 }));
+    expect(hallLine(tied, 4)).toBe("4. miejsce · 5 pkt");
+    expect(hallLine(tied, 99)).toBeNull();
+  });
+});
+
 describe("ekran", () => {
+  test("stół ma krzesło na każde miejsce, a grupy stoją w kolejności", () => {
+    const html = render(view(5, [table({ code: "PLAY", phase: "playing", elapsedMs: 60_000 }), table({ code: "SIT", players: [{ nick: "Osoba 1", connected: true }, { nick: "Osoba 2", connected: false }], free: 4 })], { matches: 1 }));
+    expect(html.match(/data-seat="free"/g)).toHaveLength(4);
+    expect(html.match(/data-seat="taken"/g)).toHaveLength(2);
+    const t = text(html);
+    expect(t.indexOf("Możesz usiąść")).toBeLessThan(t.indexOf("Grają"));
+    expect(html.indexOf('data-spot="stol-SIT"')).toBeLessThan(html.indexOf('data-spot="stol-PLAY"'));
+    expect(t).toContain("1. miejsce · 5 pkt");
+  });
+  test("przed pierwszą partią nagłówek nie mówi o miejscu", () => {
+    expect(text(render(view(3)))).not.toContain("miejsce ·");
+  });
   test("pierwsza osoba widzi kod i co z nim zrobić, bez pustej tabeli", () => {
     const t = text(render(view(1)));
     for (const s of ["Sylwester", "Podaj ten kod", "Otwórz pierwszy stół", "Nowy stół"]) expect(t).toContain(s);
