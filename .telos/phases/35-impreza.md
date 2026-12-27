@@ -27,7 +27,7 @@ Impreza: a party for up to 30 people above ordinary rooms. A hall shows people, 
 - [x] **35-01 Rules and platform docs**
   `KONCEPT.md`: new section „Impreza” (what it is, table = room, hall, TV, summary), platform rules (points, limits, end, identity), API and tables in §3-4; correct „Do 6 graczy”, „Brak publicznej listy pokoi” and the IP limit where Impreza differs. `ZASADY-GIER.md`: scoring section next to Turniej with one worked example. Write the Decisions above in Polish, no em-dashes.
   Accept: every number from Decisions appears once in the right source file.
-- [ ] **35-02 Tests of the party rules**
+- [x] **35-02 Tests of the party rules**
   New `packages/games/src/impreza.test.ts`, separate commit before code. Cover: 1 and 1+3; shared first place; everybody tied; one person or no places gives nothing; third match of the same game and people, a changed line-up resets it, mini games share one key; series as one match; table order (points, wins, fewer matches, join order; equal points and wins share a place); titles; `PARTY_GAME_IDS` only holds registered ids, without `long` games.
   Accept: tests fail only because the module is missing.
 - [ ] **35-03 Party rules**
