@@ -4,6 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.4.1",
+    title: "Koniec czasu nie zabiera rund",
+    date: "2026-12-27",
+    changes: [
+      "Gdy w mini-grze skończy się czas, zaliczone rundy zostają: w W pamięci, Trzech kubkach i Śledzeniu, a w Wieży postawione piętra. Wcześniej wynik spadał do zera",
+      "W Mapie liczą się wszystkie oddane strzały, a za każde brakujące miasto dochodzi 1000 km",
+    ],
+  },
+  {
     version: "2.4.0",
     title: "Dziesiątki z iskrą",
     date: "2026-12-25",

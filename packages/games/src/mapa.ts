@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked, type Rng, shuffle } from "./core.ts";
 import { CITIES } from "./mapa-dane.ts";
 
+const TURN_SECONDS = 180;
 export const ROUNDS = 10;
 /** Partia idzie od łatwych do trudnych: ile rund i z ilu kolejnych miast puli (od największego). */
 export const TIERS = [
@@ -27,8 +28,8 @@ export type Point = { x: number; y: number };
 export type Place = { lat: number; lon: number };
 export type City = Place & { name: string };
 
-/** Pusta lista = limit czasu (MAX_ERROR za każdą rundę). */
-export type Move = { type: "result"; taps: Point[] };
+/** `progress` niesie dotychczasowe punkty, na wypadek limitu czasu; brakująca runda kosztuje MAX_ERROR. */
+export type Move = { type: "result" | "progress"; taps: Point[] };
 
 export interface State {
   players: PlayerId[];
@@ -36,6 +37,8 @@ export interface State {
   /** Suma odległości w km (int). */
   results: Record<PlayerId, number>;
   taps: Record<PlayerId, Point[]>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, Point[]>;
 }
 
 export type View = State;
@@ -79,27 +82,38 @@ export const mapa: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "round", total: ROUNDS },
-  turnSeconds: 180,
-  moveSchema: z.object({
-    type: z.literal("result"),
-    taps: z.array(z.object({ x: z.number(), y: z.number() })).max(ROUNDS),
-  }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), taps: z.array(z.object({ x: z.number(), y: z.number() })).max(ROUNDS) }),
+    z.object({ type: z.literal("progress"), taps: z.array(z.object({ x: z.number(), y: z.number() })).min(1).max(ROUNDS) }),
+  ]),
 
   setup: (players, rng) => ({
     players,
     cities: draw(rng),
     results: {},
     taps: {},
+    partial: {},
   }),
 
-  validateMove: (state, player, { taps }) =>
-    state.players.includes(player) && !(player in state.results) && (taps.length === 0 || (taps.length === ROUNDS && taps.every((t) => inField(t.x) && inField(t.y)))),
+  // Niepełny wynik daje tylko zegar serwera: klient kończy partię kompletem rund.
+  validateMove: (state, player, { type, taps }, context) =>
+    state.players.includes(player) &&
+    !(player in state.results) &&
+    taps.length <= ROUNDS &&
+    taps.every((t) => inField(t.x) && inField(t.y)) &&
+    (type === "progress" || taps.length === 0 || taps.length === ROUNDS || context?.source === "timeout"),
 
-  applyMove: (state, player, { taps }) => ({
-    ...state,
-    results: { ...state.results, [player]: taps.length ? state.cities.reduce((sum, city, i) => sum + error(city, taps[i]), 0) : ROUNDS * MAX_ERROR },
-    taps: { ...state.taps, [player]: taps },
-  }),
+  applyMove: (state, player, { type, taps }) =>
+    type === "progress"
+      ? { ...state, partial: { ...state.partial, [player]: taps } }
+      : {
+          ...state,
+          results: { ...state.results, [player]: state.cities.reduce((sum, city, i) => sum + (taps[i] ? error(city, taps[i]) : MAX_ERROR), 0) },
+          taps: { ...state.taps, [player]: taps },
+        },
 
   playerView: (state): View => state,
 
@@ -107,5 +121,5 @@ export const mapa: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", taps: [] }),
+  timeoutMove: (state, player) => ({ type: "result", taps: state.partial?.[player] ?? [] }),
 };

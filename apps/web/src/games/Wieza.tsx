@@ -10,7 +10,7 @@ interface Props {
   me: string;
   players: LobbyPlayer[];
   ranking?: string[];
-  onMove: (move: { type: "result"; stops: number[] } | { type: "progress"; height: number }) => void;
+  onMove: (move: { type: "result"; stops: number[] } | { type: "progress"; stops: number[] }) => void;
 }
 
 type Phase = "intro" | "play" | "over" | "sent";
@@ -132,7 +132,7 @@ export function Wieza({ view, me, players, ranking, onMove }: Props) {
     setStops(next);
     if (built.height < next.length) navigator.vibrate?.(VIBRATE.mistake);
     else navigator.vibrate?.(VIBRATE.place);
-    if (built.height === next.length && next.length < WIEZA_LEVELS) onMove({ type: "progress", height: built.height });
+    if (built.height === next.length && next.length < WIEZA_LEVELS) onMove({ type: "progress", stops: next });
     if (built.height < next.length || next.length >= WIEZA_LEVELS) setPhase("over");
   }
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type GameDefinition, type PlayerId, ranked, type Rng, shuffle } from "./core.ts";
 
+const TURN_SECONDS = 300;
 export const ROUNDS = 12;
 /** Tyle działań ma pierwsza runda; każda następna o jedno więcej. */
 export const START_OPS = 2;
@@ -16,13 +17,15 @@ export type Op = { op: "+" | "−" | "×"; n: number };
 export type Round = { start: number; ops: Op[] };
 /** Liczba zaliczonych rund i odchyłka odpowiedzi w pierwszej niezaliczonej. */
 export type Result = { rounds: number; diff: number };
-/** Odpowiedzi w kolejnych rozegranych rundach; pusta lista = limit czasu. */
-export type Move = { type: "result"; answers: number[] };
+/** Odpowiedzi w kolejnych rozegranych rundach; `progress` niesie dotychczasowe, na wypadek limitu czasu. */
+export type Move = { type: "result" | "progress"; answers: number[] };
 
 export interface State {
   players: PlayerId[];
   rounds: Round[];
   results: Record<PlayerId, Result>;
+  /** Odpowiedzi z ruchów `progress`: po limicie wynik liczy się z nich. Brak w partiach zapisanych przed wersją 2.4.1. */
+  partial?: Record<PlayerId, number[]>;
 }
 
 export type View = State;
@@ -72,13 +75,19 @@ export const wPamieci: GameDefinition<State, Move> = {
   minPlayers: 1,
   maxPlayers: 6,
   live: { kind: "survival" },
-  turnSeconds: 300,
-  moveSchema: z.object({ type: z.literal("result"), answers: z.array(z.number().int()).max(ROUNDS) }),
+  turnSeconds: TURN_SECONDS,
+  // Stały klucz: ruch progress nie odnawia limitu, nawet gdy gra już tylko jedna osoba.
+  turn: () => ({ key: "run", seconds: TURN_SECONDS }),
+  moveSchema: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("result"), answers: z.array(z.number().int()).max(ROUNDS) }),
+    z.object({ type: z.literal("progress"), answers: z.array(z.number().int()).min(1).max(ROUNDS) }),
+  ]),
 
   setup: (players, rng) => ({
     players,
     rounds: Array.from({ length: ROUNDS }, (_, i) => chain(rng, i + START_OPS)),
     results: {},
+    partial: {},
   }),
 
   validateMove: (state, player, { answers }) =>
@@ -87,7 +96,8 @@ export const wPamieci: GameDefinition<State, Move> = {
     answers.length <= ROUNDS &&
     answers.every((a) => Number.isInteger(a) && a >= 0 && a <= MAX_ANSWER),
 
-  applyMove: (state, player, { answers }) => {
+  applyMove: (state, player, { type, answers }) => {
+    if (type === "progress") return { ...state, partial: { ...state.partial, [player]: answers } };
     const miss = state.rounds.findIndex((round, i) => answers[i] !== value(round));
     const rounds = miss === -1 ? ROUNDS : miss;
     const diff = miss === -1 ? 0 : miss < answers.length ? Math.abs(answers[miss] - value(state.rounds[miss])) : MAX_ANSWER;
@@ -104,5 +114,5 @@ export const wPamieci: GameDefinition<State, Move> = {
 
   waitingFor: (state) => state.players.filter((p) => !(p in state.results)),
 
-  timeoutMove: () => ({ type: "result", answers: [] }),
+  timeoutMove: (state, player) => ({ type: "result", answers: state.partial?.[player] ?? [] }),
 };

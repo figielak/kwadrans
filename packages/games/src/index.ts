@@ -314,7 +314,7 @@ export {
 } from "./rybyZawody.ts";
 export { BASE as WIEZA_BASE, build as wiezaBuild, GROW_FROM as WIEZA_GROW_FROM, left as wiezaLeft, LEVELS as WIEZA_LEVELS, MAX_STOP_MS as WIEZA_MAX_STOP_MS, MIN_WIDTH as WIEZA_MIN_WIDTH, START_WIDTH as WIEZA_START_WIDTH, type View as WiezaView } from "./wieza.ts";
 export { ACCEPT_PX as SRODEK_ACCEPT_PX, COUNTED as SRODEK_COUNTED, dropped as srodekDropped, error as srodekError, KINDS as SRODEK_KINDS, type Line as SrodekLine, lines as srodekLines, nearest as srodekNearest, pointAt as srodekPointAt, total as srodekTotal, offset as srodekOffset, type Point as SrodekPoint, project as srodekProject, ROUNDS as SRODEK_ROUNDS, type View as SrodekView } from "./srodek.ts";
-export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
+export { ASPECT as MAPA_ASPECT, distance as mapaDistance, error as mapaError, locate as mapaLocate, MAX_ERROR as MAPA_MAX_ERROR, place as mapaPlace, type Point as MapaPoint, ROUNDS as MAPA_ROUNDS, type View as MapaView } from "./mapa.ts";
 export { OUTLINE as MAPA_OUTLINE } from "./mapa-dane.ts";
 export { DURATION_MS as STOJ_DURATION_MS, ERROR_COST as STOJ_ERROR_COST, FAST_MS as STOJ_FAST_MS, MIN_REACTION_MS as STOJ_MIN_REACTION_MS, oldScore as stojOldScore, points as stojPoints, SCHEDULE as STOJ_SCHEDULE, score as stojScore, VISIBLE as STOJ_VISIBLE, type View as StojView } from "./stoj.ts";
 export { BEATS as RYTM_BEATS, deviation as rytmDeviation, GUARD_MS as RYTM_GUARD_MS, TAPS as RYTM_TAPS, type View as RytmView, windowOf as rytmWindow } from "./rytm.ts";
