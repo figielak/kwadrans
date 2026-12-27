@@ -569,6 +569,14 @@ html {
   }
 }
 
+/* Sala imprezy: ktoś usiadł przy stole, więc jego krzesło dosuwa się od zewnątrz (`--from`: z góry albo z dołu). */
+@keyframes chair-in {
+  from {
+    transform: translateY(var(--from));
+    opacity: 0;
+  }
+}
+
 /* Klocki: pole zamkniętej linii błyska jasno, rośnie i znika; fala biegnie od klocka przez animation-delay. */
 @keyframes klocki-clear {
   30% {

@@ -1,7 +1,7 @@
 import type { PartyRoom, PartyView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import { endNote, hallGroups, hallLine, hallRows, personStatus, tableState } from "./hall.ts";
+import { endNote, hallGroups, hallLine, hallRows, newSeats, personStatus, tableState } from "./hall.ts";
 
 // 35-09: sala imprezy. Ludzi odróżnia nick i inicjał, nie kolor: kolorów graczy jest tylko sześć, więc mają je tylko krzesła przy stole.
 vi.hoisted(() => {
@@ -20,6 +20,20 @@ function view(people: number, tables: PartyRoom[] = [], over: Partial<PartyView>
   };
 }
 const render = (v: PartyView | null, silent = false) => renderToStaticMarkup(<Hall code="ABCD" view={v} silent={silent} onTable={async () => {}} onAdmin={async () => {}} onLeave={() => {}} />);
+
+describe("nowi przy stole", () => {
+  const seats = (...nicks: string[]) => nicks.map((nick) => ({ nick, color: "#3b9eff", connected: true }));
+  test("pierwszy widok jest zastany, potem nowy jest tylko ten, kto usiadł", () => {
+    const before = [table({ players: seats("Ola", "Kuba") })];
+    expect([...newSeats(null, before)]).toEqual([]);
+    expect([...newSeats(before, [table({ players: seats("Ola", "Kuba", "Iga") })])]).toEqual(["STOL/Iga"]);
+  });
+  test("przesunięcie po czyimś wyjściu i start partii nie udają dosiadania, przejście do innego stołu tak", () => {
+    const before = [table({ players: seats("Ola", "Kuba") }), table({ code: "DRUG", players: [] })];
+    expect([...newSeats(before, [table({ phase: "playing", players: seats("Kuba") })])]).toEqual([]);
+    expect([...newSeats(before, [table({ players: seats("Kuba") }), table({ code: "DRUG", players: seats("Ola") })])]).toEqual(["DRUG/Ola"]);
+  });
+});
 
 describe("stół na sali", () => {
   test("stan i akcja: wolne miejsce, trwająca partia, komplet", () => {

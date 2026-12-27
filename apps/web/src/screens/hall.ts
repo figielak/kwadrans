@@ -40,6 +40,14 @@ export function personStatus({ status, table }: PartyPerson, tables: PartyRoom[]
   return (gameId && GAMES[gameId]?.name) || "przy stole";
 }
 
+/** Kto usiadł od poprzedniego widoku: klucze `seatKey`. Bez poprzedniego widoku wszyscy są zastani. */
+export function newSeats(before: PartyRoom[] | null, now: PartyRoom[]): Set<string> {
+  const keys = (tables: PartyRoom[]) => tables.flatMap((t) => t.players.map((p) => seatKey(t.code, p.nick)));
+  const seated = new Set(before ? keys(before) : keys(now));
+  return new Set(keys(now).filter((key) => !seated.has(key)));
+}
+export const seatKey = (table: string, nick: string) => `${table}/${nick}`;
+
 /** Podium i mój wiersz, jeśli na nim nie stoję; kto nie ma punktów, tego tu nie ma. */
 export function hallRows(standings: PartyTableRow[], me: MemberId): { top: PartyTableRow[]; mine?: PartyTableRow } {
   const scored = standings.filter((row) => row.points > 0);

@@ -2,7 +2,7 @@ import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction
 import { CaretDown, CaretRight, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
-import { endNote, hallGroups, hallLine, hallRows, personStatus, tableState } from "./hall.ts";
+import { endNote, hallGroups, hallLine, hallRows, newSeats, personStatus, seatKey, tableState } from "./hall.ts";
 import { calm, ease } from "./motion.ts";
 import { Podium } from "./Podium.tsx";
 import { GameScene } from "./scenes.tsx";
@@ -24,7 +24,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   onAdmin: (action: PartyAdminAction) => Promise<void>;
   onLeave: () => void;
 }) {
-  const { view, spots, settled } = useCalmView(latest);
+  const { view, spots, settled, measure } = useCalmView(latest);
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
   const { element: copied, copy } = useShare();
@@ -32,6 +32,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   const personSheet = useRef<HTMLDialogElement>(null);
   const endSheet = useRef<HTMLDialogElement>(null);
   const fresh = useFresh(view ? view.people.map((p) => p.id) : null);
+  const arrived = useNewSeats(view);
   /** „Nie teraz”: numery zaproszeń schowanych w tym telefonie. */
   const [declined, setDeclined] = useState<number[]>([]);
   const invites = (view?.invites ?? []).filter((invite) => !declined.includes(invite.id));
@@ -56,7 +57,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   const person = view?.people.find((p) => p.id === picked);
   const { sit: open, busy: taken } = hallGroups(view?.tables ?? []);
   const playing = taken.filter((t) => t.phase === "playing").length;
-  const tile = (table: PartyRoom) => <TableTile key={table.code} table={table} disabled={busy} onSit={() => settled() && sit(table.code)} />;
+  const tile = (table: PartyRoom) => <TableTile key={table.code} table={table} arrived={arrived} disabled={busy} onSit={() => settled() && sit(table.code)} />;
   const points = view ? hallRows(view.standings, view.me) : null;
   const free = view?.people.filter((p) => p.status === "hall" && p.id !== view.me) ?? [];
   const pointsOf = new Map(view?.standings.map((row) => [row.id, row.points]));
@@ -112,11 +113,11 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
                 <EmptyTable disabled={busy} onSit={() => settled() && sit()} />
               </>
             )}
-            {open.length > 0 && <h2 key="open" className="section-title">Możesz usiąść</h2>}
+            {open.length > 0 && <h2 key="open" data-glide="open" className="section-title">Możesz usiąść</h2>}
             {[
               ...open.map(tile),
               taken.length > 0 && (
-                <div key="taken" className={`flex items-baseline justify-between gap-3 ${open.length ? "mt-2" : ""}`}>
+                <div key="taken" data-glide="taken" className={`flex items-baseline justify-between gap-3 ${open.length ? "mt-2" : ""}`}>
                   <h2 className="section-title">{playing ? "Grają" : "Pełne stoły"}</h2>
                   {playing > 0 && <span className="label">{plural(playing, "partia", "partie", "partii")}</span>}
                 </div>
@@ -127,7 +128,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
 
           {free.length > 0 && (
             <section className="flex flex-col gap-2" aria-labelledby="hall-people">
-              <div className="flex items-baseline justify-between gap-3">
+              <div data-glide="people" className="flex items-baseline justify-between gap-3">
                 <h2 id="hall-people" className="section-title">Wolni teraz</h2>
                 <span className="font-mono text-[13px] text-fg-muted tabular-nums">{free.length}</span>
               </div>
@@ -137,13 +138,15 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
 
           {view.matches > 0 && points && points.top.length > 0 && (
             <section className="flex flex-col gap-2" aria-labelledby="hall-points">
-              <div className="flex items-baseline justify-between gap-3">
+              <div data-glide="points" className="flex items-baseline justify-between gap-3">
                 <h2 id="hall-points" className="section-title">Punkty</h2>
                 <span className="label">{plural(view.matches, "partia", "partie", "partii")}</span>
               </div>
-              <Podium live standings={points.top} className="h-36" />
+              <div data-glide="podium">
+                <Podium live standings={points.top} className="h-36" />
+              </div>
               {points.mine && (
-                <p className="flex min-h-11 items-center gap-3 rounded-chip bg-surface px-3.5 text-sm font-bold">
+                <p data-glide="mine" className="flex min-h-11 items-center gap-3 rounded-chip bg-surface px-3.5 text-sm font-bold">
                   <span className="shrink-0 font-mono text-fg-muted tabular-nums">{points.mine.place}.</span>
                   <span className="min-w-0 flex-1 truncate">{points.mine.nick} (ty)</span>
                   <span className="font-mono tabular-nums">{points.mine.points}</span>
@@ -153,8 +156,8 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
           )}
 
           {!alone && (
-            <details className="group flex flex-col">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-btn bg-surface px-3.5 py-2 text-sm font-bold press [&::-webkit-details-marker]:hidden">
+            <details className="group flex flex-col" onToggle={measure}>
+              <summary data-glide="everyone" className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-btn bg-surface px-3.5 py-2 text-sm font-bold press [&::-webkit-details-marker]:hidden">
                 Wszyscy · {view.people.length}
                 <CaretDown size={18} className="text-fg-muted group-open:rotate-180" aria-hidden />
               </summary>
@@ -162,7 +165,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
             </details>
           )}
 
-          <button type="button" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => copy(`${location.origin}/impreza/${code}`, "Skopiowano adres na telewizor")}>
+          <button type="button" data-glide="tv" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => copy(`${location.origin}/impreza/${code}`, "Skopiowano adres na telewizor")}>
             <Television size={22} className="shrink-0 text-fg-muted" aria-hidden />
             <span className="flex min-w-0 flex-1 flex-col leading-tight">
               <span className="text-sm font-bold">Tabela na telewizorze</span>
@@ -172,7 +175,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
             </span>
           </button>
           {view.admin && (
-            <button type="button" className="min-h-12 self-center px-4 text-sm text-fg-muted underline underline-offset-4" onClick={() => endSheet.current?.showModal()}>
+            <button type="button" data-glide="end" className="min-h-12 self-center px-4 text-sm text-fg-muted underline underline-offset-4" onClick={() => endSheet.current?.showModal()}>
               Zakończ imprezę
             </button>
           )}
@@ -251,14 +254,19 @@ function Avatar({ label, admin, away }: { label: string; admin: boolean; away: b
 
 /** Tyle ms po przestawieniu kafli dotknięcie jeszcze celuje w poprzedni układ, więc się nie liczy. */
 const SETTLE_MS = 300;
+type Spot = { x: number; y: number };
+const NOBODY = new Set<string>();
 
-/** Stoły i osoby zmieniają miejsce same, co odpytanie sali: pod palcem stoją, a po puszczeniu przejeżdżają. */
+/**
+ * Stoły i osoby zmieniają miejsce same, co odpytanie sali: pod palcem stoją, a po puszczeniu przejeżdżają.
+ * Reszta kolumny (`data-glide`: nagłówki, podium, wiersze pod nim) jedzie razem z nimi. `data-glide` dostaje tylko element bez przejeżdżających dzieci, bo ruch by się zsumował.
+ */
 function useCalmView(latest: PartyView | null) {
   const [held, setHeld] = useState(false);
   const shown = useRef(latest);
   if (!held) shown.current = latest;
   const spots = useRef<HTMLDivElement>(null);
-  const places = useRef(new Map<string, { x: number; y: number }>());
+  const places = useRef(new Map<string, Spot>());
   const movedAt = useRef(-SETTLE_MS);
   useEffect(() => {
     let timer = 0;
@@ -279,31 +287,45 @@ function useCalmView(latest: PartyView | null) {
       for (const [type, act] of events) window.removeEventListener(type, act);
     };
   }, []);
+  // Rozwinięcie listy samo przestawia to, co pod nią: nowe miejsca zapamiętujemy bez przejazdu.
+  const measure = () => {
+    // `offsetTop`, nie prostokąt: trwający przejazd i przewinięcie nie zmieniają pomiaru. Zwinięta lista stoi w miejscu.
+    const nodes = [...(spots.current?.querySelectorAll<HTMLElement>("[data-spot], [data-glide]") ?? [])].filter((node) => !node.closest("details:not([open]) > ul"));
+    const now = nodes.map((node) => ({ node, key: node.dataset.spot ?? `glide:${node.dataset.glide}`, x: node.offsetLeft, y: node.offsetTop }));
+    places.current = new Map(now.map(({ key, x, y }) => [key, { x, y }]));
+    return now;
+  };
   useLayoutEffect(() => {
     const from = places.current;
-    // `offsetTop`, nie prostokąt: trwający przejazd i przewinięcie nie zmieniają pomiaru. Zwinięta lista stoi w miejscu.
-    const nodes = [...(spots.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])].filter((node) => !node.closest("details:not([open])"));
-    places.current = new Map(nodes.map((node) => [node.dataset.spot!, { x: node.offsetLeft, y: node.offsetTop }]));
-    for (const node of nodes) {
-      const before = from.get(node.dataset.spot!);
-      const x = before ? before.x - node.offsetLeft : 0;
-      const y = before ? before.y - node.offsetTop : 0;
+    for (const { node, key, ...at } of measure()) {
+      const before = from.get(key);
+      const x = before ? before.x - at.x : 0;
+      const y = before ? before.y - at.y : 0;
       if (!x && !y) continue;
-      movedAt.current = performance.now();
+      // Nagłówek ani podium nie są celem dotknięcia, więc same nie wstrzymują stołów i osób.
+      if (node.dataset.spot) movedAt.current = performance.now();
       if (!calm()) node.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: 260, easing: ease("settle") });
     }
   });
-  return { view: shown.current, spots, settled: () => performance.now() - movedAt.current > SETTLE_MS };
+  return { view: shown.current, spots, settled: () => performance.now() - movedAt.current > SETTLE_MS, measure };
+}
+
+/** Krzesła zajęte w ostatnim widoku; przy następnym nikt z nich nie jest już nowy, więc przesiadka po czyimś wyjściu ani powrót stołu z partii nie udaje dosiadania. */
+function useNewSeats(view: PartyView | null) {
+  const last = useRef<{ view: PartyView; arrived: Set<string> } | null>(null);
+  if (view && last.current?.view !== view) last.current = { view, arrived: newSeats(last.current?.view.tables ?? null, view.tables) };
+  return last.current?.arrived ?? NOBODY;
 }
 
 /** Krzesła w kolejności siadania: naprzeciw siebie, najpierw środkowe. Liczby to numery miejsc przy stole. */
 const CHAIRS = { top: [2, 0, 4], bottom: [5, 1, 3] };
 
 /** Stół z wolnym miejscem widziany z góry: blat z grą i krzesła dookoła. Trwająca partia i komplet to niższy wiersz. */
-function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boolean; onSit: () => void }) {
+function TableTile({ table, arrived, disabled, onSit }: { table: PartyRoom; arrived: Set<string>; disabled: boolean; onSit: () => void }) {
   const { title, note, action, open } = tableState(table);
   const playing = table.phase === "playing";
   const seated = open && !playing;
+  const isNew = (nick: string) => arrived.has(seatKey(table.code, nick));
   const nicks = table.players.map((p) => p.nick).join(", ");
   const scene = `${seated ? "w-20" : "w-16"} shrink-0`;
   const picture = table.gameId ? (
@@ -330,7 +352,7 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
     >
       {seated ? (
         <>
-          <Chairs side="top" players={table.players} seats={table.players.length + table.free} />
+          <Chairs side="top" players={table.players} seats={table.players.length + table.free} isNew={isNew} />
           <span className="flex items-center gap-3 rounded-tile bg-raised p-3">
             {picture}
             <span className="flex min-w-0 flex-1 flex-col gap-1.5 leading-tight">
@@ -341,7 +363,7 @@ function TableTile({ table, disabled, onSit }: { table: PartyRoom; disabled: boo
               </span>
             </span>
           </span>
-          <Chairs side="bottom" players={table.players} seats={table.players.length + table.free} />
+          <Chairs side="bottom" players={table.players} seats={table.players.length + table.free} isNew={isNew} />
         </>
       ) : (
         <>
@@ -381,21 +403,21 @@ function EmptyTable({ disabled, onSit }: { disabled: boolean; onSit: () => void 
   );
 }
 
-const Chairs = ({ side, players, seats }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number }) => (
+const Chairs = ({ side, players, seats, isNew }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number; isNew?: (nick: string) => boolean }) => (
   <span className="grid grid-cols-3 gap-2 px-4">
-    {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} />)}
+    {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
   </span>
 );
 
-/** Krzesło z oparciem od zewnątrz: zajęte ma nick i kolor gracza z pokoju, wolne przerywany obrys; rozłączona osoba trzyma miejsce samym obrysem. */
-function Chair({ side, player, there }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean }) {
+/** Krzesło z oparciem od zewnątrz: zajęte ma nick i kolor gracza z pokoju, wolne przerywany obrys; rozłączona osoba trzyma miejsce samym obrysem. Kto właśnie usiadł, dosuwa się od zewnątrz. */
+function Chair({ side, player, there, arrived }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean; arrived: boolean }) {
   if (!there) return <span />;
   const back = side === "top" ? "rounded-t-chip rounded-b-pip" : "rounded-t-pip rounded-b-chip";
   if (!player) return <span data-seat="free" className={`h-7 border-[1.5px] border-dashed border-line-2 ${back}`} />;
   return (
     <span
       data-seat="taken"
-      className={`h-7 truncate border-[1.5px] px-2 text-center text-xs leading-[25px] ${back} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
+      className={`h-7 truncate border-[1.5px] px-2 text-center text-xs leading-[25px] ${back} ${arrived ? `animate-[chair-in_0.22s_var(--ease-settle)] ${side === "top" ? "[--from:-8px]" : "[--from:8px]"}` : ""} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
       style={player.connected ? { borderColor: player.color, backgroundColor: player.color } : { borderColor: player.color }}
     >
       {player.nick}
