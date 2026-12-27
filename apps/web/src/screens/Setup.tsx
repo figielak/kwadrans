@@ -6,7 +6,7 @@ import { useDuelScores } from "./Duels.tsx";
 import { onRadioKeys } from "./radios.ts";
 import { RulesButton } from "./HowToPlay.tsx";
 import { MiniTile, SECTIONS } from "./MiniGames.tsx";
-import { calm, useFlight } from "./motion.ts";
+import { calm, cameUnseen, useFlight } from "./motion.ts";
 import { plural } from "./Records.tsx";
 import { GameScene } from "./scenes.tsx";
 import { Screen, type Send, TopBar, useStuck } from "./ui.tsx";
@@ -36,13 +36,18 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   // Kafel z lobby „otwiera się” w ten ekran: jego scenka leci na swoje miejsce w karcie.
   const scene = useRef<HTMLDivElement>(null);
   const flight = useFlight();
-  useLayoutEffect(() => flight.arrive(scene.current), []);
+  // Gość niczego nie dotknął, więc gdy kafla nie widział, karta gry wskakuje sama.
+  const [dealt, setDealt] = useState(false);
+  useLayoutEffect(() => {
+    if (cameUnseen(def.id)) setDealt(true);
+    return flight.arrive(scene.current, def.id);
+  }, []);
   return (
     <Screen name="setup" dropped={dropped}>
       <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave} />
 
       {/* Karta gry: scenka mówi, w co zaraz gramy; „Jak grać” to przycisk, bo rozwijany wiersz spychał tryby pod tacę (L-19). */}
-      <section className="tile flex flex-col gap-2 p-3">
+      <section className={`tile flex flex-col gap-2 p-3 ${dealt ? "animate-[card-in_0.35s_ease-out]" : ""}`}>
         <div className="flex items-center gap-3">
           <div ref={scene} className="w-24 shrink-0">
             <GameScene id={def.id} />

@@ -58,10 +58,10 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PARTY_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDuelScores } from "./Duels.tsx";
 import { useInvite } from "./Invite.tsx";
-import { carry } from "./motion.ts";
+import { carry, keepScenes } from "./motion.ts";
 import { GameScene } from "./scenes.tsx";
 import { GuestWish, WishStrip } from "./Wishes.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -95,16 +95,24 @@ interface Props {
   onMini: () => void;
 }
 
-export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
-  if (!view) {
-    return (
-      <Screen dropped={dropped}>
-        <p role="status" className="py-6 text-center text-fg-muted">
-          Wczytywanie…
-        </p>
-      </Screen>
-    );
-  }
+export function Lobby({ view, ...props }: Props) {
+  if (view) return <OpenLobby view={view} {...props} />;
+  return (
+    <Screen dropped={props.dropped}>
+      <p role="status" className="py-6 text-center text-fg-muted">
+        Wczytywanie…
+      </p>
+    </Screen>
+  );
+}
+
+function OpenLobby({ view, me, dropped, send, onLeave, onMini }: Props & { view: RoomView }) {
+  const tiles = useRef<HTMLDivElement>(null);
+  // Grę wybiera gospodarz, a ekran zmienia się wszystkim: scenka leci z kafla także u gościa.
+  useLayoutEffect(() => {
+    const node = tiles.current;
+    return () => keepScenes(node);
+  }, []);
   const isHost = view.hostId === me;
   const wishes = wishDots(view);
   const myWish = view.wishes[me];
@@ -144,32 +152,34 @@ export function Lobby({ view, me, dropped, send, onLeave, onMini }: Props) {
         )}
       </section>
       {alone && <p className="text-sm text-fg-muted">Przygaszone gry ruszą, gdy ktoś dołączy.</p>}
-      {groups.map(({ title, games }) => (
-        <section key={title}>
-          <h2 className="label mb-2">{title}</h2>
-          {title === "Zawody" && isHost && <CupTile dim={alone} onClick={() => send("pickCup")} />}
-          <div className="grid grid-cols-3 gap-2">
-            {games.map((g) => (
-              <GameTile
-                key={g.id}
-                game={g}
-                players={count}
-                picked={isHost ? undefined : myWish === g.id}
-                color={view.players.find((p) => p.id === me)?.color}
-                wishes={wishes[g.id]}
-                onClick={(tile) => {
-                  navigator.vibrate?.(VIBRATE.pick);
-                  if (isHost) {
-                    carry(tile.querySelector("[data-scene]"));
-                    send("pickGame", { gameId: g.id });
-                  }
-                  else wish(g.id);
-                }}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      <div ref={tiles} className="contents">
+        {groups.map(({ title, games }) => (
+          <section key={title}>
+            <h2 className="label mb-2">{title}</h2>
+            {title === "Zawody" && isHost && <CupTile dim={alone} onClick={() => send("pickCup")} />}
+            <div className="grid grid-cols-3 gap-2">
+              {games.map((g) => (
+                <GameTile
+                  key={g.id}
+                  game={g}
+                  players={count}
+                  picked={isHost ? undefined : myWish === g.id}
+                  color={view.players.find((p) => p.id === me)?.color}
+                  wishes={wishes[g.id]}
+                  onClick={(tile) => {
+                    navigator.vibrate?.(VIBRATE.pick);
+                    if (isHost) {
+                      carry(tile.querySelector("[data-scene]"));
+                      send("pickGame", { gameId: g.id });
+                    }
+                    else wish(g.id);
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
       {note && <p className="text-sm text-fg-muted">{note}</p>}
       {/* W tym samym miejscu, gdzie na ekranie gry jest „Zagraj”. */}
       <StickyBar className="mt-auto">{isHost ? <HostTray view={view} send={send} alone={alone} /> : <GuestWish view={view} me={me} send={send} />}</StickyBar>
