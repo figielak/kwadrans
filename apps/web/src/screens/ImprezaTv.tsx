@@ -100,6 +100,7 @@ export function TvScreen({ view, board = view, silent, show, leaving = false }: 
   const layout = tvLayout(view.tables.length);
   const played = board.last.length > 0;
   const empty = view.tables.length === 0;
+  const tables = useGlide<HTMLUListElement>(`${layout.cols} ${layout.tile}`);
   return (
     <Frame>
       <header className="flex items-center justify-between gap-8">
@@ -132,7 +133,7 @@ export function TvScreen({ view, board = view, silent, show, leaving = false }: 
             {empty ? (
               <Join code={view.code} rows={5} />
             ) : (
-              <ul className={`grid min-h-0 flex-1 auto-rows-[minmax(0,15rem)] content-start gap-3 ${COLS[layout.cols]}`}>
+              <ul ref={tables} className={`relative grid min-h-0 flex-1 auto-rows-[minmax(0,15rem)] content-start gap-3 ${COLS[layout.cols]}`}>
                 {view.tables.map((table) => <TvTable key={table.code} table={table} layout={layout} />)}
               </ul>
             )}
@@ -215,7 +216,7 @@ function TvTable({ table, layout: { tile } }: { table: PartyRoom; layout: TvLayo
     );
   const beside = tile === "big" || tile === "row";
   return (
-    <li className={`flex min-w-0 overflow-hidden rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${beside ? `items-center px-4 ${tile === "big" ? "gap-6 py-3" : "gap-4 py-2"}` : `flex-col justify-center px-4 ${tile === "dense" ? "py-1.5" : "gap-1 py-2.5"}`}`}>
+    <li data-row={table.code} className={`flex min-w-0 overflow-hidden rounded-tile ${playing ? "bg-raised" : "bg-surface"} ${beside ? `items-center px-4 ${tile === "big" ? "gap-6 py-3" : "gap-4 py-2"}` : `flex-col justify-center px-4 ${tile === "dense" ? "py-1.5" : "gap-1 py-2.5"}`}`}>
       {beside && scene(tile === "big" ? "w-44" : "w-28")}
       {beside ? (
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -316,15 +317,16 @@ function Duels({ duels }: { duels: PartyTvView["duels"] }) {
 /** Przed pierwszą partią miejsca z zerem nic nie mówią: zamiast nich widać, kto gdzie siedzi. */
 function Guests({ rows, tables }: { rows: PartyTvRow[]; tables: PartyRoom[] }) {
   const many = rows.length > 10;
+  const list = useGlide<HTMLUListElement>(many ? "2" : "1");
   return (
     <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-labelledby="tv-guests">
       <h2 id="tv-guests" className={HEADING}>Na imprezie</h2>
-      <ul className={`grid rounded-tile bg-surface px-6 py-2 ${many ? "grid-cols-2 gap-x-6 text-xl leading-snug" : rows.length <= ROOMY ? "text-4xl" : "text-2xl"}`}>
+      <ul ref={list} className={`relative grid rounded-tile bg-surface px-6 py-2 ${many ? "grid-cols-2 gap-x-6 text-xl leading-snug" : rows.length <= ROOMY ? "text-4xl" : "text-2xl"}`}>
         {rows.map((row) => {
           const table = tables.find((t) => t.players.some((p) => p.nick === row.nick));
           const color = table?.players.find((p) => p.nick === row.nick)?.color;
           return (
-            <li key={row.id} className="flex items-center gap-3" style={{ height: many ? "2rem" : rowHeight(rows.length) }}>
+            <li key={row.id} data-row={row.id} className="flex items-center gap-3" style={{ height: many ? "2rem" : rowHeight(rows.length) }}>
               <span className="size-3 shrink-0 rounded-full border-2 border-line-2" style={color ? { borderColor: color, backgroundColor: color } : undefined} aria-hidden />
               <span className={`min-w-0 flex-1 truncate ${table ? "" : "text-fg-muted"}`}>{row.nick}</span>
               {!many && <span className="shrink-0 text-lg text-fg-muted">{table ? (table.gameId ? tableState(table).title : "przy stole") : "bez stołu"}</span>}
@@ -346,7 +348,7 @@ function Standings({ rows }: { rows: PartyTvRow[] }) {
     return () => clearInterval(timer);
   }, [several]);
   const page = pages.length ? turn % pages.length : 0;
-  const list = useGlide();
+  const list = useGlide<HTMLOListElement>();
   const from = fixed.length + page * fixed.length + 1;
   return (
     <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-labelledby="tv-points">
@@ -383,19 +385,24 @@ function Row({ row, of }: { row: PartyTvRow; of: number }) {
   );
 }
 
-/** Po zmianie tabeli wiersz przejeżdża na nowe miejsce, a nowy na stronie pojawia się z przezroczystości. */
-function useGlide() {
-  const list = useRef<HTMLOListElement>(null);
-  const places = useRef<Map<string, number> | null>(null);
+/**
+ * Element z `data-row` przejeżdża na nowe miejsce listy (`relative`), a nowy pojawia się z przezroczystości; pierwszy widok stoi od razu.
+ * Zmiana `layout` (inny rodzaj kafla, inna liczba kolumn) przestawia wszystko bez przejazdu, bo to już inny układ.
+ */
+function useGlide<T extends HTMLElement>(layout = "") {
+  const list = useRef<T>(null);
+  const last = useRef<{ layout: string; places: Map<string, { x: number; y: number }> } | null>(null);
   useLayoutEffect(() => {
-    const from = places.current;
+    const from = last.current;
     const nodes = [...(list.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
-    places.current = new Map(nodes.map((node) => [node.dataset.row!, node.offsetTop]));
+    // Bez listy na ekranie nie ma od czego jechać: następna znowu jest zastana.
+    last.current = list.current && { layout, places: new Map(nodes.map((node) => [node.dataset.row!, { x: node.offsetLeft, y: node.offsetTop }])) };
     if (!from || calm()) return;
+    const timing = { duration: GLIDE_MS, easing: ease("settle") };
     for (const node of nodes) {
-      const before = from.get(node.dataset.row!);
-      if (before === undefined) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: GLIDE_MS, easing: ease("settle") });
-      else if (before !== node.offsetTop) node.animate([{ transform: `translateY(${before - node.offsetTop}px)` }, { transform: "none" }], { duration: GLIDE_MS, easing: ease("settle") });
+      const before = from.places.get(node.dataset.row!);
+      if (!before) node.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+      else if (from.layout === layout && (before.x !== node.offsetLeft || before.y !== node.offsetTop)) node.animate([{ transform: `translate(${before.x - node.offsetLeft}px, ${before.y - node.offsetTop}px)` }, { transform: "none" }], timing);
     }
   });
   return list;
