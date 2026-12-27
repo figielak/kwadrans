@@ -1327,10 +1327,13 @@ export function useKeyboardOpen() {
   return open;
 }
 
-/** Zastany stan pokazujemy od razu; `isNew` mówi, czy element pojawił się po montażu i może dostać animację pojawienia. */
-export function useFresh<K>(present: Iterable<K>) {
+/**
+ * Zastany stan pokazujemy od razu; `isNew` mówi, czy element pojawił się po montażu i może dostać animację pojawienia.
+ * `null`: stanu jeszcze nie ma, a zastany będzie dopiero pierwszy otrzymany.
+ */
+export function useFresh<K>(present: Iterable<K> | null) {
   const seen = useRef<Set<K> | null>(null);
-  seen.current = seenAtMount(seen.current, present);
+  if (present) seen.current = seenAtMount(seen.current, present);
   const initial = seen.current;
-  return { isNew: (k: K) => !initial.has(k) };
+  return { isNew: (k: K) => !!initial && !initial.has(k) };
 }

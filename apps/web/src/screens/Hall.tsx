@@ -31,7 +31,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   const [picked, setPicked] = useState<MemberId | null>(null);
   const personSheet = useRef<HTMLDialogElement>(null);
   const endSheet = useRef<HTMLDialogElement>(null);
-  const fresh = useFresh(view ? view.people.map((p) => p.id) : []);
+  const fresh = useFresh(view ? view.people.map((p) => p.id) : null);
   /** „Nie teraz”: numery zaproszeń schowanych w tym telefonie. */
   const [declined, setDeclined] = useState<number[]>([]);
   const invites = (view?.invites ?? []).filter((invite) => !declined.includes(invite.id));
