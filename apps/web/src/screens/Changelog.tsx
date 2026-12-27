@@ -4,6 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.5.1",
+    title: "Impreza: wyniki na telewizorze i powrót kodem",
+    date: "2026-12-27",
+    changes: [
+      "Po aktualizacji strony powrót kodem do prawie pełnego pokoju albo stołu imprezy nie blokuje go już dla następnych osób. Wcześniej widziały, że jest pełny, choć było wolne miejsce",
+      "Podsumowanie imprezy na telewizorze mieści się w całości, także ze wszystkimi tytułami. Wcześniej ostatni tytuł i dół podium uciekały poza ekran",
+    ],
+  },
+  {
     version: "2.5.0",
     title: "Impreza do 30 osób",
     date: "2026-12-27",
