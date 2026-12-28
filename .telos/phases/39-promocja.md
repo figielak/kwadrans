@@ -36,6 +36,8 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
 - [ ] **39-05 Load test and room limit**
   Simulated rooms on the Pi with `mem_limit: 256m`, agreed with the user first because it touches production hardware. Then set `ROOMS_PER_IP` (`apps/server/src/LobbyRoom.ts`, now 3) and a limit of all rooms, and correct `KONCEPT.md` §3.
   Accept: memory and delay for each number of rooms are written down here; the new limits have tests.
+  Script ready: `tools/load/rooms.mjs`, instructions in `tools/load/README.md`. Trial on the laptop as a plain process, no container: 20/60/120/200 active rooms (4 people each, a move every second)
+  took 85/93/116/131 MB and 3/6/11/15% of a core, move p95 at most 1 ms. The Pi has not been measured, so the limits still wait.
 - [ ] **39-06 Entry sources in the report**
   Count entries per page and matches started from them, shown on `/statystyki`.
   Accept: API test; the report shows both numbers for each source.
