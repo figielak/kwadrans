@@ -3,7 +3,7 @@ import { GAMES } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
 import { HOW_TO_PLAY } from "../screens/howToPlay.ts";
 import { PAGES } from "./pages.ts";
-import { PATHS, renderList, renderPage } from "./render.tsx";
+import { PATHS, renderList, renderPage, renderSitemap } from "./render.tsx";
 
 // 39-02: publiczne strony gier. Statyczny HTML: cała treść stoi bez JavaScriptu, a zasady i liczby pochodzą z tych samych danych co w aplikacji.
 const web = new URL("../../", import.meta.url);
@@ -86,4 +86,17 @@ test("lista gier prowadzi do każdej strony i ma własny opis", () => {
 
 test("zmieniony szablon strony głównej przerywa budowanie zamiast dać zły opis", () => {
   expect(() => renderPage("statki", template.replace("og:title", "og:tytul"))).toThrow("og:title");
+});
+
+test("mapa strony ma stronę główną i dokładnie te strony, które powstają", () => {
+  const xml = renderSitemap();
+  expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+  expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+  expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(["/", ...PATHS].map((path) => `https://games.figielak.dev${path}`));
+});
+
+test("robots.txt wpuszcza roboty i podaje adres mapy strony", () => {
+  const robots = readFileSync(new URL("public/robots.txt", web), "utf8");
+  expect(robots).toContain("Sitemap: https://games.figielak.dev/sitemap.xml");
+  expect(robots).not.toContain("Disallow: /");
 });
