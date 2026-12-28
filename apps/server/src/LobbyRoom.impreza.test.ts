@@ -1,4 +1,4 @@
-import { matchMaker } from "@colyseus/core";
+import { CloseCode, matchMaker } from "@colyseus/core";
 import { KICKED_CLOSE_CODE, MINI_GAME_IDS, PARTY_ENDED_CLOSE_CODE, PARTY_GAME_IDS, PARTY_MAX_TABLES, type RoomView } from "@kwadrans/games";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { comeBack, createRoom, fromIp, joinRoom, send, type TestSeat, view } from "./roomHarness.ts";
@@ -95,8 +95,26 @@ describe("wejście do stołu imprezy", () => {
     const p = party("A", "B", "C", "D");
     const ip = fromIp("10.9.9.9");
     for (const nick of ["A", "B", "C", "D"]) await createRoom(p.as(nick), ip);
-    for (let i = 0; i < 3; i++) await createRoom({ nick: `Z${i}` }, ip);
-    await expect(createRoom({ nick: "Z3" }, ip)).rejects.toThrow("Masz już otwarte za dużo pokoi.");
+    for (let i = 0; i < 6; i++) await createRoom({ nick: `Z${i}` }, ip);
+    await expect(createRoom({ nick: "Z6" }, ip)).rejects.toThrow("Masz już otwarte za dużo pokoi.");
+  });
+  test("81. pokój dostaje odmowę: liczą się zwykłe, solo i stoły, a do otwartych dalej można dołączać", async () => {
+    const p = party("Ala", "Ola");
+    const [ala] = await table(p, "Ala");
+    const solo = await createRoom({ nick: "Solo", solo: "stoper" }, fromIp("10.8.0.1"));
+    const rooms = [];
+    for (let i = 0; i < 78; i++) rooms.push(await createRoom({ nick: `Gracz ${i}` }, fromIp(`10.7.0.${i}`)));
+    const full = "Serwer jest teraz pełny. Spróbuj za kilka minut.";
+    const stranger = fromIp("10.8.0.2");
+    await expect(createRoom({ nick: "Nowy" }, stranger)).rejects.toThrow(full);
+    await expect(createRoom({ nick: "Nowy", solo: "stoper" }, stranger)).rejects.toThrow(full);
+    await expect(createRoom(p.as("Ola"))).rejects.toThrow(full);
+    expect(nicks(view(await joinRoom(rooms[0].roomId, { nick: "Gość" }, stranger)))).toEqual(["Gracz 0", "Gość"]);
+    expect(nicks(view(await joinRoom(ala.roomId, p.as("Ola"))))).toEqual(["Ala", "Ola"]);
+    // Zamknięty pokój zwalnia miejsce, a odmowy niczego nie zajęły, także w limicie na IP.
+    solo.socket.drop(CloseCode.CONSENTED);
+    await tick(1000);
+    expect(view(await createRoom({ nick: "Nowy" }, stranger)).players).toHaveLength(1);
   });
   test("trzynasty stół dostaje odmowę", async () => {
     const people = Array.from({ length: PARTY_MAX_TABLES + 1 }, (_, i) => `Osoba ${i}`);
