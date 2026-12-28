@@ -37,3 +37,7 @@ export const renderPage = (id: string, template: string) =>
 export const renderList = (template: string) => render(template, "/gry", LIST, <ListPage />);
 /** Strona spod adresu z `PATHS`. */
 export const renderPath = (path: string, template: string) => (path === "/gry" ? renderList(template) : renderPage(path.slice("/gry/".length), template));
+
+/** `sitemap.xml`: strona główna i wszystkie strony z `PATHS`. */
+export const renderSitemap = () =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", ...PATHS].map((path) => `  <url><loc>${ORIGIN}${path}</loc></url>\n`).join("")}</urlset>\n`;

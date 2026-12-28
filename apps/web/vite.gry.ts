@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 /** Świeży moduł przy każdym wywołaniu, więc w dev widać zmiany po odświeżeniu. */
 const load = async () => (await runnerImport<typeof import("./src/gry/render.tsx")>(join(root, "src/gry/render.tsx"), { root, configFile: false })).module;
 
-/** Publiczne strony gier (`/gry` i `/gry/<id>`) jako gotowy HTML: przy budowaniu pliki w `dist`, w dev odpowiedź serwera Vite. */
+/** Publiczne strony gier (`/gry` i `/gry/<id>`) jako gotowy HTML: przy budowaniu pliki w `dist` razem z `sitemap.xml`, w dev odpowiedź serwera Vite. */
 export const gry = (): Plugin => {
   let outDir = "";
   return {
@@ -30,7 +30,8 @@ export const gry = (): Plugin => {
       });
     },
     async writeBundle() {
-      const { PATHS, renderPath } = await load();
+      const { PATHS, renderPath, renderSitemap } = await load();
+      await writeFile(join(outDir, "sitemap.xml"), renderSitemap());
       const template = await readFile(join(outDir, "index.html"), "utf8");
       for (const path of PATHS) {
         // `/gry` to także katalog ze stronami, więc lista leży w jego środku.

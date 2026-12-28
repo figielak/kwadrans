@@ -509,8 +509,12 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
       <header className="-mt-3 -mr-2 flex items-center gap-2">
         <Logo />
         <h1 className="flex-1 text-[22px] font-extrabold tracking-[-0.03em] lowercase">Kwadrans</h1>
+        {/* Publiczne strony gier: w nagłówku, bo pod „Sam” przy 360×640 nie ma już miejsca nad tacą. */}
+        <a href="/gry" className={`label inline-flex min-h-12 shrink-0 items-center whitespace-nowrap ${editing ? "mr-2" : ""}`}>
+          Poznaj wszystkie gry
+        </a>
         {!editing && (
-          <button type="button" data-spot="profil" className="grid size-12 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
+          <button type="button" data-spot="profil" className="grid size-12 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
             <span className="grid size-9 place-items-center rounded-full bg-raised text-[15px] font-extrabold" aria-hidden>
               {initials([nick])[0]}
             </span>
