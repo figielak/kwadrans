@@ -4,6 +4,7 @@ import {
   actRybyAttempt, publicRybyAttempt, readRybySave, RYBY_CONTEST, type RybyAttempt, type RybyContestAction, type RybyContestRefusal, type RybyContestRow, rybyContestTable, type RybyContestView, rybyContestWater, type RybyEvent,
   type RybyWater, startRybyAttempt,
 } from "@kwadrans/games";
+import { visible } from "./hidden.ts";
 
 type Rng = () => number;
 type Answer = { events: RybyEvent[] } | { refusal: RybyContestRefusal };
@@ -48,7 +49,7 @@ export function openContest(db: DatabaseSync, transaction: (fn: () => void) => v
   const selectAttempts = db.prepare("SELECT no, state, points, landed, casts, ended FROM ryby_attempts WHERE week = ? AND profile = ? ORDER BY no");
   const insertAttempt = db.prepare("INSERT INTO ryby_attempts VALUES (?, ?, ?, ?, 0, 0, 0, ?, NULL)");
   const updateAttempt = db.prepare("UPDATE ryby_attempts SET state = ?, points = ?, landed = ?, casts = ?, ended = ? WHERE week = ? AND profile = ? AND no = ?");
-  const selectRows = db.prepare("SELECT a.profile, p.nick, a.points FROM ryby_attempts a JOIN ryby_profiles p ON p.id = a.profile WHERE a.week = ? ORDER BY a.started, a.profile");
+  const selectRows = db.prepare(`SELECT a.profile, p.nick, a.points FROM ryby_attempts a JOIN ryby_profiles p ON p.id = a.profile WHERE a.week = ? AND ${visible("nick_key(p.nick)")} ORDER BY a.started, a.profile`);
 
   const weekRow = (week: number) => selectWeek.get(week) as { water: RybyWater; secret: string } | undefined;
   /** Wiersz tygodnia powstaje przy pierwszym podejściu. */

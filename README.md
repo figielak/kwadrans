@@ -137,6 +137,12 @@ Konkretna wersja albo powrót do starszej: `scripts/kwadrans-version.sh <sha>`, 
 nie ręcznie na Pi.
 Baza, kopie i odtwarzanie od zera: `docs/services/kwadrans.md` w `homelab`.
 
+Ukrycie nicku w rankingach, rekordach, profilach i „Na ryby” (partie zostają w bazie, działa od razu, bez restartu; nick bez różnicy wielkości liter i polskich znaków):
+
+```sh
+ssh castle docker exec kwadrans node apps/server/src/nicki.ts ukryj obraźliwy_nick   # albo: pokaz obraźliwy_nick, lista
+```
+
 Kontener ma system plików tylko do odczytu: serwer może pisać tylko w `/app/data` (baza) i `/tmp` (znika przy restarcie).
 
 Utworzenie tunelu od nowa, gdy nie ma kopii `credentials.json` (bez Zero Trust; domena `figielak.dev` jest na koncie Cloudflare),

@@ -583,10 +583,11 @@ describe("restart poza partią", () => {
 describe("granice odtwarzania", () => {
   test("limit pokoi na IP przeżywa restart", async () => {
     const who = ip("10.0.0.7");
-    const opened = [await open(1, who), await open(1, who), await open(1, who)];
-    expect(await restart(opened.map((o) => o.roomId), opened.flatMap((o) => o.seats))).toBe(3);
-    const fourth = await matchMaker.create("lobby", { nick: "p1" }, who);
-    await expect(connect(fourth.roomId, fourth.sessionId, undefined, who)).rejects.toThrow(/za dużo pokoi/);
+    const opened = [];
+    for (let i = 0; i < 6; i++) opened.push(await open(1, who));
+    expect(await restart(opened.map((o) => o.roomId), opened.flatMap((o) => o.seats))).toBe(6);
+    const seventh = await matchMaker.create("lobby", { nick: "p1" }, who);
+    await expect(connect(seventh.roomId, seventh.sessionId, undefined, who)).rejects.toThrow(/za dużo pokoi/);
   });
 
   test("zapis starszy niż godzina przepada, a każdy zapis odtwarza się tylko raz", async () => {

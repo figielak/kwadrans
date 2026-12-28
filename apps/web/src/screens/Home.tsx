@@ -1,5 +1,5 @@
 import { ArrowLeft, CaretRight, ClockCounterClockwise, Confetti, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
-import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
+import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, rudeNick, SOLO_GAME_IDS } from "@kwadrans/games";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
@@ -12,7 +12,7 @@ import { dailyStreakText } from "./profile.ts";
 import { dailyStatus, goalText, homeGoals, rybyTile } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { Ryba } from "../games/RybyRyba.tsx";
-import { codeFromUrl, createParty, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, saveNick, savedNick } from "../net.ts";
+import { codeFromUrl, createParty, createRoom, createRoomWith, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, gameFromUrl, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, saveNick, savedNick } from "../net.ts";
 import type { SavedParty } from "../party.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
@@ -45,6 +45,9 @@ const Problem = ({ id, children }: { id?: string; children: string }) => (
   </p>
 );
 
+/** Dlaczego nick się nie nadaje; pusty tekst, gdy jest dobry. */
+const nickProblem = (nick: string) => (cleanNick(nick) ? "" : rudeNick(nick) ? "Wybierz inny nick." : `Wpisz nick (do ${NICK_MAX} znaków).`);
+
 /** Adres otwartej gry „Na ryby”: odświeżenie wraca do niej, a nie na ekran główny. */
 const RYBY_HASH = "#ryby";
 
@@ -55,7 +58,7 @@ type Wanted = { action: Exclude<Busy, null>; arg: string; from?: SoloFrom };
 const WANTED: Record<Wanted["action"], { what: (arg: string) => string; button: string }> = {
   solo: { what: (id) => `zagrać: ${GAMES[id]?.name ?? "gra"}`, button: "Zagraj" },
   ryby: { what: () => "zagrać: Na ryby", button: "Zagraj" },
-  create: { what: () => "utworzyć pokój", button: "Utwórz" },
+  create: { what: (id) => `utworzyć pokój${id ? `: ${GAMES[id].name}` : ""}`, button: "Utwórz" },
   party: { what: () => "zrobić imprezę", button: "Dalej" },
   join: { what: (code) => `dołączyć do ${code}`, button: "Dołącz" },
 };
@@ -66,17 +69,23 @@ const SMALL_TILE = "flex min-h-13 min-w-0 items-center gap-2 rounded-btn bg-surf
 export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room: Room) => void; onParty: (party: SavedParty) => void; notice?: string }) {
   const [nick, setNick] = useState(savedNick);
   // Zapamiętany nick to jedna linijka; pole widać tylko za pierwszym razem albo po „zmień”.
-  const [editing, setEditing] = useState(() => !savedNick());
+  const [editing, setEditing] = useState(() => !cleanNick(savedNick()));
   // Po zapisaniu nicku jedno zdanie tłumaczy kółko w nagłówku; przy kolejnym wejściu już go nie ma.
   const [named, setNamed] = useState(false);
   const [code, setCode] = useState(() => onlyCodeChars(codeFromUrl()));
-  const [nickError, setNickError] = useState("");
+  // Zapamiętany nick mógł powstać, zanim zaczęliśmy odrzucać wulgarne.
+  const [nickError, setNickError] = useState(() => (savedNick() ? nickProblem(savedNick()) : ""));
   const [roomError, setRoomError] = useState("");
   // Pokój zamknięty po drodze to informacja o tym, co się stało, a nie błąd wpisanego kodu; znika przy następnej próbie.
   const [notice, setNotice] = useState(closedNotice);
   const [soloError, setSoloError] = useState("");
   const [createError, setCreateError] = useState("");
-  const [wanted, setWanted] = useState<Wanted | null>(null);
+  const [wanted, setWanted] = useState<Wanted | null>(() => {
+    // Link z grą bez zapamiętanego nicku: pole nicku od razu mówi, po co jest.
+    const game = cleanNick(savedNick()) ? null : gameFromUrl();
+    return game ? { action: "create", arg: game } : null;
+  });
+  const linkUsed = useRef(false);
   const partySheet = useRef<HTMLDialogElement>(null);
   const [partyError, setPartyError] = useState("");
   /** Ostatnia impreza tego telefonu; wiersz powrotu pojawia się, gdy serwer ją potwierdzi. */
@@ -85,7 +94,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   /** Cały kod zaznaczony: komórki to pokazują, bo prawdziwe pole jest przezroczyste. */
   const [picked, setPicked] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
-  const [screen, setScreen] = useState<"records" | "all" | "profile" | "ryby" | null>(() => (location.hash === RYBY_HASH && savedNick() ? "ryby" : null));
+  const [screen, setScreen] = useState<"records" | "all" | "profile" | "ryby" | null>(() => (location.hash === RYBY_HASH && cleanNick(savedNick()) ? "ryby" : null));
   /** „Na ryby” to osobny plik, pobierany dopiero przy wejściu do gry. */
   const [Ryby, setRyby] = useState<ComponentType<{ onExit: () => void }> | null>(null);
   const [recent, setRecent] = useState(recentRooms);
@@ -105,7 +114,12 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     if (party) findPlace(party.code).then((place) => (place === "party" || place === "mine") && setLast({ party, ended: place === "mine" }));
     // Wejście z linku od razu ustawia kursor w polach kodu.
     if (codeFromUrl()) document.getElementById("room-code")?.focus();
-    if (location.hash === RYBY_HASH) void go("ryby");
+    const game = gameFromUrl();
+    if (game) {
+      // StrictMode uruchamia efekt dwa razy, a pokój ma powstać jeden.
+      if (cleanNick(savedNick()) && !linkUsed.current) void go("create", game);
+      linkUsed.current = true;
+    } else if (location.hash === RYBY_HASH) void go("ryby");
   }, []);
 
   const [tile, setTile] = useState<RybyTileView | null>(null);
@@ -123,18 +137,18 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
 
   function checkNick() {
     const clean = cleanNick(nick);
-    setNickError(clean ? "" : `Wpisz nick (do ${NICK_MAX} znaków).`);
+    setNickError(nickProblem(nick));
     if (!clean) setEditing(true);
     return clean;
   }
 
-  /** `arg`: kod pokoju przy dołączaniu, id mini-gry przy grze solo. */
-  async function go(action: Exclude<Busy, null>, arg = code, from?: SoloFrom) {
+  /** `arg`: kod pokoju przy dołączaniu, id mini-gry przy grze solo, id gry z linku albo nic przy tworzeniu pokoju. */
+  async function go(action: Exclude<Busy, null>, arg = action === "join" ? code : "", from?: SoloFrom) {
     const clean = cleanNick(nick);
     setRoomError("");
     setSoloError("");
     setCreateError("");
-    setNickError("");
+    setNickError(rudeNick(nick) ? nickProblem(nick) : "");
     setNotice(undefined);
     if (!clean) {
       // Pole nicku jest na ekranie głównym, także gdy wybór padł na liście gier albo w rekordach.
@@ -166,7 +180,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     }
     try {
       if (action === "join" && (await joinedParty(arg, clean))) return;
-      onRoom(action === "join" ? await joinRoom(arg, clean) : await createRoom(clean, action === "solo" ? arg : undefined, from));
+      onRoom(action === "join" ? await joinRoom(arg, clean) : action === "create" && arg ? await createRoomWith(clean, arg) : await createRoom(clean, action === "solo" ? arg : undefined, from));
       history.replaceState(null, "", "/");
     } catch (e) {
       if (e instanceof PartyRefusal && e.refusal === "nick") {
@@ -495,8 +509,12 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
       <header className="-mt-3 -mr-2 flex items-center gap-2">
         <Logo />
         <h1 className="flex-1 text-[22px] font-extrabold tracking-[-0.03em] lowercase">Kwadrans</h1>
+        {/* Publiczne strony gier: w nagłówku, bo pod „Sam” przy 360×640 nie ma już miejsca nad tacą. */}
+        <a href="/gry" className={`label inline-flex min-h-12 shrink-0 items-center whitespace-nowrap ${editing ? "mr-2" : ""}`}>
+          Poznaj wszystkie gry
+        </a>
         {!editing && (
-          <button type="button" data-spot="profil" className="grid size-12 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
+          <button type="button" data-spot="profil" className="grid size-12 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
             <span className="grid size-9 place-items-center rounded-full bg-raised text-[15px] font-extrabold" aria-hidden>
               {initials([nick])[0]}
             </span>

@@ -16,7 +16,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
   Nick jest zapamiętany po pierwszym wpisaniu (ekran główny pokazuje kółko z inicjałem w nagłówku, jego dotknięcie otwiera profil gracza, a w nim zmianę nicku), tak samo trzy ostatnie pokoje z ostatniej doby do szybkiego powrotu
   (wiersze „Wróć do …” na samej górze ekranu głównego: tylko pokoje, w których było co najmniej 2 graczy i które jeszcze istnieją, sprawdza to `/api/rooms`).
 - **Ekran główny**: kolejność to wiersze „Wróć do …” (gdy są żywe pokoje), sekcja „Ze znajomymi” z podpisem „Masz kod od znajomych?” i czterema polami kodu, a pod nią „Sam”
-  (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” i „Impreza” stoją w tacy). Wpisany kod sprawdzamy najpierw jako kod imprezy, potem pokoju. Nad pokojami stoi wiersz „Wróć do imprezy”, a przez dobę od ostatniego wejścia także „Wyniki imprezy” po jej końcu. Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu.
+  (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” i „Impreza” stoją w tacy). Wpisany kod sprawdzamy najpierw jako kod imprezy, potem pokoju. Nad pokojami stoi wiersz „Wróć do imprezy”, a przez dobę od ostatniego wejścia także „Wyniki imprezy” po jej końcu. Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu. Link `/?gra=<id>` od razu tworzy pokój z wybraną grą (bez nicku najpierw o niego prosi) i wygrywa z powrotem do poprzedniego pokoju; nieznane `id` otwiera zwykły ekran główny, a gdy w adresie jest też kod, liczy się kod.
   Zdanie z objaśnieniem („Grasz jako …, kółko u góry otwiera profil”) pokazuje się raz na urządzenie, przy pierwszym zapisie nicku (flaga w `localStorage`, `hintOnce`); gracz, który wraca, go nie widzi. „Sam” to wyzwanie dnia (największy kafel: nieruchoma klatka podglądu gry, nazwa i jedna linia stanu, bez wyniku „Liczy się pierwsza próba”, po grze „Dziś 3. z 12 · Zagraj trening”), do dwóch celów
   pod rekordy (cudzy rekord, do którego graczowi najbliżej, i własny do obrony; wiersz to gra, mój wynik i zdanie „Prowadzi Kuba · 22 traf.” albo „Goni cię Igor · 95,9%”, `homeGoals` w `home.ts`), a pod nimi małe kafle: „Na ryby”, „Wszystkie mini-gry”, „Losowa”, Owocowy słoik i Klocki.
   Akcja wybrana bez nicku (gra, pokój, dołączenie) pokazuje pole „Wpisz nick, żeby …” i rusza sama po jego wpisaniu.
@@ -51,6 +51,9 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Koniec wieczoru**: własne wyjście z pokoju po co najmniej dwóch partiach (poza solo) pokazuje zamiast ekranu głównego podsumowanie (`Evening.tsx`): mistrz (przy remisie na szczycie współliderzy),
   tabela (podium, od 7 osób lista), 2-3 tytuły zebrane po osobie i „Udostępnij” z krótkim tekstem (`shareText`, bez kodu pokoju i grafiki; `navigator.share`, bez niego kopiowanie, a gdy i to się nie uda, okno z tekstem do ręcznego skopiowania), potem „Na start”.
   Zerwane połączenie nie ma podsumowania, tylko dotychczasowy komunikat. Ostatni widok pokoju trzyma `App`, serwer bez zmian.
+- **Strony gier** (`/gry` i `/gry/<id>`, `apps/web/src/gry/`): publiczne strony dla kogoś z linku albo wyszukiwarki, gotowy HTML bez JavaScriptu, składany przy budowaniu frontendu (`vite.gry.ts`). Zasady, tryby i liczba osób pochodzą z `HOW_TO_PLAY` i `GAMES`,
+  w `pages.ts` są tylko opisy, zrzuty i podobne gry. „Zagraj” prowadzi pod `/?gra=<id>`. Na start osiem gier: Statki, Kalambury, Państwa-miasta, Chińczyk, Gomoku, Kropki i kreski, Memory i Kampus Tour.
+  Prowadzi do nich link „Poznaj wszystkie gry” w nagłówku ekranu głównego oraz `sitemap.xml`, składany przy budowaniu z tej samej listy stron (`PATHS`) i podany w `robots.txt` (na produkcji Cloudflare dokłada do niego własną część).
 - **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi; stoły imprezy widzą jej uczestnicy oraz każdy, kto zna jej kod (ekran TV).
 - **Odporność na słabe Wi-Fi**: automatyczne ponowne łączenie, stan gry zawsze po stronie serwera.
 - **Odporność na restart serwera**: pokoje są zapisywane w SQLite i wracają po deployu, restarcie i awarii; gracze sami wracają na swoje miejsca (sekcja 3, „Zapis pokoi”).
@@ -147,7 +150,7 @@ Warstwa nad zwykłymi pokojami dla grupy do 30 osób: jeden kod, wspólna sala, 
 Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
 
 - **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
-- **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi.
+- **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi; liczą się do limitu całego serwera (sekcja 3).
 - **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
 - **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.
   Administrator może zwolnić nick: następne urządzenie, które go poda, przejmuje osobę razem z punktami.
@@ -312,7 +315,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Osobny limit 3/s, poza limitem 10 wiadomości/s, więc emotki nie zjadają ruchów; bez pełnego `update()`. Emotka pokazuje się duża nad planszą, z nickiem nadawcy. Ta sama od co najmniej dwóch osób w 3 s to wspólny śmiech: wybucha na całym ekranie z krótką wibracją.
   Pasek otwiera przycisk w nagłówku (w Kampus Tour u góry planszy), w trakcie partii i po niej (po partii nie stoi nad tacą, żeby wynik mieścił się na ekranie); zostaje otwarty na serię, zamyka go dotknięcie obok albo 4 s bezczynności.
   Po ważnej chwili (`Moment`, wypadnięcie kapsla, upadek na moście w Wyścigu kurczaków, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, zamiana rąk w Poprawce, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
-- Limit 3 pokoi na IP (bez stołów imprezy, sekcja 2.7; pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
+- Limit 80 pokoi naraz na całym serwerze (razem z solo i stołami imprezy, zmierzone na Raspberry Pi skryptem `tools/load`; następny dostaje „Serwer jest teraz pełny”, a dołączanie, powroty i odtwarzanie po restarcie działają dalej) i 6 pokoi na IP (bez stołów imprezy, sekcja 2.7; pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
 
 **Platforma (skorupa)** jest wspólna dla wszystkich gier: pokoje z 4-znakowym kodem
 (bez mylących znaków typu O/0, I/1), lobby z wyborem gry, nicki i kolory graczy,
@@ -406,3 +409,5 @@ Cloudflare Tunnel bez otwierania portów. SQLite w katalogu na hoście z kopią 
 - Walidacja każdego ruchu (czy to tura gracza, czy ruch jest dozwolony, czy stać go na zakup).
 - Rate limiting wiadomości i limit liczby pokoi na IP.
 - Brak danych osobowych: tylko nick, losowy token sesji oraz losowe klucze „Na ryby” i imprezy. Kod postępu działa jak hasło: nie trafia do adresów ani logów. Nick jest publiczny: trafia do rankingów i historii partii, bez IP, tokenów i id sesji.
+- **Wulgarne nicki** odrzucają serwer i ekran główny (`rudeNick` w `nick.ts`, z niewinnymi wyjątkami w testach). Właściciel może ukryć nick poleceniem na serwerze (`nicki.ts`, użycie w `README.md`): znika z wygranych, rekordów, rankingu dnia, profili i rankingów „Na ryby”,
+  a w historii innych osób stoi „Ukryty gracz”. Partie zostają w bazie i w raporcie właściciela, a nick można przywrócić. Tabele wieczoru, pojedynki w pokoju i imprezy ukrywania nie używają.
