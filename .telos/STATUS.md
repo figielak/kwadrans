@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 39-promocja
-Task: 39-01
-Next: 39-01 room with a chosen game from an address
+Task: 39-04
+Next: 39-04 nicks and hiding entries
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 39-01 done: /?gra=<id> opens a room with that game chosen
 - 35 closed: Impreza for up to 30 people accepted, return by code and TV layout fixed, version 2.5.1
 - 29 closed: Wyścig kurczaków accepted, title of the reveal fixed, version 2.2.1
-- 28 closed: Połów tygodnia, species records and the live tile, version 2.2.0

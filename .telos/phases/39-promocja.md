@@ -21,7 +21,7 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
 - Home keeps its layout; it only gets a quiet link „Poznaj wszystkie gry”.
 
 ## Tasks
-- [ ] **39-01 Room with a chosen game from an address**
+- [x] **39-01 Room with a chosen game from an address**
   Tests first. An address such as `/?gra=statki` asks for a nick when it is missing, creates a room and picks that game; an unknown id opens plain Home.
   Accept: tests pass; a new and a returning player each reach the game screen in the browser.
 - [ ] **39-02 Static game pages**
@@ -42,5 +42,6 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
 
 ## Notes
 - Assumed: Schema.org, pages of mini games and further splitting of JavaScript wait for Search Console and PageSpeed data.
+- Order agreed with the user: 39-01, 39-04, 39-05, 39-02, 39-03, 39-06, so rankings and the server are protected before strangers arrive.
 - Check paths again before starting: phase 35 changes Home, `net.ts` and `index.ts`.
 - Promotion itself (recordings, posts) is the user's work, one place at a time, so that the sources can be compared.

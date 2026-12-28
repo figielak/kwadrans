@@ -1,5 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import { gameInLink } from "./link.ts";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
 import { type Answer, currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
@@ -199,6 +200,13 @@ function remember(room: Room, nick?: string) {
 /** `solo`: id mini-gry, którą pokój od razu startuje dla jednego gracza; `from`: skąd na ekranie głównym (tylko etykieta w historii). */
 export const createRoom = async (nick: string, solo?: string, from?: SoloSource) => remember(await client.create("lobby", { nick, solo, from }), nick);
 
+/** Pokój z grą wybraną z góry (link `/?gra=`): zwykły wybór gospodarza, tylko wysłany od razu. */
+export async function createRoomWith(nick: string, gameId: string) {
+  const room = await createRoom(nick);
+  room.send("pickGame", { gameId });
+  return room;
+}
+
 export const joinRoom = async (code: string, nick: string) =>
   remember(await client.joinById(code, { nick }), nick);
 
@@ -282,6 +290,7 @@ function enterParty(code: string, key: string, name: string, nick: string): Save
   // Kod z linku spełnił swoje; zostawiony wygrywałby po odświeżeniu z następną imprezą albo pokojem.
   const url = new URL(location.href);
   url.searchParams.delete("kod");
+  url.searchParams.delete("gra");
   history.replaceState(history.state, "", url);
   return party;
 }
@@ -393,12 +402,14 @@ async function devRoom(): Promise<Room | null> {
 
 /** Kod z linku udostępnienia (`/?kod=ABCD`). */
 export const codeFromUrl = () => new URLSearchParams(location.search).get("kod")?.toUpperCase() ?? "";
+/** Gra z linku (`/?gra=statki`). */
+export const gameFromUrl = () => gameInLink(location.search);
 
 async function tryResume(): Promise<Room | null> {
   const token = read(TOKEN_KEY);
   if (!token) return null;
-  // Token ma postać "KOD:sesja". Link do innego pokoju wygrywa z powrotem do starego.
-  if (linkWins(codeFromUrl(), token.split(":")[0], savedParty())) return null;
+  // Token ma postać "KOD:sesja". Link do innego pokoju albo do gry wygrywa z powrotem do starego.
+  if (gameFromUrl() || linkWins(codeFromUrl(), token.split(":")[0], savedParty())) return null;
   const { room, gone } = await resume({
     reconnect: () => client.reconnect(token),
     // Dowolna trasa z nagłówkiem CORS: w dev frontend stoi na innym porcie niż serwer.
@@ -415,7 +426,7 @@ export const returnToRoom = () => tryResume();
 export const forgetRoom = () => write(TOKEN_KEY, null);
 
 /** Impreza, którą pokazać po starcie strony, gdy nie wracam do stołu; link do innego miejsca wygrywa. */
-export const partyAtStart = () => (linkWins(codeFromUrl(), null, savedParty()) ? null : savedParty());
+export const partyAtStart = () => (gameFromUrl() || linkWins(codeFromUrl(), null, savedParty()) ? null : savedParty());
 
 export const NO_ROOM = "Nie ma pokoju o tym kodzie.";
 const FULL_ROOM = "Ten pokój jest już pełny.";

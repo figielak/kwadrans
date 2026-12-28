@@ -12,7 +12,7 @@ import { dailyStreakText } from "./profile.ts";
 import { dailyStatus, goalText, homeGoals, rybyTile } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { Ryba } from "../games/RybyRyba.tsx";
-import { codeFromUrl, createParty, createRoom, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, saveNick, savedNick } from "../net.ts";
+import { codeFromUrl, createParty, createRoom, createRoomWith, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, gameFromUrl, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, saveNick, savedNick } from "../net.ts";
 import type { SavedParty } from "../party.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
@@ -55,7 +55,7 @@ type Wanted = { action: Exclude<Busy, null>; arg: string; from?: SoloFrom };
 const WANTED: Record<Wanted["action"], { what: (arg: string) => string; button: string }> = {
   solo: { what: (id) => `zagrać: ${GAMES[id]?.name ?? "gra"}`, button: "Zagraj" },
   ryby: { what: () => "zagrać: Na ryby", button: "Zagraj" },
-  create: { what: () => "utworzyć pokój", button: "Utwórz" },
+  create: { what: (id) => `utworzyć pokój${id ? `: ${GAMES[id].name}` : ""}`, button: "Utwórz" },
   party: { what: () => "zrobić imprezę", button: "Dalej" },
   join: { what: (code) => `dołączyć do ${code}`, button: "Dołącz" },
 };
@@ -76,7 +76,12 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   const [notice, setNotice] = useState(closedNotice);
   const [soloError, setSoloError] = useState("");
   const [createError, setCreateError] = useState("");
-  const [wanted, setWanted] = useState<Wanted | null>(null);
+  const [wanted, setWanted] = useState<Wanted | null>(() => {
+    // Link z grą bez zapamiętanego nicku: pole nicku od razu mówi, po co jest.
+    const game = savedNick() ? null : gameFromUrl();
+    return game ? { action: "create", arg: game } : null;
+  });
+  const linkUsed = useRef(false);
   const partySheet = useRef<HTMLDialogElement>(null);
   const [partyError, setPartyError] = useState("");
   /** Ostatnia impreza tego telefonu; wiersz powrotu pojawia się, gdy serwer ją potwierdzi. */
@@ -105,7 +110,12 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     if (party) findPlace(party.code).then((place) => (place === "party" || place === "mine") && setLast({ party, ended: place === "mine" }));
     // Wejście z linku od razu ustawia kursor w polach kodu.
     if (codeFromUrl()) document.getElementById("room-code")?.focus();
-    if (location.hash === RYBY_HASH) void go("ryby");
+    const game = gameFromUrl();
+    if (game) {
+      // StrictMode uruchamia efekt dwa razy, a pokój ma powstać jeden.
+      if (savedNick() && !linkUsed.current) void go("create", game);
+      linkUsed.current = true;
+    } else if (location.hash === RYBY_HASH) void go("ryby");
   }, []);
 
   const [tile, setTile] = useState<RybyTileView | null>(null);
@@ -128,8 +138,8 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     return clean;
   }
 
-  /** `arg`: kod pokoju przy dołączaniu, id mini-gry przy grze solo. */
-  async function go(action: Exclude<Busy, null>, arg = code, from?: SoloFrom) {
+  /** `arg`: kod pokoju przy dołączaniu, id mini-gry przy grze solo, id gry z linku albo nic przy tworzeniu pokoju. */
+  async function go(action: Exclude<Busy, null>, arg = action === "join" ? code : "", from?: SoloFrom) {
     const clean = cleanNick(nick);
     setRoomError("");
     setSoloError("");
@@ -166,7 +176,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     }
     try {
       if (action === "join" && (await joinedParty(arg, clean))) return;
-      onRoom(action === "join" ? await joinRoom(arg, clean) : await createRoom(clean, action === "solo" ? arg : undefined, from));
+      onRoom(action === "join" ? await joinRoom(arg, clean) : action === "create" && arg ? await createRoomWith(clean, arg) : await createRoom(clean, action === "solo" ? arg : undefined, from));
       history.replaceState(null, "", "/");
     } catch (e) {
       if (e instanceof PartyRefusal && e.refusal === "nick") {
