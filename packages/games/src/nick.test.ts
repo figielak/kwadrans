@@ -13,7 +13,7 @@ test.each([
 
 test.each([
   "Ala", "Łukasz", "Kurka", "Kurt", "Kur", "Kurde", "Arktur Wojtek", "Maciej Ebert", "MaciejEbert", "Wojciech Ujma", "Lech", "Hubert", "Hujer", "Jebediah",
-  "Ciocia", "Ciotka", "Cypr", "Cipiński", "Nigeria", "Niger", "Nigel", "Scunthorpe", "Korwin", "Pedałek", "Rowerowy pedalarz", "Dziwny", "Epizod", "Dick", "Fukuda",
+  "Ciocia", "Ciotka", "Cypr", "Cipiński", "Nigeria", "Niger", "Nigel", "Scunthorpe", "Korwin", "Pedałek", "Pedalarz", "Dziwny", "Epizod", "Dick", "Fukuda",
   "Olek 7", "Gracz 1", "p1", "Z3", "🐟", "Żółw", "A B C D",
 ])("przepuszcza: %s", (nick) => {
   expect(rudeNick(nick)).toBe(false);

@@ -1,5 +1,5 @@
 import { ArrowLeft, CaretRight, ClockCounterClockwise, Confetti, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
-import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SOLO_GAME_IDS } from "@kwadrans/games";
+import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, rudeNick, SOLO_GAME_IDS } from "@kwadrans/games";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
@@ -45,6 +45,9 @@ const Problem = ({ id, children }: { id?: string; children: string }) => (
   </p>
 );
 
+/** Dlaczego nick się nie nadaje; pusty tekst, gdy jest dobry. */
+const nickProblem = (nick: string) => (cleanNick(nick) ? "" : rudeNick(nick) ? "Wybierz inny nick." : `Wpisz nick (do ${NICK_MAX} znaków).`);
+
 /** Adres otwartej gry „Na ryby”: odświeżenie wraca do niej, a nie na ekran główny. */
 const RYBY_HASH = "#ryby";
 
@@ -66,11 +69,12 @@ const SMALL_TILE = "flex min-h-13 min-w-0 items-center gap-2 rounded-btn bg-surf
 export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room: Room) => void; onParty: (party: SavedParty) => void; notice?: string }) {
   const [nick, setNick] = useState(savedNick);
   // Zapamiętany nick to jedna linijka; pole widać tylko za pierwszym razem albo po „zmień”.
-  const [editing, setEditing] = useState(() => !savedNick());
+  const [editing, setEditing] = useState(() => !cleanNick(savedNick()));
   // Po zapisaniu nicku jedno zdanie tłumaczy kółko w nagłówku; przy kolejnym wejściu już go nie ma.
   const [named, setNamed] = useState(false);
   const [code, setCode] = useState(() => onlyCodeChars(codeFromUrl()));
-  const [nickError, setNickError] = useState("");
+  // Zapamiętany nick mógł powstać, zanim zaczęliśmy odrzucać wulgarne.
+  const [nickError, setNickError] = useState(() => (savedNick() ? nickProblem(savedNick()) : ""));
   const [roomError, setRoomError] = useState("");
   // Pokój zamknięty po drodze to informacja o tym, co się stało, a nie błąd wpisanego kodu; znika przy następnej próbie.
   const [notice, setNotice] = useState(closedNotice);
@@ -78,7 +82,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   const [createError, setCreateError] = useState("");
   const [wanted, setWanted] = useState<Wanted | null>(() => {
     // Link z grą bez zapamiętanego nicku: pole nicku od razu mówi, po co jest.
-    const game = savedNick() ? null : gameFromUrl();
+    const game = cleanNick(savedNick()) ? null : gameFromUrl();
     return game ? { action: "create", arg: game } : null;
   });
   const linkUsed = useRef(false);
@@ -90,7 +94,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   /** Cały kod zaznaczony: komórki to pokazują, bo prawdziwe pole jest przezroczyste. */
   const [picked, setPicked] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
-  const [screen, setScreen] = useState<"records" | "all" | "profile" | "ryby" | null>(() => (location.hash === RYBY_HASH && savedNick() ? "ryby" : null));
+  const [screen, setScreen] = useState<"records" | "all" | "profile" | "ryby" | null>(() => (location.hash === RYBY_HASH && cleanNick(savedNick()) ? "ryby" : null));
   /** „Na ryby” to osobny plik, pobierany dopiero przy wejściu do gry. */
   const [Ryby, setRyby] = useState<ComponentType<{ onExit: () => void }> | null>(null);
   const [recent, setRecent] = useState(recentRooms);
@@ -113,7 +117,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     const game = gameFromUrl();
     if (game) {
       // StrictMode uruchamia efekt dwa razy, a pokój ma powstać jeden.
-      if (savedNick() && !linkUsed.current) void go("create", game);
+      if (cleanNick(savedNick()) && !linkUsed.current) void go("create", game);
       linkUsed.current = true;
     } else if (location.hash === RYBY_HASH) void go("ryby");
   }, []);
@@ -133,7 +137,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
 
   function checkNick() {
     const clean = cleanNick(nick);
-    setNickError(clean ? "" : `Wpisz nick (do ${NICK_MAX} znaków).`);
+    setNickError(nickProblem(nick));
     if (!clean) setEditing(true);
     return clean;
   }
@@ -144,7 +148,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
     setRoomError("");
     setSoloError("");
     setCreateError("");
-    setNickError("");
+    setNickError(rudeNick(nick) ? nickProblem(nick) : "");
     setNotice(undefined);
     if (!clean) {
       // Pole nicku jest na ekranie głównym, także gdy wybór padł na liście gier albo w rekordach.

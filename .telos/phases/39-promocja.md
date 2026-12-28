@@ -30,7 +30,7 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
 - [ ] **39-03 Sitemap and link from Home**
   `sitemap.xml` from the same list of pages, its address in `robots.txt` (Cloudflare adds its own part, check the result in production), link „Poznaj wszystkie gry”.
   Accept: sitemap matches the pages; Home still fits 360×640. The user adds the site to Search Console.
-- [ ] **39-04 Nicks and hiding entries**
+- [x] **39-04 Nicks and hiding entries**
   Today `cleanNick` (`packages/games/src/lobby.ts`) checks only the length. Tests first: vulgar words, also with Polish letters and spaces, and innocent nicks that contain such a string. An owner's command on the server hides a `nickKey` from rankings and profiles without deleting matches.
   Accept: tests pass; a hidden entry disappears from records and the daily ranking.
 - [ ] **39-05 Load test and room limit**

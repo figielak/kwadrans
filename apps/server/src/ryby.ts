@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import {
   newRybySave, readRybySave, ROOM_CODE_ALPHABET, rybyAct, type RybyAction, type RybyAlbumEntry, type RybyBeatenRecord, type RybyEvent, type RybyPlayerState, rybyPublicSave, type RybyRecordsView, type RybyRefusal, type RybySpeciesId, type RybyTileView,
 } from "@kwadrans/games";
+import { visible } from "./hidden.ts";
 import { openContest } from "./rybyZawody.ts";
 
 /** Krótki, bo przepisuje się go z ekranu; przed zgadywaniem chroni limit błędnych prób w `rybyApi.ts`. */
@@ -58,18 +59,21 @@ export function openRyby(db: DatabaseSync, transaction: (fn: () => void) => void
   const updateSave = db.prepare("UPDATE ryby_profiles SET save = ? WHERE id = ?");
   const insertFish = db.prepare("INSERT INTO ryby_fish (species, mm, water, caught_at, catcher, owner) VALUES (?1, ?2, ?3, ?4, ?5, ?5)");
   const selectAlbum = db.prepare("SELECT species, COUNT(*) AS count, MAX(mm) AS mm, MIN(caught_at) AS firstAt FROM ryby_fish WHERE owner = ? GROUP BY species ORDER BY firstAt, MIN(id)");
-  const selectRecord = db.prepare("SELECT catcher, mm FROM ryby_fish WHERE species = ? ORDER BY mm DESC, id LIMIT 1");
+  const selectRecord = db.prepare(`SELECT f.catcher, f.mm FROM ryby_fish f JOIN ryby_profiles p ON p.id = f.catcher WHERE f.species = ? AND ${visible("nick_key(p.nick)")} ORDER BY f.mm DESC, f.id LIMIT 1`);
   const selectRecords = db.prepare(`
     SELECT f.species, f.mm, f.catcher AS profile, p.nick
-    FROM (SELECT species, mm, catcher, ROW_NUMBER() OVER (PARTITION BY species ORDER BY mm DESC, id) AS n FROM ryby_fish) f
+    FROM (SELECT x.species, x.mm, x.catcher, ROW_NUMBER() OVER (PARTITION BY x.species ORDER BY x.mm DESC, x.id) AS n
+      FROM ryby_fish x JOIN ryby_profiles p ON p.id = x.catcher WHERE ${visible("nick_key(p.nick)")}) f
     JOIN ryby_profiles p ON p.id = f.catcher WHERE f.n = 1`);
   const insertNews = db.prepare("INSERT INTO ryby_news (species, mm, previous, winner, haul, loser, at) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const selectBeaten = db.prepare("SELECT p.nick, n.previous AS mm FROM ryby_news n JOIN ryby_profiles p ON p.id = n.loser WHERE n.winner = ? AND n.haul = ?");
   const selectNews = db.prepare(`
     SELECT n.id, n.species, n.mm, n.previous, n.winner, w.nick AS winnerNick, n.loser, l.nick AS loserNick, n.at, n.id > me.news_seen AND n.winner != me.id AS unread
     FROM ryby_news n JOIN ryby_profiles w ON w.id = n.winner JOIN ryby_profiles l ON l.id = n.loser JOIN ryby_profiles me ON me.id = ?
+    WHERE ${visible("nick_key(w.nick)")} AND ${visible("nick_key(l.nick)")}
     ORDER BY n.id DESC LIMIT ${NEWS}`);
-  const selectLost = db.prepare("SELECT 1 FROM ryby_news n JOIN ryby_profiles p ON p.id = n.loser WHERE p.id = ? AND n.id > p.news_seen LIMIT 1");
+  const selectLost = db.prepare(`SELECT 1 FROM ryby_news n JOIN ryby_profiles p ON p.id = n.loser JOIN ryby_profiles w ON w.id = n.winner
+    WHERE p.id = ? AND n.id > p.news_seen AND ${visible("nick_key(w.nick)")} LIMIT 1`);
   // Nie dalej niż istniejące wiadomości: za duży numer ukryłby przyszłe.
   const updateSeen = db.prepare("UPDATE ryby_profiles SET news_seen = MAX(news_seen, MIN(?, (SELECT COALESCE(MAX(id), 0) FROM ryby_news))) WHERE id = ?");
 

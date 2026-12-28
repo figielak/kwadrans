@@ -4,9 +4,13 @@ import {
   nickKey, type PlayerStat, type Profile, type RecordOrder, type RecordRow, type Report, type ReportGame, type Signal, SIGNALS,
 } from "@kwadrans/games";
 
+import { type openHidden, visible } from "./hidden.ts";
+
 export { type MatchEntry, type MatchKind, type MatchOutcome, type MatchSource, type Signal, SOLO_SOURCES } from "@kwadrans/games";
 
 const HISTORY_PAGE = 20;
+/** Zamiast ukrytego nicku w historii innych osób: partia zostaje, nick i klucz nie wychodzą. */
+const HIDDEN_PLAYER = "Ukryty gracz";
 const RIVALS = 10;
 
 /** Doba lokalna (TZ procesu) jako RRRR-MM-DD. */
@@ -33,7 +37,7 @@ const VERSUS = "m.outcome = 'completed' AND m.players >= 2";
 const DAY_SQL = "date(m.started_at / 1000, 'unixepoch', 'localtime')";
 
 /** Historia partii po nicku i raport gier. Tabele obok `results` i `scores`; `room_games` (bez nicków) zostaje osobno. */
-export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => void) {
+export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => void, hidden: ReturnType<typeof openHidden>) {
   db.exec(`CREATE TABLE IF NOT EXISTS matches (
     id INTEGER PRIMARY KEY, room_key TEXT NOT NULL, game_id TEXT NOT NULL, mode TEXT, kind TEXT NOT NULL, source TEXT NOT NULL,
     started_at INTEGER NOT NULL, ended_at INTEGER NOT NULL, started INTEGER NOT NULL, players INTEGER NOT NULL,
@@ -55,7 +59,7 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
   const insertPlayer = db.prepare("INSERT INTO match_players (match_id, seat, nick_key, nick, place, won, score, left_early, timeouts, tie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const dailyRows = db.prepare(`
     SELECT p.nick_key, p.nick, p.score AS best, p.tie FROM matches m JOIN match_players p ON p.match_id = m.id
-    WHERE m.game_id = ? AND m.daily = 1 AND m.started = 1 AND m.started_at >= ? ORDER BY m.id, p.seat`);
+    WHERE m.game_id = ? AND m.daily = 1 AND m.started = 1 AND m.started_at >= ? AND ${visible("p.nick_key")} ORDER BY m.id, p.seat`);
   const dailyStarts = db.prepare(`
     SELECT m.started_at AS at FROM matches m JOIN match_players p ON p.match_id = m.id
     WHERE p.nick_key = ? AND m.source = 'daily' AND m.started = 1 ORDER BY m.started_at`);
@@ -89,10 +93,12 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
   const playersOf = (ids: number[]) => {
     if (ids.length === 0) return new Map<number, HistoryRow["players"]>();
     const rows = db.prepare(`SELECT match_id, nick_key, nick, place, left_early FROM match_players WHERE match_id IN (${ids.map(() => "?").join()}) ORDER BY match_id, seat`).all(...ids) as PlayerRow[];
+    const secret = new Set(hidden.list());
     const byMatch = new Map<number, HistoryRow["players"]>();
     for (const r of rows) {
       const list = byMatch.get(r.match_id) ?? [];
-      list.push({ key: r.nick_key, nick: r.nick, place: r.place, left: r.left_early === 1 });
+      const masked = secret.has(r.nick_key);
+      list.push({ key: masked ? "" : r.nick_key, nick: masked ? HIDDEN_PLAYER : r.nick, place: r.place, left: r.left_early === 1 });
       byMatch.set(r.match_id, list);
     }
     return byMatch;
@@ -145,6 +151,7 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
 
     /** Partie gracza od najnowszej; `before` to id ostatniej partii poprzedniej strony. */
     history(key: string, before?: number, limit = HISTORY_PAGE): HistoryRow[] {
+      if (hidden.has(key)) return [];
       const rows = db.prepare(`
         SELECT m.id, m.game_id, m.mode, m.kind, m.source, m.outcome, m.started_at, m.ended_at, me.place, me.won, me.score
         FROM match_players me JOIN matches m ON m.id = me.match_id
@@ -161,6 +168,7 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
     },
 
     profile(key: string, now = Date.now()): Profile | null {
+      if (hidden.has(key)) return null;
       const last = db.prepare("SELECT nick FROM match_players WHERE nick_key = ? ORDER BY match_id DESC LIMIT 1").get(key) as { nick: string } | undefined;
       if (!last) return null;
       const span = db.prepare("SELECT MIN(m.started_at) AS first, MAX(m.started_at) AS last FROM match_players me JOIN matches m ON m.id = me.match_id WHERE me.nick_key = ?").get(key) as { first: number; last: number };
@@ -175,7 +183,7 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
           SUM(me.place < them.place) AS wins, SUM(me.place > them.place) AS losses, SUM(me.place = them.place) AS ties,
           (SELECT nick FROM match_players WHERE nick_key = them.nick_key ORDER BY match_id DESC LIMIT 1) AS nick
         FROM match_players me JOIN matches m ON m.id = me.match_id JOIN match_players them ON them.match_id = me.match_id
-        WHERE me.nick_key = ?1 AND them.nick_key != ?1 AND ${VERSUS} AND me.place IS NOT NULL AND them.place IS NOT NULL
+        WHERE me.nick_key = ?1 AND them.nick_key != ?1 AND ${visible("them.nick_key")} AND ${VERSUS} AND me.place IS NOT NULL AND them.place IS NOT NULL
         GROUP BY them.nick_key ORDER BY matches DESC, wins DESC, key LIMIT ${RIVALS}`).all(key) as Profile["rivals"])
         .map(({ key, nick, matches, wins, losses, ties }) => ({ key, nick, matches, wins, losses, ties }));
 

@@ -8,6 +8,7 @@ import {
   begin,
   cleanConfig,
   cleanNick,
+  rudeNick,
   COUNTDOWN_SECONDS,
   create,
   createCup,
@@ -707,7 +708,7 @@ export class LobbyRoom extends Room {
   onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown }, context: AuthContext) {
     if (this.party) return this.partyAuth(this.party.id, options?.partyKey);
     const nick = cleanNick(options?.nick);
-    if (!nick) throw new ServerError(400, "Nick musi mieć od 1 do 16 znaków.");
+    if (!nick) throw new ServerError(400, typeof options?.nick === "string" && rudeNick(options.nick) ? "Wybierz inny nick." : "Nick musi mieć od 1 do 16 znaków.");
 
     // Pierwszy wchodzący to twórca pokoju: tylko on liczy się do limitu pokoi na IP.
     if (this.players.size === 0 && this.creatorIp === undefined) {

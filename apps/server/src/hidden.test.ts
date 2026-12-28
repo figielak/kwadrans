@@ -1,11 +1,13 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { GAMES, type MatchEntry } from "@kwadrans/games";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { openHidden } from "./hidden.ts";
 import { contestWeek } from "./rybyZawody.ts";
 import { openStats } from "./stats.ts";
 
@@ -19,7 +21,13 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const SCRIPT = fileURLToPath(new URL("./nicki.ts", import.meta.url));
-const cli = (...args: string[]) => execFileSync(process.execPath, [SCRIPT, ...args], { env: { ...process.env, DB_PATH: path }, encoding: "utf8", stdio: "pipe" });
+const cli = async (...args: string[]) => (await promisify(execFile)(process.execPath, [SCRIPT, ...args], { env: { ...process.env, DB_PATH: path } })).stdout;
+/** Drugie połączenie z bazą działającego serwera, tak jak robi to polecenie. */
+function owner(action: "hide" | "show", nick: string) {
+  const db = new DatabaseSync(path);
+  openHidden(db)[action](nick);
+  db.close();
+}
 
 const refleks = { id: "refleks", ...GAMES.refleks.record! };
 const NOW = Date.now();
@@ -51,27 +59,25 @@ describe("ukryty nick", () => {
     const before = names();
     expect(before).toEqual({ wins: ["Zły", "Ala"], records: ["Zły", "Ala"], daily: ["Zły", "Ala"], profile: "Zły", own: 2, rivals: ["Zły"], history: ["Zły", "Ala"] });
 
-    // Osobny proces, działający serwer: zmiana widoczna od razu, bez restartu. Pisownia nie ma znaczenia.
-    cli("ukryj", " ZŁY ");
+    // Zmiana widoczna od razu, bez restartu. Pisownia nie ma znaczenia.
+    owner("hide", " ZŁY ");
     expect(names()).toEqual({ wins: ["Ala"], records: ["Ala"], daily: ["Ala"], profile: null, own: 0, rivals: [], history: ["Ukryty gracz", "Ala"] });
     expect(JSON.stringify(stats.history("ala"))).not.toContain("zly");
     // Bilans partii Ali się nie zmienia: partie zostają.
     expect(stats.profile("ala")!.matches).toBe(2);
-    expect(cli("lista")).toContain("zly");
 
-    cli("pokaz", "zły");
+    owner("show", "zły");
     expect(names()).toEqual(before);
-    expect(cli("lista")).not.toContain("zly");
   });
 
   it("rekordowa partia należy do widocznego lidera i nie ginie po przywróceniu ukrytego", () => {
     const stats = openStats(path);
     stats.recordScores("refleks", [{ nick: "Zły", score: 100, tie: null, detail: { kto: "Zły" } }], refleks);
-    cli("ukryj", "Zły");
+    owner("hide", "Zły");
     expect(stats.top(refleks)).toBeNull();
     stats.recordScores("refleks", [{ nick: "Ala", score: 200, tie: null, detail: { kto: "Ala" } }], refleks);
     expect(stats.top(refleks)).toEqual({ kto: "Ala" });
-    cli("pokaz", "Zły");
+    owner("show", "Zły");
     expect(stats.top(refleks)).toEqual({ kto: "Zły" });
   });
 
@@ -92,7 +98,7 @@ describe("ukryty nick", () => {
     expect(ryby.records()[0]).toMatchObject({ nick: "Zły", mm: 300 });
     expect(table()).toEqual([["Zły", 1], ["Ala", 2]]);
     expect(ryby.tile(ala).beaten).toBe(true);
-    cli("ukryj", "Zły");
+    owner("hide", "Zły");
     expect(ryby.records()).toEqual([{ species: "ploc", mm: 200, profile: ala, nick: "Ala" }]);
     expect(table()).toEqual([["Ala", 1]]);
     // Kafel nie obiecuje wiadomości, której w porcie nie widać.
@@ -100,15 +106,19 @@ describe("ukryty nick", () => {
     expect(ryby.tile(ala)).toMatchObject({ beaten: false, place: 1 });
   });
 
-  it("polecenie bez nicku albo z nieznaną akcją kończy się błędem i niczego nie zmienia", () => {
-    openStats(path);
-    expect(() => cli("ukryj")).toThrow();
-    expect(() => cli("ukryj", "  ")).toThrow();
-    expect(() => cli("usun", "Ala")).toThrow();
-    expect(cli("lista").trim()).toBe("Brak ukrytych nicków.");
-  });
-
-  it("literówka w ścieżce bazy nie tworzy nowej, pustej bazy", () => {
-    expect(() => cli("ukryj", "Ala")).toThrow();
-  });
+  it("polecenie ukrywa, pokazuje listę i przywraca, a błędne niczego nie zmienia", async () => {
+    // Bez bazy pod tą ścieżką: literówka nie może założyć nowej, pustej.
+    await expect(cli("ukryj", "Ala")).rejects.toThrow("Nie ma bazy");
+    expect(existsSync(path)).toBe(false);
+    const stats = openStats(path);
+    stats.record("statki", ["Zły Pan", "Ala"], "Ala");
+    await Promise.all([["ukryj"], ["ukryj", "  "], ["usun", "Ala"]].map((args) => expect(cli(...args)).rejects.toThrow("Użycie")));
+    expect(await cli("lista")).toBe("Brak ukrytych nicków.\n");
+    // Nick ze spacją działa także bez cudzysłowu.
+    expect(await cli("ukryj", "Zły", "Pan")).toBe("zly pan: ukryty\n");
+    expect(stats.ranking().statki.map((r) => r.nick)).toEqual(["Ala"]);
+    expect(await cli("lista")).toBe("zly pan\n");
+    expect(await cli("pokaz", "zły pan")).toBe("zly pan: znowu widoczny\n");
+    expect(stats.ranking().statki).toHaveLength(2);
+  }, 30_000);
 });

@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { nickKey, type RecordOrder, type RecordRow } from "@kwadrans/games";
 import { localDay, median, openHistory } from "./history.ts";
+import { openHidden, visible } from "./hidden.ts";
 import { openImpreza } from "./impreza.ts";
 import { openRyby } from "./ryby.ts";
 
@@ -39,6 +40,8 @@ export interface RankingRow {
 export function openStats(path: string) {
   const db = new DatabaseSync(path);
   db.function("nick_key", { deterministic: true }, (nick) => nickKey(String(nick)));
+  // Przed przygotowaniem zapytań: rankingi pomijają ukryte nicki.
+  const hidden = openHidden(db);
   db.exec("CREATE TABLE IF NOT EXISTS results (game_id TEXT NOT NULL, nick TEXT NOT NULL, won INTEGER NOT NULL, at INTEGER NOT NULL)");
   db.exec("CREATE TABLE IF NOT EXISTS scores (game_id TEXT NOT NULL, nick TEXT NOT NULL, score REAL NOT NULL, tie REAL, at INTEGER NOT NULL)");
   // Wersja 1: Refleks liczy średnią reakcji w ms zamiast trafień, więc stary rekord („20”) byłby nie do pobicia.
@@ -66,7 +69,7 @@ export function openStats(path: string) {
   const insertDay = db.prepare("INSERT OR IGNORE INTO played_days VALUES (?, ?)");
   // Jedyny agregat min/max w zapytaniu, więc `nick` pochodzi z wiersza o największym rowid, czyli z ostatniej partii.
   const select = db.prepare(
-    "SELECT game_id, nick, SUM(won) AS wins, COUNT(*) AS played, MAX(rowid) FROM results GROUP BY game_id, nick_key(nick) ORDER BY wins DESC, played ASC, nick",
+    `SELECT game_id, nick, SUM(won) AS wins, COUNT(*) AS played, MAX(rowid) FROM results WHERE ${visible("nick_key(nick)")} GROUP BY game_id, nick_key(nick) ORDER BY wins DESC, played ASC, nick`,
   );
   const insertScore = db.prepare("INSERT INTO scores (game_id, nick, score, tie, at, detail) VALUES (?, ?, ?, ?, ?, ?)");
   // Najlepszy wiersz każdego gracza: główny wynik, potem drugie kryterium, a przy całkiem równych wcześniejszy (mniejszy rowid).
@@ -77,14 +80,16 @@ export function openStats(path: string) {
           COUNT(*) OVER (PARTITION BY nick_key(nick)) AS played,
           FIRST_VALUE(nick) OVER (PARTITION BY nick_key(nick) ORDER BY rowid DESC) AS nick,
           ROW_NUMBER() OVER (PARTITION BY nick_key(nick) ORDER BY ${order}, rowid) AS n
-        FROM scores WHERE game_id = ? AND at >= ?
+        FROM scores WHERE game_id = ? AND at >= ? AND ${visible("nick_key(nick)")}
       ) WHERE n = 1 ORDER BY ${order.replace("score", "best")}, id`);
   // Najlepszy wiersz całej gry, w tej samej kolejności co wyżej: jego partię pokazuje ranking, reszta jej nie trzyma.
-  const leader = (order: string) => `SELECT rowid FROM scores WHERE game_id = ?1 ORDER BY ${order}, rowid LIMIT 1`;
+  const leader = (order: string, only = "1") => `SELECT rowid FROM scores WHERE game_id = ?1 AND ${only} ORDER BY ${order}, rowid LIMIT 1`;
+  const shown = visible("nick_key(nick)");
   const statements = (order: string) => ({
     best: best(order),
-    top: db.prepare(`SELECT detail FROM scores WHERE rowid = (${leader(order)})`),
-    trim: db.prepare(`UPDATE scores SET detail = NULL WHERE game_id = ?1 AND detail IS NOT NULL AND rowid != (${leader(order)})`),
+    top: db.prepare(`SELECT detail FROM scores WHERE rowid = (${leader(order, shown)})`),
+    // Partia ukrytego lidera też zostaje, na wypadek przywrócenia.
+    trim: db.prepare(`UPDATE scores SET detail = NULL WHERE game_id = ?1 AND detail IS NOT NULL AND rowid NOT IN ((${leader(order)}), COALESCE((${leader(order, shown)}), 0))`),
   });
   const dir = (lower: boolean) => (lower ? "ASC" : "DESC");
   const queries = new Map<string, ReturnType<typeof statements>>();
@@ -109,7 +114,7 @@ export function openStats(path: string) {
     }
   };
   // Po migracjach `scores`: wersja 3 importuje z nich historię.
-  const history = openHistory(db, transaction);
+  const history = openHistory(db, transaction, hidden);
   // Wersja 4 (2026-12-23): gry, w których nowe zasady zmieniły wynik, zaczynają rekordy od zera. Dopiero po imporcie historii,
   // żeby stare wyniki z niej nie wypadły; `results` i `matches` zostają.
   if ((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version < 4) {

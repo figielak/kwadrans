@@ -406,3 +406,5 @@ Cloudflare Tunnel bez otwierania portów. SQLite w katalogu na hoście z kopią 
 - Walidacja każdego ruchu (czy to tura gracza, czy ruch jest dozwolony, czy stać go na zakup).
 - Rate limiting wiadomości i limit liczby pokoi na IP.
 - Brak danych osobowych: tylko nick, losowy token sesji oraz losowe klucze „Na ryby” i imprezy. Kod postępu działa jak hasło: nie trafia do adresów ani logów. Nick jest publiczny: trafia do rankingów i historii partii, bez IP, tokenów i id sesji.
+- **Wulgarne nicki** odrzucają serwer i ekran główny (`rudeNick` w `nick.ts`, z niewinnymi wyjątkami w testach). Właściciel może ukryć nick poleceniem na serwerze (`nicki.ts`, użycie w `README.md`): znika z wygranych, rekordów, rankingu dnia, profili i rankingów „Na ryby”,
+  a w historii innych osób stoi „Ukryty gracz”. Partie zostają w bazie i w raporcie właściciela, a nick można przywrócić. Tabele wieczoru, pojedynki w pokoju i imprezy ukrywania nie używają.

@@ -49,6 +49,7 @@ import { zaslona } from "./zaslona.ts";
 
 export * from "./core.ts";
 export * from "./lobby.ts";
+export * from "./nick.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
 export * from "./profil.ts";

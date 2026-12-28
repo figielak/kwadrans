@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { GameResult, PlayerId } from "./core.ts";
 import type { PartyMine } from "./impreza.ts";
+import { rudeNick } from "./nick.ts";
 import type { Tournament } from "./turniej.ts";
 import type { EveningRow, EveningTitle } from "./wieczor.ts";
 
@@ -75,11 +76,11 @@ export interface RoomView {
   } | null;
 }
 
-/** Zwraca oczyszczony nick albo null, gdy się nie nadaje. */
+/** Zwraca oczyszczony nick albo null, gdy się nie nadaje (długość albo wulgaryzm). */
 export function cleanNick(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const nick = raw.trim().replace(/\s+/g, " ");
-  return nick.length >= 1 && nick.length <= NICK_MAX ? nick : null;
+  return nick.length >= 1 && nick.length <= NICK_MAX && !rudeNick(nick) ? nick : null;
 }
 
 /** Schematy wiadomości od klienta do pokoju; serwer odrzuca wszystko, co do nich nie pasuje. */
