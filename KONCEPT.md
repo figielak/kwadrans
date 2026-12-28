@@ -51,6 +51,8 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Koniec wieczoru**: własne wyjście z pokoju po co najmniej dwóch partiach (poza solo) pokazuje zamiast ekranu głównego podsumowanie (`Evening.tsx`): mistrz (przy remisie na szczycie współliderzy),
   tabela (podium, od 7 osób lista), 2-3 tytuły zebrane po osobie i „Udostępnij” z krótkim tekstem (`shareText`, bez kodu pokoju i grafiki; `navigator.share`, bez niego kopiowanie, a gdy i to się nie uda, okno z tekstem do ręcznego skopiowania), potem „Na start”.
   Zerwane połączenie nie ma podsumowania, tylko dotychczasowy komunikat. Ostatni widok pokoju trzyma `App`, serwer bez zmian.
+- **Strony gier** (`/gry` i `/gry/<id>`, `apps/web/src/gry/`): publiczne strony dla kogoś z linku albo wyszukiwarki, gotowy HTML bez JavaScriptu, składany przy budowaniu frontendu (`vite.gry.ts`). Zasady, tryby i liczba osób pochodzą z `HOW_TO_PLAY` i `GAMES`,
+  w `pages.ts` są tylko opisy, zrzuty i podobne gry. „Zagraj” prowadzi pod `/?gra=<id>`. Na start osiem gier: Statki, Kalambury, Państwa-miasta, Chińczyk, Gomoku, Kropki i kreski, Memory i Kampus Tour.
 - **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi; stoły imprezy widzą jej uczestnicy oraz każdy, kto zna jej kod (ekran TV).
 - **Odporność na słabe Wi-Fi**: automatyczne ponowne łączenie, stan gry zawsze po stronie serwera.
 - **Odporność na restart serwera**: pokoje są zapisywane w SQLite i wracają po deployu, restarcie i awarii; gracze sami wracają na swoje miejsca (sekcja 3, „Zapis pokoi”).

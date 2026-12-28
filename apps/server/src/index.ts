@@ -93,6 +93,9 @@ const server = new Server({
     app.use("/api/impreza", impreza.router);
     // Strony gier (`/gry/statki`) to pliki .html z budowania frontendu, w adresie bez rozszerzenia i bez ukośnika na końcu.
     app.use(express.static(webDist, { extensions: ["html"], redirect: false }));
+    app.get("/gry", (_req, res) => {
+      res.sendFile(`${webDist}/gry/index.html`);
+    });
     // Ukryty raport i ekran imprezy na telewizor to ten sam frontend; bez linku z aplikacji i bez indeksowania.
     app.get(["/statystyki", "/impreza/:code"], (_req, res) => {
       res.set("X-Robots-Tag", "noindex").sendFile(`${webDist}/index.html`);
