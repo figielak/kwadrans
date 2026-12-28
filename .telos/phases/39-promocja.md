@@ -37,7 +37,18 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
   Simulated rooms on the Pi with `mem_limit: 256m`, agreed with the user first because it touches production hardware. Then set `ROOMS_PER_IP` (`apps/server/src/LobbyRoom.ts`, now 3) and a limit of all rooms, and correct `KONCEPT.md` §3.
   Accept: memory and delay for each number of rooms are written down here; the new limits have tests.
   Script ready: `tools/load/rooms.mjs`, instructions in `tools/load/README.md`. Trial on the laptop as a plain process, no container: 20/60/120/200 active rooms (4 people each, a move every second)
-  took 85/93/116/131 MB and 3/6/11/15% of a core, move p95 at most 1 ms. The Pi has not been measured, so the limits still wait.
+  took 85/93/116/131 MB and 3/6/11/15% of a core, move p95 at most 1 ms.
+  Measured on the Pi 2026-12-28 (container of production image da8d4d3, 256 MB, bots over the LAN, 12 s per step), memory at start 56 MB:
+
+  | rooms | people | move p95 | move max | memory | one core | production /health max |
+  |---|---|---|---|---|---|---|
+  | 5 | 22 | 26 ms | 34 ms | 58 MB | 7% | 75 ms |
+  | 10 | 42 | 25 ms | 28 ms | 59 MB | 5% | 52 ms |
+  | 20 | 80 | 25 ms | 34 ms | 61 MB | 10% | 53 ms |
+  | 40 | 162 | 24 ms | 44 ms | 66 MB | 15% | 110 ms |
+  | 80 | 320 | 25 ms | 84 ms | 66 MB | 25% | 161 ms (158 ms before the test) |
+
+  Not covered: Kapsle, Minigolf and Wyścig kurczaków (server recomputes the moves), hours of play, the way through Cloudflare. Limits wait for the user's choice.
 - [ ] **39-06 Entry sources in the report**
   Count entries per page and matches started from them, shown on `/statystyki`.
   Accept: API test; the report shows both numbers for each source.

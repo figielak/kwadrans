@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 39-promocja
 Task: 39-05
-Next: 39-05 run tools/load/rooms.mjs on the Pi, agree the time with the user first
+Next: 39-05 set the room limits from the Pi measurement
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
