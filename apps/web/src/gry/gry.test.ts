@@ -3,7 +3,7 @@ import { GAMES } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
 import { HOW_TO_PLAY } from "../screens/howToPlay.ts";
 import { PAGES } from "./pages.ts";
-import { renderPage } from "./render.tsx";
+import { PATHS, renderList, renderPage } from "./render.tsx";
 
 // 39-02: publiczne strony gier. Statyczny HTML: cała treść stoi bez JavaScriptu, a zasady i liczby pochodzą z tych samych danych co w aplikacji.
 const web = new URL("../../", import.meta.url);
@@ -11,6 +11,10 @@ const template = readFileSync(new URL("index.html", web), "utf8");
 /** Tekst jak w przeglądarce: bez znaczników, z encjami zamienionymi z powrotem. */
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const meta = (html: string, name: string) => new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(html)?.[1];
+
+test("osiem gier na początek", () => {
+  expect(Object.keys(PAGES).sort()).toEqual(["chinczyk", "kalambury", "kampus-tour", "kropki-i-kreski", "memory", "panstwa-miasta", "piec-w-rzedzie", "statki"]);
+});
 
 describe.each(Object.keys(PAGES))("strona gry: %s", (id) => {
   const page = PAGES[id];
@@ -27,7 +31,7 @@ describe.each(Object.keys(PAGES))("strona gry: %s", (id) => {
       expect(body).toContain(mode.name);
       expect(body).toContain(mode.hint);
     }
-    expect(body).toContain(game.minPlayers === game.maxPlayers ? `${game.minPlayers} osoby` : `${game.minPlayers}-${game.maxPlayers} os`);
+    expect(body).toContain(game.minPlayers === game.maxPlayers ? `${game.minPlayers} osoby` : `${game.minPlayers}-${game.maxPlayers} ${game.maxPlayers < 5 ? "osoby" : "osób"}`);
   });
 
   test("„Zagraj” prowadzi do pokoju z tą grą", () => {
@@ -44,6 +48,9 @@ describe.each(Object.keys(PAGES))("strona gry: %s", (id) => {
     expect(html).toContain(`<link rel="canonical" href="https://games.figielak.dev/gry/${id}" />`);
     expect(meta(html, "og:title")).toBe(page.title);
     expect(meta(html, "og:description")).toBe(page.description);
+    expect(meta(html, "og:image")).toBe(`https://games.figielak.dev/gry/${id}-og.jpg`);
+    expect(existsSync(new URL(`public/gry/${id}-og.jpg`, web))).toBe(true);
+    expect(meta(html, "og:image:alt")).toContain(GAMES[id].name);
     expect(html).not.toContain(/<title>([^<]*)<\/title>/.exec(template)![1]);
   });
 
@@ -55,7 +62,26 @@ describe.each(Object.keys(PAGES))("strona gry: %s", (id) => {
     }
   });
 
+  test("prowadzi do listy i do innych gier, które mają stronę", () => {
+    expect(html).toContain('href="/gry"');
+    expect(page.related.length).toBe(3);
+    for (const other of page.related) {
+      expect(other).not.toBe(id);
+      expect(html).toContain(`href="/gry/${other}"`);
+      expect(PAGES[other], other).toBeDefined();
+    }
+  });
+
   test("teksty bez em-dashy", () => expect(html.slice(html.indexOf("<body"))).not.toContain("—"));
+});
+
+test("lista gier prowadzi do każdej strony i ma własny opis", () => {
+  const html = renderList(template);
+  for (const id of Object.keys(PAGES)) expect(html).toContain(`href="/gry/${id}"`);
+  expect(html).not.toContain("<script");
+  expect(html).toContain('<link rel="canonical" href="https://games.figielak.dev/gry" />');
+  expect(meta(html, "description")!.length).toBeLessThanOrEqual(160);
+  expect(PATHS).toEqual(["/gry", ...Object.keys(PAGES).map((id) => `/gry/${id}`)]);
 });
 
 test("zmieniony szablon strony głównej przerywa budowanie zamiast dać zły opis", () => {
