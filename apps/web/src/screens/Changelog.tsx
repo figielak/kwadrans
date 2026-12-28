@@ -4,10 +4,15 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
-    version: "2.5.2",
-    title: "Zaproszenia z obrazkiem",
+    version: "2.6.0",
+    title: "Strony gier i zaproszenia z obrazkiem",
     date: "2026-12-28",
-    changes: ["Link do Kwadransa i zaproszenie do pokoju wysłane na czacie pokazują obrazek z gier i krótki opis"],
+    changes: [
+      "Osiem gier ma własną stronę z zasadami i zrzutami: Statki, Kalambury, Państwa-miasta, Chińczyk, Gomoku, Kropki i kreski, Memory i Kampus Tour. Znajdziesz je pod „Poznaj wszystkie gry” na ekranie głównym",
+      "Przycisk „Zagraj” na stronie gry od razu tworzy pokój z tą grą",
+      "Link do Kwadransa i zaproszenie do pokoju wysłane na czacie pokazują obrazek z gier i krótki opis",
+      "Wulgarnego nicku nie da się już ustawić",
+    ],
   },
   {
     version: "2.5.1",
