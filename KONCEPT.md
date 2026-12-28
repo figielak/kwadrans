@@ -147,7 +147,7 @@ Warstwa nad zwykłymi pokojami dla grupy do 30 osób: jeden kod, wspólna sala, 
 Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
 
 - **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
-- **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi.
+- **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi; liczą się do limitu całego serwera (sekcja 3).
 - **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
 - **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.
   Administrator może zwolnić nick: następne urządzenie, które go poda, przejmuje osobę razem z punktami.
@@ -312,7 +312,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Osobny limit 3/s, poza limitem 10 wiadomości/s, więc emotki nie zjadają ruchów; bez pełnego `update()`. Emotka pokazuje się duża nad planszą, z nickiem nadawcy. Ta sama od co najmniej dwóch osób w 3 s to wspólny śmiech: wybucha na całym ekranie z krótką wibracją.
   Pasek otwiera przycisk w nagłówku (w Kampus Tour u góry planszy), w trakcie partii i po niej (po partii nie stoi nad tacą, żeby wynik mieścił się na ekranie); zostaje otwarty na serię, zamyka go dotknięcie obok albo 4 s bezczynności.
   Po ważnej chwili (`Moment`, wypadnięcie kapsla, upadek na moście w Wyścigu kurczaków, zniesione karty albo ujemna pula w Licytacji, odsłona rundy Podróbki, zamiana rąk w Poprawce, dołek trafiony od razu albo wcale w Minigolfie) przycisk sam podsuwa na 3 s trzy pasujące emotki. Grający w mini-grze ma go dopiero po oddaniu wyniku, a cudze reakcje widzi po końcu swojego pomiaru.
-- Limit 3 pokoi na IP (bez stołów imprezy, sekcja 2.7; pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
+- Limit 80 pokoi naraz na całym serwerze (razem z solo i stołami imprezy, zmierzone na Raspberry Pi skryptem `tools/load`; następny dostaje „Serwer jest teraz pełny”, a dołączanie, powroty i odtwarzanie po restarcie działają dalej) i 6 pokoi na IP (bez stołów imprezy, sekcja 2.7; pokoje gry solo liczone osobno, do 20: wszyscy na jednym Wi-Fi mają jedno IP), rate limit 10 wiadomości/s na klienta. IP pochodzi z `cf-connecting-ip`, a `maxPayload` WebSocket to 32 KB (rysunek Koła do 1000 punktów).
 
 **Platforma (skorupa)** jest wspólna dla wszystkich gier: pokoje z 4-znakowym kodem
 (bez mylących znaków typu O/0, I/1), lobby z wyborem gry, nicki i kolory graczy,

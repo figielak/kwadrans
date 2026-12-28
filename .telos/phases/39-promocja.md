@@ -33,7 +33,7 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
 - [x] **39-04 Nicks and hiding entries**
   Today `cleanNick` (`packages/games/src/lobby.ts`) checks only the length. Tests first: vulgar words, also with Polish letters and spaces, and innocent nicks that contain such a string. An owner's command on the server hides a `nickKey` from rankings and profiles without deleting matches.
   Accept: tests pass; a hidden entry disappears from records and the daily ranking.
-- [ ] **39-05 Load test and room limit**
+- [x] **39-05 Load test and room limit**
   Simulated rooms on the Pi with `mem_limit: 256m`, agreed with the user first because it touches production hardware. Then set `ROOMS_PER_IP` (`apps/server/src/LobbyRoom.ts`, now 3) and a limit of all rooms, and correct `KONCEPT.md` §3.
   Accept: memory and delay for each number of rooms are written down here; the new limits have tests.
   Script ready: `tools/load/rooms.mjs`, instructions in `tools/load/README.md`. Trial on the laptop as a plain process, no container: 20/60/120/200 active rooms (4 people each, a move every second)
@@ -48,7 +48,7 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
   | 40 | 162 | 24 ms | 44 ms | 66 MB | 15% | 110 ms |
   | 80 | 320 | 25 ms | 84 ms | 66 MB | 25% | 161 ms (158 ms before the test) |
 
-  Not covered: Kapsle, Minigolf and Wyścig kurczaków (server recomputes the moves), hours of play, the way through Cloudflare. Limits wait for the user's choice.
+  Not covered: Kapsle, Minigolf and Wyścig kurczaków (server recomputes the moves), hours of play, the way through Cloudflare. The user chose 80 rooms in total and 6 per IP.
 - [ ] **39-06 Entry sources in the report**
   Count entries per page and matches started from them, shown on `/statystyki`.
   Accept: API test; the report shows both numbers for each source.

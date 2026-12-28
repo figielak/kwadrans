@@ -71,7 +71,10 @@ const HOST_WAIT_MS = 15_000;
 /** Emotki od jednej osoby: seria ma wejść, zalew nie. */
 const REACTS_PER_SECOND = 3;
 const IDLE_MS = 60 * 60 * 1000;
-const ROOMS_PER_IP = 3;
+/** Wszystkie pokoje z graczami naraz, razem z solo i stołami imprezy. Tyle zmierzono na Pi (tools/load, 2026-12-28): 66 MB i 25% rdzenia. */
+const MAX_ROOMS = 80;
+/** Szkoła, akademik i sieć komórkowa dzielą jeden adres. */
+const ROOMS_PER_IP = 6;
 // Pokoje solo liczą się osobno: wszyscy na jednym Wi-Fi mają jedno IP.
 const SOLO_ROOMS_PER_IP = 20;
 const MESSAGES_PER_SECOND = 10;
@@ -706,6 +709,8 @@ export class LobbyRoom extends Room {
   }
 
   onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown }, context: AuthContext) {
+    // Liczy się dopiero pokój, do którego ktoś wszedł: same rezerwacje nie zapełnią serwera, a dołączanie i powroty działają zawsze.
+    if (this.players.size === 0 && [...liveRooms].filter((room) => room.players.size > 0).length >= MAX_ROOMS) throw new ServerError(503, "Serwer jest teraz pełny. Spróbuj za kilka minut.");
     if (this.party) return this.partyAuth(this.party.id, options?.partyKey);
     const nick = cleanNick(options?.nick);
     if (!nick) throw new ServerError(400, typeof options?.nick === "string" && rudeNick(options.nick) ? "Wybierz inny nick." : "Nick musi mieć od 1 do 16 znaków.");

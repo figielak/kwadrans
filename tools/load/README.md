@@ -1,7 +1,7 @@
 # Test obciążenia pokoi
 
 `rooms.mjs` otwiera coraz więcej pokoi, w których boty grają prawdziwe partie sześciu gier, i mierzy opóźnienie ruchu, pamięć i procesor serwera.
-Wynik służy do ustawienia `ROOMS_PER_IP` i limitu wszystkich pokoi (`.telos/phases/39-promocja.md`, 39-05).
+Z wyniku pochodzi limit wszystkich pokoi, `MAX_ROOMS` w `apps/server/src/LobbyRoom.ts` (`.telos/phases/39-promocja.md`, 39-05).
 
 **Nie kieruj go na produkcję**: partie botów trafiają do bazy serwera, z którym się łączy. Adresy `figielak.dev` skrypt odrzuca.
 

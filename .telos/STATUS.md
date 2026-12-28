@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 39-promocja
-Task: 39-05
-Next: 39-05 set the room limits from the Pi measurement
+Task: 39-02
+Next: 39-02 static game pages
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 39-05 done: 80 rooms in total and 6 per IP, measured on the Pi
 - 39-04 done: rude nicks refused, owner's command nicki.ts hides a nick
 - 39-01 done: /?gra=<id> opens a room with that game chosen
-- 35 closed: Impreza for up to 30 people accepted, return by code and TV layout fixed, version 2.5.1
