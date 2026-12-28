@@ -3,7 +3,7 @@
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 39-promocja
 Task: 39-02
-Next: 39-02 static game pages
+Next: 39-02 user accepts the look of /gry/statki, then the other seven pages and /gry
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
