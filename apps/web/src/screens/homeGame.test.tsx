@@ -20,3 +20,13 @@ test("nieznana gra to zwykły ekran główny", () => {
   expect(html("?gra=szachy")).toBe(html(""));
   expect(html("")).not.toContain("Wpisz nick, żeby");
 });
+
+test("zapamiętany nick, którego już nie przyjmujemy, otwiera pole z wyjaśnieniem", () => {
+  Object.assign(globalThis, { localStorage: { getItem: (key: string) => (key.startsWith("mg.nick") ? "kurwa" : null), setItem() {}, removeItem() {} } });
+  try {
+    expect(html("")).toContain("Wybierz inny nick.");
+    expect(html("")).toContain('id="nick"');
+  } finally {
+    Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
