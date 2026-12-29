@@ -31,32 +31,32 @@ Findings of `game-design-skill` (multiplayer, fairness, core loop), already sett
 - P2 hard words stall a turn → word rules in 36-02.
 
 ## Tasks
-- [ ] **36-01 Rules in the sources of truth**
+- [x] **36-01 Rules in the sources of truth**
   `ZASADY-GIER.md`: new section „Czółko” and a table row, in Polish: everything from Decisions as named constants, move list, what each person and the observer sees in each phase, both exceptions with reasons. `KONCEPT.md`: catalogue row §2.2, silent mode §1 (second sound exception). One worked example of a turn's points.
   Accept: each point of `ZASADY.md` §1 has an answer; no number differs from Decisions.
-- [ ] **36-02 Words**
+- [x] **36-02 Words**
   `packages/games/src/czolko-dane.ts`: `DECKS` with three lists. Rules: known to people aged 18-35 in Poland, at most 3 words and 24 characters, guessable in about 10 s, no two entries sharing a stem that gives the other away. `pokaz`: only things that can be acted. `dorosli`: innuendo and parties, no slurs, nothing sexual about real people or minors.
   Test: counts, lengths, no repeats after `normalize`, no word in two decks, no copy of the Kalambury list above 20%.
   Stop: the user reads the lists, above all `dorosli`, before the game is published.
   Accept: test passes; the user has seen the lists.
-- [ ] **36-03 Rule tests**
+- [x] **36-03 Rule tests**
   `packages/games/src/czolko.test.ts`, separate commit before code, with the mandatory list from `ZASADY.md` §2. Moves: `start { tilt }`, `mark { index, hit }`, `fix { index }`, `best { player }`, `next` (no words guessed), and timeout-only `end`.
   Cover: turn count for 3, 5, 6 and 10 people; a repeated `mark` with an old `index` changes nothing; only the guesser marks with tilt, only clue givers without it; `fix` only for shown words; the bonus for 0, 1, 7 and 8 words; the guesser cannot name themselves; `end` from a client is refused; an empty pile is reshuffled; each phase's view for guesser, clue giver and observer; ties; people leaving.
   Accept: tests fail only because the module is missing.
-- [ ] **36-04 Rules**
+- [x] **36-04 Rules**
   `packages/games/src/czolko.ts`: `GameDefinition` with `modes`, `turn()`, `timeoutMove`, `places`; `scoreTurns(turns)` shared by the game and the server (36-10); registered in `GAMES`, exports in `index.ts`. `minPlayers` 3, `maxPlayers` 6; `setup` also takes up to `CZOLKO_LOCAL_MAX = 10` for one phone.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/czolko.test.ts`, whole package tests, typecheck.
-- [ ] **36-05 Tilt, sound and screen lock**
+- [x] **36-05 Tilt, sound and screen lock**
   `apps/web/src/games/czolkoTilt.ts`: a pure state machine from Decisions plus a thin `deviceorientation` listener; `requestPermission` of iOS inside the tap on „Zaczynam”; no event within 1 s means no sensor. `czolkoSound.ts`: four short tones, audio unlocked by the same tap. `navigator.wakeLock` only during `play`. All released on unmount and on a hidden page.
   Tests of the machine: slow drift, shaking at the threshold, both ways of holding, phone laid on a table, two quick tilts.
   Accept: tests pass; synthetic `DeviceOrientationEvent`s drive it in the browser.
-- [ ] **36-06 Game screen**
+- [x] **36-06 Game screen**
   `apps/web/src/games/Czolko.tsx`. The word lies along the long side (reuse `.landscape`, `index.css:481`) and is readable from 3 m; it fits also with 24 characters.
   - Guesser: `ready` with three short steps and „Zaczynam”; `play` only word, time and count; `check` with the word list to switch and faces to pick.
   - Clue giver: word, time, count, how to give clues in this deck; buttons only without tilt. Observer: the same without buttons.
   - Marks act on the phone at once and go to the server with their `index`; a reload returns to the same word and time.
   Accept: 360×640 and landscape 640×360 in every phase with 3 and 6 people, targets 48 px, the longest word of each deck.
-- [ ] **36-07 Wiring**
+- [x] **36-07 Wiring**
   `ZASADY.md` §6 points 5-7: `Game.tsx`, `ICONS`, `BLURBS`, `SCENES`, `howToPlay.ts` (up to 900 characters), score formats. „Uważaj” says: hold the phone firmly, sit or stand still.
   Accept: a full match with 3 and 6 people in `/dev?n=6` including timeouts of each phase, reload, a person leaving, rematch, restart of the server; `pnpm typecheck && pnpm test`.
 - [ ] **36-08 Feel of a hit, with `/game-feel`**
