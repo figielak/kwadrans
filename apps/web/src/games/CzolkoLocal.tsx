@@ -212,7 +212,7 @@ function Result({ match, answer, busy, toast, onAgain, onDone }: { match: LocalM
       <Toast text={toast} />
       <header className="pt-2 text-center">
         <p className="text-sm text-fg-muted">Czółko · koniec partii</p>
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">{first.length === 1 ? `Wygrywa ${nick(first[0])}` : `Remis: ${first.map(nick).join(", ")}`}</h1>
+        <h1 className="animate-[winner-in_0.45s_ease-out] text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">{first.length === 1 ? `Wygrywa ${nick(first[0])}` : `Remis: ${first.map(nick).join(", ")}`}</h1>
       </header>
       <ol className="tile flex flex-col divide-y divide-line px-3">
         {rows.map((id) => (

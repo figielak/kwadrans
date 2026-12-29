@@ -216,8 +216,11 @@ function Forehead({ view, left, send }: { view: CzolkoView; left: number; send?:
   );
 }
 
-/** Lista haseł tury; u zgadującego w poprawkach każde da się przełączyć. */
-function Words({ words, marks, onFix }: { words: string[]; marks: boolean[]; onFix?: (index: number, hit: boolean) => void }) {
+/** Odsłona haseł po turze: co 40 ms, a przy długiej liście gęściej, żeby całość zmieściła się w 0,6 s. */
+export const wordDelay = (i: number, count: number) => Math.round(i * Math.min(40, 380 / Math.max(1, count)));
+
+/** Lista haseł tury; u zgadującego w poprawkach każde da się przełączyć, także w trakcie odsłony (`reveal`). */
+function Words({ words, marks, onFix, reveal = false }: { reveal?: boolean; words: string[]; marks: boolean[]; onFix?: (index: number, hit: boolean) => void }) {
   return (
     <ul className="grid grid-cols-2 gap-2">
       {words.map((word, i) => {
@@ -231,7 +234,7 @@ function Words({ words, marks, onFix }: { words: string[]; marks: boolean[]; onF
           </>
         );
         return (
-          <li key={i} className="min-w-0">
+          <li key={i} className={`min-w-0 ${reveal ? "motion-safe:animate-[row-in_0.22s_var(--ease-settle)_backwards]" : ""}`} style={reveal ? { animationDelay: `${wordDelay(i, words.length)}ms` } : undefined}>
             {onFix ? (
               <button type="button" className={`${look} press`} aria-pressed={hit} onClick={() => onFix(i, !hit)}>
                 {content}
@@ -250,6 +253,22 @@ function Words({ words, marks, onFix }: { words: string[]; marks: boolean[]; onF
 export function turnText(turn: CzolkoTurn, nick: (id: string) => string) {
   const best = turn.best && turn.bonus ? ` Najlepsze podpowiedzi: ${nick(turn.best)}, +${turn.bonus} pkt.` : "";
   return `${nick(turn.guesser)}: ${turn.words.length ? wordsText(turn.count) : "tura pominięta"}.${best}`;
+}
+
+/** Poprzednia tura na wejściu następnej: karta wchodzi, a premia wskakuje chwilę po niej, żeby było widać, kto ją dostał. */
+function LastTurn({ turn, nick }: { turn: CzolkoTurn; nick: (id: string) => string }) {
+  return (
+    <div className="tile flex animate-[row-in_0.22s_var(--ease-settle)] items-center gap-3 p-3 text-sm">
+      <p className="min-w-0 flex-1 wrap-anywhere">{turnText({ ...turn, bonus: 0 }, nick)}</p>
+      {turn.best && turn.bonus > 0 && (
+        <p className="flex min-w-0 max-w-1/2 shrink-0 motion-safe:animate-[stone-pop_0.35s_ease-out_backwards] items-center gap-1.5 rounded-chip bg-raised px-3 py-1.5 font-bold" style={{ animationDelay: "250ms" }}>
+          <ChatCircle size={16} weight="fill" className="shrink-0" role="img" aria-label="Najlepsze podpowiedzi:" />
+          <span className="min-w-0 truncate">{nick(turn.best)}</span>
+          <span className="shrink-0 font-mono tabular-nums">+{turn.bonus}</span>
+        </p>
+      )}
+    </div>
+  );
 }
 
 function SoundSwitch() {
@@ -373,7 +392,7 @@ function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoV
 }
 
 /** Zgadujący po turze: poprawia hasła i wskazuje najlepszą podpowiedź. */
-function CheckMine({ view, me, players, color, plain, send }: { view: CzolkoView; me: string; players: LobbyPlayer[]; color: string; plain: boolean; send: Send }) {
+function CheckMine({ view, me, players, color, plain, covered, send }: { view: CzolkoView; me: string; players: LobbyPlayer[]; color: string; plain: boolean; covered: boolean; send: Send }) {
   const [pick, setPick] = useState<string | null>(null);
   const count = view.marks.filter(Boolean).length;
   const others = view.players.filter((id) => id !== me);
@@ -383,7 +402,7 @@ function CheckMine({ view, me, players, color, plain, send }: { view: CzolkoView
         <p className="text-xl font-bold">{wordsText(count)}</p>
         <p className="text-sm text-fg-muted">Coś się nie zgadza? Dotknij hasła, żeby je zmienić.</p>
       </div>
-      <Words words={view.words} marks={view.marks} onFix={(index, hit) => send({ type: "fix", index, hit })} />
+      <Words words={view.words} marks={view.marks} reveal={!covered} onFix={(index, hit) => send({ type: "fix", index, hit })} />
       <StickyBar className="mt-auto">
         <div className="flex w-full flex-col gap-2">
           {count > 0 && (
@@ -474,8 +493,8 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
       </div>
       {view.phase === "ready" && (
         <>
-          {onePhone && <h1 className="screen-title wrap-anywhere">Podaj telefon: {nick(view.guesser)}</h1>}
-          {last && (!mine || onePhone) && <p className="tile p-3 text-sm">{turnText(last, nick)}</p>}
+          {onePhone && <h1 key={view.turn} className="screen-title animate-[row-in_0.22s_var(--ease-settle)] wrap-anywhere">Podaj telefon: {nick(view.guesser)}</h1>}
+          {last && (!mine || onePhone) && <LastTurn key={view.turn} turn={last} nick={nick} />}
           {mine ? (
             <Ready key={view.turn} color={color} clicker={nick(view.players[(view.turn + 1) % view.players.length])} send={send} onSkip={onePhone?.onSkip} />
           ) : (
@@ -491,13 +510,13 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
         (mine ? <Forehead key={view.turn} view={view} left={left} send={onePhone && send} /> : <Clues key={view.turn} view={view} left={left} color={color} seated={seated} me={me} players={players} send={send} />)}
       {view.phase === "check" &&
         (mine ? (
-          <CheckMine key={view.turn} view={view} me={me} players={players} color={color} plain={!!onePhone} send={send} />
+          <CheckMine key={view.turn} view={view} me={me} players={players} color={color} plain={!!onePhone} covered={ended} send={send} />
         ) : (
           <>
             <p className="px-1 text-xl font-bold">
               {nick(view.guesser)}: {wordsText(view.marks.filter(Boolean).length)}
             </p>
-            <Words words={view.words} marks={view.marks} />
+            <Words reveal words={view.words} marks={view.marks} />
             {seated && (
               <StickyBar className="mt-auto">
                 <TrayNote>

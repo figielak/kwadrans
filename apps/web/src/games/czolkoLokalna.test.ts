@@ -62,3 +62,10 @@ describe("Czółko na jednym telefonie", () => {
   });
   test("w rewanżu zaczyna następna osoba", () => expect(rotate([1, 2, 3])).toEqual([2, 3, 1]));
 });
+
+test("odsłona haseł mieści się w 0,6 s także przy pełnej liście", async () => {
+  Object.assign(globalThis, { location: { hostname: "localhost", origin: "http://localhost", search: "", hash: "" } });
+  const { wordDelay } = await import("./Czolko.tsx");
+  for (const n of [1, 5, 12, 60]) expect(wordDelay(n - 1, n) + 220).toBeLessThanOrEqual(600);
+  expect(wordDelay(1, 5)).toBe(40);
+});
