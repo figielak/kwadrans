@@ -341,3 +341,59 @@ describe("schemat i stan", () => {
     for (const s of [start(), playing, clock(playing), clock(clock(playing))]) expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   });
 });
+
+// Wyjście jednej osoby nie kończy partii reszcie (ustalenie z 2026-12-29).
+describe("ktoś wychodzi z partii", () => {
+  const leave = (s: State, p: PlayerId) => freeze(game.leave!(s, p, createRng(3)));
+  const D = NAMES[3];
+
+  test("wychodzi podpowiadający: tura trwa, a jego kolej znika", () => {
+    let s = leave(hits(go(start(4)), [true]), C);
+    expect(view(s)).toMatchObject({ phase: "play", guesser: A, marks: [true], clicker: B });
+    s = clock(s);
+    expect(can(s, A, { type: "best", player: C })).toBe(false);
+    s = send(s, A, { type: "best", player: B });
+    s = round(s, 1, A);
+    expect(guesser(s)).toBe(D);
+    expect(can(s, C, { type: "start" })).toBe(false);
+  });
+  test.each(["ready", "play", "check"] as const)("wychodzi zgadujący w fazie %s: zaczyna się tura następnej osoby", (phase) => {
+    let s = start(4);
+    if (phase !== "ready") s = hits(go(s), [true, false]);
+    if (phase === "check") s = clock(s);
+    const seen = view(s).words;
+    s = leave(s, A);
+    expect(view(s)).toMatchObject({ phase: "ready", guesser: B, clicker: null, words: [], marks: [] });
+    const shown = view(go(s)).words;
+    for (const word of shown) expect(seen).not.toContain(word);
+  });
+  test("wychodzi klikający: przyciski dostaje następna obecna osoba, a widok mówi, kto będzie klikał", () => {
+    let s = leave(go(start(4)), B);
+    expect(view(s).clicker).toBe(C);
+    s = leave(start(4), B);
+    expect(view(s).next).toBe(C);
+    expect(view(go(s)).clicker).toBe(C);
+  });
+  test("ostatnie tury należały do nieobecnych: partia się kończy, a w wynikach są tylko obecni", () => {
+    let s = start(3);
+    for (let i = 0; i < 5; i++) s = round(s, 2, guesser(s) === A ? B : A);
+    expect(guesser(s)).toBe(C);
+    s = leave(s, C);
+    expect(view(s).phase).toBe("over");
+    expect(game.waitingFor(s)).toEqual([]);
+    expect([...game.isOver(s)!.ranking!].sort()).toEqual([A, B]);
+    expect(Object.keys(game.places!(s)).sort()).toEqual([A, B]);
+  });
+  test("dwie osoby grają dalej do końca, a premia od nieobecnego zostaje", () => {
+    let s = round(start(3), 4, B);
+    s = leave(s, A);
+    while (!game.isOver(s)) s = round(s, 1, guesser(s) === B ? C : B);
+    expect(view(s).totals[B]).toBe(2 + 2 + 2);
+    expect(game.isOver(s)!.winner).toBe(B);
+  });
+  test("obcy i drugie wyjście niczego nie zmieniają", () => {
+    const s = start(4);
+    expect(leave(s, "obcy")).toEqual(s);
+    expect(leave(leave(s, C), C)).toEqual(leave(s, C));
+  });
+});
