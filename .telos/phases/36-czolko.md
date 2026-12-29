@@ -81,7 +81,7 @@ Findings of `game-design-skill` (multiplayer, fairness, core loop), already sett
   Run the skill on the finished screens; it only proposes. Expected candidates: the word list in `check` appearing one by one (30-60 ms apart, under 600 ms in all), the bonus going to the chosen face, passing the phone on, the winner. Expected rejections: words during `play`, the clock before the last 5 s.
   Stop: show the user the table and build only the chosen rows with `/animate`, or `/choreograph` when several things move. Check the scale of the best clue giver's bonus in a simulated match table at the same time.
   Accept: chosen motions work, stand still with reduced motion and never delay a tap.
-- [ ] **36-13 Acceptance**
+- [x] **36-13 Acceptance**
   Checklist of `ZASADY.md` §6; screenshots of each phase at 360×640 for guesser, clue giver and observer; `/code-review` of the branch; `DESIGN.md` if a new pattern appeared; Changelog entry and version; area files.
   Accept: `pnpm typecheck && pnpm test`, `pnpm --filter web build`, screenshots shown to the user.
 
