@@ -1,0 +1,305 @@
+import { describe, expect, test } from "vitest";
+import { createRng, type MoveContext, type PlayerId } from "./core.ts";
+import { CHECK_SECONDS, COUNTDOWN_SECONDS, czolko as game, LOCAL_MAX, MAX_WORDS, MODES, type Move, PLAY_SECONDS, READY_SECONDS, scoreTurns, type State, type View } from "./czolko.ts";
+import { DECKS } from "./czolko-dane.ts";
+
+// Testy napisane przed implementacją. Ustalają zasady (ZASADY-GIER §21):
+// - 3-6 graczy, tryby to talie: ogolne (domyślna), pokaz, dorosli; setup przyjmuje do 10 osób,
+// - zgaduje się po kolei od players[0]; 3-5 osób po dwa razy, 6 i więcej raz,
+// - tura: ready (45 s) → play (3 + 60 s) → check (30 s), potem następna osoba albo over,
+// - start mówi, czy jest przechylanie: z nim oznacza zgadujący, bez niego podpowiadający, pierwsze dotknięcie wygrywa,
+// - mark ma numer hasła, więc powtórka niczego nie zmienia; w turze najwyżej MAX_WORDS haseł,
+// - turę kończy tylko zegar (end); hasło przerwane przez czas zostaje na liście jako niezgadnięte, niepokazane wraca do talii,
+// - w check zgadujący zmienia dowolne hasło tury i wskazuje najlepszą podpowiedź (nie siebie); next bez zgadniętych albo z zegara,
+// - 1 pkt za hasło, najlepiej podpowiadający połowę w górę; największa suma wygrywa, remis na górze bez zwycięzcy,
+// - w ready nikt nie widzi haseł, w play następne hasło zna tylko zgadujący, talii nie widzi nikt.
+
+const NAMES = ["ania", "bartek", "celina", "darek", "ewa", "filip", "gosia", "hubert", "iza", "jan"];
+const [A, B, C] = NAMES;
+const seats = (n: number) => NAMES.slice(0, n);
+const TIMEOUT: MoveContext = { source: "timeout" };
+
+function freeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(freeze);
+  }
+  return value;
+}
+const start = (n = 3, seed = 1, mode?: string) => freeze(game.setup(seats(n), createRng(seed), mode));
+const view = (s: State, p = "") => game.playerView(s, p) as View;
+type Plain = Move extends infer M ? (M extends Move ? Omit<M, "nonce" | "turn"> : never) : never;
+const stamp = (s: State, move: Plain) => ({ nonce: view(s).nonce, turn: view(s).turn, ...move }) as Move;
+const can = (s: State, p: PlayerId, move: Plain, context?: MoveContext) => game.validateMove(s, p, stamp(s, move), context);
+function send(s: State, p: PlayerId, move: Plain, context?: MoveContext): State {
+  expect(can(s, p, move, context), `${p}: ${JSON.stringify(move)}`).toBe(true);
+  return freeze(game.applyMove(s, p, stamp(s, move), createRng(7)));
+}
+function clock(s: State): State {
+  const [p] = game.waitingFor(s);
+  const move = game.timeoutMove!(s, p, createRng(1));
+  expect(game.validateMove(s, p, move, TIMEOUT)).toBe(true);
+  return freeze(game.applyMove(s, p, move, createRng(7)));
+}
+const guesser = (s: State) => view(s).guesser;
+const go = (s: State, tilt = true) => send(s, guesser(s), { type: "start", tilt });
+const hits = (s: State, marks: boolean[]) => marks.reduce((acc, hit) => send(acc, guesser(acc), { type: "mark", index: view(acc).marks.length, hit }), s);
+/** Cała tura: `count` zgadniętych i wskazanie najlepszej podpowiedzi. */
+function round(s: State, count: number, best?: PlayerId): State {
+  const checked = clock(hits(go(s), Array(count).fill(true)));
+  return count ? send(checked, guesser(checked), { type: "best", player: best! }) : send(checked, guesser(checked), { type: "next" });
+}
+const play = (n: number, count: (turn: number) => number, best: (s: State) => PlayerId) => {
+  let s = start(n);
+  while (!game.isOver(s)) s = round(s, count(view(s).turn), best(s));
+  return s;
+};
+
+describe("definicja i start", () => {
+  test("3-6 graczy, trzy talie, domyślna ogólna, bez rekordu", () => {
+    expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["czolko", "Czółko", 3, 6]);
+    expect(MODES.map((m) => m.id)).toEqual(["ogolne", "pokaz", "dorosli"]);
+    expect(MODES.filter((m) => m.default).map((m) => m.id)).toEqual(["ogolne"]);
+    expect(Object.keys(DECKS)).toEqual(MODES.map((m) => m.id));
+    expect(game.record).toBeUndefined();
+    expect([READY_SECONDS, COUNTDOWN_SECONDS, PLAY_SECONDS, CHECK_SECONDS, MAX_WORDS, LOCAL_MAX]).toEqual([45, 3, 60, 30, 60, 10]);
+  });
+
+  test("świeża gra czeka na pierwszego gracza i nie jest skończona", () => {
+    const s = start();
+    expect(view(s).phase).toBe("ready");
+    expect(game.waitingFor(s)).toEqual([A]);
+    expect(game.isOver(s)).toBeNull();
+  });
+
+  test("tryb wybiera talię, nieznany daje ogólną", () => {
+    for (const [mode, deck] of [["ogolne", "ogolne"], ["pokaz", "pokaz"], ["dorosli", "dorosli"], ["nie-ma", "ogolne"], [undefined, "ogolne"]] as const) {
+      const s = go(start(3, 1, mode));
+      expect(view(s).deck).toBe(deck);
+      expect(DECKS[deck]).toContain(view(s, A).words[0]);
+    }
+  });
+
+  test("ten sam seed daje te same hasła, inny inne", () => {
+    const words = (seed: number) => view(go(start(3, seed)), A).words;
+    expect(words(1)).toEqual(words(1));
+    expect(words(1)).not.toEqual(words(2));
+  });
+
+  test.each([[3, 6], [4, 8], [5, 10], [6, 6], [10, 10]])("%i osób: %i tur po kolei", (n, turns) => {
+    let s = start(n);
+    const order: string[] = [];
+    while (!game.isOver(s)) {
+      order.push(guesser(s));
+      s = clock(s);
+    }
+    expect(view(s).turns).toBe(turns);
+    expect(order).toEqual(Array.from({ length: turns }, (_, i) => seats(n)[i % n]));
+    expect(game.waitingFor(s)).toEqual([]);
+  });
+});
+
+describe("tura", () => {
+  test("limit zależy od fazy, a klucz zmienia się tylko z fazą i turą", () => {
+    const ready = start();
+    const playing = go(ready);
+    const checked = clock(hits(playing, [true]));
+    expect([ready, playing, checked].map((s) => game.turn!(s).seconds)).toEqual([45, 63, 30]);
+    expect(game.turn!(hits(playing, [true, false])).key).toBe(game.turn!(playing).key);
+    expect(game.turn!(send(checked, A, { type: "fix", index: 0, hit: false })).key).toBe(game.turn!(checked).key);
+    expect(new Set([ready, playing, checked, clock(checked)].map((s) => game.turn!(s).key)).size).toBe(4);
+  });
+
+  test("zaczyna tylko zgadujący i tylko raz", () => {
+    const s = start();
+    expect(can(s, B, { type: "start", tilt: true })).toBe(false);
+    expect(can(s, "obcy", { type: "start", tilt: true })).toBe(false);
+    expect(can(go(s), A, { type: "start", tilt: true })).toBe(false);
+  });
+
+  test("bez startu w limicie tura przepada z zerem", () => {
+    const s = clock(start());
+    expect(guesser(s)).toBe(B);
+    expect(view(s).history).toEqual([{ guesser: A, words: [], count: 0, best: null, bonus: 0 }]);
+  });
+
+  test("z przechylaniem oznacza tylko zgadujący, bez niego tylko podpowiadający", () => {
+    const mark: Plain = { type: "mark", index: 0, hit: true };
+    const tilt = go(start(), true);
+    const buttons = go(start(), false);
+    expect([A, B, C, "", "obcy"].map((p) => can(tilt, p, mark))).toEqual([true, false, false, false, false]);
+    expect([A, B, C, "", "obcy"].map((p) => can(buttons, p, mark))).toEqual([false, true, true, false, false]);
+  });
+
+  test("powtórzone oznaczenie tego samego hasła odpada, liczy się pierwsze", () => {
+    const s = send(go(start(), false), B, { type: "mark", index: 0, hit: true });
+    expect(can(s, C, { type: "mark", index: 0, hit: false })).toBe(false);
+    expect(can(s, C, { type: "mark", index: 2, hit: true })).toBe(false);
+    expect(can(s, C, { type: "mark", index: 1, hit: false })).toBe(true);
+    expect(view(s).marks).toEqual([true]);
+  });
+
+  test("w turze jest najwyżej MAX_WORDS haseł", () => {
+    const s = hits(go(start()), Array(MAX_WORDS).fill(false));
+    expect(can(s, A, { type: "mark", index: MAX_WORDS, hit: true })).toBe(false);
+    expect(view(clock(s)).words).toHaveLength(MAX_WORDS);
+  });
+
+  test("turę kończy tylko zegar", () => {
+    const s = go(start());
+    for (const p of [A, B]) expect(can(s, p, { type: "end" })).toBe(false);
+    expect(game.validateMove(s, A, { ...stamp(s, { type: "end" }), source: "timeout" } as Move)).toBe(false);
+    expect(view(clock(s)).phase).toBe("check");
+  });
+
+  test("hasło przerwane przez czas zostaje na liście jako niezgadnięte, a następne wraca do talii", () => {
+    const s = hits(go(start()), [true, false]);
+    const [, , cut, unseen] = view(s, A).words;
+    const checked = clock(s);
+    expect(view(checked).marks).toEqual([true, false, false]);
+    expect(view(checked).words[2]).toBe(cut);
+    const next = go(send(checked, A, { type: "best", player: B }));
+    expect(view(next, B).words[0]).toBe(unseen);
+  });
+
+  test("zgadnięte ani pominięte hasło nie wraca w partii", () => {
+    let s = start(3);
+    const seen: string[] = [];
+    while (!game.isOver(s)) {
+      s = clock(hits(go(s), Array(20).fill(false)));
+      seen.push(...view(s).words);
+      s = send(s, guesser(s), { type: "next" });
+    }
+    expect(new Set(seen).size).toBe(seen.length);
+  });
+
+  test("wyczerpana talia tasuje się od nowa bez haseł z bieżącej tury", () => {
+    let s = start(5, 1, "pokaz");
+    let total = 0;
+    while (!game.isOver(s)) {
+      s = clock(hits(go(s), Array(MAX_WORDS).fill(false)));
+      const { words } = view(s);
+      expect(new Set(words).size).toBe(MAX_WORDS);
+      total += words.length;
+      s = send(s, guesser(s), { type: "next" });
+    }
+    expect(total).toBeGreaterThan(DECKS.pokaz.length);
+  });
+
+  test("spóźniony ruch z poprzedniej tury i z innej partii odpada", () => {
+    const old = go(start());
+    const now = go(round(start(), 1, B));
+    const move = stamp(old, { type: "mark", index: 0, hit: true });
+    expect(game.validateMove(now, guesser(now), move)).toBe(false);
+    expect(game.validateMove(old, A, { ...move, nonce: move.nonce + 1 })).toBe(false);
+  });
+});
+
+describe("poprawki i punkty", () => {
+  const checked = () => clock(hits(go(start()), [true, false]));
+
+  test("zgadujący zmienia dowolne pokazane hasło, także przerwane", () => {
+    let s = checked();
+    s = send(s, A, { type: "fix", index: 0, hit: false });
+    s = send(s, A, { type: "fix", index: 2, hit: true });
+    expect(view(s).marks).toEqual([false, false, true]);
+  });
+
+  test("poprawka cudza, spoza listy, bez zmiany albo poza fazą odpada", () => {
+    const s = checked();
+    expect(can(s, B, { type: "fix", index: 0, hit: false })).toBe(false);
+    expect(can(s, A, { type: "fix", index: 3, hit: true })).toBe(false);
+    expect(can(s, A, { type: "fix", index: -1, hit: true })).toBe(false);
+    expect(can(s, A, { type: "fix", index: 0, hit: true })).toBe(false);
+    expect(can(go(start()), A, { type: "fix", index: 0, hit: true })).toBe(false);
+  });
+
+  test("najlepszą podpowiedź wskazuje zgadujący, nie siebie i nie obcego", () => {
+    const s = checked();
+    expect(can(s, A, { type: "best", player: A })).toBe(false);
+    expect(can(s, A, { type: "best", player: "obcy" })).toBe(false);
+    expect(can(s, B, { type: "best", player: C })).toBe(false);
+    expect(can(s, A, { type: "best", player: C })).toBe(true);
+  });
+
+  test("next tylko bez zgadniętych haseł albo z zegara", () => {
+    const s = checked();
+    expect(can(s, A, { type: "next" })).toBe(false);
+    expect(can(s, A, { type: "next" }, TIMEOUT)).toBe(true);
+    const none = send(s, A, { type: "fix", index: 0, hit: false });
+    expect(can(none, A, { type: "next" })).toBe(true);
+    expect(can(none, A, { type: "best", player: B })).toBe(false);
+  });
+
+  test.each([[0, 0], [1, 1], [7, 4], [8, 4]])("%i haseł: premia za podpowiedzi %i", (count, bonus) => {
+    const s = round(start(), count, B);
+    expect(view(s).totals).toEqual({ [A]: count, [B]: bonus, [C]: 0 });
+    expect(view(s).history[0]).toMatchObject({ guesser: A, count, bonus, best: count ? B : null });
+  });
+
+  test("po limicie poprawek hasła się liczą, premii nie ma", () => {
+    expect(view(clock(checked())).totals).toEqual({ [A]: 1, [B]: 0, [C]: 0 });
+  });
+
+  test("scoreTurns liczy te same sumy z samych liczb", () => {
+    expect(scoreTurns(seats(3), [{ guesser: A, count: 7, best: B }, { guesser: B, count: 2, best: null }])).toEqual({ [A]: 7, [B]: 6, [C]: 0 });
+  });
+});
+
+describe("koniec", () => {
+  test.each([0, 1, 2])("wygrywa osoba z największą sumą (miejsce %i)", (seat) => {
+    const s = play(3, (turn) => (turn % 3 === seat ? 6 : 0), (st) => seats(3).find((p) => p !== guesser(st))!);
+    expect(game.isOver(s)?.winner).toBe(seats(3)[seat]);
+    expect(game.places!(s)[seats(3)[seat]]).toBe(1);
+    expect(view(s).phase).toBe("over");
+  });
+
+  test("remis na szczycie nie ma zwycięzcy, a miejsca są wspólne", () => {
+    const s = play(3, () => 0, () => B);
+    expect(game.isOver(s)?.winner).toBeUndefined();
+    expect(game.places!(s)).toEqual({ [A]: 1, [B]: 1, [C]: 1 });
+  });
+
+  test("po końcu żaden ruch nie przechodzi", () => {
+    const s = play(3, () => 0, () => B);
+    const moves: Plain[] = [{ type: "start", tilt: true }, { type: "mark", index: 0, hit: true }, { type: "next" }, { type: "end" }];
+    for (const p of seats(3)) for (const move of moves) expect(can(s, p, move, TIMEOUT)).toBe(false);
+  });
+});
+
+describe("widoki", () => {
+  test("w przygotowaniu nikt nie dostaje hasła", () => {
+    const s = start();
+    for (const p of [A, B, ""]) {
+      expect(view(s, p).words).toEqual([]);
+      for (const word of DECKS.ogolne) expect(JSON.stringify(view(s, p))).not.toContain(`"${word}"`);
+    }
+  });
+
+  test("w zgadywaniu następne hasło zna tylko zgadujący", () => {
+    const s = hits(go(start()), [true]);
+    const mine = view(s, A).words;
+    expect(mine).toHaveLength(3);
+    for (const p of [B, C, "", "obcy"]) expect(view(s, p).words).toEqual(mine.slice(0, 2));
+  });
+
+  test("talia nie wychodzi w żadnej fazie", () => {
+    const playing = go(start());
+    for (const s of [start(), playing, clock(playing)]) for (const p of [A, B, ""]) expect(view(s, p)).not.toHaveProperty("pile");
+  });
+});
+
+describe("schemat i stan", () => {
+  test("moveSchema odrzuca śmieci", () => {
+    const ok = { type: "mark", nonce: 1, turn: 0, index: 0, hit: true };
+    expect(game.moveSchema.safeParse(ok).success).toBe(true);
+    for (const bad of [null, {}, { ...ok, type: "x" }, { ...ok, index: 0.5 }, { ...ok, index: "0" }, { ...ok, hit: 1 }, { ...ok, nonce: undefined }, { ...ok, turn: -1 }, { type: "best", nonce: 1, turn: 0 }]) {
+      expect(game.moveSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  test("stan przeżywa zapis do JSON w każdej fazie", () => {
+    const playing = hits(go(start()), [true]);
+    for (const s of [start(), playing, clock(playing), clock(clock(playing))]) expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+});
