@@ -1,4 +1,4 @@
-<!-- telos-area: commit 511ffebb3ad6327230dcd3580d28680120b5b717 · 2026-12-29 · paths: apps/server/ -->
+<!-- telos-area: commit df0d6ab25c5cd613d042af750292077fb2e793c1 · 2026-12-29 · paths: apps/server/ -->
 # server
 
 ## Purpose
@@ -26,12 +26,14 @@ Colyseus room, SQLite, HTTP API.
 
 ## Decisions
 - Igrzyska (29) are a tournament with `cup` and the pool `ZAWODY_IDS`.
-- New history columns are added by `PRAGMA table_info`.
 - Contest (28): fish come from `sha256` of a weekly secret; answers carry `me`, not profile ids.
 - Impreza (35): a party is data above ordinary rooms, a table is a `LobbyRoom` with `party`; hall and TV poll over HTTP. A finished match is saved at once (`saveNow`), so it counts once.
-- One-phone Czółko (36): matches live only in memory (`locals` in `imprezaApi.ts`); the phone numbers them and resends result or stop, and the result is accepted after a restart.
+- One-phone Czółko (36): matches live only in memory (`locals` in `imprezaApi.ts`); the result is accepted also after a restart.
 - Entry source (39) is the public page; matches count in the first room opened after it.
 
+
+- Tajniacy (37): table capacity comes from `party.fixedGame`, not a client number.
+- Hall and TV get only the fields listed in `imprezaApi.ts` `visible` (37-16).
 
 ## Rejected
 - `user_version` migrations
@@ -41,5 +43,5 @@ Colyseus room, SQLite, HTTP API.
 - A held seat is decided when the 10 minutes expire, not at the disconnect: the match may start after the phone dropped (36-13).
 - Restored seats never pass through Colyseus `_onLeave`: `restore` must lower the head count and call `unlock` itself, or a nearly full room stays locked (35-14).
 - Colyseus answers every origin with credentials allowed, so `rybyRouter` strips those headers and refuses other sites (27-07).
-- The Na ryby code works as a password: never in logs or URLs; the database holds only hashes of device keys.
+- The Na ryby code is a password: never in logs or URLs.
 

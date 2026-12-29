@@ -1,4 +1,4 @@
-<!-- telos-area: commit 07b75c9ea80751c5575d8b362ede2837b2593825 · 2026-12-29 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit df0d6ab25c5cd613d042af750292077fb2e793c1 · 2026-12-29 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -8,8 +8,8 @@ Per-game UI.
 - `apps/web/src/games/MiniGame.tsx:49` — `MiniGame` picks by id; also shows record matches
 - `apps/web/src/games/Quiz.tsx` — Kolor liter, Liczenie, Inny element, Obrót, Literówka (also Dziesiątki)
 - `apps/web/src/games/Szacowanie.tsx` — Policz kropki and Kąt
-- `apps/web/src/games/KampusTour.tsx`, `apps/web/src/games/KampusSummary.tsx` — largest game screen and its summary
-- `apps/web/src/games/previews.tsx` — `PREVIEWS` registry (every mini game exports its `Preview`), `GamePreview` (`:57`), `STILL_AT` (`:42`); used by tiles, "Dla was teraz" and the selected-game card
+- `apps/web/src/games/KampusTour.tsx`, `apps/web/src/games/KampusSummary.tsx`
+- `apps/web/src/games/previews.tsx` — `PREVIEWS` registry (every mini game exports its `Preview`), `GamePreview` (`:57`), `STILL_AT` (`:42`)
 
 - Na ryby, opened by `Home.tsx` as an own chunk: `Ryby.tsx` (phases), `RybyHol.tsx` (haul), `RybyWoda.tsx` (choice), `RybyPort.tsx`, `RybySklep.tsx`, `RybyAlbum.tsx`, `RybyKod.tsx`; `rybyNet.ts` (endless retry);
   drawing in `ryby{Look,Sprzet,Krajobraz,Kamera}.ts`
@@ -25,10 +25,9 @@ Per-game UI.
 - Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition.
 - The end screen explains the mistake and shows the record score once, in its `FORMAT` unit (2.3.0).
 
-- Czółko (36): `Czolko.tsx` (phases, also for one phone), `CzolkoPostac.tsx` (guesser with a card, piles, bubbles, `fitWord`), `CzolkoLocal.tsx` with `czolkoLokalna.ts` (one phone), `czolkoSound.ts`.
-- Tajniacy (37): `Tajniacy.tsx`.
+- Czółko (36): `Czolko.tsx`, `CzolkoPostac.tsx` (guesser with a card, piles, bubbles, `fitWord`), `CzolkoLocal.tsx` with `czolkoLokalna.ts` (one phone), `czolkoSound.ts`.
+- Tajniacy (37): `Tajniacy.tsx` (teams, board, result `TajniacySummary`), `TajniacyArt.tsx` (figures, `CoverCard`). Mounted by `nonce`, so a cover never falls twice. The summary reveals the deciding word and calls `onDone`.
 - Poprawka: the hand stays in the tray; `poprawkaShow.ts` derives the show from the public event.
-- Minigolf, Kapsle replay server samples.
 - Wyścig kurczaków (`wyscigShow.ts` pure, `wyscigDraw.ts` canvas): ticks follow the wall clock from `sessionStorage` `wyscig:<me>`; rivals come from `live` about 0.7 s late, places only from the server.
 
 ## Rejected
