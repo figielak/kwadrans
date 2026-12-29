@@ -5,7 +5,7 @@ import { DECKS } from "./czolko-dane.ts";
 export const MODES = [
   { id: "ogolne", name: "Ogólne", hint: "postacie, miejsca, rzeczy; podpowiadacie słowami", default: true },
   { id: "pokaz", name: "Pokaż to", hint: "same gesty, bez mówienia" },
-  { id: "dorosli", name: "Dla dorosłych", hint: "imprezowe i z podtekstem, 18+" },
+  { id: "dorosli", name: "Dla dorosłych", hint: "ostro: seks, wulgaryzmy, imprezy, 18+" },
 ];
 const DEFAULT = MODES.find((m) => m.default)!;
 

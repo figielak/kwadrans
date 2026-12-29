@@ -2148,7 +2148,7 @@ Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a re
   |---|---|---|
   | `ogolne` (domyślny) | 600 | słowami, bez wypowiadania hasła ani jego części |
   | `pokaz` | 250 | tylko gestami, bez mówienia |
-  | `dorosli` | 250 | słowami; hasła imprezowe i z podtekstem |
+  | `dorosli` | 250 | słowami; ostre hasła: seks, wulgaryzmy, imprezy |
 
   Głosowanie „Inna gra” startuje w trybie domyślnym, więc nigdy nie włącza talii dla dorosłych.
 - Losowość: `setup` tasuje talię. W partii hasło nie wraca, także spasowane. Gdy talia się skończy, tasuje się od nowa, bez haseł z bieżącej tury.

@@ -109,33 +109,33 @@ const pokaz = list(`
   Kołysanie dziecka, Zmiana pieluchy, Pchanie huśtawki, Zabawa w chowanego, Przeciąganie liny, Skakanie w workach, Klasy, Żonglowanie, Sztuczka z kartami, Pantomima ze ścianą
 `);
 
-/** „Dla dorosłych”: hasła imprezowe i z podtekstem, podpowiadanie słowami. */
+/** „Dla dorosłych”: ostre hasła o seksie, imprezach i z wulgaryzmami, podpowiadanie słowami. */
 const dorosli = list(`
-  Kac, Shot, Urwany film, Klin, Setka, Bruderszaft, Strzemienny, Melanż, Domówka, Afterparty
-  Before, Karniak, Wieczór kawalerski, Wieczór panieński, Striptizer, Striptizerka, Taniec na rurze, Klub nocny, Kasyno, Rozbierany poker
-  Prawda czy wyzwanie, Butelka, Nigdy przenigdy, Beer pong, Flanki, Wódka z ogórkiem, Bimber, Tequila z solą, Jägerbomba, Wściekły pies
-  Mojito, Aperol, Cosmopolitan, Tanie wino, Wino z kartonu, Grzaniec, Piwo z sokiem, Piwo bezalkoholowe, Browar w plenerze, Szampan
-  Whisky z colą, Absynt, Spirytus, Cytrynówka, Żołądkowa Gorzka, Żubrówka, Nalewka babci, Kieliszek, Piersiówka, Korkociąg
-  Barman, Zgon na imprezie, Wymiotowanie, Alkomat, Izba wytrzeźwień, Zakąska, Kebab o czwartej, Nocny autobus, Powrót nad ranem, Spacer wstydu
-  Sąsiad z policją, Zakłócanie ciszy, Taniec na stole, Pijany SMS, Telefon do byłej, Karaoke po pijaku, Rzyganie w taksówce, Zgubiony but, Obcy w łóżku, Tatuaż po pijaku
-  Prezerwatywa, Tabletka antykoncepcyjna, Test ciążowy, Viagra, Wibrator, Kajdanki z futerkiem, Pejcz, Lateks, Lubrykant, Sex shop
-  Kamasutra, Pozycja na jeźdźca, Pozycja misjonarska, Sześćdziesiąt dziewięć, Gra wstępna, Orgazm, Udawany orgazm, Szybki numerek, Trójkąt, Orgia
-  Swingersi, Seks w samochodzie, Seks na plaży, Seks w windzie, Seks telefoniczny, Sexting, Nagie zdjęcie, Film dla dorosłych, OnlyFans, Kamerka internetowa
-  Punkt G, Strefa erogenna, Malinka, Francuski pocałunek, Pocałunek z języczkiem, Klaps, Masaż erotyczny, Olejek do masażu, Wspólny prysznic, Bita śmietana
-  Truskawki w czekoladzie, Afrodyzjak, Ostrygi, Stringi, Koronkowa bielizna, Podwiązki, Pończochy, Push-up, Stanik, Gorset
-  Bokserki, Slipy, Brak bielizny, Dekolt, Rozporek, Pośladki, Biust, Klata, Sześciopak, Mięsień piwny
-  Owłosiona klata, Depilacja bikini, Depilacja woskiem, Botoks, Silikon, Powiększanie ust, Plaża nudystów, Golas, Ekshibicjonista, Podglądacz
-  Akt, Kąpiel nago, Sauna bez ręcznika, Body painting, Sesja buduarowa, Playboy, Króliczek Playboya, Christian Grey, Bridgerton, Casanova
-  Don Juan, Femme fatale, Podryw na parkiecie, Tani podryw, Flirt, Puszczanie oczka, Randka w ciemno, Randka z Tindera, Superlike, Ghosting
-  Przyjaźń z korzyściami, Friendzone, Przygoda jednej nocy, Kochanek w szafie, Romans w biurze, Zdrada, Były chłopak, Była dziewczyna, Teściowa, Rozwód
-  Intercyza, Noc poślubna, Miesiąc miodowy, Kryzys wieku średniego, Sugar daddy, Cougar, Singiel, Celibat, Dziewictwo, Pierwszy raz
-  Cicha sąsiadka, Skrzypiące łóżko, Cienkie ściany, Łóżko wodne, Lustro na suficie, Hotel na godziny, Czerwone światło, Dzielnica czerwonych, Burdel, Dominatrix
-  Uległy, Fetysz stóp, Związane ręce, Opaska na oczy, Hasło bezpieczeństwa, Przebieranki w sypialni, Strój pielęgniarki, Strój strażaka, Seksowna policjantka, Lap dance
-  Chippendales, Tłusty kawał, Świntuszenie, Sprośny żart, Przekleństwo, Środkowy palec, Pierdzenie, Beknięcie, Zatkana toaleta, Sikanie w krzakach
-  Sikanie na stojąco, Biegunka, Hemoroidy, Lewatywa, Próbka moczu, Badanie prostaty, Ginekolog, Urolog, Seksuolog, Wazektomia
-  Menopauza, Andropauza, Libido, Hormony, Feromony, Testosteron, Zakola, Poranny oddech, Poranny wzwód, Mokry sen
-  Mokry podkoszulek, Bitwa na poduszki, Skok w bok, Numer do kochanki, Zboczeniec, Papieros po seksie, Epapieros, Shisha, Zioło, Ciasteczka z haszem
-  Komornik, Kredyt na mieszkanie, Pierwsza zmarszczka, Podatki, Wypalenie zawodowe, Szef idiota, Impreza firmowa, Premia pod stołem, Zwolnienie na kaca, Kłamstwo w CV
+  Ruchanie, Pierdolenie, Jebanie, Lodzik, Robienie loda, Minetka, Walenie konia, Palcówka, Anal, Sześćdziesiąt dziewięć
+  Seks oralny, Głębokie gardło, Połykanie, Spust na twarz, Spust na cycki, Szybki numerek, Trójkąt, Czworokąt, Orgia, Gangbang
+  Na pieska, Na jeźdźca, Na misjonarza, Na łyżeczkę, Odwrócona kowbojka, Ruchanie na stojąco, Hiszpan, Fisting, Rimming, Pegging
+  Kutas, Chuj, Fiut, Pała, Cipa, Cipka, Pizda, Łechtaczka, Jądra, Napletek
+  Cycki, Sutki, Dupa, Odbyt, Wargi sromowe, Punkt G, Dziewica, Prawiczek, Mały kutas, Wielki kutas
+  Orgazm, Udawany orgazm, Orgazm wielokrotny, Kobiecy wytrysk, Przedwczesny wytrysk, Sperma, Poranny wzwód, Wzwód w autobusie, Miękki kutas, Mokry sen
+  Wibrator, Dildo, Korek analny, Kulki gejszy, Pierścień na penisa, Sztuczna cipka, Dmuchana lala, Strap-on, Lubrykant, Sex shop
+  Kajdanki z futerkiem, Pejcz, Knebel, Obroża i smycz, Klamerki na sutki, Lateksowy kombinezon, Dominatrix, Uległy, Hasło bezpieczeństwa, Bondage
+  Klaps w dupę, Ciągnięcie za włosy, Gorący wosk, Związane ręce, Opaska na oczy, Fetysz stóp, Złoty deszcz, Lizanie stóp, Wąchanie majtek, Plucie do ust
+  Prezerwatywa, Pęknięta guma, Guma o smaku, Ruchanie bez gumy, Stosunek przerywany, Tabletka dzień po, Test ciążowy, Viagra, Wazektomia, Wpadka
+  Rzeżączka, Kiła, Wszy łonowe, Chlamydia, Grzybica pochwy, Hemoroidy, Lewatywa, Badanie prostaty, Ginekolog, Seksuolog
+  Porno, Pornhub, Gwiazda porno, Porno z hydraulikiem, Casting na kanapie, Domowe porno, Sekstaśma, OnlyFans, Seks na kamerce, Historia przeglądarki
+  Nagie zdjęcie, Zdjęcie kutasa, Sexting, Seks przez telefon, Nudesy do szefa, Randka na seks, Ruchanie po pijaku, Bzykanie z byłą, Przygoda jednej nocy, Kumpel do łóżka
+  Seks w samochodzie, Seks w kiblu, Seks w windzie, Seks na plaży, Seks w namiocie, Seks w przymierzalni, Seks na pralce, Seks w kuchni, Seks w pracy, Seks w kinie
+  Teściowa za ścianą, Przyłapani na seksie, Sąsiedzi słyszą wszystko, Skrzypiące łóżko, Jęczenie, Krzyk przy orgazmie, Lustro na suficie, Hotel na godziny, Plama na prześcieradle, Papieros po seksie
+  Burdel, Burdelmama, Prostytutka, Alfons, Żigolak, Striptizerka, Taniec na rurze, Lap dance, Masaż z finałem, Tirówka
+  Swingersi, Klub swingersów, Wymiana partnerów, Rogacz, Kochanek w szafie, Zdrada, Skok w bok, Romans z szefem, Sugar daddy, MILF
+  Nimfomanka, Erotoman, Ruchacz, Puszczalska, Zboczeniec, Podglądacz, Ekshibicjonista, Golas, Kobieciarz, Casanova
+  Stringi, Majtki bez kroku, Brak majtek, Brak stanika, Mokry podkoszulek, Kamasutra, Plaża nudystów, Kąpiel nago, Rozbierany poker, Butelka na golasa
+  Golenie jaj, Depilacja cipki, Depilacja odbytu, Silikonowe cycki, Kolczyk w sutku, Kolczyk w łechtaczce, Tatuaż na dupie, Bujne owłosienie, Bita śmietana, Olejek do masażu
+  Gówno, Sraczka, Zatwardzenie, Sranie w krzakach, Zesranie się, Mokry pierd, Pierd w windzie, Pierd przy seksie, Szczanie pod prysznicem, Zasrany kibel
+  Rzyganie, Rzyg w taksówce, Rzyganie do torebki, Najebanie się, Zgon na imprezie, Urwany film, Kac morderca, Spacer wstydu, Obcy w łóżku, Izba wytrzeźwień
+  Wódka z gwinta, Bimber, Karniak, Pijany SMS, Telefon do byłej, Jaranie zioła, Kokaina, Grzybki halucynki, Ciasteczka z haszem, Policja na domówce
+  Kurwa mać, Spierdalaj, Wkurwienie, Zajebiście, Chujowo, Dupek, Skurwysyn, Środkowy palec, Pojebany szef, Wyjebane
+  Dupa wołowa, Lizanie dupy, Ból dupy, Kop w jaja, Swędzące jaja, Kutas w rozporku, Rozpięty rozporek, Noc poślubna, Bolec na boku, Pierwszy raz
 `);
 
 export const DECKS: Record<string, string[]> = { ogolne, pokaz, dorosli };
