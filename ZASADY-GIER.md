@@ -16,6 +16,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
+| Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 45 s wybór, 8 s odsłona | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
 | Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
@@ -2236,3 +2237,29 @@ W zwykłym pokoju i przy zwykłym stole gra 4-6 osób, przy dużym stole Imprezy
 - Wybór karty lub pas ma 60 s (`GUESS_SECONDS`) na każdą decyzję. `waitingFor` obejmuje niepotwierdzonych podczas ustalania składów, potem aktywnego szefa albo agentów. Zegar zmienia się przy przejściu do nowej fazy, tury lub kolejnego strzału. Zmiana składu nie odnawia czasu.
 - Tylko zegar może wykonać `timeout`. Brak wskazówki lub strzału oddaje turę bez losowego odkrycia karty. To wyjątek od obowiązku oddania strzału. Nieustalony skład po limicie lub 4 kolejne tury bez odkrycia (`IDLE_TURNS`) przerywają partię bez wyniku.
 - Rozłączony zachowuje miejsce. Po wyjściu można wrócić na swoją pozycję do końca partii, jeśli jest miejsce. Pozostali agenci mogą zgadywać. Gdy brakuje szefa lub wszystkich agentów, zegar dalej działa. Nikt nie przejmuje klucza. Wychodzący bez powrotu nie dostaje miejsca ani punktów. Gdy zostaje jedna osoba, obowiązuje walkower.
+
+## 23. Bez filtra (`bez-filtra`)
+
+Gra główna dla 3-6 osób w pokoju i przy zwykłym stole Imprezy. Każdy gra na swoim telefonie, w pionie.
+Przed dołączeniem lobby zapowiada czarny humor, niezręczne sytuacje i absurdy polskiej codzienności.
+Jeden zestaw kart z tekstami własnymi i wybranymi z bezpłatnej wersji „Kart Dżentelmenów”, bez trybów, własnych talii i wpisywania tekstu.
+
+### Rozdanie i kolejność
+
+- Serwer tasuje przez `rng` osobno 40 pytań (`PROMPTS`), 120 odpowiedzi (`ANSWERS`) i miejsca. Wyjątek od startu pierwszego gracza pozwala losowo przydzielić również rolę pierwszego sędziego, która wyklucza zdobycie punktu w rundzie.
+- Każdy zaczyna z 0 punktów i 6 prywatnymi odpowiedziami (`HAND_SIZE`). Wylosowana kolejność sędziów obowiązuje przez 2 pełne obiegi (`ROTATIONS`). W każdej rundzie pada nowe pytanie. Karty dobieramy bez zwracania. Przy sześciu osobach potrzeba 12 pytań i 36 + 12 × 5 = 96 odpowiedzi.
+
+### Runda
+
+Każdy ruch zawiera bieżący numer rundy `round` od 1. Klucz zegara zmienia się tylko ze zmianą fazy lub rundy.
+
+1. **Odpowiedź** (40 s, `SUBMIT_SECONDS`). Wszyscy poza sędzią równocześnie wybierają po jednej własnej karcie. Po podglądzie pary zatwierdzają ją raz (`submit` z `cardId`). Karta schodzi z ręki. Autor widzi swój wybór podczas oczekiwania. `waitingFor` obejmuje tylko osoby, które jeszcze nie zagrały. Po limicie serwer losuje przez `rng` po jednej karcie z ręki każdej z nich.
+2. **Wybór** (45 s, `PICK_SECONDS`). Ostatnie zgłoszenie uruchamia jednorazowe tasowanie odpowiedzi przez serwer. Sędzia czyta je na głos i wybiera jedną (`pick` z numerem `slot` od 1 do liczby odpowiedzi). Autor dostaje 1 punkt. Po czasie tylko serwer może wykonać `miss`. Nikt wtedy nie punktuje, żeby los nie rozstrzygał werdyktu.
+3. **Odsłona** (8 s, `REVEAL_SECONDS`). Wszyscy widzą pytanie, zwycięską odpowiedź, jej autora i nowy wynik albo informację o braku werdyktu. Sędzia może przejść dalej (`advance`), po czasie robi to serwer. W obu ostatnich fazach `waitingFor` wskazuje wyłącznie sędziego. Przy przejściu każdy, kto zagrał, dobiera do sześciu kart, także po braku werdyktu i po ostatniej rundzie.
+
+### Prywatność i wynik
+
+- Publiczne są kolejność miejsc, sędzia, punkty, runda, faza, pytanie i liczba zgłoszeń. Przy wyborze wszyscy widzą tę samą numerowaną listę tekstów. Przypisanie numerów do graczy, identyfikatory cudzych kart, talie i kolejność nadsyłania pozostają na serwerze. Przy trzech osobach odpowiadający rozpoznają drugą kartę przez eliminację. Sędzia poznaje tylko zwycięzcę rundy, dopiero przy odsłonie.
+- Obserwator i TV dostają wyłącznie widok publiczny. Gracz widzi też swoją rękę, sędzia nie ma przycisków zagrywania kart. Powrót po rozłączeniu zachowuje rękę, wybór i kolejność odpowiedzi. Zegar biegnie dalej. Bez obsługi `leave` obowiązuje §3 KONCEPT.md. Wyjście lub brak powrotu przez 10 minut kończy partię bez zwycięzcy, przy jednym pozostałym graczu walkowerem. Przy dwóch osobach sędzia miałby tylko jedną odpowiedź.
+- Dopiero po ostatniej odsłonie gra się kończy. Nikt już nie czeka na ruch. Wyniki pokazują ostatnią odsłonę i pełną tabelę punktów malejąco, bez ujawniania rąk rywali. Miejsce to 1 plus liczba osób z lepszym wynikiem. Remis na szczycie nie daje wygranej.
+- Przykład dla kolejności Ala, Bartek, Celina. Sędziują kolejno A, B, C, A, B, C. Punkty zdobywają B, A, B, C, A, a w szóstej rundzie mija czas wyboru. Po odsłonie Ala i Bartek mają po 2 punkty i pierwsze miejsce, Celina 1 punkt i trzecie miejsce.
