@@ -4,6 +4,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import { StickyBar, TrayNote } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { BigWord, Bubble, DeckBack, DeckCard, Pile, Stage } from "./CzolkoPostac.tsx";
 import { wordDelay } from "./czolkoLokalna.ts";
 import { play, setSound, soundOn, unlockSound } from "./czolkoSound.ts";
 
@@ -40,32 +41,12 @@ export const CLUES: Record<string, string> = {
   dorosli: "Podpowiadajcie na głos. Nie wolno powiedzieć hasła ani jego części.",
 };
 
-/** Podział hasła na linie, przy którym litery są największe na ekranie 16:9; rozmiar jako mniejsza z dwóch granic. */
-export function fitWord(word: string): { lines: string[]; size: string } {
-  const parts = word.split(" ");
-  const splits = parts.length === 1 ? [[word]] : parts.length === 2 ? [[word], parts] : [[word], [parts[0], `${parts[1]} ${parts[2]}`], [`${parts[0]} ${parts[1]}`, parts[2]], parts];
-  const bounds = (lines: string[]) => ({ w: 92 / (0.64 * Math.max(...lines.map((l) => l.length))), h: 64 / (1.1 * lines.length) });
-  const of = (lines: string[]) => Math.min(bounds(lines).w, (bounds(lines).h * 9) / 16);
-  const lines = splits.reduce((best, next) => (of(next) > of(best) ? next : best));
-  const { w, h } = bounds(lines);
-  return { lines, size: `min(${w.toFixed(1)}cqw, ${h.toFixed(1)}cqh)` };
-}
-
-/** Hasło na całą szerokość pojemnika; rodzic ma `relative` i własną wysokość. */
-function BigWord({ word }: { word: string }) {
-  const { lines, size } = fitWord(word);
-  return (
-    <div className="absolute inset-0 grid place-items-center" style={{ containerType: "size" }}>
-      <p className="text-center leading-[1.1] font-extrabold whitespace-nowrap" style={{ fontSize: size }}>
-        {lines.map((line) => (
-          <span key={line} className="block">
-            {line}
-          </span>
-        ))}
-      </p>
-    </div>
-  );
-}
+/** To samo w jednej linii nad hasłem, gdy tura już biegnie. */
+const SHORT_CLUES: Record<string, string> = {
+  ogolne: "Na głos, bez słów z hasła",
+  pokaz: "Tylko gesty, bez mówienia",
+  dorosli: "Na głos, bez słów z hasła",
+};
 
 /** Czas zgadywania w ms do końca fazy, odświeżany co 100 ms. */
 function useLeft(turn: Props["turn"], on: boolean) {
@@ -111,7 +92,7 @@ function useMarking(index: number, live: boolean, send: Send) {
 const press = (act: () => void) => ({ onPointerDown: act, onClick: (e: MouseEvent) => e.detail === 0 && act() });
 
 /** Telefon przy czole: samo hasło, czas i licznik. Hasła oznacza ktoś inny, tu widać i słychać skutek; z `send` robi to na tym ekranie. */
-function Forehead({ view, left, send }: { view: CzolkoView; left: number; send?: Send }) {
+function Forehead({ view, left, color, send }: { view: CzolkoView; left: number; color: string; send?: Send }) {
   const [flash, setFlash] = useState<boolean | null>(null);
   const { marks } = view;
   const { countdown, seconds } = clockOf(left);
@@ -164,51 +145,59 @@ function Forehead({ view, left, send }: { view: CzolkoView; left: number; send?:
   const count = marks.filter(Boolean).length;
   const { ready, mark } = useMarking(marks.length, live && !!word, send ?? (() => {}));
   return (
-    <div className={`landscape z-50 flex touch-none select-none flex-col p-4 ${flash === null ? "bg-bg text-fg" : flash ? "bg-success text-bg" : "bg-line-2 text-fg"}`} data-czolko={flash === null ? "word" : flash ? "hit" : "pass"}>
-      <div className="flex items-center justify-between font-mono font-bold tabular-nums">
-        <span className={countdown === 0 && seconds <= TICKS ? "text-5xl" : "text-2xl"} role="timer">
+    <div
+      className={`landscape z-50 flex touch-none select-none flex-col gap-2 px-7 pt-2 pb-5 ${flash === null ? "text-bg" : flash ? "bg-success text-bg" : "bg-line-2 text-fg"}`}
+      style={flash === null ? { backgroundColor: color } : undefined}
+      data-czolko={flash === null ? "word" : flash ? "hit" : "pass"}
+    >
+      {/* Opaska, za którą wetknięta jest karta. */}
+      <div className="absolute inset-x-0 top-[38%] h-1/4 bg-bg" aria-hidden />
+      <div className="relative flex h-11 shrink-0 items-center justify-between font-mono font-bold tabular-nums">
+        <span className={countdown === 0 && seconds <= TICKS ? "text-5xl leading-none" : "text-3xl"} role="timer">
           {countdown > 0 ? "" : seconds}
         </span>
         {send && countdown === 0 && (
-          <button type="button" className={`-my-2 flex min-h-12 items-center gap-2 px-4 font-sans text-base font-semibold disabled:opacity-40 ${flash === null ? "" : "invisible"}`} disabled={!ready || marks.length === 0} {...press(() => send({ type: "undo", index: marks.length - 1 }))}>
+          <button type="button" className={`-my-0.5 flex min-h-12 items-center gap-2 px-4 font-sans text-base font-bold disabled:opacity-50 ${flash === null ? "" : "invisible"}`} disabled={!ready || marks.length === 0} {...press(() => send({ type: "undo", index: marks.length - 1 }))}>
             <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
             Cofnij
           </button>
         )}
-        <span role="img" className="flex items-center gap-2 text-2xl" aria-label={`Zgadnięte: ${count}`}>
-          <Check size={24} weight="bold" aria-hidden />
+        <span role="img" className="flex items-center gap-2 text-3xl" aria-label={`Zgadnięte: ${count}`}>
+          <Check size={28} weight="bold" aria-hidden />
           {count}
         </span>
       </div>
-      <div className="relative min-h-0 flex-1">
-        {countdown > 0 ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
-            <p className="font-mono text-8xl font-bold text-accent tabular-nums">{countdown}</p>
-            <p className="text-2xl font-bold">Przyłóż telefon do czoła, ekranem do innych</p>
-          </div>
-        ) : flash ? (
-          // Ruch samego napisu; kolor zmienia się od razu, a następne hasło stoi nieruchomo.
-          <div className="absolute inset-0 animate-[winner-in_0.2s_ease-out]">
-            <BigWord word="Dobrze!" />
-          </div>
-        ) : flash === false ? (
-          // Kropki, nie słowo: napis widoczny przez ułamek sekundy wyglądał jak kolejne pominięte hasło.
-          <div className="absolute inset-0 flex items-center justify-center gap-8" role="img" aria-label="Pominięte">
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="size-14 rounded-full bg-fg" />
-            ))}
-          </div>
-        ) : (
-          word && <BigWord key={marks.length} word={word} />
-        )}
-      </div>
-      {/* Boki zostają puste: tam zgadujący trzyma telefon. */}
+      {flash === false ? (
+        // Rewers, nie słowo: napis widoczny przez ułamek sekundy wyglądał jak kolejne pominięte hasło.
+        <DeckBack deck={view.deck} className="relative min-h-0 flex-1" />
+      ) : (
+        <DeckCard deck={view.deck} big className="relative min-h-0 flex-1">
+          {countdown > 0 ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
+              <p className="font-mono text-8xl leading-none font-bold tabular-nums">{countdown}</p>
+              <p className="text-2xl font-bold">Przyłóż telefon do czoła, ekranem do innych</p>
+            </div>
+          ) : flash ? (
+            // Ruch samej pieczątki; kolor zmienia się od razu, a następne hasło stoi nieruchomo.
+            <div className="absolute inset-0 grid animate-[winner-in_0.2s_ease-out] place-items-center">
+              <p className="-rotate-4 rounded-tile border-[6px] border-current px-8 pt-1 pb-3 text-7xl font-extrabold tracking-[-0.03em] text-paper-chemia">Dobrze!</p>
+            </div>
+          ) : (
+            word && (
+              <div className="absolute inset-x-4 inset-y-2">
+                <BigWord key={marks.length} word={word} />
+              </div>
+            )
+          )}
+        </DeckCard>
+      )}
+      {/* Boki zostają puste: tam zgadujący trzyma telefon. Tło bywa w akcencie, więc przyciski są jasny i ciemny. */}
       {send && countdown === 0 && (
-        <div className={`flex gap-3 px-16 ${flash === null ? "" : "invisible"}`}>
-          <button type="button" className="btn btn-ghost min-h-18 flex-1 text-xl" disabled={!ready} {...press(() => mark(false))}>
+        <div className={`relative flex shrink-0 gap-3 px-10 ${flash === null ? "" : "invisible"}`}>
+          <button type="button" className="btn min-h-18 flex-1 bg-bg text-xl text-fg" disabled={!ready} {...press(() => mark(false))}>
             Pomiń
           </button>
-          <button type="button" className="btn btn-primary min-h-18 flex-1 text-xl" disabled={!ready} {...press(() => mark(true))}>
+          <button type="button" className="btn btn-player min-h-18 flex-1 bg-fg text-xl" disabled={!ready} {...press(() => mark(true))}>
             Zgadnięte
           </button>
         </div>
@@ -217,16 +206,16 @@ function Forehead({ view, left, send }: { view: CzolkoView; left: number; send?:
   );
 }
 
-/** Lista haseł tury; u zgadującego w poprawkach każde da się przełączyć, także w trakcie odsłony (`reveal`). */
+/** Hasła tury jako karty: zgadnięte z papieru, reszta ciemna; u zgadującego w poprawkach każde da się przełączyć, także w trakcie odsłony (`reveal`). */
 function Words({ words, marks, onFix, reveal = false }: { reveal?: boolean; words: string[]; marks: boolean[]; onFix?: (index: number, hit: boolean) => void }) {
   return (
-    <ul className="grid grid-cols-2 gap-2">
+    <ul className="grid grid-cols-2 gap-x-2 gap-y-2.5">
       {words.map((word, i) => {
         const hit = marks[i];
-        const look = `flex min-h-12 w-full items-center gap-2 rounded-chip px-3 py-1.5 text-left text-sm font-semibold ${hit ? "bg-raised" : "bg-surface text-fg-muted"}`;
+        const look = `flex min-h-12 w-full items-center gap-2 rounded-card border-b-3 px-3 py-1 text-left text-sm leading-tight ${["-rotate-1", "rotate-1", "rotate-0", "-rotate-1"][i % 4]} ${hit ? "border-paper-edge bg-paper font-bold text-paper-ink" : "border-line bg-raised font-semibold text-fg-muted"}`;
         const content = (
           <>
-            {hit ? <Check size={18} weight="bold" className="shrink-0 text-success" aria-hidden /> : <X size={18} weight="bold" className="shrink-0" aria-hidden />}
+            {hit ? <Check size={18} weight="bold" className="shrink-0" aria-hidden /> : <X size={18} weight="bold" className="shrink-0" aria-hidden />}
             <span className="min-w-0 wrap-anywhere">{word}</span>
             <span className="sr-only">{hit ? ", zgadnięte" : ", niezgadnięte"}</span>
           </>
@@ -253,16 +242,17 @@ export function turnText(turn: CzolkoTurn, nick: (id: string) => string) {
   return `${nick(turn.guesser)}: ${turn.words.length ? wordsText(turn.count) : "tura pominięta"}.${best}`;
 }
 
-/** Poprzednia tura na wejściu następnej: karta wchodzi, a premia wskakuje chwilę po niej, żeby było widać, kto ją dostał. */
-function LastTurn({ turn, nick }: { turn: CzolkoTurn; nick: (id: string) => string }) {
+/** Poprzednia tura na wejściu następnej: stos zgadniętych kart, a premia wskakuje chwilę po nim, żeby było widać, kto ją dostał. */
+function LastTurn({ turn, nick, colorOf }: { turn: CzolkoTurn; nick: (id: string) => string; colorOf: (id: string) => string | undefined }) {
   return (
-    <div className="tile flex animate-[row-in_0.22s_var(--ease-settle)] items-center gap-3 p-3 text-sm">
-      <p className="min-w-0 flex-1 wrap-anywhere">{turnText({ ...turn, bonus: 0 }, nick)}</p>
+    <div className="flex animate-[row-in_0.22s_var(--ease-settle)] items-center gap-2 text-sm">
+      <Pile count={turn.count} hit />
+      <p className="min-w-0 flex-1 leading-tight wrap-anywhere">{turnText({ ...turn, bonus: 0 }, nick)}</p>
       {turn.best && turn.bonus > 0 && (
-        <p className="flex min-w-0 max-w-1/2 shrink-0 motion-safe:animate-[stone-pop_0.35s_ease-out_backwards] items-center gap-1.5 rounded-chip bg-raised px-3 py-1.5 font-bold" style={{ animationDelay: "250ms" }}>
-          <ChatCircle size={16} weight="fill" className="shrink-0" role="img" aria-label="Najlepsze podpowiedzi:" />
-          <span className="min-w-0 truncate">{nick(turn.best)}</span>
-          <span className="shrink-0 font-mono tabular-nums">+{turn.bonus}</span>
+        <p className="flex max-w-1/2 min-w-0 shrink-0 motion-safe:animate-[stone-pop_0.35s_ease-out_backwards] items-center gap-2 pr-1" style={{ animationDelay: "250ms" }}>
+          <span className="sr-only">Najlepsze podpowiedzi:</span>
+          <Bubble color={colorOf(turn.best)} className="min-h-9">{nick(turn.best)}</Bubble>
+          <span className="shrink-0 font-mono text-base font-bold tabular-nums">+{turn.bonus}</span>
         </p>
       )}
     </div>
@@ -298,13 +288,11 @@ const steps = (clicker: string, onePhone: boolean) => [
 function Ready({ color, clicker, send, onSkip }: { color: string; clicker: string; send: Send; onSkip?: () => void }) {
   return (
     <>
-      <ol className="flex flex-col gap-2">
+      <ol className="tile relative -mt-3 flex flex-col gap-2.5 p-3.5">
         {steps(clicker, !!onSkip).map(({ icon: Icon, text }) => (
-          <li key={text} className="tile flex items-center gap-3 p-2">
-            <span className="grid size-12 shrink-0 place-items-center rounded-chip bg-raised" style={{ color }}>
-              <Icon size={28} weight="bold" aria-hidden />
-            </span>
-            <span className="min-w-0 font-semibold">{text}</span>
+          <li key={text} className="flex items-center gap-3 leading-snug font-semibold">
+            <Icon size={24} weight="bold" className="shrink-0" style={{ color }} aria-hidden />
+            <span className="min-w-0">{text}</span>
           </li>
         ))}
       </ol>
@@ -331,7 +319,7 @@ function Ready({ color, clicker, send, onSkip }: { color: string; clicker: strin
 }
 
 /** Podpowiadający i obserwator w trakcie zgadywania. */
-function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoView; left: number; color: string; seated: boolean; me: string; players: LobbyPlayer[]; send: Send }) {
+function Clues({ view, left, color, guesserColor, seated, me, players, send }: { view: CzolkoView; left: number; color: string; guesserColor: string; seated: boolean; me: string; players: LobbyPlayer[]; send: Send }) {
   const { countdown } = clockOf(left);
   const index = view.marks.length;
   const word = view.words[index];
@@ -344,22 +332,25 @@ function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoV
   useEffect(() => {
     if (takeOver) send({ type: "take" });
   }, [takeOver]);
+  const hits = view.marks.filter(Boolean).length;
   const { ready, mark } = useMarking(index, countdown === 0 && left > 0 && !!word, send);
   return (
     <>
-      <div className="tile relative h-44 p-3">
-        {countdown > 0 ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <p className="font-mono text-6xl font-bold text-accent tabular-nums">{countdown}</p>
-          </div>
-        ) : (
-          word && <div className="absolute inset-3"><BigWord word={word} /></div>
-        )}
-      </div>
-      <p className="px-1 text-sm text-fg-muted">{CLUES[view.deck]}</p>
-      <p className="px-1 font-semibold">
-        Zgadnięte: <span className="font-mono tabular-nums">{view.marks.filter(Boolean).length}</span>
-      </p>
+      <Stage
+        color={guesserColor}
+        mood="talk"
+        deck={view.deck}
+        wide
+        className="-mb-3 min-h-52 flex-1"
+        aside={
+          <>
+            <Pile count={index - hits} hit={false} label="pominięte" className="absolute bottom-4 left-0" />
+            <Pile count={hits} hit label="zgadnięte" className="absolute right-0 bottom-4" />
+          </>
+        }
+      >
+        {countdown > 0 ? <p className="grid h-full place-items-center font-mono text-7xl font-bold tabular-nums">{countdown}</p> : word && <BigWord word={word} />}
+      </Stage>
       {seated && (
         <StickyBar className="mt-auto">
           {!mine ? (
@@ -389,6 +380,19 @@ function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoV
   );
 }
 
+/** Wynik tury: wielka liczba w kolorze zgadującego. */
+function Score({ count, color, title, note }: { count: number; color: string; title: string; note?: string }) {
+  return (
+    <div className="flex items-center gap-3 px-1">
+      <p className="font-mono text-5xl leading-none font-bold tracking-[-0.05em] tabular-nums" style={{ color }}>{count}</p>
+      <div className="min-w-0">
+        <p className="text-lg leading-tight font-extrabold wrap-anywhere">{title}</p>
+        {note && <p className="text-sm text-fg-muted">{note}</p>}
+      </div>
+    </div>
+  );
+}
+
 /** Zgadujący po turze: poprawia hasła i wskazuje najlepszą podpowiedź. */
 function CheckMine({ view, me, players, color, plain, covered, send }: { view: CzolkoView; me: string; players: LobbyPlayer[]; color: string; plain: boolean; covered: boolean; send: Send }) {
   const [pick, setPick] = useState<string | null>(null);
@@ -396,30 +400,26 @@ function CheckMine({ view, me, players, color, plain, covered, send }: { view: C
   const others = view.players.filter((id) => id !== me && !view.gone?.includes(id));
   return (
     <>
-      <div className="px-1">
-        <p className="text-xl font-bold">{wordsText(count)}</p>
-        <p className="text-sm text-fg-muted">Coś się nie zgadza? Dotknij hasła, żeby je zmienić.</p>
-      </div>
+      <Score count={count} color={color} title="Zgadnięte hasła" note="Coś się nie zgadza? Dotknij karty." />
       <Words words={view.words} marks={view.marks} reveal={!covered} onFix={(index, hit) => send({ type: "fix", index, hit })} />
       <StickyBar className="mt-auto">
         <div className="flex w-full flex-col gap-2">
           {count > 0 && (
             <>
               <p className="text-sm font-semibold">Kto najlepiej podpowiadał? +{Math.ceil(count / 2)} pkt</p>
-              <div className={`grid gap-2 ${others.length === 2 || others.length === 4 ? "grid-cols-2" : "grid-cols-3"}`}>
+              <div className={`grid gap-x-2 gap-y-3 pb-2 ${others.length === 2 || others.length === 4 ? "grid-cols-2" : "grid-cols-3"}`}>
                 {others.map((id) => {
                   const p = players.find((pl) => pl.id === id);
                   return (
                     <button
                       key={id}
                       type="button"
-                      className="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-chip border-2 bg-raised px-2 text-sm font-semibold"
-                      style={{ borderColor: pick === id ? p?.color : "transparent" }}
+                      className={`press min-w-0 rounded-chip ${pick === id ? "outline-3 outline-offset-1 outline-fg" : ""}`}
                       aria-pressed={pick === id}
                       onClick={() => setPick(id)}
                     >
-                      {pick === id ? <Check size={16} weight="bold" className="shrink-0" style={{ color: p?.color }} aria-hidden /> : !plain && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p?.color }} aria-hidden />}
-                      <span className="min-w-0 truncate">{p?.nick ?? "Gracz"}</span>
+                      {/* Na jednym telefonie wszyscy mają ten sam kolor, więc dostaje go tylko wybrana osoba. */}
+                      <Bubble color={plain && pick !== id ? undefined : p?.color} on={pick === id} className="min-h-12">{p?.nick ?? "Gracz"}</Bubble>
                     </button>
                   );
                 })}
@@ -464,6 +464,8 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
   for (const p of players) nicks.current.set(p.id, p.nick);
   const nick = (id: string) => nicks.current.get(id) ?? "Gracz";
   const color = players.find((p) => p.id === me)?.color ?? "var(--color-fg-muted)";
+  const colorOf = (id: string) => players.find((p) => p.id === id)?.color;
+  const guesserColor = colorOf(view.guesser) ?? "var(--color-fg-muted)";
   const mine = view.guesser === me && view.phase !== "over";
   const seated = view.players.includes(me);
   const left = useLeft(turn, view.phase === "play");
@@ -490,33 +492,47 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
         <span className="label">
           Tura {view.turn + 1}/{view.turns}
         </span>
-        {mine && view.phase === "ready" && <SoundSwitch />}
+        {mine && view.phase === "ready" ? <SoundSwitch /> : view.phase === "play" && <span className="label">{SHORT_CLUES[view.deck]}</span>}
       </div>
       {view.phase === "ready" && (
         <>
-          {onePhone && <h1 key={view.turn} className="screen-title animate-[row-in_0.22s_var(--ease-settle)] wrap-anywhere">Podaj telefon: {nick(view.guesser)}</h1>}
-          {last && (!mine || onePhone) && <LastTurn key={view.turn} turn={last} nick={nick} />}
+          {last && (!mine || onePhone) && <LastTurn key={`last${view.turn}`} turn={last} nick={nick} colorOf={colorOf} />}
+          <Stage key={view.turn} color={guesserColor} mood="think" deck={view.deck} className="max-h-72 min-h-36 flex-1">
+            {onePhone ? (
+              <h1 className="flex h-full animate-[row-in_0.22s_var(--ease-settle)] flex-col text-center">
+                <span className="text-sm font-semibold">Podaj telefon:</span>
+                <span className="relative min-h-0 flex-1"><BigWord word={nick(view.guesser)} /></span>
+              </h1>
+            ) : (
+              <BigWord word="?" />
+            )}
+          </Stage>
           {mine ? (
-            <Ready key={view.turn} color={color} clicker={nick(view.next)} send={send} onSkip={onePhone?.onSkip} />
+            <Ready key={`ready${view.turn}`} color={color} clicker={nick(view.next)} send={send} onSkip={onePhone?.onSkip} />
           ) : (
-            <div className="tile flex flex-col gap-2 p-4">
-              <p className="text-xl font-bold wrap-anywhere">Teraz zgaduje {nick(view.guesser)}</p>
-              <p>{seated ? CLUES[view.deck] : "Oglądasz. Hasła pojawią się po starcie."}</p>
-              {seated && <p className="text-sm text-fg-muted">Najlepsze podpowiedzi dostają punkty za połowę zgadniętych haseł.</p>}
-            </div>
+            <>
+              <div className="tile relative -mt-3 flex flex-col gap-1 p-4">
+                <p className="section-title leading-tight wrap-anywhere">Teraz zgaduje {nick(view.guesser)}</p>
+                <p>{seated ? CLUES[view.deck] : "Oglądasz. Hasła pojawią się po starcie."}</p>
+                {seated && !last && <p className="text-sm text-fg-muted">Najlepsze podpowiedzi dostają punkty za połowę zgadniętych haseł.</p>}
+              </div>
+              <StickyBar className="mt-auto">
+                <TrayNote>
+                  Czekamy, aż <b>{nick(view.guesser)}</b> zacznie
+                </TrayNote>
+              </StickyBar>
+            </>
           )}
         </>
       )}
       {view.phase === "play" &&
-        (mine ? <Forehead key={view.turn} view={view} left={left} send={onePhone && send} /> : <Clues key={view.turn} view={view} left={left} color={color} seated={seated} me={me} players={players} send={send} />)}
+        (mine ? <Forehead key={view.turn} view={view} left={left} color={color} send={onePhone && send} /> : <Clues key={view.turn} view={view} left={left} color={color} guesserColor={guesserColor} seated={seated} me={me} players={players} send={send} />)}
       {view.phase === "check" &&
         (mine ? (
           <CheckMine key={view.turn} view={view} me={me} players={players} color={color} plain={!!onePhone} covered={ended} send={send} />
         ) : (
           <>
-            <p className="px-1 text-xl font-bold">
-              {nick(view.guesser)}: {wordsText(view.marks.filter(Boolean).length)}
-            </p>
+            <Score count={view.marks.filter(Boolean).length} color={guesserColor} title={`${nick(view.guesser)}: zgadnięte hasła`} />
             <Words reveal words={view.words} marks={view.marks} />
             {seated && (
               <StickyBar className="mt-auto">
@@ -528,8 +544,12 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
           </>
         ))}
       {ended && (
-        <button type="button" className="landscape z-50 grid place-items-center bg-bg" onClick={() => setEnded(false)}>
-          <span className="text-8xl font-extrabold">Koniec!</span>
+        <button type="button" className="landscape z-50 flex px-7 pt-15 pb-5" style={{ backgroundColor: color }} onClick={() => setEnded(false)}>
+          <span className="absolute inset-x-0 top-[38%] h-1/4 bg-bg" aria-hidden />
+          <DeckCard deck={view.deck} big className="relative flex flex-1 flex-col items-center justify-center gap-2">
+            <span className="text-8xl leading-none font-extrabold tracking-[-0.03em]">Koniec!</span>
+            <span className="text-2xl font-bold">{wordsText(view.marks.filter(Boolean).length)}</span>
+          </DeckCard>
         </button>
       )}
     </div>

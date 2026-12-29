@@ -436,7 +436,7 @@ animacja tylko go dogania na ekranie.
 - **Okno otwierane dotknięciem** (szczegóły pola w Kampus Tour) pojawia się od razu; `card-in` jest tylko dla okna albo karty, które otwiera stan gry.
 - **Błysk trafienia** (`tile-hit`) w quizach błyska na liczniku trafień (albo punktów), bo po trafieniu od razu jest nowe pytanie
   i błysk trafiłby w przypadkowy przycisk. W Dziesiątkach reszta planszy zostaje, więc reakcja jest na polach pary, a nowe liczby są czytelne od pierwszej klatki. Poza tym błysk dotyczy miejsca dokonanej odpowiedzi; błysk pomyłki zostaje na dotkniętym przycisku, bo pytanie stoi przez blokadę.
-- **Czółko, telefon przy czole**: po oznaczeniu cały ekran przyjmuje kolor `success` („Dobrze!” wpada krótkim `winner-in` 200 ms, całość 350 ms) albo `line-2` (trzy kropki bez słowa, bo mignięcie napisu wyglądało jak kolejne hasło, 200 ms, bez ruchu), potem następne hasło stoi od razu. Błysków jest najwyżej jeden na 700 ms.
+- **Czółko, telefon przy czole**: po oznaczeniu cały ekran przyjmuje kolor `success` (pieczątka „Dobrze!” na karcie wpada krótkim `winner-in` 200 ms, całość 350 ms) albo `line-2` (karta pokazuje rewers bez słowa, bo mignięcie napisu wyglądało jak kolejne hasło, 200 ms, bez ruchu), potem następne hasło stoi od razu. Błysków jest najwyżej jeden na 700 ms.
   To telefon, którego gracz nie widzi, więc dostaje też krótkie sygnały dźwiękowe (wyjątek od trybu cichego, z wyłącznikiem; `czolkoSound.ts`).
 - **Wibracje zamiast dźwięku**, zawsze `navigator.vibrate?.(...)`:
 

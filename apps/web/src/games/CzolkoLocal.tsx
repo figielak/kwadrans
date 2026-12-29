@@ -9,6 +9,7 @@ import { RulesButton } from "../screens/HowToPlay.tsx";
 import { onRadioKeys } from "../screens/radios.ts";
 import { Screen, Sheet, StickyBar, Toast, useToast } from "../screens/ui.tsx";
 import { Czolko, Turns } from "./Czolko.tsx";
+import { BigWord, DECK_ICONS, Stage } from "./CzolkoPostac.tsx";
 import { actLocal, type LocalMatch, localSeconds, localTurns, newLocal, rotate, skipLocal, tickLocal, usedWords } from "./czolkoLokalna.ts";
 
 interface Props {
@@ -158,12 +159,15 @@ function Pick({ view, silent, busy, toast, onStart, onBack }: { view: PartyView 
           <p id="deck-hint" className="text-right text-xs text-fg-muted" aria-live="polite">{MODES.find((m) => m.id === deck)!.hint}</p>
         </div>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Talia" onKeyDown={onRadioKeys}>
-          {MODES.map((m) => (
+          {MODES.map((m) => {
+            const Mark = DECK_ICONS[m.id];
+            return (
             <button key={m.id} type="button" role="radio" tabIndex={deck === m.id ? 0 : -1} aria-checked={deck === m.id} aria-describedby={deck === m.id ? "deck-hint" : undefined} className={`flex min-h-12 items-center justify-center gap-1.5 rounded-chip border-2 px-1 text-center text-sm leading-tight font-semibold press ${deck === m.id ? "border-accent bg-accent-soft" : "border-transparent bg-surface"}`} onClick={() => setDeck(m.id)}>
-              {deck === m.id && <Check size={16} weight="bold" className="shrink-0" aria-hidden />}
+              {deck === m.id ? <Check size={18} weight="bold" className="shrink-0" aria-hidden /> : <Mark size={18} weight="fill" className="shrink-0 text-fg-muted" aria-hidden />}
               {m.name}
             </button>
-          ))}
+            );
+          })}
         </div>
       </section>
       <section className="flex flex-col gap-1.5" aria-labelledby="phone-people">
@@ -210,11 +214,13 @@ function Result({ match, answer, busy, toast, onAgain, onDone }: { match: LocalM
   return (
     <Screen name="phoneOver" dropped={false}>
       <Toast text={toast} />
-      <header className="pt-2 text-center">
-        <p className="text-sm text-fg-muted">Czółko · koniec partii</p>
-        <h1 className="animate-[winner-in_0.45s_ease-out] text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">{first.length === 1 ? `Wygrywa ${nick(first[0])}` : `Remis: ${first.map(nick).join(", ")}`}</h1>
-      </header>
-      <ol className="tile flex flex-col divide-y divide-line px-3">
+      <p className="text-center text-sm text-fg-muted">Czółko · koniec partii</p>
+      {/* Zwycięzca nosi swoje punkty na czole; poniżej ta sama liczba stoi w tabeli dla porównania. */}
+      <Stage color="var(--color-accent)" mood="happy" deck={match.state.deck} className="-mb-3.5 h-48 shrink-0">
+        <BigWord word={first.length === 1 ? `${view.totals[first[0]]} pkt` : "Remis"} />
+      </Stage>
+      <h1 className="tile relative animate-[winner-in_0.45s_ease-out] p-3 text-center text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">{first.length === 1 ? `Wygrywa ${nick(first[0])}` : `Remis: ${first.map(nick).join(", ")}`}</h1>
+      <ol className="tile flex flex-col divide-y divide-line px-3 py-1">
         {rows.map((id) => (
           <li key={id} className="flex min-h-10 items-center gap-3">
             <span className="w-6 shrink-0 font-mono text-sm text-fg-muted tabular-nums">{places[id]}.</span>
