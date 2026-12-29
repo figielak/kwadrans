@@ -328,6 +328,19 @@ describe("podsunięte emotki", () => {
   });
 });
 
+describe("Tajniacy: emotki po cudzej karcie", () => {
+  const at = (revealed: (string | null)[], nonce = 1, active = "red") => ({ nonce, active, revealed });
+  test("przechodzień, agent rywala i zabójca, ale nie własne trafienie", () => {
+    for (const kind of ["neutral", "blue", "assassin"]) expect(funnyFrom("tajniacy", at([null, null]), at([kind, null], 1, "blue")), kind).toBe(true);
+    expect(funnyFrom("tajniacy", at([null, null]), at(["red", null]))).toBe(false);
+  });
+  test("bez nowego odkrycia, po odświeżeniu i po rewanżu nic", () => {
+    expect(funnyFrom("tajniacy", at(["blue"]), at(["blue"]))).toBe(false);
+    expect(funnyFrom("tajniacy", null, at(["blue"]))).toBe(false);
+    expect(funnyFrom("tajniacy", at([null]), at(["blue"], 2))).toBe(false);
+  });
+});
+
 describe("reakcje w CSS i katalogu", () => {
   const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
   const rules = readFileSync(new URL("../../../ZASADY.md", import.meta.url), "utf8");

@@ -1,8 +1,10 @@
 import { tajniacyTeamsReady, type LobbyPlayer, type TajniacyCard as Card, type TajniacyTeam as Team, type TajniacyView as View } from "@kwadrans/games";
 import { ArrowsLeftRight, ChatCircleDots, Check, ClockCounterClockwise, Crown, Eye, Skull, X } from "@phosphor-icons/react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
+import { calm } from "../screens/motion.ts";
 import { Sheet, StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
+import { VIBRATE } from "../vibrate.ts";
 import { TAJNIACY_COVERS as covers, TAJNIACY_TEAMS as ink } from "./colors.ts";
 import { CoverCard, Figure, MARKS, spy } from "./TajniacyArt.tsx";
 
@@ -14,6 +16,27 @@ const teamLabel = (t: Team) => <span className="font-bold" style={{ color: ink[t
 const wordSize = (word: string) => (word.length >= 8 ? "text-[11px]" : word.length >= 6 ? "text-xs" : "text-sm");
 /** Karty leżą na stole, a nie w tabeli: każda jest przekręcona o ułamek stopnia, zawsze tak samo. */
 const tilt = (i: number) => `rotate(${((i * 7) % 5 - 2) * 0.4}deg)`;
+
+/** Odkrycie: karta agenta spada 0,4 s, a stołu dotyka po około 0,2 s. */
+const HIT_MS = 200;
+/** Koniec partii: tyle samo hasło leży jeszcze zakryte. */
+const HOLD_MS = 450;
+
+/** Uderzenie karty agenta: po trafieniu odskakują tylko sąsiednie karty, po agencie rywala drga cała plansza, a przechodzień nie rusza niczego. */
+function jolt(board: HTMLElement, index: number, kind: Card, active: Team) {
+  if (calm() || document.hidden) return;
+  const nudge = (node: Element | undefined, x: number, y: number) =>
+    // `translate`, nie `transform`: przekręcenie karty zostaje, a po ruchu nic nie trzeba przywracać.
+    node?.animate([{ translate: "0 0" }, { translate: `${x}px ${y}px`, offset: 0.3 }, { translate: `${x * -0.4}px ${y * -0.4}px`, offset: 0.65 }, { translate: "0 0" }], { duration: 180, delay: HIT_MS, easing: "ease-out" });
+  if (kind !== active) {
+    if (kind !== "neutral") nudge(board, 4, 2);
+    return;
+  }
+  const [row, col] = [Math.floor(index / 5), index % 5];
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+    if ((x || y) && row + y >= 0 && row + y < 5 && col + x >= 0 && col + x < 5) nudge(board.children[index + y * 5 + x], x * 3, y * 3);
+  }
+}
 
 interface Props {
   view: View;
@@ -32,8 +55,28 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
   // Wybór dotyczy jednej decyzji: po cudzym strzale albo zmianie tury (`rev`) przepada.
   const [choice, setChoice] = useState<{ rev: number; value: number } | null>(null);
   const chosen = choice?.rev === v.rev ? choice.value : null;
-  const choose = (value: number | null) => setChoice(value === null ? null : { rev: v.rev, value });
+  const choose = (value: number | null) => {
+    if (value !== null) navigator.vibrate?.(VIBRATE.place);
+    setChoice(value === null ? null : { rev: v.rev, value });
+  };
   const fresh = useFresh(v.revealed.flatMap((kind, i) => (kind ? [i] : [])));
+  const dealt = useFresh(v.words);
+  const hints = useFresh([v.history.length]);
+  // Po partii plansza leży w „Szczegółach”: rozwinięcie nie rozdaje jej od nowa, stąd `!over` niżej.
+  const board = useRef<HTMLDivElement>(null);
+  // Tylko odkrycie na moich oczach: po wejściu i odświeżeniu zastane karty leżą.
+  const shown = useRef(v.revealed);
+  useEffect(() => {
+    const was = shown.current;
+    shown.current = v.revealed;
+    const index = v.revealed.findIndex((kind, i) => kind !== null && was[i] === null);
+    // Koniec partii ma własną odsłonę w wyniku.
+    if (index < 0 || !was.length || v.phase === "over" || !board.current) return;
+    const kind = v.revealed[index]!;
+    jolt(board.current, index, kind, v.history.at(-1)!.team);
+    // Kto właśnie dostał ruch, ma już wibrację tury.
+    if (kind === own && !canMove) navigator.vibrate?.(VIBRATE.line);
+  }, [v.revealed]);
   const person = (id: string) => players.find((p) => p.id === id);
   const captain = !!own && v.captains[own] === me;
 
@@ -54,7 +97,7 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
         <span>{!own ? "Oglądasz" : captain ? "Szef wywiadu" : "Agent w terenie"}{own && <> · {teamLabel(own)}</>}</span>
         {v.key && <span className="flex items-center gap-1"><Eye size={14} /> Tajny klucz</span>}
       </div>
-      <div className="grid grid-cols-5 gap-x-1 gap-y-1.5" role="group" aria-label="Plansza">
+      <div ref={board} className="grid grid-cols-5 gap-x-1 gap-y-1.5" role="group" aria-label="Plansza">
         {v.words.map((word, i) => (
           <WordCard
             key={i}
@@ -62,7 +105,8 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
             word={word}
             revealed={v.revealed[i]}
             secret={v.key?.[i]}
-            isNew={fresh.isNew(i)}
+            dealt={!over && dealt.isNew(word)}
+            isNew={!over && fresh.isNew(i)}
             selected={guessing && chosen === i}
             color={mine?.color}
             onPick={guessing && !v.revealed[i] ? () => choose(chosen === i ? null : i) : undefined}
@@ -89,7 +133,7 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
       ) : (
         <>
           {v.phase === "guess" && hint && (
-            <div role="status" className="flex min-h-11 items-center gap-2 rounded-chip bg-surface px-3">
+            <div key={v.history.length} role="status" className={`flex min-h-11 items-center gap-2 rounded-chip bg-surface px-3 ${hints.isNew(v.history.length) ? "animate-[row-in_0.22s_var(--ease-settle)]" : ""}`}>
               <ChatCircleDots size={22} weight="fill" className="shrink-0" style={{ color: ink[hint.team] }} aria-hidden />
               <strong className="flex-1 text-lg whitespace-nowrap">{wordCount(hint.count)}</strong>
               <span className="flex items-center gap-1" aria-hidden>
@@ -152,10 +196,11 @@ function Chip({ word, kind }: { word: string; kind: Card }) {
 
 /** Drużyna nad planszą: ile haseł zostało. Drużyna z turą ma pełną kartę w swoim kolorze, druga czeka przygaszona. */
 function Score({ v, team, active }: { v: View; team: Team; active: boolean }) {
+  const count = useFresh([v.remaining[team]]);
   const total = v.remaining[team] + v.revealed.filter((kind) => kind === team).length;
   return (
-    <div className={`flex h-12 min-w-0 flex-1 items-end gap-1 overflow-hidden rounded-chip pr-2.5 ${active ? "" : "bg-surface"}`} style={active ? { backgroundColor: covers[team] } : { color: ink[team] }}>
-      <Figure kind={team} cut={active ? covers[team] : "var(--color-surface)"} className="-ml-0.5 h-9 w-10 shrink-0" />
+    <div className={`flex h-12 min-w-0 flex-1 items-end gap-1 overflow-hidden rounded-chip pr-2.5 transition-colors duration-180 ${active ? "" : "bg-surface"}`} style={active ? { backgroundColor: covers[team] } : { color: ink[team] }}>
+      <Figure kind={team} cut={active ? covers[team] : "var(--color-surface)"} className={`-ml-0.5 h-9 w-10 shrink-0 transition-transform duration-180 ease-spring ${active ? "" : "translate-y-1.5"}`} />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5 self-center">
         <span className="truncate text-xs leading-none font-bold" >{names[team]}</span>
         <span className="flex gap-0.5" aria-hidden>
@@ -164,14 +209,14 @@ function Score({ v, team, active }: { v: View; team: Team; active: boolean }) {
           ))}
         </span>
       </span>
-      <span role="img" className="self-center font-mono text-xl font-bold text-fg tabular-nums" aria-label={`Pozostało ${v.remaining[team]}`}>{v.remaining[team]}</span>
+      <span key={v.remaining[team]} role="img" className={`self-center font-mono text-xl font-bold text-fg tabular-nums ${count.isNew(v.remaining[team]) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`} aria-label={`Pozostało ${v.remaining[team]}`}>{v.remaining[team]}</span>
     </div>
   );
 }
 
 /** Jedno hasło: papierowa karta, u szefa zabarwiona kluczem, a po odkryciu przykryta kartą agenta. */
-function WordCard({ index, word, revealed, secret, isNew, selected, color, onPick }: {
-  index: number; word: string; revealed: Card | null; secret?: Card; isNew: boolean; selected: boolean; color?: string; onPick?: () => void;
+function WordCard({ index, word, revealed, secret, dealt, isNew, selected, color, onPick }: {
+  index: number; word: string; revealed: Card | null; secret?: Card; dealt: boolean; isNew: boolean; selected: boolean; color?: string; onPick?: () => void;
 }) {
   const kind = revealed ?? secret;
   const label = kind ? `${word}, ${names[kind]}${revealed ? ", odkryte" : ""}` : word;
@@ -189,7 +234,11 @@ function WordCard({ index, word, revealed, secret, isNew, selected, color, onPic
   const style = { ...(secret && spy(secret)), "--pc": color } as CSSProperties;
   return (
     // Papier bez szumu (`bg-none`): 25 małych haseł ma być jak najjaśniejszych. Klucz i strzał zmieniają tylko wnętrze: karta agenta zostaje zamontowana, więc nie spada drugi raz.
-    <div className="relative h-[clamp(48px,calc((100dvh-416px)/5),68px)] min-w-0" style={{ transform: tilt(index) }} role={onPick ? undefined : "img"} aria-label={onPick ? undefined : label}>
+    <div
+      className={`relative h-[clamp(48px,calc((100dvh-416px)/5),68px)] min-w-0 ${dealt ? "animate-[row-in_0.22s_var(--ease-settle)_both]" : ""}`}
+      // Rozdanie idzie po skosie od lewego górnego rogu, razem 0,5 s.
+      style={{ transform: tilt(index), animationDelay: dealt && !calm() ? `${(Math.floor(index / 5) + (index % 5)) * 35}ms` : undefined }}
+      role={onPick ? undefined : "img"} aria-label={onPick ? undefined : label}>
       {revealed ? null : onPick ? (
         <button type="button" className={`${paper} transition-transform duration-180`} style={style} aria-label={label} aria-pressed={selected} onClick={onPick}>{face}</button>
       ) : (
@@ -203,8 +252,11 @@ function WordCard({ index, word, revealed, secret, isNew, selected, color, onPic
 /** Składy przed rozdaniem: dwie teczki z postacią drużyny, miejscem szefa i listą agentów. */
 function Teams({ v, me, person, send, primary }: { v: View; me: string; person: (id: string) => LobbyPlayer | undefined; send: (type: string, extra?: object) => void; primary: CSSProperties }) {
   const own = v.teams[me];
+  // Osoba, która właśnie zmieniła drużynę albo została szefem, wchodzi na swoje nowe miejsce.
+  const place = (id: string) => `${v.teams[id]}:${v.captains[v.teams[id]] === id}:${id}`;
+  const moved = useFresh(v.players.map(place));
   const seat = (id: string, boss = false) => (
-    <li key={id} className={`flex min-w-0 items-center gap-2 text-sm ${boss ? "min-h-12 rounded-chip bg-raised px-2" : "min-h-7 px-2"}`}>
+    <li key={place(id)} className={`${moved.isNew(place(id)) ? (boss ? "animate-[stone-pop_0.35s_ease-out]" : "animate-[row-in_0.22s_var(--ease-settle)]") : ""} flex min-w-0 items-center gap-2 text-sm ${boss ? "min-h-12 rounded-chip bg-raised px-2" : "min-h-7 px-2"}`}>
       {boss ? <Crown size={18} weight="fill" className="shrink-0 text-gold" aria-label="Szef" /> : <span className="mx-1 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: person(id)?.color }} aria-hidden />}
       <span className={`truncate ${boss ? "font-bold" : ""}`} title={person(id)?.nick}>{person(id)?.nick}</span>
       {me === id && <span className="shrink-0 text-xs text-fg-muted">(ty)</span>}
@@ -265,23 +317,49 @@ function Teams({ v, me, person, send, primary }: { v: View; me: string; person: 
   );
 }
 
-/** Wynik: karta zwycięskiej drużyny z hasłem, które rozstrzygnęło, i dwa składy. */
-export function TajniacySummary({ view: v, me, nick, color }: { view: View; me: string; nick: (id: string) => string; color: (id: string) => string | undefined }) {
+/**
+ * Wynik: karta zwycięskiej drużyny z hasłem, które rozstrzygnęło, i dwa składy.
+ * `live`: koniec na moich oczach. Hasło leży jeszcze chwilę zakryte, spada na nie karta agenta, a kolor zwycięzców rozlewa się od niej. Razem około 1,1 s; taca działa od początku.
+ */
+export function TajniacySummary({ view: v, me, nick, color, live, onDone }: { view: View; me: string; nick: (id: string) => string; color: (id: string) => string | undefined; live: boolean; onDone: () => void }) {
+  const [show] = useState(() => live && !calm());
+  const own = v.teams[me];
   const team = v.won!;
   const last = v.history.at(-1)!;
   const index = last.picks.at(-1)!;
+  const word = v.words[index];
   const kind = v.revealed[index]!;
   const reason = kind === "assassin" ? "Zabójca" : last.team === team ? "Ostatni agent" : "Rywal odkrył ostatniego agenta";
+  // Przegrani czują uderzenie karty; nagrodę wygranych daje `Game.tsx` po odsłonie. Odświeżenie niczego nie powtarza.
+  const [witnessed] = useState(live);
+  useEffect(() => {
+    if (!witnessed) return;
+    const hit = setTimeout(() => {
+      if (own && own !== team) navigator.vibrate?.(VIBRATE.harm);
+    }, show ? HOLD_MS + HIT_MS : 0);
+    const done = setTimeout(onDone, show ? HOLD_MS + HIT_MS + 280 : 0);
+    return () => {
+      clearTimeout(hit);
+      clearTimeout(done);
+    };
+  }, []);
+  const after = (ms: number): CSSProperties | undefined => (show ? { animationDelay: `${HOLD_MS + ms}ms` } : undefined);
+  const enter = show ? "animate-[row-in_0.22s_var(--ease-settle)_both]" : "";
   return (
     <section className="flex flex-col gap-2" aria-label="Wynik partii">
-      <div className="relative overflow-hidden rounded-tile px-4 pt-3.5 pb-4" style={{ backgroundColor: covers[team] }}>
-        <Figure kind={team} cut={covers[team]} className="absolute -right-6 bottom-0 h-24 w-32 text-paper" />
-        <h1 className="relative text-[30px] leading-none font-extrabold tracking-[-0.03em]">{v.teams[me] === team ? "Wygrywacie!" : `Wygrywają ${names[team].toLowerCase()}`}</h1>
-        <p className="relative mt-1.5 text-sm font-semibold">{reason}</p>
-        <div className="relative mt-2 w-fit -rotate-3 rounded-card bg-paper p-0.5 pb-1.5 animate-[stone-pop_0.35s_ease-out]"><CoverCard kind={kind} word={v.words[index]} size="text-sm" className="h-15 w-24" /></div>
+      <div className="relative overflow-hidden rounded-tile bg-raised px-4 pt-3.5 pb-4">
+        <div className={`absolute inset-0 ${show ? "animate-[spy-flood_0.45s_ease-out_both]" : ""}`} style={{ backgroundColor: covers[team], ...after(HIT_MS) }} aria-hidden>
+          <Figure kind={team} cut={covers[team]} className="absolute -right-6 bottom-0 h-24 w-32 text-paper" />
+        </div>
+        <h1 className={`relative text-[30px] leading-none font-extrabold tracking-[-0.03em] ${enter}`} style={after(HIT_MS + 220)}>{own === team ? "Wygrywacie!" : `Wygrywają ${names[team].toLowerCase()}`}</h1>
+        <p className={`relative mt-1.5 text-sm font-semibold ${enter}`} style={after(HIT_MS + 280)}>{reason}</p>
+        <div className="paper-card relative mt-2 grid h-17 w-25 -rotate-3 place-items-center bg-none p-0.5 pb-1">
+          <span className="col-start-1 row-start-1 text-sm font-bold" aria-hidden>{word}</span>
+          <CoverCard kind={kind} word={word} size="text-sm" className={`col-start-1 row-start-1 h-full w-full ${show ? "animate-[spy-cover_0.4s_ease-out_both]" : ""}`} style={after(0)} />
+        </div>
       </div>
       {[team, ...teams.filter((t) => t !== team)].map((t) => (
-        <div key={t} className="tile flex flex-col gap-1 px-3 py-2.5">
+        <div key={t} className={`tile flex flex-col gap-1 px-3 py-2.5 ${enter}`} style={after(HIT_MS + 280)}>
           <div className="flex items-center justify-between">
             {teamLabel(t)}
             <span className="text-xs text-fg-muted">Pozostało <b className="font-mono text-sm text-fg tabular-nums">{v.remaining[t]}</b></span>

@@ -32,9 +32,9 @@ export function Figure({ kind, cut, className = "" }: { kind: Team | "neutral"; 
 }
 
 /** Karta agenta: przykrywa odkryte hasło. Słowo zostaje na dole, bo wraca się do niego w rozmowie. */
-export function CoverCard({ kind, word, size, className = "" }: { kind: Card; word: string; size: string; className?: string }) {
+export function CoverCard({ kind, word, size, className = "", style }: { kind: Card; word: string; size: string; className?: string; style?: CSSProperties }) {
   return (
-    <span className={`spy-cover flex flex-col overflow-hidden ${className}`} style={spy(kind)}>
+    <span className={`spy-cover flex flex-col overflow-hidden ${className}`} style={{ ...spy(kind), ...style }}>
       <span className="spy-figure relative flex min-h-0 flex-1 items-end justify-center" aria-hidden>
         {kind === "assassin" ? <Skull weight="fill" className="h-full w-auto py-0.5" /> : <Figure kind={kind} cut={covers[kind]} className="h-full w-full" />}
         <span className="absolute top-1 left-1.5 text-[8px] leading-none">{kind !== "assassin" && MARKS[kind]}</span>

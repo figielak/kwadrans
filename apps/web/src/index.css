@@ -1391,6 +1391,11 @@ html {
   from { transform: translateY(-18px) scale(1.35) rotate(-9deg); opacity: 0; }
   55% { transform: scale(0.96) rotate(1deg); opacity: 1; }
 }
+/* Tajniacy, wynik: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła partię. */
+@keyframes spy-flood {
+  from { clip-path: circle(0 at 64px 100px); }
+  to { clip-path: circle(420px at 64px 100px); }
+}
 /* Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada. */
 @keyframes poprawka-land {
   from { transform: translate(var(--dx), var(--dy)) rotate(-40deg) scale(0.6); }

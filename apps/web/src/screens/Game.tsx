@@ -229,7 +229,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // `revealing` trzyma pokaz, gdy kolejne wiadomości (np. prośba o rewanż) przyjdą już po zmianie fazy.
   const prevPhase = useRef<RoomView["phase"] | null>(null);
   // Kampus Tour pokazuje miejsca od razu w podsumowaniu (bez odsłony), więc wibracja wygranej nie czeka na jej koniec.
-  const revealStarts = !teamResult && def.id !== "kampus-tour" && shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
+  // Tajniacy mają własną odsłonę w `TajniacySummary`; do jej końca reszta wyniku czeka tak samo.
+  const revealStarts = teamResult ? prevPhase.current === "playing" && view.phase === "over" && !reducedMotion : def.id !== "kampus-tour" && shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
   const [revealing, setRevealing] = useState(false);
   // Wygrana gry głównej albo całej serii na moich oczach: wibracja nagrody raz, po odsłonie (22-04). Odświeżenie w `over` jej nie powtarza.
   const winPop = final ? champion === me : def.minPlayers > 1 && seated && game.result?.winner === me;
@@ -680,7 +681,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {teamResult && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} />}
+        {teamResult && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
         {hero && !teamResult && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
         {/* Między grami serii: co ta gra zmieniła w tabeli (L-37). Wieczór ma swoją linię w swojej karcie. */}
         {hero && t && !final && seriesLine(t, view.seats, me) && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{seriesLine(t, view.seats, me)}</p>}

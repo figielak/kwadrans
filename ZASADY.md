@@ -253,6 +253,7 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
+  Tak samo uderzenie karty w Tajniakach (`jolt` w `Tajniacy.tsx`, 0,18 s): po trafieniu odskakuje do ośmiu sąsiednich kart (3 px), po agencie rywala drga cała plansza (4 px), po przechodniu nic; bez niego przy `prefers-reduced-motion`.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
   Odsłona czasu w Stoperze (`stoperShow.ts`, licznik i wskazówka, 1,1 s) i w Przytrzymaj (`przytrzymajShow.ts`, licznik i pasek, 0,9 s) oraz podniesienie zasłony w Za zasłoną (0,35 s, kulka stoi już na miejscu) idzie z `requestAnimationFrame`, bo ma stanąć na zmierzonym czasie; czasy na górze ekranu gry, dotknięcie ją kończy, a przy `prefers-reduced-motion` czas stoi od razu.
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
@@ -293,7 +294,8 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
-  | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu | `0.4s` |
+  | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu. W wyniku tak samo na hasło, które rozstrzygnęło, po 0,45 s ciszy | `0.4s` |
+  | `spy-flood` | Tajniacy, wynik na moich oczach: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła, po jej uderzeniu; po odświeżeniu i przy `prefers-reduced-motion` stoi od razu | `0.45s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
   | `poprawka-wave` | Poprawka: uderzenie karty rozchodzi się po suknie kołem w kolorze grającego, przy karcie z efektem dalej | `0.5s` |
   | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
@@ -469,13 +471,15 @@ animacja tylko go dogania na ekranie.
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie, odsłona najlepszego poziomu sprzętu | [30, 50, 30, 50, 60] |
   | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
   | Czółko, telefon zgadującego: zgadnięte hasło, pominięte, koniec czasu; gracz nie widzi ekranu | 40; 15; 400 |
+  | Tajniacy: wybrane hasło albo liczba; agent mojej drużyny odkryty, gdy sam nie mam ruchu (głównie szef) | 8; 25 |
+  | Tajniacy, przegrana: karta agenta albo zabójcy uderza w hasło, które rozstrzygnęło (wygrani mają nagrodę po odsłonie) | [60, 40, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło, muśnięcie w Przytrzymaj): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki, Wieża i Dziesiątki, gdzie układanie albo szukanie par jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: odkryty agent własnej drużyny w Tajniakach, dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki, Wieża i Dziesiątki, gdzie układanie albo szukanie par jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.

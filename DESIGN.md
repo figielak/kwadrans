@@ -216,6 +216,7 @@ Drużyny różni sylwetka, nie tylko kolor: czerwony agent w kapeluszu z rondem,
 Szef widzi klucz jako zabarwiony papier ze znakiem u góry, a zabójcę od razu jako czarną kartę. Zabarwiony papier znaczy „jeszcze zakryte”, pełny kolor z postacią „już odkryte”.
 Nad planszą dwie karty drużyn: ta z turą jest w pełnym kolorze, druga na `surface`; kreski pokazują, ile haseł zostało. Próby to kropki przy wskazówce. Wybrane hasło unosi się jak karta w ręce (`paper-lift`).
 Składy to dwie teczki: nagłówek z postacią, puste miejsce szefa z przerywanym obrysem, pod nim agenci. Potwierdzenie leży w tacy.
+Siła ruchu rośnie z wagą zdarzenia: wybór karty tylko ją unosi, trafienie odsuwa sąsiednie karty, agent rywala trzęsie planszą, a koniec partii ma własną odsłonę (hasło, karta agenta, zalanie kolorem, tytuł; około 1,1 s, taca działa od początku).
 Wynik zaczyna karta w kolorze zwycięskiej drużyny z postacią, powodem i hasłem, które rozstrzygnęło; pod nią dwa składy, szef z koroną pierwszy.
 
 ### 3.5 Wynik po partii
