@@ -1,7 +1,7 @@
 import { Bird, Boat, PersonSimple } from "@phosphor-icons/react";
 import { PLAYER_COLORS } from "@kwadrans/games";
 import type { ReactNode } from "react";
-import { KAMPUS_GROUPS } from "../games/colors.ts";
+import { KAMPUS_GROUPS, TAJNIACY_COVERS } from "../games/colors.ts";
 import { GamePreview } from "../games/previews.tsx";
 
 /** Scenka gry głównej (80×50): jeden kadr z partii w kolorach graczy, ten sam na ekranie gry i na kaflu w lobby. Nieruchoma. */
@@ -155,6 +155,35 @@ export const SCENES: Record<string, ReactNode> = {
         </g>
       ))}
       <rect x="40" y="39" width="18" height="4" rx="2" className="fill-raised" />
+    </>
+  ),
+  tajniacy: (
+    <>
+      {Array.from({ length: 25 }, (_, i) => (
+        <g key={i} transform={`translate(${6 + i % 5 * 14} ${1 + Math.floor(i / 5) * 10})`}>
+          <rect width="12" height="8" rx="1.5" className="fill-paper" />
+          {i % 7 === 0 || i % 4 === 1 ? (
+            <>
+              <rect width="12" height="8" rx="1.5" fill={i % 7 === 0 ? TAJNIACY_COVERS.red : TAJNIACY_COVERS.blue} />
+              <path d="M2.5 8 C2.5 5.8 9.5 5.8 9.5 8 Z M4.3 3 H7.7 V4.3 C7.7 6.3 4.3 6.3 4.3 4.3 Z M2.3 2.8 H9.7 V3.5 H2.3 Z M4 1 H8 V3 H4 Z" className="fill-paper" />
+            </>
+          ) : (
+            <rect x="2" y="3.2" width="8" height="1.8" rx="0.9" className="fill-paper-ink" />
+          )}
+        </g>
+      ))}
+    </>
+  ),
+  czolko: (
+    <>
+      <path d="M26 50 a14 13 0 0 1 28 0 Z" fill={BLUE} />
+      <circle cx="40" cy="28" r="10" fill={BLUE} />
+      <rect x="24" y="8" width="32" height="16" rx="3" className="fill-fg" />
+      <rect x="26" y="10" width="28" height="12" rx="1.5" className="fill-bg" />
+      <path d="M31 16 h18" className="stroke-accent" strokeWidth="3" strokeLinecap="round" />
+      <path d="M36 32 a4 3 0 0 0 8 0" fill="none" className="stroke-bg" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M6 30 h9 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-5 l-3 4 v-4 h-1 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 Z" fill={YELLOW} />
+      <path d="M65 30 h9 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-1 v4 l-3 -4 h-5 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 Z" fill={GREEN} />
     </>
   ),
   podrobka: (

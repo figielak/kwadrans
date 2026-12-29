@@ -5,12 +5,12 @@ const TOP = 3;
 const freeNote = (n: number) => plural(n, "wolne miejsce", "wolne miejsca", "wolnych miejsc");
 
 /** Co mówi kafel stołu i czy da się do niego wejść. */
-export function tableState({ gameId, phase, free, elapsedMs }: PartyRoom): { title: string; note: string; action: string; open: boolean } {
+export function tableState({ gameId, phase, free, elapsedMs, phone }: PartyRoom): { title: string; note: string; action: string; open: boolean } {
   const title = (gameId && GAMES[gameId]?.name) || "Wybierają grę";
   const minutes = Math.floor((elapsedMs ?? 0) / 60_000);
   const playing = phase === "playing";
   const note = playing ? `Grają od ${minutes ? `${minutes} min` : "chwili"}` : free === 0 ? "Komplet" : freeNote(free);
-  return { title, note, action: free === 0 ? "Pełny" : playing ? "Oglądaj" : "Dosiądź się", open: free > 0 };
+  return { title, note, action: phone ? "Jeden telefon" : free === 0 ? "Pełny" : playing ? "Oglądaj" : "Dosiądź się", open: free > 0 };
 }
 
 /** Najpierw stoły, przy których można usiąść; potem trwające partie, a na końcu te bez miejsca. W grupie zostaje kolejność założenia. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { myPhaseTitle, waitingTitle } from "./header.ts";
+import { myPhaseTitle, teamWaitingTitle, waitingTitle } from "./header.ts";
 
 // Nagłówek partii (22-03, spis W04 i W05):
 // - w grze, w której wszyscy decydują naraz, mój nagłówek mówi, co teraz robię, a nie samą nazwę gry,
@@ -50,5 +50,16 @@ describe("waitingTitle", () => {
   // Obok trzech ikon zostaje około 160 px, czyli 15 znaków pogrubionego tekstu 16 px: zrzut z „Czekamy na 5 osób” łamał się na dwie linie.
   test("mieści się w jednej linii obok trzech ikon nagłówka na 360 px", () => {
     for (let n = 1; n <= 6; n++) expect(waitingTitle(n).length, String(n)).toBeLessThanOrEqual(15);
+  });
+});
+
+describe("teamWaitingTitle", () => {
+  test("Tajniacy: co robi drużyna zamiast liczby osób, bo strzela dowolny agent; w jednej linii obok ikon", () => {
+    expect(teamWaitingTitle("clue")).toBe("Szef podpowiada");
+    expect(teamWaitingTitle("guess")).toBe("Agenci zgadują");
+    for (const phase of ["clue", "guess"]) expect(teamWaitingTitle(phase)!.length).toBeLessThanOrEqual(15);
+  });
+  test("przy ustalaniu składów czekamy na osoby", () => {
+    expect(teamWaitingTitle("teams")).toBeNull();
   });
 });

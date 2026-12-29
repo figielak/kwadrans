@@ -36,7 +36,7 @@ nie piszemy testów.
 - Wszystkie liczby (rozmiar planszy, liczba rund, czasy, kary) jako nazwane stałe, bez „około”.
 
 **Ekran**
-- Pion czy poziom. Poziom tylko wtedy, gdy plansza naprawdę nie mieści się w pionie (dziś wyłącznie Kampus Tour, klasa `.landscape`).
+- Pion czy poziom. Poziom tylko wtedy, gdy plansza naprawdę nie mieści się w pionie (Kampus Tour, a w Czółku sam telefon zgadującego w trakcie tury; klasa `.landscape`).
 - Co gracz widzi, gdy czeka na innych, i co widzi obserwator.
 - Co pokazuje ekran końcowy poza rankingiem.
 
@@ -96,7 +96,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
   bez `places` mini-gra nie przejdzie testu kontraktu, bo turniej liczy z niego punkty.
   Świadomy remis po osiągnięciu kompletu jest dopuszczalny: zasady gry opisują powód, a wspólny komparator zachowuje
   ten sam remis w wyniku i miejscach. Sam osiągalny sufit nie wymusza nowego `tie`, pomiaru szybkości ani dodatkowych rund.
-- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama.
+- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama. W Tajniakach zaczyna drużyna z dziewięcioma hasłami, którą wyznacza klucz.
 - **Losowość tylko z `rng`** przekazanego do `setup` i `applyMove`. Żadnego `Math.random` ani `Date.now` w zasadach.
   Losowość czysto klienckiej dekoracji lub wyboru gry nie ustala wyzwania, punktacji ani stanu zasad i nie podlega tej regule.
 - **Stan to zwykły obiekt** dający się zapisać do JSON, a `applyMove` zwraca nowy.
@@ -253,6 +253,7 @@ animacja tylko go dogania na ekranie.
   przy `prefers-reduced-motion` zostają ruch kurczaków i przeszkód oraz napisy. Napisy interfejsu nad torem biorą keyframes z katalogu.
   Drugi wyjątek: piłka Minigolfa toczy się przez `element.animate` z próbek serwera (`minigolfShow.ts`), bo tor jest inny przy każdym uderzeniu;
   przy `prefers-reduced-motion` i w ukrytej karcie od razu stoi na miejscu. Tak samo liczone jest drgnięcie toru (raz na własne uderzenie, od 80 j./s). Wiatrak kręci się z `requestAnimationFrame` także wtedy, bo jest częścią zadania.
+  Tak samo uderzenie karty w Tajniakach (`jolt` w `Tajniacy.tsx`, 0,18 s): po trafieniu odskakuje do ośmiu sąsiednich kart (3 px), po agencie rywala drga cała plansza (4 px), po przechodniu nic; bez niego przy `prefers-reduced-motion`.
   Trzeci: drgnięcie planszy Klocków (`element.animate`, 2, 5 albo 8 px przy jednej, dwóch i trzech liniach naraz, 0,22 s, bez niego przy `prefers-reduced-motion`).
   Odsłona czasu w Stoperze (`stoperShow.ts`, licznik i wskazówka, 1,1 s) i w Przytrzymaj (`przytrzymajShow.ts`, licznik i pasek, 0,9 s) oraz podniesienie zasłony w Za zasłoną (0,35 s, kulka stoi już na miejscu) idzie z `requestAnimationFrame`, bo ma stanąć na zmierzonym czasie; czasy na górze ekranu gry, dotknięcie ją kończy, a przy `prefers-reduced-motion` czas stoi od razu.
   Czwarty: lot miniatury na ekranach platformy (`useFlight` w `screens/motion.ts`), bo tor zależy od tego, który kafel ktoś dotknął;
@@ -270,8 +271,8 @@ animacja tylko go dogania na ekranie.
 
   | Keyframes | Rola | Czasy |
   |---|---|---|
-  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
-  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
+  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, premia za podpowiedzi w Czółku, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `chair-in` | sala imprezy: zajęte krzesło dosuwa się do stołu od zewnątrz, gdy ktoś właśnie usiadł; zastani goście i przesiadka po czyimś wyjściu bez animacji | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
   | `simon-tap` | Sekwencja: znak na dotkniętym polu odbija się pod palcem, od nowa przy każdym dotknięciu; tak samo przedmiot na półce w Zakupach (pierścień zaznaczenia jest od razu) | `0.2s` |
@@ -293,6 +294,8 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
+  | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu. W wyniku tak samo na hasło, które rozstrzygnęło, po 0,45 s ciszy | `0.4s` |
+  | `spy-flood` | Tajniacy, wynik na moich oczach: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła, po jej uderzeniu; po odświeżeniu i przy `prefers-reduced-motion` stoi od razu | `0.45s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
   | `poprawka-wave` | Poprawka: uderzenie karty rozchodzi się po suknie kołem w kolorze grającego, przy karcie z efektem dalej | `0.5s` |
   | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |
@@ -357,7 +360,7 @@ animacja tylko go dogania na ekranie.
   | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze i po Liczeniu działanie po działaniu; w Refleksie nowy słupek rundy po trafieniu; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru i imprezy dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru i imprezy wbija się z góry z błyskiem jego koloru, gdy jego słupek dorasta; przy uderzeniu konfetti i u mistrza wibracja nagrody. Finał imprezy gra raz na telefon, przy ponownym otwarciu wszystko stoi | `0.6s` |
-  | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy; mistrz imprezy w podsumowaniu na TV, gdy jego słupek już stoi | `0.45s` |
+  | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy; mistrz imprezy w podsumowaniu na TV, gdy jego słupek już stoi; zwycięzca Czółka na jednym telefonie; „Dobrze!” po zgadniętym haśle w Czółku (krócej) | `0.45s`, `0.2s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 
@@ -436,6 +439,8 @@ animacja tylko go dogania na ekranie.
 - **Okno otwierane dotknięciem** (szczegóły pola w Kampus Tour) pojawia się od razu; `card-in` jest tylko dla okna albo karty, które otwiera stan gry.
 - **Błysk trafienia** (`tile-hit`) w quizach błyska na liczniku trafień (albo punktów), bo po trafieniu od razu jest nowe pytanie
   i błysk trafiłby w przypadkowy przycisk. W Dziesiątkach reszta planszy zostaje, więc reakcja jest na polach pary, a nowe liczby są czytelne od pierwszej klatki. Poza tym błysk dotyczy miejsca dokonanej odpowiedzi; błysk pomyłki zostaje na dotkniętym przycisku, bo pytanie stoi przez blokadę.
+- **Czółko, telefon przy czole**: po oznaczeniu cały ekran przyjmuje kolor `success` (pieczątka „Dobrze!” na karcie wpada krótkim `winner-in` 200 ms, całość 350 ms) albo `line-2` (karta pokazuje rewers bez słowa, bo mignięcie napisu wyglądało jak kolejne hasło, 200 ms, bez ruchu), potem następne hasło stoi od razu. Błysków jest najwyżej jeden na 700 ms.
+  To telefon, którego gracz nie widzi, więc dostaje też krótkie sygnały dźwiękowe (wyjątek od trybu cichego, z wyłącznikiem; `czolkoSound.ts`).
 - **Wibracje zamiast dźwięku**, zawsze `navigator.vibrate?.(...)`:
 
   | Zdarzenie | Wzór |
@@ -465,13 +470,16 @@ animacja tylko go dogania na ekranie.
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie, odsłona najlepszego poziomu sprzętu | [30, 50, 30, 50, 60] |
   | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
+  | Czółko, telefon zgadującego: zgadnięte hasło, pominięte, koniec czasu; gracz nie widzi ekranu | 40; 15; 400 |
+  | Tajniacy: wybrane hasło albo liczba; agent mojej drużyny odkryty, gdy sam nie mam ruchu (głównie szef) | 8; 25 |
+  | Tajniacy, przegrana: karta agenta albo zabójcy uderza w hasło, które rozstrzygnęło (wygrani mają nagrodę po odsłonie) | [60, 40, 60] |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
   | ruch zignorowany bez kary (Środek, Nożyczki, Koło, muśnięcie w Przytrzymaj): `shake` 300 ms i krótki powód | bez wibracji |
   | legalne pudło w grze turowej (Statki, Memory, Kalambury) | bez wibracji |
 
-  Poprawne trafienie nie wibruje (wyjątki: dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki, Wieża i Dziesiątki, gdzie układanie albo szukanie par jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
+  Poprawne trafienie nie wibruje (wyjątki: odkryty agent własnej drużyny w Tajniakach, dołek w Minigolfie, czyste lądowanie w Wyścigu kurczaków, karta z efektem w Poprawce „Pokrój” w Torcie, cięcie w Nożyczkach, nowa najlepsza próba w Narysuj koło, trafienie w Środku, kolor nie do odróżnienia w Odcieniu oraz Klocki, Wieża i Dziesiątki, gdzie układanie albo szukanie par jest całą grą). Wzory są w `VIBRATE` (`apps/web/src/vibrate.ts`), gry nie wpisują własnych liczb.
   Szkoda od rywala wibruje raz na zdarzenie u poszkodowanego (`useHarm`); zdarzenie zastane po wejściu albo odświeżeniu nie wibruje.
   Gdy szkoda przychodzi razem z moją turą, wibruje tylko szkoda (`harmedNow`), bo nowy wzór przerwałby poprzedni.
   Kalambury: połowa rysowania nie jest nową decyzją (nie wolno jej zdradzić), rysujący decyduje od wyboru hasła, zgadujący od wejścia w rysowanie.
@@ -495,10 +503,10 @@ Po zmianie w `packages/games` serwer deweloperski restartuje się sam (`node --w
 Gra jest gotowa, gdy w `/dev` (`/dev?n=...` dla większej liczby graczy) przeszło wszystko poniżej:
 - [ ] `pnpm test` i `pnpm typecheck` bez błędów,
 - [ ] pełna partia przy minimalnej i maksymalnej liczbie graczy, plus jeden obserwator,
-  (limit pokoju to 6 osób: gdy maksimum graczy to 6, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez siódmego połączenia; obserwatora na żywo przy minimum),
+  (limit zwykłego pokoju to 6 osób, dużego stołu Tajniaków 10. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
 - [ ] odświeżenie strony w każdej fazie,
 - [ ] dobiegnięcie limitu tury w każdej fazie,
-- [ ] wyjście gracza w trakcie (walkower),
+- [ ] wyjście gracza w trakcie (walkower albo dalsza gra bez niego, gdy gra ma `leave`),
 - [ ] remis, rewanż i powrót do lobby,
 - [ ] wynik w rankingu na stronie głównej (mini-gra: na ekranie „Rekordy” i w panelu po partii),
 - [ ] ekran 360×640, w wiadomościach WebSocket nie ma ukrytych danych,

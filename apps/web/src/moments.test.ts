@@ -290,7 +290,7 @@ describe("podsunięte emotki", () => {
   afterEach(() => void vi.useRealTimers());
 
   test("każda gra dostaje trzy różne emotki z zestawu", () => {
-    for (const id of ["memory", "statki", "chinczyk", "kampus-tour", "simon", "kapsle", "minigolf", "wyscig-kurczakow", "licytacja", "podrobka", "poprawka"]) {
+    for (const id of ["memory", "statki", "chinczyk", "kampus-tour", "simon", "kapsle", "minigolf", "wyscig-kurczakow", "licytacja", "podrobka", "czolko", "poprawka"]) {
       expect(new Set(quickFor(id)).size, id).toBe(3);
       for (const i of quickFor(id)) expect(REACTIONS[i], id).toBeDefined();
     }
@@ -325,6 +325,19 @@ describe("podsunięte emotki", () => {
     expect(funnyFrom("podrobka", { history: [] }, shown)).toBe(true);
     expect(funnyFrom("podrobka", shown, shown)).toBe(false);
     expect(funnyFrom("podrobka", { history: [] }, { history: [{ cancelled: true }] })).toBe(false);
+  });
+});
+
+describe("Tajniacy: emotki po cudzej karcie", () => {
+  const at = (revealed: (string | null)[], nonce = 1, active = "red") => ({ nonce, active, revealed });
+  test("przechodzień, agent rywala i zabójca, ale nie własne trafienie", () => {
+    for (const kind of ["neutral", "blue", "assassin"]) expect(funnyFrom("tajniacy", at([null, null]), at([kind, null], 1, "blue")), kind).toBe(true);
+    expect(funnyFrom("tajniacy", at([null, null]), at(["red", null]))).toBe(false);
+  });
+  test("bez nowego odkrycia, po odświeżeniu i po rewanżu nic", () => {
+    expect(funnyFrom("tajniacy", at(["blue"]), at(["blue"]))).toBe(false);
+    expect(funnyFrom("tajniacy", null, at(["blue"]))).toBe(false);
+    expect(funnyFrom("tajniacy", at([null]), at(["blue"], 2))).toBe(false);
   });
 });
 

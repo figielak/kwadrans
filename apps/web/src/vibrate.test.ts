@@ -57,6 +57,10 @@ describe("tabela wibracji", () => {
     expect(rules).toMatch(new RegExp(`\\| moja karta z efektem[^|]*\\| ${VIBRATE.strike} \\|`));
   });
 
+  test("Czółko: zgadnięte, pominięte i koniec czasu mają wiersz w ZASADY §5", () => {
+    expect(rules).toMatch(new RegExp(`\\| Czółko, telefon zgadującego[^|]*\\| ${VIBRATE.guessed}; ${VIBRATE.passed}; ${VIBRATE.timeUp} \\|`));
+  });
+
   test("gry wibrują tylko wzorami z VIBRATE", () => {
     for (const file of files(src)) expect(readFileSync(file, "utf8"), file).not.toMatch(/navigator\.vibrate\?\.\((?!VIBRATE[.[])/);
   });

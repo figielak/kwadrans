@@ -1,4 +1,5 @@
-import { cleanNick, PARTY_ACTIONS, PARTY_INVITE_SECONDS, type PartyRoom, type PartyTvView, type PartyView } from "@kwadrans/games";
+import { randomBytes } from "node:crypto";
+import { cleanNick, localPlaces, type MemberId, PARTY_ACTIONS, PARTY_INVITE_SECONDS, type PartyRoom, type PartyTvView, type PartyView } from "@kwadrans/games";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import { ipOf, limiter } from "./http.ts";
 import type { AdminRefusal, openImpreza, Party } from "./impreza.ts";
@@ -9,6 +10,9 @@ const MINUTE = 60_000;
 /** Kto pytał o salę w tym czasie, ten na niej jest; telefon pyta co 3 s. */
 const HALL_MS = 15_000;
 const TV_RESULTS = 5;
+/** Tyle trwająca partia na jednym telefonie stoi na sali i na TV. */
+const LOCAL_MS = HOUR;
+const LOCAL_ID = /^[0-9a-f]{24}$/;
 const KEY = /^[\w-]{16,64}$/;
 
 /** Działające stoły; w testach atrapa, na serwerze funkcje z `LobbyRoom.ts`. */
@@ -73,8 +77,30 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
   };
   /** Stoły z kimś obecnym, bez id uczestników. */
   const visible = (party: Party): PartyRoom[] =>
-    tables.list(party.id).filter((table) => table.players.some((p) => p.connected)).map(({ members: _, ...table }) => table);
-  const close = (party: number) => tables.close(party);
+    tables.list(party.id)
+      .filter(table => table.players.some(p => p.connected))
+      .map(({ code, gameId, phase, free, elapsedMs, players }) => ({
+        code, gameId, phase, free, elapsedMs,
+        players: players.map(({ nick, color, connected }) => ({ nick, color, connected })),
+      }));
+
+  /** Partie na jednym telefonie, tylko w pamięci: restart zdejmuje stół z sali, ale wynik i tak przyjmie. */
+  const locals = new Map<string, { party: number; people: MemberId[]; at: number; table: string }>();
+  let localCount = 0;
+  const localTables = (party: Party, at: number): PartyRoom[] =>
+    [...locals].flatMap(([id, match]) => {
+      if (at - match.at > LOCAL_MS) locals.delete(id);
+      if (match.party !== party.id || !locals.has(id)) return [];
+      const people = impreza.members(party.id);
+      const players = match.people.flatMap((member) => people.find((p) => p.id === member) ?? []).map(({ nick }) => ({ nick, color: "var(--color-fg-muted)", connected: true }));
+      return [{ code: match.table, gameId: "czolko", phase: "playing" as const, players, free: 0, elapsedMs: at - match.at, phone: true as const }];
+    });
+  /** Wszystko, w co się teraz gra: pokoje i partie na jednym telefonie. */
+  const running = (party: Party, at: number) => [...visible(party), ...localTables(party, at)];
+  const close = (party: number) => {
+    for (const [id, match] of locals) if (match.party === party) locals.delete(id);
+    tables.close(party);
+  };
 
   const router = express.Router();
   router.use((_req, res, next) => {
@@ -117,7 +143,7 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     if (party.ended) return void res.sendStatus(410);
     const at = now();
     seen.set(me.id, at);
-    const list = visible(party);
+    const list = running(party, at);
     const seatOf = (nick: string) => list.find((table) => sits(table, nick));
     const view: PartyView = {
       code: party.code, name: party.name, me: me.id, admin: me.admin,
@@ -140,7 +166,7 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     const standings = impreza.tvStandings(party.id);
     const view: PartyTvView = {
       code: party.code, name: party.name, people: standings.length, matches: impreza.matches(party.id),
-      tables: visible(party), standings, last: impreza.last(party.id, TV_RESULTS, now()), duels: impreza.duels(party.id),
+      tables: running(party, now()), standings, last: impreza.last(party.id, TV_RESULTS, now()), duels: impreza.duels(party.id),
     };
     res.json(view);
   });
@@ -163,7 +189,7 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     if (party.ended) return void res.sendStatus(410);
     const { member, table: code } = parsed.data;
     const at = now();
-    const list = visible(party);
+    const list = running(party, at);
     const refuse = (refusal: string) => void res.status(409).json({ refusal });
     const table = list.find((t) => t.code === code);
     if (!table || !sits(table, me.nick)) return refuse("closed");
@@ -178,6 +204,47 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     const same = old && old.table === code && at - old.at < PARTY_INVITE_SECONDS * 1000;
     invites.set(key, { id: same ? old.id : ++inviteId, party: party.id, from: me.id, to: member, table: code, at });
     res.sendStatus(204);
+  });
+
+  router.post("/:code/local", (req, res) => {
+    const parsed = PARTY_ACTIONS.local.safeParse(req.body);
+    if (!parsed.success) return void res.sendStatus(400);
+    const party = partyOf(req, res);
+    if (!party || !memberOf(req, res, party)) return;
+    if (party.ended) return void res.sendStatus(410);
+    const { people } = parsed.data;
+    const mine = parsed.data.id && locals.get(parsed.data.id);
+    if (mine) return void (mine.party === party.id ? res.json({ id: parsed.data.id }) : res.sendStatus(400));
+    const nicks = people.map((id) => impreza.members(party.id).find((p) => p.id === id)?.nick);
+    if (nicks.includes(undefined)) return void res.status(409).json({ refusal: "unknown" });
+    const at = now();
+    if (running(party, at).some((table) => table.phase === "playing" && nicks.some((nick) => sits(table, nick!)))) return void res.status(409).json({ refusal: "playing" });
+    const id = parsed.data.id ?? randomBytes(12).toString("hex");
+    locals.set(id, { party: party.id, people, at, table: `telefon-${++localCount}` });
+    res.json({ id });
+  });
+
+  /** Wynik albo przerwanie. Skład i punkty wynikają z tur, więc serwer przyjmie też partię, której po restarcie nie pamięta. */
+  router.post("/:code/local/:id", (req, res) => {
+    const { id } = req.params;
+    const parsed = PARTY_ACTIONS.localResult.safeParse(req.body);
+    if (!parsed.success || !LOCAL_ID.test(id)) return void res.sendStatus(400);
+    const party = partyOf(req, res);
+    if (!party || !memberOf(req, res, party)) return;
+    const match = locals.get(id);
+    if (match && match.party !== party.id) return void res.sendStatus(400);
+    if ("stop" in parsed.data) {
+      locals.delete(id);
+      return void res.sendStatus(204);
+    }
+    const saved = impreza.localRows(party.id, id);
+    if (saved) return void res.json({ rows: saved });
+    if (party.ended) return void res.sendStatus(410);
+    const rows = localPlaces(parsed.data.turns);
+    if (!rows || (match && match.people.join() !== rows.map((row) => row.id).join())) return void res.sendStatus(400);
+    if (!impreza.record(party.id, { gameId: "czolko", rows, seconds: parsed.data.seconds, localId: id }, now())) return void res.status(409).json({ refusal: "unknown" });
+    locals.delete(id);
+    res.json({ rows: impreza.localRows(party.id, id) });
   });
 
   const STATUS: Record<AdminRefusal, number> = { ended: 410, forbidden: 403, unknown: 409, lastAdmin: 409 };
@@ -209,7 +276,7 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     router,
     /** Kończy bezczynne imprezy; wołane przy starcie serwera i co godzinę. */
     sweep() {
-      for (const party of impreza.endStale(tables.withTables(), now())) close(party);
+      for (const party of impreza.endStale(new Set([...tables.withTables(), ...[...locals.values()].filter((match) => now() - match.at <= LOCAL_MS).map((match) => match.party)]), now())) close(party);
     },
   };
 }

@@ -73,7 +73,7 @@ Sprzęt rysuje `rybySprzet.ts` (kolory `RYBY_KIT`), ten sam w holu, porcie i skl
 Medale mają własne kolory (`RYBY_MEDALS`) i zawsze nazwę słowem albo dla czytnika; `gold` zostaje dla korony lidera.
 Tak samo Wyścig kurczaków: drewno, żelazo, trampolina i ziarno w `WYSCIG`, kurczak w kolorze gracza.
 
-Papier (tylko gry karciane, patrz 3.4):
+Papier (tylko gry karciane, patrz 3.4, oraz Czółko i Tajniacy, bo hasła są kartami z talii, patrz 3.4a i 3.4b):
 
 | Token | Wartość | Rola |
 |---|---|---|
@@ -84,6 +84,8 @@ Papier (tylko gry karciane, patrz 3.4):
 | `paper-penalty` | `#b3203f` | wartość i ramka ujemnej nagrody (5,1:1), zawsze z ikoną i słowem „Kara” |
 
 Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`, bez zmian): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
+Tylko duży stół Imprezy uzupełnia je o cztery kolory z `TABLE_COLORS` (liliowy, limonkowy, błękitny i piaskowy). Powyżej sześciu osób są dwa rzędy po pięć miejsc, a w nagłówku gry mniejsze kropki w jednym wspólnym polu dotykowym.
+W Tajniakach kolory drużyn są treścią klucza (`games/colors.ts`): `TAJNIACY_TEAMS` to jasny tekst i znaki na ciemnym tle, `TAJNIACY_COVERS` to karty agentów z tekstem `fg`. Trójkąt oznacza czerwonych, koło niebieskich, romb neutralnego, czaszka zabójcę (wygląd: 3.4b).
 Tekst na kolorze gracza to `bg` (od 5,6:1 na fiolecie do 11,5:1 na żółtym). Wszystko, co jest „moje” albo „czyjeś”
 (awatar, kropka, pasek czasu, wybrana karta, zwycięzca, mistrz wieczoru, przycisk akcji w partii), ma kolor gracza.
 
@@ -197,7 +199,25 @@ Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje p
 Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
 Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka); plansze i gry na czas zostają płaskie.
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko, Tajniacy); plansze i gry na czas zostają płaskie.
+
+### 3.4a Czółko: karta na czole
+
+Bohaterem każdego ekranu jest osoba, która zgaduje: popiersie w jej kolorze, z ciemną opaską i oczami patrzącymi w górę na papierową kartę (`Stage` w `CzolkoPostac.tsx`). Mina zależy od fazy: zamyślona przed turą, z otwartymi ustami w trakcie, uśmiechnięta u zwycięzcy.
+Scena bierze wysokość z wolnego miejsca nad tacą, karta kończy się zawsze tuż nad oczami, a popiersie wychodzi zza kafla albo tacy. Przed turą karta jest przekrzywiona (−2°) i ma „?”, na jednym telefonie imię następnej osoby; w trakcie zajmuje całą szerokość i niesie hasło.
+Talia ma znak w dwóch rogach karty i na rewersie: dymek (Ogólne), dłoń (Pokaż to), płomień (Dla dorosłych). Po bokach postaci rosną dwa stosy z liczbą: ciemny „pominięte” i papierowy „zgadnięte”.
+Telefon przy czole: tło w kolorze zgadującego, opaska `bg` od brzegu do brzegu, na niej karta bez szumu, żeby była jak najjaśniejsza. „Dobrze!” to pieczątka w `paper-chemia`, pominięcie to rewers. Przyciski gry na jednym telefonie są jasny (`fg`) i ciemny (`bg`), bo tło jest w akcencie.
+Po turze hasła leżą jak karty: zgadnięte z papieru, reszta na `raised`, każde z ikoną. Najlepszą podpowiedź wybiera się dymkiem w kolorze osoby, zaznaczony ma obrys `fg` i ptaszka; na jednym telefonie, gdzie osoby nie mają kolorów, niewybrane są na `raised`.
+
+### 3.4b Tajniacy: karty na stole
+
+Hasło to papierowa karta bez szumu (małych haseł jest 25, więc mają być jak najjaśniejsze), przekręcona o ułamek stopnia, zawsze tak samo. Odkryte przykrywa karta agenta (`CoverCard` w `TajniacyArt.tsx`), która spada na nie raz (`spy-cover`); słowo zostaje na dole.
+Drużyny różni sylwetka, nie tylko kolor: czerwony agent w kapeluszu z rondem, niebieska agentka z włosami do ramion, przechodzień bez nakrycia głowy, zabójca jako czaszka na czarnej karcie.
+Szef widzi klucz jako zabarwiony papier ze znakiem u góry, a zabójcę od razu jako czarną kartę. Zabarwiony papier znaczy „jeszcze zakryte”, pełny kolor z postacią „już odkryte”.
+Nad planszą dwie karty drużyn: ta z turą jest w pełnym kolorze, druga na `surface`; kreski pokazują, ile haseł zostało. Próby to kropki przy wskazówce. Wybrane hasło unosi się jak karta w ręce (`paper-lift`).
+Składy to dwie teczki: nagłówek z postacią, puste miejsce szefa z przerywanym obrysem, pod nim agenci. Potwierdzenie leży w tacy.
+Siła ruchu rośnie z wagą zdarzenia: wybór karty tylko ją unosi, trafienie odsuwa sąsiednie karty, agent rywala trzęsie planszą, a koniec partii ma własną odsłonę (hasło, karta agenta, zalanie kolorem, tytuł; około 1,1 s, taca działa od początku).
+Wynik zaczyna karta w kolorze zwycięskiej drużyny z postacią, powodem i hasłem, które rozstrzygnęło; pod nią dwa składy, szef z koroną pierwszy.
 
 ### 3.5 Wynik po partii
 
@@ -306,7 +326,7 @@ Każdy stan, który coś blokuje, tłumaczy się podpisem; samo przygaszenie nie
 - **Ton przed obrysem.** Warstwy robią `bg`, `surface` i `raised`. Obrys dostaje przycisk drugorzędny, puste miejsce i rzecz zużyta.
 - **Kolor nigdy nie jest jedynym sygnałem.** Ostrzeżenie ma ikonę i tekst, kara ma słowo „Kara”, gotowość ma ptaszek.
 - **Liczby są mono.** Kod, wynik, czas, punkty i miejsce idą Martian Mono z `tabular-nums`, o 1-2 px mniejszym niż tekst obok.
-- **Papier tylko dla kart.** Fizyczna materia (szum, grubość, cień) jest zarezerwowana dla gier karcianych, żeby karta była czymś szczególnym.
+- **Papier tylko dla kart.** Fizyczna materia (szum, grubość, cień) jest zarezerwowana dla gier karcianych i kart z hasłami w Czółku, żeby karta była czymś szczególnym.
 - **Ruch tłumaczy, nie zdobi.** Animacja pokazuje tylko to, co się właśnie stało, i trwa najwyżej 0,6 s (wejście gracza, odwrócenie kart, wzrost słupków podium).
   Poświata jest nieruchoma; `prefers-reduced-motion` wyłącza animacje.
 - **Tylko ciemny motyw, teksty po polsku, bez em-dashy, z przecinkiem dziesiętnym.**

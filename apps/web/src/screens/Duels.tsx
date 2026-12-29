@@ -1,4 +1,4 @@
-import { type Duel, nickKey, type RoomView } from "@kwadrans/games";
+import { MAX_PLAYERS, type Duel, nickKey, type RoomView } from "@kwadrans/games";
 import { useEffect, useState } from "react";
 import { fetchDuels } from "../net.ts";
 import { duelLines } from "./profile.ts";
@@ -43,7 +43,7 @@ export function useDuelLines(view: RoomView, me: string, gameId?: string | null)
   const [duels, setDuels] = useState<Duel[] | null>(null);
   const deps = `${names.join("\n")}|${gameId ?? ""}|${view.phase}`;
   useEffect(() => {
-    if (!self || names.length < 2) return setDuels(null);
+    if (!self || names.length < 2 || names.length > MAX_PLAYERS) return setDuels(null);
     let live = true;
     fetchDuels(names, gameId).then((d) => live && setDuels(d));
     return () => {

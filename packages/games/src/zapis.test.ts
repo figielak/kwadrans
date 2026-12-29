@@ -35,6 +35,16 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
   },
+  tajniacy: (_, state) => {
+    const { nonce, rev, revealed } = state as { nonce: number; rev: number; revealed: unknown[] };
+    return [{ type: "ready", nonce, rev }, { type: "captain", nonce, rev }, { type: "clue", nonce, rev, count: 2 },
+      { type: "guess", nonce, rev, index: revealed.indexOf(null) }];
+  },
+  // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
+  czolko: (_, state) => {
+    const { nonce, turn } = state as { nonce: number; turn: number };
+    return [{ type: "start", nonce, turn }];
+  },
   poprawka: (rng, state) => {
     const { nonce, turn, current, players, hands } = state as { nonce: number; turn: number; current: string; players: string[]; hands: Record<string, number[]> };
     const plays = hands[current].flatMap((card) => [{ card }, { card, subject: "matma" }, ...players.map((target) => ({ card, subject: "matma", target }))]);
@@ -51,7 +61,7 @@ const CASES = Object.values(GAMES).flatMap((game) =>
 describe.each(CASES)("$name: stan przeżywa zapis", ({ game, mode }) => {
   test.each([...new Set([game.minPlayers, game.maxPlayers])])("%i graczy: partia zapisywana po każdym ruchu toczy się tak samo", (n) => {
     for (const seed of SEEDS) {
-      const players = ["p1", "p2", "p3", "p4", "p5", "p6"].slice(0, n);
+      const players = Array.from({ length: n }, (_, i) => `p${i + 1}`);
       const rng = createRng(seed);
       const savedRng = createRng(seed);
       let live = game.setup(players, rng, mode);
@@ -76,8 +86,9 @@ describe.each(CASES)("$name: stan przeżywa zapis", ({ game, mode }) => {
         const waiting = game.waitingFor(live);
         const pick = rng();
         savedRng();
-        const player = waiting[Math.floor(pick * waiting.length)];
-        const eager = rng() < 0.7;
+        const teams = game.id === "tajniacy" && live.phase === "teams";
+        const player = teams ? waiting.find(p => !live.captains[live.teams[p]]) ?? waiting[0] : waiting[Math.floor(pick * waiting.length)];
+        const eager = rng() < 0.7 || teams;
         savedRng();
         const choose = (state: unknown, random: () => number) =>
           (eager ? EAGER[game.id]?.(random, state).find((m) => game.validateMove(state, player, m)) : undefined) ?? game.timeoutMove!(state, player, random);

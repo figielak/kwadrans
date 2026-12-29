@@ -1,5 +1,5 @@
 import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
-import { CaretDown, CaretRight, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
+import { CaretDown, CaretRight, DeviceRotate, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallGroups, hallLine, hallRows, newAtTables, personStatus, seatKey, tableState } from "./hall.ts";
@@ -14,13 +14,15 @@ import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
  * Sala imprezy (DESIGN §3.9): kod, stoły, wolne osoby, podium i zwinięta lista wszystkich. Widok przychodzi co 3 s, więc kolejność osób i stołów
  * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmView`). Kolor ma tylko krzesło przy stole; na liście osób jest ich więcej niż kolorów.
  */
-export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onLeave }: {
+export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onAdmin, onLeave }: {
   code: string;
   view: PartyView | null;
   silent: boolean;
   notice?: string;
   /** Siada przy stole, a bez kodu zakłada nowy; odrzuca z komunikatem dla gracza. */
-  onTable: (code?: string, invite?: MemberId) => Promise<void>;
+  onTable: (code?: string, invite?: MemberId, fixedGame?: string) => Promise<void>;
+  /** Czółko na tym jednym telefonie. */
+  onPhone: () => void;
   onAdmin: (action: PartyAdminAction) => Promise<void>;
   onLeave: () => void;
 }) {
@@ -41,12 +43,12 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
   useEffect(() => {
     if (newest) navigator.vibrate?.(VIBRATE.turn);
   }, [newest]);
-  const sit = async (table?: string, invite?: MemberId) => {
+  const sit = async (table?: string, invite?: MemberId, fixedGame?: string) => {
     if (busy) return;
     personSheet.current?.close();
     setBusy(true);
     try {
-      await onTable(table, invite);
+      await onTable(table, invite, fixedGame);
     } catch (error) {
       showToast((error as Error).message);
     }
@@ -81,7 +83,8 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
       </button>
     </li>
   );
-  const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
+  // Partia na jednym telefonie stoi na sali jak stół, ale serwer jej do limitu nie liczy.
+  const crowded = (view?.tables.filter((t) => !t.phone).length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
     <Screen name="hall" dropped={silent}>
@@ -125,6 +128,27 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
               ...taken.map(tile),
             ]}
           </section>
+
+          <button type="button" data-glide="large" data-spot="duzy-stol" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press"
+            disabled={busy || crowded} onClick={() => settled() && sit(undefined, undefined, "tajniacy")}>
+            <GameScene id="tajniacy" className="w-12" />
+            <span className="min-w-0 flex-1">
+              <strong className="block text-sm">Duży stół · Tajniacy</strong>
+              <span className="block text-xs text-fg-muted">4-10 osób, każdy na swoim telefonie</span>
+            </span>
+            <Plus size={18} aria-hidden />
+          </button>
+
+          {!alone && (
+            <button type="button" data-glide="phone" data-spot="telefon" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => settled() && onPhone()}>
+              <DeviceRotate size={22} className="shrink-0 text-fg-muted" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="text-sm font-bold">Na jednym telefonie</span>
+                <span className="text-xs text-fg-muted">Czółko dla 3-10 osób, telefon krąży</span>
+              </span>
+              <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
+            </button>
+          )}
 
           {free.length > 0 && (
             <section className="flex flex-col gap-2" aria-labelledby="hall-people">
@@ -274,6 +298,18 @@ function Avatar({ label, admin, away }: { label: string; admin: boolean; away: b
 /** Tyle ms po przestawieniu kafli dotknięcie jeszcze celuje w poprzedni układ, więc się nie liczy. */
 const SETTLE_MS = 300;
 type Spot = { x: number; y: number };
+/**
+ * Miejsce na stronie bez trwających przejazdów. Suma po rodzicach, bo kafel wskakującej osoby (`stone-pop`) na czas animacji sam jest punktem odniesienia:
+ * samo `offsetLeft` dawało wtedy 0, następny widok udawał przestawienie, a pierwsze dotknięcie po czyimś przyjściu przepadało.
+ */
+function spotOf(node: HTMLElement): Spot {
+  const at = { x: 0, y: 0 };
+  for (let n: HTMLElement | null = node; n; n = n.offsetParent as HTMLElement | null) {
+    at.x += n.offsetLeft;
+    at.y += n.offsetTop;
+  }
+  return at;
+}
 const NOBODY = new Set<string>();
 
 /**
@@ -310,7 +346,7 @@ function useCalmView(latest: PartyView | null) {
   const measure = () => {
     // `offsetTop`, nie prostokąt: trwający przejazd i przewinięcie nie zmieniają pomiaru. Zwinięta lista stoi w miejscu.
     const nodes = [...(spots.current?.querySelectorAll<HTMLElement>("[data-spot], [data-glide]") ?? [])].filter((node) => !node.closest("details:not([open]) > ul"));
-    const now = nodes.map((node) => ({ node, key: node.dataset.spot ?? `glide:${node.dataset.glide}`, x: node.offsetLeft, y: node.offsetTop }));
+    const now = nodes.map((node) => ({ node, key: node.dataset.spot ?? `glide:${node.dataset.glide}`, ...spotOf(node) }));
     places.current = new Map(now.map(({ key, x, y }) => [key, { x, y }]));
     return now;
   };
@@ -423,8 +459,8 @@ function EmptyTable({ disabled, onSit }: { disabled: boolean; onSit: () => void 
 }
 
 const Chairs = ({ side, players, seats, isNew }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number; isNew?: (nick: string) => boolean }) => (
-  <span className="grid grid-cols-3 gap-2 px-4">
-    {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
+  <span className={`grid ${seats > 6 ? "grid-cols-5 gap-1" : "grid-cols-3 gap-2"} px-4`}>
+    {(seats > 6 ? (side === "top" ? [6, 2, 0, 4, 8] : [9, 5, 1, 3, 7]) : CHAIRS[side]).map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
   </span>
 );
 

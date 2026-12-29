@@ -3,7 +3,8 @@ import { GAMES, isMainGame, KICKED_CLOSE_CODE, PARTY_ENDED_CLOSE_CODE, type Part
 import { CloseCode } from "@colyseus/sdk";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyScreen } from "./chunk.ts";
-import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyInvite, partyAtStart, resumeRoom, returnToRoom, savedParty, sitAtTable, watchRoom } from "./net.ts";
+import { usePhoneResults } from "./phoneResults.ts";
+import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyInvite, partyAtStart, resumeRoom, returnToRoom, savedLocal, savedParty, sitAtTable, watchRoom } from "./net.ts";
 import { type PartyTable, PartyTableContext } from "./partyTable.ts";
 import { pickScreen, type SavedParty, usePoll } from "./party.ts";
 import { nickKey } from "@kwadrans/games";
@@ -19,6 +20,7 @@ import { CupSetup, Setup, TournamentSetup } from "./screens/Setup.tsx";
 
 // Impreza to rzadszy tryb: jej ekrany pobierają się dopiero przy wejściu.
 const Hall = lazyScreen(() => import("./screens/Hall.tsx").then((m) => m.Hall));
+const CzolkoLocal = lazyScreen(() => import("./games/CzolkoLocal.tsx").then((m) => m.CzolkoLocal));
 const ImprezaSummary = lazyScreen(() => import("./screens/ImprezaSummary.tsx").then((m) => m.ImprezaSummary));
 
 const Connecting = () => (
@@ -126,8 +128,8 @@ export function App() {
       forgetParty(party!.code);
       exit("Nie jesteś już na tej imprezie.");
     };
-    const sit = async (table?: string, invite?: number) => {
-      const next = await sitAtTable(party!, table);
+    const sit = async (table?: string, invite?: number, fixedGame?: string) => {
+      const next = await sitAtTable(party!, table, fixedGame);
       // Stół już jest; nieudane zaproszenie można powtórzyć z jego lobby.
       if (invite !== undefined) void partyInvite(party!, invite, next.roomId).catch(() => {});
       setNotice(undefined);
@@ -172,11 +174,15 @@ export function App() {
   }
 }
 
-function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string, invite?: number) => Promise<void>; onLeave: () => void }) {
+function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string, invite?: number, fixedGame?: string) => Promise<void>; onLeave: () => void }) {
   const { view, silent, refresh } = usePoll(party.code, () => askHall(party), onGone);
   const admin = async (action: PartyAdminAction) => {
     await partyAdmin(party, action);
     refresh();
   };
-  return <Suspense fallback={<Connecting />}><Hall code={party.code} view={view} silent={silent} onAdmin={admin} {...rest} /></Suspense>;
+  // Partia na jednym telefonie stoi zamiast sali, także po odświeżeniu; jej wynik wysyła się również z sali.
+  const [phone, setPhone] = useState(() => savedLocal(party) !== null);
+  const { results, post } = usePhoneResults(party, refresh);
+  if (phone) return <Suspense fallback={<Connecting />}><CzolkoLocal party={party} view={view} silent={silent} results={results} onResult={post} onDone={() => { refresh(); setPhone(false); }} /></Suspense>;
+  return <Suspense fallback={<Connecting />}><Hall onPhone={() => setPhone(true)} code={party.code} view={view} silent={silent} onAdmin={admin} {...rest} /></Suspense>;
 }

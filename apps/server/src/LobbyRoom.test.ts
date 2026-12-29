@@ -1185,7 +1185,7 @@ describe("07-03: instrukcja i rewanż jednej osoby", () => {
     expect(scores).not.toHaveBeenCalled();
     expect(entries).toHaveBeenCalledWith(expect.objectContaining({ players: 1, outcome: "aborted" }));
     if (code === CloseCode.CONSENTED) expect(reconnect).not.toHaveBeenCalled();
-    else expect(reconnect).toHaveBeenCalledWith(clients[0], 600);
+    else expect(reconnect).toHaveBeenCalledWith(clients[0], "manual");
     room.onDispose();
     rooms.splice(rooms.indexOf(room), 1);
     room.clock.clear();

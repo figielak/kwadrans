@@ -2,6 +2,7 @@ import { plural } from "./format.ts";
 
 /** Tytuły faz, w których czekamy na mnie, w grach głównych z decyzjami podejmowanymi naraz. Brak wpisu: „Twój wybór”. */
 const PHASE_TITLES: Record<string, Record<string, string>> = {
+  tajniacy: { teams: "Wybierz drużynę", clue: "Powiedz słowo", guess: "Wybierz hasło" },
   statki: { placing: "Ustaw statki" },
   podrobka: { write: "Twoja odpowiedź", vote: "Głosowanie", summary: "Odsłona" },
   licytacja: { reveal: "Odsłona" },
@@ -22,3 +23,6 @@ export function myPhaseTitle(gameId: string, view: unknown, gameName: string, mi
 
 /** Czekanie na kilka osób w zwiniętym nagłówku: krótko, żeby zmieściło się w jednej linii obok ikon na 360 px (W04); kto, mówią kropki. */
 export const waitingTitle = (n: number) => `Jeszcze ${plural(n, "osoba", "osoby", "osób")}`;
+
+/** Tajniacy: za drużynę strzela dowolny agent, więc liczba osób myliłaby. Która drużyna gra, mówi pasek nad planszą. */
+export const teamWaitingTitle = (phase: string): string | null => (phase === "clue" ? "Szef podpowiada" : phase === "guess" ? "Agenci zgadują" : null);

@@ -1,4 +1,4 @@
-import { compareRecords, type GameResult, KAMPUS_ROUNDS, type KampusTourView, nickKey, PARTY_PLAY_POINTS, type PartyMine, type RecordOrder, type RecordRow, type RoomView, standing, standings, tablePlaces, type Tournament, winner as tournamentWinner } from "@kwadrans/games";
+import { resultWinners, compareRecords, type GameResult, KAMPUS_ROUNDS, type KampusTourView, nickKey, PARTY_PLAY_POINTS, type PartyMine, type RecordOrder, type RecordRow, type RoomView, standing, standings, tablePlaces, type Tournament, winner as tournamentWinner } from "@kwadrans/games";
 import { plural } from "./format.ts";
 
 type Phase = RoomView["phase"];
@@ -76,6 +76,12 @@ export function heroResult({ result, places, seats, scoreOf, gap, format, me, ni
     };
   });
 
+  if (result.winners) {
+    const ids = resultWinners(result);
+    const names = ids.map(nick);
+    const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} i ${names.at(-1)}` : names[0];
+    return { title: ids.includes(me) ? "Wygrywacie!" : `Wygrywają ${who}`, rows };
+  }
   return { title: winner ? (winner === me ? "Wygrywasz!" : `Wygrywa ${nick(winner)}`) : "Remis", rows };
 }
 

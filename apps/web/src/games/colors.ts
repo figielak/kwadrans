@@ -124,3 +124,8 @@ export const TORT = { cakes: ["#4d2c1d", "#5e2338", "#37482a", "#322f5c", "#6943
 
 /** Nożyczki: papier pięciu kolejnych wycinanek (morski, różany, ochra, śliwka, dżins). Przygaszony, żeby linię w kolorze gracza było widać. */
 export const NOZYCZKI_PAPER = ["#4a736c", "#8a4d5d", "#846a35", "#63528a", "#446689"] as const;
+
+/** Kolory klucza Tajniaków. Drużyny rozróżnia też kształt, a gracz zachowuje własny kolor. */
+export const TAJNIACY_TEAMS = { red: "#ff8780", blue: "#75c2ff" } as const;
+/** Tajniacy: karty agentów, którymi przykrywa się hasła. Tekst `fg` ma na każdej co najmniej 4,5:1. */
+export const TAJNIACY_COVERS = { red: "#b5403a", blue: "#2c6ca6", neutral: "#75614a", assassin: "#0f0b09" } as const;

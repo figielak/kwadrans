@@ -1,0 +1,41 @@
+// Krótkie rzeczowniki, w tym słowa o kilku znaczeniach. Plansza losuje bez zwracania.
+export const WORDS = `
+zamek   klucz   wieża   smok   król   tron   berło   korona   rycerz   tarcza
+szabla   miecz   łuk   strzała   armata   wojsko   czołg   hełm   fort   mur
+most   rzeka   brzeg   port   statek   rejs   fala   piasek   plaża   morze
+flaga   maszt   żagiel   łódź   kotwica   sieć   ryba   perła   muszla   wyspa
+pirat   skarb   mapa   kompas   północ   biegun   lód   śnieg   narty   stok
+góra   dolina   las   liść   pień   korzeń   gałąź   szyszka   sosna   grzyb
+park   trawa   łąka   kwiat   róża   mak   pszczoła   miód   ul   motyl
+skrzydło   ptak   orzeł   sowa   gniazdo   pióro   dziób   bocian   żaba   staw
+wąż   mysz   kot   pies   łapa   ogon   lis   wilk   koń   zebra
+lew   słoń   żyrafa   małpa   nos   ucho   serce   krew   oko   ręka
+ząb   głowa   noga   język   palec   kość   włos   twarz   cień   ślad
+słońce   księżyc   gwiazda   planeta   rakieta   kosmos   niebo   chmura   wiatr   burza
+deszcz   kropla   mgła   grad   ogień   dym   popiół   węgiel   złoto   srebro
+kamień   diament   szkło   metal   stal   magnes   prąd   kabel   światło   lampa
+lustro   zegar   czas   dzień   noc   sen   poranek   lato   zima   wiosna
+dom   okno   drzwi   dach   komin   schody   ściana   pokój   fotel   stół
+krzesło   łóżko   koc   poduszka   szafa   półka   dywan   obraz   rama   kolor
+farba   pędzel   papier   kartka   ołówek   gumka   zeszyt   książka   litera   zdanie
+słowo   bajka   szkoła   klasa   tablica   kreda   dzwonek   lekcja   ocena   stopień
+studia   wykład   nauka   lekarz   szpital   lek   igła   plaster   apteka   wirus
+ekran   telefon   siekiera   pilot   radio   film   kino   scena   aktor   rola
+teatr   balet   taniec   muzyka   nuta   gitara   klawisz   bęben   głos   echo
+cisza   hałas   opera   koncert   bilet   kolej   pociąg   peron   wagon   tor
+droga   znak   auto   koło   opona   silnik   rower   hamulec   gaz   stacja
+samolot   lot   bagaż   walizka   hotel   namiot   plecak   but   skarpeta   pasek
+kurtka   płaszcz   czapka   guzik   kieszeń   szalik   suknia   moda   model   rozmiar
+sklep   kasa   bank   karta   konto   moneta   cena   rachunek   praca   biuro
+list   znaczek   poczta   paczka   prezent   urodziny   tort   świeca   balon   impreza
+kuchnia   garnek   patelnia   talerz   nóż   widelec   łyżka   kubek   kawa   herbata
+woda   sól   cukier   pieprz   chleb   masło   ser   mleko   jajko   zupa
+jabłko   gruszka   banan   cytryna   owoc   pestka   orzech   czekolada   ciasto   budyń
+boisko   piłka   gol   bramka   mecz   wynik   sędzia   medal   puchar   wyścig
+gra   szachy   pionek   domino   plansza   ruch   runda   walka   siła   moc
+punkt   linia   pole   kwadrat   trójkąt   kąt   liczba   para   połowa   suma
+miasto   ulica   rynek   wieś   ogród   płot   studnia   ziarno   młyn   wiadro
+sok   kran   rura   śruba   młotek   klatka   lina   węzeł   pułapka   kret
+duch   magia   czar   tajemnica   hasło   kod   maska   agent   śledztwo   sąd
+prawo   los   szczęście   strach   miłość   gniew   żart   śmiech   łza   pamięć
+`.trim().split(/\s+/);

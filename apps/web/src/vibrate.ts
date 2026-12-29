@@ -49,6 +49,10 @@ export const VIBRATE = {
   reveal: [30, 50, 30, 50, 60],
   /** Na ryby: nowy gatunek zapala się w albumie. */
   album: 25,
+  /** Czółko, telefon zgadującego: zgadnięte hasło, pominięte, koniec czasu. */
+  guessed: 40,
+  passed: 15,
+  timeUp: 400,
   /** Moja karta z efektem trafia w rywala (Poprawka). */
   strike: 25,
   /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */
@@ -67,11 +71,14 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
     return v.phase === "draw" && v.players?.includes(me) && !v.guessed?.includes(me) ? `guess:${v.round}` : null;
   }
   if (!waitingFor.includes(me)) return null;
+  if (gameId === "tajniacy") return `${v.nonce}:${v.phase}:${v.phase === "teams" ? 0 : (view as { rev: number }).rev}`;
   // Podróbka: każda faza i runda to nowa decyzja; cudze zatwierdzenie i szkic klucza nie zmieniają, a po moim zatwierdzeniu go nie ma.
   // Wykrycie i nietrafiony głos są wynikiem rundy, nie szkodą od rywala: nie wibrują.
   if (gameId === "podrobka") return `${v.nonce}:${v.round}:${v.phase}`;
   // Licytacja i Kapsle: każda runda i odsłona to nowa decyzja; cudze zatwierdzenie jej nie zmienia, a po moim i w over klucza nie ma.
   if (gameId === "licytacja" || gameId === "kapsle") return `${v.nonce}:${v.round}:${v.phase}`;
+  // Czółko: przygotowanie i poprawki; zgadywanie zaczyna mój własny „Zaczynam”.
+  if (gameId === "czolko") return v.phase === "play" ? null : `${v.nonce}:${v.turn}:${v.phase}`;
   // Poprawka: w duecie po Dziekance ta sama osoba ma nową turę; dobranie i dodatkowe zagranie to wciąż ta sama.
   if (gameId === "poprawka") return `${v.nonce}:${v.turn}`;
   if (gameId === "wyscig-kurczakow") return `${v.nonce}:${v.heat}:${v.phase}`;

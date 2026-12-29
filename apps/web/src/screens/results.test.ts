@@ -11,6 +11,11 @@ const scored = (scores: Record<string, { best: number; tie?: number | null }>) =
 });
 
 describe("heroResult", () => {
+  test("wygrana drużyny ma tytuł dla obu zwycięzców, rywali i obserwatora", () => {
+    const result = { ranking: ["a", "b", "c"], winners: ["a", "b"], places: { a: 1, b: 1, c: 3 } };
+    for (const me of ["a", "b"]) expect(heroResult({ ...base, me, result })?.title).toBe("Wygrywacie!");
+    for (const me of ["c", ""]) expect(heroResult({ ...base, me, result })?.title).toBe("Wygrywają Ala i Bob");
+  });
   test("bez wyniku i partia jednoosobowa: bez bohatera, niezależnie od liczby miejsc", () => {
     expect(heroResult({ ...base, result: null })).toBeNull();
     expect(heroResult({ ...base, result: { ranking: ["a"] } })).toBeNull();

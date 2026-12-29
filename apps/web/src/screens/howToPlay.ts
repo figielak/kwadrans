@@ -1,4 +1,6 @@
 import {
+  CZOLKO_PLAY_SECONDS,
+  TAJNIACY_GUESS_SECONDS, TAJNIACY_CLUE_SECONDS,
   SLOIK_MAX_TICKS,
   SLOIK_QUEUE_LENGTH,
   SLOIK_TICKS_PER_SECOND,
@@ -99,6 +101,35 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Podróbka jest wykryta tylko wtedy, gdy ma samodzielnie najwięcej głosów i co najmniej 2. Remis na prowadzeniu oznacza ucieczkę.",
       "Broń odpowiedzi, nie cytuj swojego pytania. Brak odpowiedzi od kogokolwiek anuluje rundę: wszyscy dostają 0.",
+    ],
+  },
+  tajniacy: {
+    goal: "Odkryjcie wszystkich swoich agentów, zanim zrobią to rywale.",
+    flow: [
+      "Wybierzcie drużyny i po jednym szefie wywiadu. Tylko szefowie widzą klucz. Zaczyna strona z 9 hasłami, druga ma 8.",
+      `Szef ma ${TAJNIACY_CLUE_SECONDS} s: mówi na głos jedno słowo i liczbę haseł, a w telefonie wybiera samą liczbę. Potem milczy.`,
+      `Naradźcie się. Dowolny agent potwierdza jedno hasło w ciągu ${TAJNIACY_GUESS_SECONDS} s. Po trafieniu można spasować albo strzelać dalej. „Morze 3” daje od 1 do 4 prób.`,
+    ],
+    scoring: [
+      "Neutralny kończy turę. Trafienie rywala też, a do tego odkrywa mu agenta. Ostatni agent daje jego drużynie wygraną nawet w cudzej turze.",
+    ],
+    watch: [
+      "Zabójca oznacza natychmiastową przegraną.",
+      "Podpowiadaj znaczeniem, bez liter, gestów i słów z nieodkrytych kart. Koniec czasu oddaje turę.",
+    ],
+  },
+  czolko: {
+    goal: "Zgadnij jak najwięcej haseł, których nie widzisz, i dobrze podpowiadaj innym.",
+    flow: [
+      "Zgadujecie po kolei. Trzymasz telefon poziomo przy czole, ekranem do innych, a reszta podpowiada na głos.",
+      `Masz ${CZOLKO_PLAY_SECONDS} s. Hasła zalicza i pomija osoba, która zgaduje następna. Nie wiesz? Powiedz „dalej”.`,
+      "Po turze poprawiasz listę, jeśli coś się nie zgadza, i wskazujesz osobę, która najlepiej podpowiadała.",
+    ],
+    scoring: ["Zgadujący dostaje 1 pkt za hasło, a najlepiej podpowiadający połowę tej liczby, w górę."],
+    watch: [
+      "Nie wolno powiedzieć hasła ani jego części. W talii „Pokaż to” są same gesty, bez mówienia.",
+      "Klikasz za innych? Pomijaj tylko na prośbę zgadującego. Pomyłkę naprawi „Cofnij”.",
+      "Przy 3-5 osobach każdy zgaduje dwa razy, przy 6 raz.",
     ],
   },
   poprawka: {

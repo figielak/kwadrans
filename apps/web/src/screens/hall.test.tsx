@@ -19,7 +19,7 @@ function view(people: number, tables: PartyRoom[] = [], over: Partial<PartyView>
     standings: nicks.map((p, i) => ({ ...p, points: people - i, wins: 0, matches: 1, place: i + 1 })), ...over,
   };
 }
-const render = (v: PartyView | null, silent = false) => renderToStaticMarkup(<Hall code="ABCD" view={v} silent={silent} onTable={async () => {}} onAdmin={async () => {}} onLeave={() => {}} />);
+const render = (v: PartyView | null, silent = false) => renderToStaticMarkup(<Hall code="ABCD" view={v} silent={silent} onTable={async () => {}} onPhone={() => {}} onAdmin={async () => {}} onLeave={() => {}} />);
 
 describe("nowi przy stole", () => {
   const seats = (...nicks: string[]) => nicks.map((nick) => ({ nick, color: "#3b9eff", connected: true }));
@@ -47,6 +47,7 @@ describe("stół na sali", () => {
     expect(tableState(table({ phase: "playing", elapsedMs: 250_000, free: 2 }))).toEqual({ title: "Kapsle", note: "Grają od 4 min", action: "Oglądaj", open: true });
     expect(tableState(table({ phase: "playing", elapsedMs: 20_000 })).note).toBe("Grają od chwili");
     expect(tableState(table({ free: 0, phase: "playing", elapsedMs: 60_000 }))).toMatchObject({ action: "Pełny", open: false });
+    expect(tableState(table({ gameId: "czolko", free: 0, phase: "playing", elapsedMs: 60_000, phone: true }))).toEqual({ title: "Czółko", note: "Grają od 1 min", action: "Jeden telefon", open: false });
     expect(tableState(table({ phase: "over", free: 3 })).note).toBe("3 wolne miejsca");
   });
   test("najpierw stoły z miejscem, potem trwające partie, pełne na końcu; w grupie kolejność założenia", () => {
@@ -142,6 +143,10 @@ describe("ekran", () => {
     expect(html.match(/data-spot="stol-/g)).toHaveLength(12);
     expect(text(html)).toContain("Jest już 12 stołów");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Nowy stół/s);
+  });
+  test("partie na jednym telefonie nie zajmują limitu stołów, tak jak na serwerze", () => {
+    const tables = Array.from({ length: 12 }, (_, i) => table({ code: `ST${i}`, ...(i < 2 && { phase: "playing", free: 0, phone: true }) }));
+    expect(text(render(view(30, tables)))).not.toContain("Jest już 12 stołów");
   });
   test("koniec imprezy widzi tylko administrator", () => {
     expect(text(render(view(3)))).not.toContain("Zakończ imprezę");

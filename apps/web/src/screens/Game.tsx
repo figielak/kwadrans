@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, ArrowUp, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
+import { resultWinners, type TajniacyView, BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, type CzolkoView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -10,6 +10,8 @@ import { Kalambury } from "../games/Kalambury.tsx";
 import { PanstwaMiasta } from "../games/PanstwaMiasta.tsx";
 import { KropkiIKreski } from "../games/KropkiIKreski.tsx";
 import { Labirynt } from "../games/Labirynt.tsx";
+import { Tajniacy, TajniacySummary } from "../games/Tajniacy.tsx";
+import { Czolko } from "../games/Czolko.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
 import { Poprawka } from "../games/Poprawka.tsx";
 import { Kapsle } from "../games/Kapsle.tsx";
@@ -26,7 +28,7 @@ import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, harmedNow, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordPanel } from "./Records.tsx";
 import { eveningLine, heroResult, kampusByWealth, kampusReason, reducedMotion, resultModel, seriesHero, seriesLine, seriesTitle, shouldReveal, partyLine } from "./results.ts";
-import { myPhaseTitle, waitingTitle } from "./header.ts";
+import { myPhaseTitle, teamWaitingTitle, waitingTitle } from "./header.ts";
 import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionLayer, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
@@ -68,14 +70,16 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
   },
   kalambury: totals,
   podrobka: totals,
+  czolko: totals,
   "panstwa-miasta": totals,
 };
 
 /** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
-const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "wyscig-kurczakow", "poprawka"]);
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "wyscig-kurczakow", "poprawka", "czolko"]);
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
+  const teamResult = view.gameId === "tajniacy" && !!game.result?.winners;
   const def = GAMES[view.gameId!];
   const nick = (id: string | undefined) => view.players.find((p) => p.id === id)?.nick ?? "Gracz";
   const seated = view.seats.includes(me);
@@ -121,7 +125,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Reakcje: u grającego w mini-grze czekają do końca pomiaru, więc nic nie rusza się w trakcie.
   const [reactionStore] = useState(createReactionStore);
   useEffect(() => watchReact(room, (m) => reactionStore.showReaction(m)), [room, reactionStore]);
-  const measuring = def.minPlayers === 1 && view.phase === "playing" && seated && myTurn;
+  // W Czółku tak samo: emotka zasłoniłaby hasło na telefonie przy czole.
+  const forehead = def.id === "czolko" && (game.view as CzolkoView).phase === "play";
+  const measuring = (def.minPlayers === 1 || forehead) && view.phase === "playing" && seated && myTurn;
   useEffect(() => reactionStore.setHeld(measuring), [measuring, reactionStore]);
   const reactable = canReact({ mini: def.minPlayers === 1, phase: view.phase, seated, waiting: myTurn, people: view.players.length });
   const react = (index: number) => send("react", { index });
@@ -155,7 +161,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const focus =
     def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "panstwa-miasta" || def.id === "podrobka" || ((def.id === "licytacja" || def.id === "statki" || ZAWODY_IDS.includes(def.id)) && simultaneous)
+      : def.id === "panstwa-miasta" || def.id === "podrobka" || def.id === "tajniacy" || ((def.id === "licytacja" || def.id === "statki" || ZAWODY_IDS.includes(def.id)) && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -223,15 +229,17 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // `revealing` trzyma pokaz, gdy kolejne wiadomości (np. prośba o rewanż) przyjdą już po zmianie fazy.
   const prevPhase = useRef<RoomView["phase"] | null>(null);
   // Kampus Tour pokazuje miejsca od razu w podsumowaniu (bez odsłony), więc wibracja wygranej nie czeka na jej koniec.
-  const revealStarts = def.id !== "kampus-tour" && shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
+  // Tajniacy mają własną odsłonę w `TajniacySummary`; do jej końca reszta wyniku czeka tak samo.
+  const revealStarts = teamResult ? prevPhase.current === "playing" && view.phase === "over" && !reducedMotion : def.id !== "kampus-tour" && shouldReveal(prevPhase.current, view.phase, hero?.rows.length ?? 0) && !reducedMotion;
   const [revealing, setRevealing] = useState(false);
   // Wygrana gry głównej albo całej serii na moich oczach: wibracja nagrody raz, po odsłonie (22-04). Odświeżenie w `over` jej nie powtarza.
   const winPop = final ? champion === me : def.minPlayers > 1 && seated && game.result?.winner === me;
+  const teamWin = teamResult && seated && resultWinners(game.result).includes(me);
   const [wonHere, setWonHere] = useState(false);
   // Koniec serii na moich oczach: konfetti widzą wszyscy, także pokonani. Odświeżenie go nie powtarza.
   const [finale, setFinale] = useState(false);
   useEffect(() => {
-    setWonHere(prevPhase.current === "playing" && view.phase === "over" && winPop);
+    setWonHere(prevPhase.current === "playing" && view.phase === "over" && (winPop || teamWin));
     setFinale(prevPhase.current === "playing" && final);
     prevPhase.current = view.phase;
     setRevealing(revealStarts);
@@ -427,9 +435,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       : myTurn
         ? simultaneous
           ? myPhaseTitle(def.id, game.view, def.name, def.minPlayers === 1) // wszyscy działają naraz, więc to nie jest niczyj „ruch”
-          : "Twój ruch"
+          : def.id === "czolko" ? "Zgadujesz ty" : "Twój ruch"
         : turnOf && !simultaneous
-          ? <>Ruch: <span style={{ color: turnColor }}>{nick(turnOf)}</span></>
+          ? <>{def.id === "czolko" ? "Zgaduje" : "Ruch"}: <span style={{ color: turnColor }}>{nick(turnOf)}</span></>
           : `Czekamy na: ${waitingNicks}`;
 
   // Na ekranie instrukcji limit jeszcze nie ruszył. Stoper, Rytm, Przytrzymaj i Za zasłoną: tykający limit zdradzałby upływ sekund, więc grający go nie widzi.
@@ -546,7 +554,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 >
                   {/* Zawody mieszczą się na 360×640 co do piksela, więc w Igrzyskach numer gry stoi nad tytułem w tym samym wierszu, co ikony. */}
                   {t?.cup && compact && <span className="label block text-xs leading-none">Igrzyska · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}</span>}
-                  {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0 ? waitingTitle(game.waitingFor.length) : status}
+                  {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0
+                    ? ((def.id === "tajniacy" && teamWaitingTitle((game.view as TajniacyView).phase)) || waitingTitle(game.waitingFor.length))
+                    : status}
                 </h1>
               )}
               {(reactable || view.phase === "playing") && (
@@ -565,7 +575,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 // Pasek nie jest do dotykania, więc może leżeć na dolnym zapasie pola kropek.
                 <div className={compact ? "pointer-events-none min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
-                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" ? def.turn?.(game.view).key : undefined}
+                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" || def.id === "czolko" || def.id === "tajniacy" ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
                     calm={ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal"}
                     total={round ? (def.id === "wyscig-kurczakow" ? WYSCIG_RUN_TICKS / WYSCIG_TICKS_PER_SECOND : QUIZ_DURATION_MS / 1000) : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
@@ -671,7 +681,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {hero && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
+        {teamResult && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
+        {hero && !teamResult && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
         {/* Między grami serii: co ta gra zmieniła w tabeli (L-37). Wieczór ma swoją linię w swojej karcie. */}
         {hero && t && !final && seriesLine(t, view.seats, me) && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{seriesLine(t, view.seats, me)}</p>}
         {hero && panels}
@@ -753,6 +764,21 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               ranking={game.result?.ranking}
               timer={ownHeader && <Countdown game={drawTime ?? game} total={drawTime?.total ?? def.turn?.(game.view).seconds} color={turnColor} tense calm={(game.view as KalamburyView).phase === "reveal"} />}
               help={ownHeader && <><RulesButton gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />{exitButton}</>}
+              onMove={(move) => send("move", move)}
+            />
+          )}
+
+          {def.id === "tajniacy" && (
+            <Tajniacy key={(game.view as TajniacyView).nonce} view={game.view as TajniacyView} players={view.players}
+              me={me} canMove={myTurn} onMove={move => send("move", move)} />
+          )}
+          {def.id === "czolko" && (
+            <Czolko
+              key={(game.view as CzolkoView).nonce}
+              view={game.view as CzolkoView}
+              me={me}
+              players={view.players}
+              turn={game}
               onMove={(move) => send("move", move)}
             />
           )}
@@ -919,6 +945,7 @@ const SIMULTANEOUS = new Set([...SOLO_GAME_IDS, "panstwa-miasta", "podrobka"]);
  */
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
+  if (gameId === "tajniacy") return phase !== "over";
   if (gameId === "minigolf") return phase === "play" || phase === "reveal";
   if (gameId === "wyscig-kurczakow") return phase === "run" || phase === "reveal";
   if (gameId === "kapsle") return phase === "aim" || phase === "reveal";
@@ -945,6 +972,8 @@ function Progress({ done, total, color }: { done: number; total: number; color?:
 function leaveEffect(view: RoomView, me: string) {
   if (!view.seats.includes(me)) return "Partia potoczy się dalej bez Ciebie.";
   if (view.tournament) return `Ta gra ${view.tournament.cup ? "Igrzysk" : "turnieju"} przepadnie bez punktów.`;
+  if (view.seats.length > 2 && GAMES[view.gameId!]?.rejoin) return "Reszta gra dalej. Możesz wrócić na wolne miejsce do końca partii.";
+  if (view.seats.length > 2 && GAMES[view.gameId!]?.leave) return "Reszta gra dalej. Nie wrócisz już na swoje miejsce w tej partii.";
   return view.seats.length === 2 ? "Rywal wygra walkowerem." : "Partia skończy się bez zwycięzcy.";
 }
 
@@ -1047,7 +1076,9 @@ export function OverActions({ view, me, send, onLeave, stacked = false }: { view
   const wants = seated.filter((p) => p.ready);
   const waiting = seated.filter((p) => !p.ready);
   const iWant = wants.some((p) => p.id === me);
-  const asking = wants.length > 0 && !iWant;
+  // Partia umie skończyć się w mniejszym składzie, niż potrzebuje start (Czółko we dwoje): serwer nie ruszy wtedy rewanżu.
+  const missing = (GAMES[view.gameId ?? ""]?.minPlayers ?? 0) - seated.filter((p) => p.connected).length;
+  const asking = wants.length > 0 && !iWant && missing <= 0;
   const who = `${wants.length === 1 ? wants[0].nick : plural(wants.length, "osoba", "osoby", "osób")} ${wants.length % 10 >= 2 && wants.length % 10 <= 4 ? "chcą" : "chce"} rewanżu`;
   // ZASADY §4: dwie decyzje o grze obok siebie, wypełniona po stronie kciuka jak w solo; prośba rywala stoi w przycisku, więc taca nie rośnie.
   return (
@@ -1055,14 +1086,18 @@ export function OverActions({ view, me, send, onLeave, stacked = false }: { view
       <p className="sr-only" role="status">
         {asking && who}
       </p>
-      {seatedMe && (
+      {seatedMe && !view.party?.fixedGame && (
         <button type="button" className={`btn btn-ghost ${half} ${stacked ? "order-1" : ""}`} onClick={() => send("otherGame")}>
           <Shuffle size={18} weight="bold" aria-hidden />
           Inna gra
         </button>
       )}
       {seatedMe &&
-        (iWant ? (
+        (missing > 0 ? (
+          <div className={half}>
+            <TrayNote>Do rewanżu brakuje {plural(missing, "osoby", "osób", "osób")}</TrayNote>
+          </div>
+        ) : iWant ? (
           // Po własnej prośbie akcji już nie ma: w jej miejscu stoi, na kogo czekamy (DESIGN §4).
           <div className={half}>
             <TrayNote>{waiting.length === 1 ? <>Czekasz na: <b className="wrap-anywhere">{waiting[0].nick}</b></> : `Czekasz na ${plural(waiting.length, "osobę", "osoby", "osób")}`}</TrayNote>

@@ -16,6 +16,8 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
+| Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
+| Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
@@ -2133,3 +2135,104 @@ Przykład: Ala, Ola i Kuba grają trzy razy w Kapsle i za każdym razem wygrywa 
 
 Po co najmniej dwóch partiach: najwięcej wygranych, najwięcej partii, najwięcej różnych rywali, nierozłączna para (najwięcej wspólnych partii, co najmniej dwie) i gra imprezy (najczęściej grana).
 Remis rozstrzyga kolejność tabeli, a przy grze ta, w którą zagrano wcześniej. Tytuł bez żadnej wygranej się nie pojawia.
+
+## 21. Czółko (`czolko`)
+
+Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a reszta podpowiada na głos. Gra toczy się przy stole, telefon tylko pokazuje hasła i liczy.
+
+- 3-6 graczy (`minPlayers` 3, bo przy dwóch osobach nie ma z kogo wybrać najlepszej podpowiedzi). Zgaduje się po kolei, od `players[0]`.
+  Przy 3-5 osobach każdy zgaduje dwa razy, przy 6 i więcej raz, więc partia ma 6-10 tur. `setup` przyjmuje do `LOCAL_MAX = 10` osób, z myślą o grze na jednym telefonie.
+- Stałe w `czolko.ts` (w `index.ts` z przedrostkiem `CZOLKO_`): `READY_SECONDS = 45`, `COUNTDOWN_SECONDS = 3`, `PLAY_SECONDS = 60`, `CHECK_SECONDS = 30`, `MAX_WORDS = 60`.
+- Talie to tryby (`MODES`), listy są w `czolko-dane.ts`:
+
+  | Tryb | Hasła | Podpowiadanie |
+  |---|---|---|
+  | `ogolne` (domyślny) | 600 | słowami, bez wypowiadania hasła ani jego części |
+  | `pokaz` | 250 | tylko gestami, bez mówienia |
+  | `dorosli` | 250 | słowami; ostre hasła: seks, wulgaryzmy, imprezy |
+
+  Głosowanie „Inna gra” startuje w trybie domyślnym, więc nigdy nie włącza talii dla dorosłych.
+- Losowość: `setup` tasuje talię. W partii hasło nie wraca, także spasowane. Gdy talia się skończy, tasuje się od nowa, bez haseł z bieżącej tury.
+
+### Tura
+
+Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie `nonce` i numer tury (`turn`), więc spóźniony ruch nie trafi do następnej tury.
+
+- **Przygotowanie (`ready`, 45 s)**: zgadujący wysyła `start`. Po limicie tura przepada z zerem.
+- **Zgadywanie (`play`, 63 s)**: 3 s odliczania na ekranie i 60 s gry. `mark { index, hit }` zalicza (`hit: true`) albo pomija hasło; `index` to numer hasła w turze,
+  więc powtórzony lub równoczesny ruch niczego nie zmienia. Oznacza tylko klikający (`clicker`), bo zgadujący nie widzi ekranu.
+  Klikającym jest osoba, która zgaduje następna; reszta widzi, kto klika, i tylko podpowiada. Dzięki temu jeden rywal odpowiada za przyciski na oczach stołu, a dwie osoby nie klikną naraz.
+  Klikający może cofnąć ostatnie oznaczenie (`undo { index }`, numer cofanego hasła): hasło wraca na ekran, a po nim to, które już się pokazało. Pokazane hasło nigdy nie wraca do talii. Gdy klikający straci połączenie, telefon kolejnej obecnej osoby przejmuje przyciski (`take`, dozwolone każdemu podpowiadającemu).
+  Po zmianie hasła przyciski stoją 700 ms, żeby podwójne dotknięcie nie zaliczyło następnego. Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
+- **Poprawki (`check`, 30 s)**: wszyscy widzą hasła tury. Hasło przerwane przez czas jest na liście jako niezgadnięte. Zgadujący może zmienić każde z nich
+  (`fix { index, hit }`), a potem wskazuje osobę, która najlepiej podpowiadała (`best { player }`, nie siebie). Bez zgadniętego hasła wysyła `next`.
+  Po limicie hasła zostają tak, jak są, i nikt nie dostaje premii (`next` z kontekstem timeoutu).
+
+### Ktoś znika
+
+- **Zablokowany telefon albo inna aplikacja**: miejsce, punkty i kolejność zostają do końca partii, bez limitu 10 minut. Tura takiej osoby przepada po 45 s z zerem, a premię za podpowiedzi dalej może dostać. Po powrocie gra na swoim miejscu.
+- **Celowe wyjście** (`leave`): partia toczy się dalej, dopóki zostają dwie osoby. Tury tej osoby znikają, nie da się jej wskazać i nie ma jej w wynikach, a premie, które przyznała, zostają. Gdy wychodzi zgadujący, zaczyna się tura następnej osoby;
+  gdy klikający, przyciski dostaje następna obecna osoba. Gdy zostaje jedna osoba, wygrywa walkowerem.
+
+### Punkty
+
+- Zgadujący: 1 pkt za każde zgadnięte hasło. Najlepiej podpowiadający: połowa zgadniętych haseł tej tury, w górę.
+- Przykład: Ola zgadła 7 haseł i wskazała Bartka. Ola dostaje 7 pkt, Bartek 4 pkt.
+- Wygrywa największa suma. Remis na szczycie nie ma zwycięzcy, równe sumy to wspólne miejsca.
+
+### Widoki
+
+| Faza | Zgadujący | Podpowiadający i obserwator |
+|---|---|---|
+| `ready` | bez haseł | bez haseł |
+| `play` | hasła tej tury do bieżącego włącznie | to samo |
+| `check`, `over` | wszystkie hasła tury | to samo |
+
+Wcześniejsze tury są jawne. Talii nie widzi nikt.
+
+**Świadome wyjątki od reguł wspólnych**
+- Telefon zgadującego dostaje hasło, którego ta osoba nie powinna znać, bo to on pokazuje je innym.
+- Dźwięk: krótkie sygnały (zgadnięte, pominięte, ostatnie 5 s, koniec) tylko na telefonie zgadującego, z wyłącznikiem. Zgadujący nie widzi ekranu, a przeglądarki na iPhonie nie wibrują.
+
+### Na jednym telefonie
+
+Tylko na imprezie, dla 3-10 jej uczestników. Zasady, tury i punkty są te same; różni się to, co wynika z jednego telefonu:
+
+- Osoby wybiera się w kolejności siedzenia i w tej kolejności zgadują. Kto siedzi przy stole, na którym trwa partia, albo gra już na innym telefonie, tego nie da się wybrać. „Jeszcze raz” zostawia skład i zaczyna od następnej osoby.
+- Klikający nie ma osobnego ekranu: dotyka „Zgadnięte”, „Pomiń” i „Cofnij” na telefonie przy czole, który i tak jest zwrócony do niego.
+- Limit czasu ma tylko zgadywanie (63 s). Przygotowanie i poprawki czekają, bo telefon idzie z rąk do rąk. Turę kogoś, kto odszedł, pomija „Pomiń turę” (0 pkt).
+- Hasła użyte na tej imprezie na tym telefonie trafiają na koniec talii, więc wracają dopiero, gdy innych zabraknie.
+- Partię liczy telefon, a na serwer idą na końcu same liczby tur: zgadujący, liczba haseł i najlepsza podpowiedź. Serwer sprawdza skład, kolejność i zakres (0-`MAX_WORDS`), po czym sam liczy punkty (`scoreTurns`) i miejsca (`localPlaces`).
+  To świadomy wyjątek od reguły „serwer jest jedynym źródłem prawdy”: cała grupa patrzy na ten jeden ekran.
+- Wynik daje punkty imprezy jak partia przy stole (§20), raz, choćby telefon wysłał go kilka razy. Nie trafia do rankingu wygranych ani historii partii.
+
+`waitingFor`: we wszystkich fazach zgadujący, po końcu nikt. Klucz limitu: `nonce:tura:faza`. Najdłuższa partia: 10 × (45 + 63 + 30) s = 23 min.
+
+## 22. Tajniacy (`tajniacy`)
+
+Wariant podstawowy według przesłanej instrukcji „Tajniacy”, bez wskazówek specjalnych. Jedna osoba gra na jednym telefonie.
+W zwykłym pokoju i przy zwykłym stole gra 4-6 osób, przy dużym stole Imprezy 4-10.
+
+### Składy i plansza
+
+- W ciągu 120 s (`TEAM_SECONDS`) każdy wybiera stronę (`team`), może zostać szefem wywiadu lub zrezygnować (`captain`) i potwierdza skład (`ready`). Na początku miejsca trafiają naprzemiennie do czerwonych i niebieskich. Zmiana składu kasuje potwierdzenia. Przejście do innej drużyny zwalnia funkcję szefa.
+- Po obu stronach musi być szef i przynajmniej jeden agent w terenie. Po zgodzie wszystkich serwer losuje 25 różnych słów na planszę 5×5 (`SIDE`), kolor rozpoczynający i układ klucza. Zaczynający mają 9 haseł, rywale 8 (`AGENTS`), do tego 7 neutralnych i jeden zabójca.
+- Do końca partii układ i role są stałe. Obaj szefowie widzą ten sam klucz. Agenci i oglądający widzą te same słowa, ale przynależność tylko odsłoniętych kart. Dla wszystkich jawne są składy, liczniki pozostałych haseł, liczby z kolejnych wskazówek i kolejność odkryć. Sala i TV nie dostają planszy. Rewanż od nowa ustala składy i losuje planszę z nowym kluczem.
+
+### Tura
+
+1. Szef aktywnej drużyny mówi na głos jeden wyraz i liczbę haseł, których dotyczy. W telefonie wybiera i potwierdza tylko liczbę (`clue`), od 1 do liczby pozostałych własnych haseł, w ciągu 90 s (`CLUE_SECONDS`). Słowa się nie wpisuje: gra ma nie zastępować rozmowy. Gracze sami pilnują, by chodziło o znaczenie, bez podawania części wyrazu, liter, położenia, dodatkowych gestów i słów z nieodsłoniętych kart.
+2. Agenci tej drużyny naradzają się na głos. Szef milczy. Dowolny z jej agentów wybiera jedną kartę, po czym potwierdza strzał (`guess`). Liczy się pierwsza zatwierdzona odpowiedź. Serwer odkrywa kartę wszystkim. Każdy ruch niesie `nonce` partii i numer decyzji `rev`, więc drugi równoczesny strzał nie odkryje kolejnej karty.
+3. Zawsze trzeba spróbować choć raz. Po trafieniu własnego agenta można zgadywać dalej albo spasować (`pass`). Limit to liczba ze wskazówki plus jeden. Przy „morze 3” można strzelić do czterech razy, także w pierwszej turze. Można wracać do starszych skojarzeń.
+4. Neutralny kończy turę. Agent przeciwnika zbliża go do zwycięstwa i kończy turę. Po błędzie, pasie albo wyczerpaniu prób wskazówkę podaje drugi szef.
+
+### Koniec i punkty
+
+- Zabójca natychmiast daje zwycięstwo drugiej drużynie. Odkrycie ostatniego agenta daje zwycięstwo jego drużynie, nawet gdy strzelali rywale. Koniec ma pierwszeństwo przed zmianą tury.
+- Zwycięzcy, także szef, zajmują wspólnie pierwsze miejsce, pozostali miejsce po wszystkich zwycięzcach. Nie ma remisu ani punktów za pojedyncze hasła. Przy wyniku 2 na 3, jeśli wygra para, oboje są pierwsi i dostają po 3 punkty wieczoru, rywale są na trzecim miejscu. Na imprezie wygrani dostają po 4, reszta po 1, od trzeciej partii tej gry w tym samym składzie wszyscy po 1 (§20).
+
+### Limity i wyjście
+
+- Wybór karty lub pas ma 60 s (`GUESS_SECONDS`) na każdą decyzję. `waitingFor` obejmuje niepotwierdzonych podczas ustalania składów, potem aktywnego szefa albo agentów. Zegar zmienia się przy przejściu do nowej fazy, tury lub kolejnego strzału. Zmiana składu nie odnawia czasu.
+- Tylko zegar może wykonać `timeout`. Brak wskazówki lub strzału oddaje turę bez losowego odkrycia karty. To wyjątek od obowiązku oddania strzału. Nieustalony skład po limicie lub 4 kolejne tury bez odkrycia (`IDLE_TURNS`) przerywają partię bez wyniku.
+- Rozłączony zachowuje miejsce. Po wyjściu można wrócić na swoją pozycję do końca partii, jeśli jest miejsce. Pozostali agenci mogą zgadywać. Gdy brakuje szefa lub wszystkich agentów, zegar dalej działa. Nikt nie przejmuje klucza. Wychodzący bez powrotu nie dostaje miejsca ani punktów. Gdy zostaje jedna osoba, obowiązuje walkower.

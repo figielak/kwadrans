@@ -130,6 +130,12 @@ export function funnyFrom(gameId: string, prev: unknown, next: unknown): boolean
     const [was, now] = [prev, next] as ({ event: { seq: number; swap?: string[] } | null } | null)[];
     return !!was && !!now?.event?.swap && now.event.seq !== was.event?.seq;
   }
+  if (gameId === "czolko") return (prev as { phase?: string } | null)?.phase === "play" && (next as { phase?: string }).phase === "check";
+  // Tajniacy: cudzy agent, przechodzień albo zabójca pod kartą, którą wybrała drużyna z turą.
+  if (gameId === "tajniacy") {
+    const [was, now] = [prev, next] as ({ nonce: number; active: string; revealed: (string | null)[] } | null)[];
+    return !!was && !!now && was.nonce === now.nonce && now.revealed.some((kind, i) => kind !== null && was.revealed[i] === null && kind !== was.active);
+  }
   if (gameId !== "licytacja" && gameId !== "podrobka") return false;
   const [before, after] = [prev, next] as ({ history: any[] } | null)[];
   if (!before || !after || after.history.length <= before.history.length) return false;
@@ -148,6 +154,7 @@ const QUICK: Record<string, number[]> = {
   "wyscig-kurczakow": [0, 1, 2],
   licytacja: [0, 2, 4],
   podrobka: [0, 3, 4],
+  czolko: [0, 4, 2],
   poprawka: [0, 3, 2],
 };
 export const quickFor = (gameId: string): number[] => QUICK[gameId] ?? [0, 1, 2];

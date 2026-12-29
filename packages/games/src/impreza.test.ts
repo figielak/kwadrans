@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupKey, PARTY_ACTIONS, PARTY_NAME_MAX, partyDuels, partyPoints, partyTable, partyTitles, type PartyMember, type PartyResult } from "./impreza.ts";
+import { lineupKey, localPlaces, PARTY_ACTIONS, PARTY_NAME_MAX, partyDuels, partyPoints, partyTable, partyTitles, type PartyMember, type PartyResult } from "./impreza.ts";
 import { CUP_ID, GAMES, MINI_GAME_IDS, PARTY_GAME_IDS, partyGameKey, TOURNAMENT_ID } from "./index.ts";
 
 const [ALA, OLA, KUBA, IGOR] = [1, 2, 3, 4];
@@ -124,7 +124,7 @@ describe("partyTitles", () => {
 
 describe("gry i dane z sieci", () => {
   test("PARTY_GAME_IDS to ustalone gry główne i wszystkie mini-gry", () => {
-    expect(PARTY_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id)).sort()).toEqual(["kalambury", "kapsle", "minigolf", "panstwa-miasta", "podrobka", "statki", "wyscig-kurczakow"]);
+    expect(PARTY_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id)).sort()).toEqual(["czolko", "kalambury", "kapsle", "minigolf", "panstwa-miasta", "podrobka", "statki", "tajniacy", "wyscig-kurczakow"]);
     for (const id of MINI_GAME_IDS) expect(PARTY_GAME_IDS).toContain(id);
     expect(new Set(PARTY_GAME_IDS).size).toBe(PARTY_GAME_IDS.length);
     for (const id of PARTY_GAME_IDS) {
@@ -162,5 +162,43 @@ describe("partyDuels", () => {
   test("bez partii i bez osób usuniętych z imprezy", () => {
     expect(partyDuels([], members, 5)).toEqual([]);
     expect(partyDuels(party(["kapsle", at([ALA, OLA], 1, 2)]), members.slice(1), 5)).toEqual([]);
+  });
+});
+
+describe("Czółko na jednym telefonie", () => {
+  /** Tury w dobrej kolejności: 3-5 osób po dwa razy, od 6 raz. */
+  const turns = (ids: number[], count: (turn: number) => number = () => 0, best: (turn: number) => number | null = () => null) =>
+    Array.from({ length: ids.length * (ids.length <= 5 ? 2 : 1) }, (_, i) => ({ guesser: ids[i % ids.length], count: count(i), best: best(i) }));
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 11);
+
+  test("miejsca liczy z tur: punkty za hasła i połowa dla najlepszej podpowiedzi", () => {
+    // 11: 7 haseł, 12: 4 z premii i 1 własne, 13: 0.
+    const list = turns([11, 12, 13], (t) => [7, 1, 0, 0, 0, 0][t], (t) => [12, null, null, null, null, null][t]);
+    expect(localPlaces(list)).toEqual([{ id: 11, place: 1 }, { id: 12, place: 2 }, { id: 13, place: 3 }]);
+  });
+  test("remis to wspólne miejsce", () => {
+    expect(localPlaces(turns(ids(3)))).toEqual([{ id: 11, place: 1 }, { id: 12, place: 1 }, { id: 13, place: 1 }]);
+  });
+  test("skład wynika z tur przy 3, 5, 6 i 10 osobach", () => {
+    for (const n of [3, 5, 6, 10]) expect(localPlaces(turns(ids(n)))?.map((row) => row.id)).toEqual(ids(n));
+  });
+  test("odrzuca złą kolejność, złą liczbę tur i premię dla siebie, obcego albo za nic", () => {
+    const good = turns(ids(4), () => 2, (t) => ids(4)[(t + 1) % 4]);
+    expect(localPlaces(good)).not.toBeNull();
+    expect(localPlaces([good[1], good[0], ...good.slice(2)])).toBeNull();
+    expect(localPlaces(good.slice(1))).toBeNull();
+    expect(localPlaces([...good, good[0]])).toBeNull();
+    for (const bad of [{ best: good[0].guesser }, { best: 99 }, { count: 0 }]) expect(localPlaces([{ ...good[0], ...bad }, ...good.slice(1)]), JSON.stringify(bad)).toBeNull();
+    expect(localPlaces(turns([1, 2]))).toBeNull();
+    expect(localPlaces([])).toBeNull();
+  });
+  test("schemat: 3-10 różnych osób na start, 0-60 haseł w turze", () => {
+    const start = (people: number[]) => PARTY_ACTIONS.local.safeParse({ game: "czolko", people }).success;
+    expect([start(ids(3)), start(ids(10))]).toEqual([true, true]);
+    expect([start(ids(2)), start(ids(11)), start([1, 1, 2])]).toEqual([false, false, false]);
+    expect(PARTY_ACTIONS.local.safeParse({ game: "kapsle", people: ids(3) }).success).toBe(false);
+    const result = (count: number, seconds = 60) => PARTY_ACTIONS.localResult.safeParse({ turns: turns(ids(3), () => count), seconds }).success;
+    expect([result(0), result(60), result(61), result(-1), result(1.5), result(0, -1)]).toEqual([true, true, false, false, false, false]);
+    expect(PARTY_ACTIONS.localResult.safeParse({ stop: true }).success).toBe(true);
   });
 });

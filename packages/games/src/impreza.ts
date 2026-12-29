@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { rankPlaces } from "./core.ts";
+import { LOCAL_MAX, MAX_WORDS, scoreTurns, turnsFor } from "./czolko.ts";
 import type { Phase } from "./lobby.ts";
 
 /** Impreza: wspólna punktacja wielu stołów (`ZASADY-GIER.md` §20). Stół to zwykły pokój, tu są tylko punkty i kształty danych. */
@@ -14,6 +16,9 @@ export const PARTY_BONUS_MATCHES = 2;
 export const PARTY_INVITE_SECONDS = 120;
 /** Po tylu godzinach bez dołączenia i wyniku impreza kończy się sama, gdy żaden stół nie działa. */
 export const PARTY_IDLE_HOURS = 12;
+
+/** Najmniej osób w partii na jednym telefonie; najwięcej: `LOCAL_MAX` z `czolko.ts`. */
+export const LOCAL_MIN = 3;
 
 /** Id uczestnika nadane przez serwer; to nie jest id sesji ani klucz urządzenia. */
 export type MemberId = number;
@@ -61,6 +66,21 @@ export function partyPoints(rows: Placed[], earlierSame: number): Record<MemberI
   if (rows.length < 2) return null;
   const bonus = earlierSame < PARTY_BONUS_MATCHES ? winners(rows) : [];
   return Object.fromEntries(rows.map(({ id }) => [id, PARTY_PLAY_POINTS + (bonus.includes(id) ? PARTY_WIN_BONUS : 0)]));
+}
+
+/** Tura Czółka na jednym telefonie: same liczby, bez haseł. */
+export type LocalTurn = { guesser: MemberId; count: number; best: MemberId | null };
+export type LocalRow = { id: MemberId; place: number; points: number };
+
+/** Miejsca z tur partii na jednym telefonie; skład wynika z kolejności zgadujących. Null, gdy taka partia nie mogła się odbyć. */
+export function localPlaces(turns: LocalTurn[]): Placed[] | null {
+  const people = [...new Set(turns.map((t) => t.guesser))];
+  if (people.length < LOCAL_MIN || people.length > LOCAL_MAX || turns.length !== turnsFor(people.length)) return null;
+  const fair = turns.every(({ guesser, count, best }, i) => guesser === people[i % people.length] && (best === null || (count > 0 && best !== guesser && people.includes(best))));
+  if (!fair) return null;
+  const ids = people.map(String);
+  const places = rankPlaces(ids, scoreTurns(ids, turns.map((t) => ({ guesser: String(t.guesser), count: t.count, best: t.best === null ? null : String(t.best) }))), (a, b) => b - a);
+  return people.map((id) => ({ id, place: places[String(id)] }));
 }
 
 const byStanding = (a: PartyTableRow, b: PartyTableRow) => b.points - a.points || b.wins - a.wins;
@@ -155,6 +175,8 @@ export interface PartyRoom {
   free: number;
   /** Ile trwa partia; null poza partią. */
   elapsedMs: number | null;
+  /** Partia na jednym telefonie: nie ma pokoju, więc nie da się do niej wejść, a osoby nie mają kolorów. */
+  phone?: true;
 }
 
 export interface PartyPerson extends PartyMember {
@@ -218,6 +240,8 @@ export interface PartySummary {
   buddy: { nick: string; matches: number } | null;
 }
 
+/** Czas partii podaje telefon; więcej niż doba to błąd, nie gra. */
+const LOCAL_MAX_SECONDS = 86_400;
 const member = z.number().int().positive();
 
 /** Treść żądań `/api/impreza`; nick czyści dalej `cleanNick`, a prawa sprawdza serwer. */
@@ -231,5 +255,18 @@ export const PARTY_ACTIONS = {
     z.object({ type: z.literal("end") }),
   ]),
   invite: z.object({ member, table: z.string() }),
+  local: z.object({
+    game: z.literal("czolko"),
+    /** Numer nadany przez telefon; starsza strona go nie wysyła. */
+    id: z.string().regex(/^[0-9a-f]{24}$/).optional(),
+    people: z.array(member).min(LOCAL_MIN).max(LOCAL_MAX).refine((ids) => new Set(ids).size === ids.length),
+  }),
+  localResult: z.union([
+    z.object({ stop: z.literal(true) }),
+    z.object({
+      turns: z.array(z.object({ guesser: member, count: z.number().int().min(0).max(MAX_WORDS), best: member.nullable() })).max(LOCAL_MAX),
+      seconds: z.number().int().min(0).max(LOCAL_MAX_SECONDS),
+    }),
+  ]),
 };
 export type PartyAdminAction = z.infer<typeof PARTY_ACTIONS.admin>;

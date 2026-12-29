@@ -44,7 +44,8 @@ import {
   type PartyMine,
   type PartyRoom,
   type Phase,
-  PLAYER_COLORS,
+  roomColors,
+  resultWinners,
   placesFromResult,
   REMATCH_INTRO_SECONDS,
   renameId,
@@ -69,6 +70,8 @@ import { openStats } from "./stats.ts";
 const RECONNECT_SECONDS = 10 * 60; // telefon śpi między turami
 /** Tyle rozłączony gospodarz trzyma rolę, gdy w pokoju jest ktoś obecny; krótkie zerwanie jej nie zabiera. */
 const HOST_WAIT_MS = 15_000;
+/** Jak często sprawdzać, czy partia trzymająca miejsce rozłączonego już się skończyła. */
+const HOLD_CHECK_MS = 60_000;
 /** Emotki od jednej osoby: seria ma wejść, zalew nie. */
 const REACTS_PER_SECOND = 3;
 const IDLE_MS = 60 * 60 * 1000;
@@ -129,7 +132,7 @@ interface Snapshot {
   /** Od fazy 39. */
   entry?: string;
   /** Od fazy 35: stół imprezy i czas dotychczasowych gier serii. */
-  party?: { id: number; code: string; name: string };
+  party?: { id: number; code: string; name: string; fixedGame?: string };
   seriesSeconds?: number;
   intro: boolean;
   countdown: boolean;
@@ -204,6 +207,9 @@ const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find(
 
 /** To, co o partii trafia do historii (`stats.recordMatch`); żyje razem z partią i jej zapisem. */
 interface MatchLog {
+  /** Tylko gry z rejoin. Kolejność na starcie nie zmienia się po kilku wyjściach. */
+  order?: string[];
+  left?: { id: string; key: string; member?: MemberId; color: string }[];
   /** Stan przy starcie: onLeave zmienia `seats` jeszcze przed `finish`, a pomiar liczy osoby od początku partii. */
   players: number;
   nicks: string[];
@@ -232,7 +238,7 @@ export class LobbyRoom extends Room {
   private players = new Map<string, LobbyPlayer>();
   private hostId = "";
   /** Impreza, do której należy stół, i osoby przy nim: id sesji → id uczestnika. */
-  private party: { id: number; code: string; name: string } | null = null;
+  private party: { id: number; code: string; name: string; fixedGame?: string } | null = null;
   private members = new Map<string, MemberId>();
   /** Czas dotychczasowych gier serii: na imprezie seria to jedna partia. */
   private seriesSeconds = 0;
@@ -292,7 +298,7 @@ export class LobbyRoom extends Room {
   /** Kto już otworzył „Jak grać” której gry (nickKey:gameId), żeby jedna osoba liczyła się raz. */
   private howToSeen = new Set<string>();
 
-  async onCreate(options?: { solo?: unknown; from?: unknown; entry?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown }) {
+  async onCreate(options?: { solo?: unknown; from?: unknown; entry?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown; fixedGame?: unknown }) {
     const saved = typeof options?.restore === "string" ? pendingRestore.get(options.restore) : undefined;
     if (saved) {
       const found = saved.party && stats.impreza.find(saved.party.code);
@@ -311,12 +317,18 @@ export class LobbyRoom extends Room {
       this.roomId = code;
       // Po ostatnim await: dwa stoły zakładane naraz nie przejdą razem przez limit.
       if (options?.party !== undefined) this.party = this.openParty(options.party, options.partyKey);
+      if (options?.fixedGame !== undefined) {
+        if (!this.party || options.fixedGame !== "tajniacy") throw new ServerError(400, "Nie można otworzyć tego stołu.");
+        this.gameId = this.party.fixedGame = options.fixedGame;
+        this.maxClients = GAMES[this.gameId].maxPlayers;
+      }
     }
     liveRooms.add(this);
     this.touch();
 
     // gameId null: powrót z ekranu gry do listy gier.
     this.on("pickGame", (client, { gameId }) => {
+      if (this.party?.fixedGame) return;
       const def = gameId === null ? undefined : GAMES[gameId];
       if (!this.isHost(client) || this.phase !== "lobby" || (gameId !== null && (!def || !this.allows(gameId)))) return;
       if (gameId !== this.picked) {
@@ -335,6 +347,7 @@ export class LobbyRoom extends Room {
 
     // Wybór turnieju albo zmiana liczby gier; jak zmiana trybu, kasuje gotowość gości. Zaznaczone gry zostają.
     this.on("pickTournament", (client, { length }) => {
+      if (this.party?.fixedGame) return;
       // Igrzyska mają własne gry, więc przejście z nich zaczyna Turniej od czystych ustawień.
       const { must = [], skip = [] } = (this.tournament?.cup ? null : this.tournament?.config) ?? {};
       const config = cleanConfig({ length, must, skip }, MINI_GAME_IDS);
@@ -351,6 +364,7 @@ export class LobbyRoom extends Room {
 
     // Igrzyska: wszystkie Zawody po kolei w skróconej wersji. Ustawień nie ma, zostają miejsca i gotowość.
     this.on("pickCup", (client) => {
+      if (this.party?.fixedGame) return;
       if (!this.isHost(client) || this.phase !== "lobby") return;
       this.dropPicked();
       this.quick = false;
@@ -364,6 +378,7 @@ export class LobbyRoom extends Room {
 
     // Szybka seria: zwykły turniej o stałej długości, bez ekranu ustawień i gotowości; grają wszyscy w pokoju.
     this.on("quickSeries", (client) => {
+      if (this.party?.fixedGame) return;
       const config = cleanConfig({ length: QUICK_SERIES_LENGTH, must: [], skip: [] }, MINI_GAME_IDS);
       if (!this.isHost(client) || this.phase !== "lobby" || !config) return;
       this.seats = [...this.players.keys()].slice(0, MAX_PLAYERS);
@@ -424,7 +439,7 @@ export class LobbyRoom extends Room {
     this.on("pickColor", (client, { color }) => {
       const player = this.players.get(client.sessionId);
       if (!player || this.phase === "playing") return;
-      if ([...this.players.values()].some((p) => p.color === color)) return;
+      if (!roomColors(this.party?.fixedGame).some(c => c === color) || [...this.players.values()].some(p => p.color === color)) return;
       player.color = color;
     });
 
@@ -545,6 +560,7 @@ export class LobbyRoom extends Room {
 
   /** Przy stole imprezy gra się tylko w krótkie gry dla kilku osób. */
   private allows(gameId: string) {
+    if (this.party?.fixedGame) return this.party.fixedGame === gameId;
     return !this.party || PARTY_GAME_IDS.includes(gameId);
   }
 
@@ -555,7 +571,7 @@ export class LobbyRoom extends Room {
   partyTable(): PartyTable {
     const players = [...this.players.values()];
     return {
-      code: this.roomId, gameId: this.gameId, phase: this.phase, free: MAX_PLAYERS - players.length,
+      code: this.roomId, gameId: this.gameId, phase: this.phase, free: this.maxClients - players.length,
       elapsedMs: this.phase === "playing" && this.match ? Date.now() - this.match.startedAt : null,
       players: players.map(({ nick, color, connected }) => ({ nick, color, connected })),
       members: players.flatMap(({ id }) => this.members.get(id) ?? []),
@@ -652,6 +668,7 @@ export class LobbyRoom extends Room {
     this.soloSource = saved.soloSource ?? "list";
     this.entry = saved.entry ?? null;
     this.party = saved.party ?? null;
+    if (this.party?.fixedGame) this.maxClients = GAMES[this.party.fixedGame].maxPlayers;
     this.seriesSeconds = saved.seriesSeconds ?? 0;
     for (const { token: _, member, ...player } of saved.players) {
       this.players.set(player.id, { ...player, connected: false });
@@ -755,7 +772,16 @@ export class LobbyRoom extends Room {
     if (ghost) this.takeOver(ghost, client.sessionId, auth.nick);
     else {
       const taken = new Set([...this.players.values()].map((p) => p.color));
-      const color = PLAYER_COLORS.find((c) => !taken.has(c))!;
+      const match = this.phase === "playing" ? this.match : null;
+      const left = match?.left?.find(p => this.party ? p.member === auth.member : p.key === key);
+      const color = left && !taken.has(left.color) ? left.color : roomColors(this.party?.fixedGame).find(c => !taken.has(c))!;
+      if (left && match?.def.rejoin && match.order) {
+        const id = client.sessionId;
+        match.left = match.left!.filter(p => p !== left);
+        match.order = match.order.map(p => p === left.id ? id : p);
+        this.seats = match.order.filter(p => p === id || this.seats.includes(p));
+        match.state = match.def.rejoin(renameId(match.state, left.id, id), id);
+      }
       this.players.set(client.sessionId, { id: client.sessionId, nick: auth.nick, color, connected: true, ready: false });
     }
     // Powrót pod nową sesją odświeża pisownię także bez rozegrania kolejnej partii.
@@ -791,6 +817,7 @@ export class LobbyRoom extends Room {
     this.liveValues = swap(this.liveValues);
     this.began = new Set(swap([...this.began]));
     if (this.match) {
+      if (this.match.order) this.match.order = swap(this.match.order);
       this.match.state = swap(this.match.state);
       this.match.result = swap(this.match.result);
     }
@@ -820,8 +847,16 @@ export class LobbyRoom extends Room {
     // Reszta mogła już zgodzić się na rewanż i czekać tylko na niego.
     this.guarded("rewanż po zerwaniu połączenia", () => this.maybeRematch());
     this.update();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const reconnection = this.allowReconnection(client, RECONNECT_SECONDS);
+      // Partia, która gra dalej bez kogoś, trzyma jego miejsce do końca: uśpiony telefon to nie wyjście.
+      // Sprawdzane dopiero po 10 minutach, bo partia mogła ruszyć już po zerwaniu połączenia.
+      const reconnection = this.allowReconnection(client, "manual");
+      const expire = () => {
+        if (this.holdsSeat(client.sessionId)) timer = setTimeout(expire, HOLD_CHECK_MS);
+        else reconnection.reject();
+      };
+      timer = setTimeout(expire, RECONNECT_SECONDS * 1000);
       this.awaitingReturn.set(client.sessionId, { client, reconnection });
       await reconnection;
       player.connected = true;
@@ -830,8 +865,13 @@ export class LobbyRoom extends Room {
     } catch {
       return false;
     } finally {
+      clearTimeout(timer);
       this.awaitingReturn.delete(client.sessionId);
     }
+  }
+
+  private holdsSeat(id: string) {
+    return !this.closing && this.phase === "playing" && this.seats.includes(id) && !!this.match?.def.leave;
   }
 
   /** Zamknięcie serwera: kod, po którym SDK klienta samo próbuje wrócić, zamiast pokazać koniec połączenia. */
@@ -841,6 +881,10 @@ export class LobbyRoom extends Room {
 
   /** Usuwa gracza z pokoju i rozlicza jego miejsce; drugie wywołanie dla tej samej osoby nic nie zmienia. */
   private removePlayer(id: string) {
+    const player = this.players.get(id);
+    if (player && this.phase === "playing" && this.match?.def.rejoin && this.seats.includes(id)) {
+      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), color: player.color });
+    }
     this.players.delete(id);
     this.members.delete(id);
     this.messageCounts.delete(id);
@@ -856,12 +900,30 @@ export class LobbyRoom extends Room {
       this.seats = this.seats.filter((s) => s !== id);
       // Walkower: w grze 1v1 wygrywa ten, kto został. W turnieju gra przepada bez punktów, a turniej trwa.
       if (this.phase === "playing") {
+        if (this.goOn(id)) return;
         const walkover = this.seats.length === 1 && !this.tournament;
         this.finish(walkover ? { winner: this.seats[0] } : {}, walkover ? "walkover" : "aborted");
       }
       else if (this.vote) this.voteAfterLeave(id);
       else this.maybeRematch();
     }
+  }
+
+  /** Partia toczy się dalej bez osoby, która wyszła, gdy gra to umie i zostały co najmniej dwie. */
+  private goOn(id: string) {
+    const { match } = this;
+    if (!match?.def.leave || this.seats.length < 2) return false;
+    let done = false;
+    this.guarded("wyjście z trwającej partii", () => {
+      const keyBefore = match.def.turn?.(match.state).key;
+      const state = match.def.leave!(match.state, id, match.rng);
+      const result = match.def.isOver(state);
+      match.state = state;
+      done = true;
+      if (result) this.finish(result);
+      else if (match.def.turn?.(state).key !== keyBefore) this.startTurnTimer();
+    });
+    return done;
   }
 
   /** Wyłączenie serwera (onBeforeShutdown) i bezczynność (touch) zamykają pokój tędy. Kto wtedy odpada, nie wyszedł:
@@ -960,7 +1022,7 @@ export class LobbyRoom extends Room {
 
   /** Ile osób może grać w tym, co wybrane (gra albo turniej); 0, gdy nic nie wybrano. */
   private maxSeats() {
-    return this.tournament ? MAX_PLAYERS : this.gameId ? GAMES[this.gameId].maxPlayers : 0;
+    return this.tournament ? MAX_PLAYERS : this.gameId ? Math.min(this.maxClients, GAMES[this.gameId].maxPlayers) : 0;
   }
 
   private toLobby() {
@@ -1052,6 +1114,7 @@ export class LobbyRoom extends Room {
     this.match = {
       // Ziarno dnia tylko dla `setup`: układ jest wspólny, a ruchy losują dalej z rng partii.
       def, state: def.setup(this.seats, daily ? createRng(dailySeed(dailyDay().day, def.id)) : rng, this.mode ?? undefined), rng, result: null,
+      ...(def.rejoin && { order: [...this.seats] }),
       players: this.seats.length, nicks, startedAt: Date.now(), source, kind: this.matchKind(), observers: this.players.size - this.seats.length,
       started: def.minPlayers > 1, timeouts: {}, reactions: 0, daily,
     };
@@ -1120,8 +1183,10 @@ export class LobbyRoom extends Room {
     // Bez niego nie ruszyłby kolejny limit i partia wisiałaby bez końca, więc po błędzie kończy się bez zwycięzcy.
     this.guarded("ruch po limicie czasu", () => {
       const { def, rng } = this.match!;
+      const key = def.turn?.(this.match!.state).key;
       for (const player of def.waitingFor(this.match!.state)) {
-        if (this.phase !== "playing") break;
+        // Jeden strzał lub upływ czasu może zakończyć wspólną decyzję kilku graczy.
+        if (this.phase !== "playing" || def.turn?.(this.match!.state).key !== key) break;
         this.play(player, def.timeoutMove!(this.match!.state, player, rng), { source: "timeout" });
       }
     }, () => this.finish({}, "aborted"));
@@ -1170,13 +1235,19 @@ export class LobbyRoom extends Room {
 
   private finish(result: GameResult, outcome: MatchOutcome = "completed") {
     if (!this.match) return;
+    if (result.stopped) {
+      this.measure("stopped");
+      this.toLobby();
+      return;
+    }
+    const winners = resultWinners(result).filter(id => this.seats.includes(id));
     this.match.result = result;
     {
       const { def, state } = this.match;
       const ranked = result.ranking ? (result.places ?? def.places?.(state) ?? null) : null;
       // Jedna osoba przy stole (solo, walkower) jest pierwsza, o ile partia ma wynik.
       const places = this.seats.length === 1 && (result.ranking || result.winner) ? { [this.seats[0]]: 1 } : placesFromResult(result, ranked, this.seats);
-      this.measure(outcome, places, result.winner);
+      this.measure(outcome, places, winners);
     }
     this.phase = "over";
     this.resetReady();
@@ -1200,6 +1271,7 @@ export class LobbyRoom extends Room {
     // Błąd bazy nie zmienia końca partii: wynik, scores, wieczór i turniej rozliczają się jak przy udanym zapisie.
     const win = (gameId: string, winnerId: string) => this.guarded("zapis wygranej", () => stats.record(gameId, this.seats.map(nick), nick(winnerId)));
     if (result.winner) win(this.gameId!, result.winner);
+    else if (winners.length) this.guarded("zapis wygranych drużyny", () => stats.record(this.gameId!, this.seats.map(nick), winners.map(nick)));
     // Rekordy mini-gier: wynik każdego gracza, także solo. Gra przerwana nie ma rankingu, więc się nie zapisuje.
     const { record } = this.match.def;
     if (record && result.ranking) {
@@ -1211,7 +1283,7 @@ export class LobbyRoom extends Room {
     const seconds = (Date.now() - this.match.startedAt) / 1000;
     if (!this.tournament) {
       if (outcome === "completed" && eveningPlaces) this.score(this.gameId!, eveningPlaces, seconds);
-      if (result.winner) this.scores[result.winner] = (this.scores[result.winner] ?? 0) + 1;
+      for (const id of winners) this.scores[id] = (this.scores[id] ?? 0) + 1;
       return;
     }
     this.seriesSeconds = (this.tournament.index === 0 ? 0 : this.seriesSeconds) + seconds;
@@ -1263,7 +1335,7 @@ export class LobbyRoom extends Room {
    * Anonimowy wpis pomiaru i wpis historii z nickami; błąd zapisu nie może zepsuć końca partii.
    * `places` po id sesji obecnych przy stole; kto wyszedł, nie ma miejsca.
    */
-  private measure(outcome: MatchOutcome, places: Record<string, number> | null = null, winnerId?: string) {
+  private measure(outcome: MatchOutcome, places: Record<string, number> | null = null, winners: string[] = []) {
     const match = this.match!;
     const { players, nicks } = match;
     try {
@@ -1287,7 +1359,7 @@ export class LobbyRoom extends Room {
         return {
           nick: id !== undefined ? (this.players.get(id)?.nick ?? nick) : nick,
           place: id !== undefined ? (places?.[id] ?? null) : null,
-          won: id !== undefined && id === winnerId && players >= 2,
+          won: id !== undefined && winners.includes(id) && players >= 2,
           score: score !== null && Number.isFinite(score) ? score : null,
           tie: tie !== null && Number.isFinite(tie) ? tie : null,
           left: id === undefined,
@@ -1349,7 +1421,7 @@ export class LobbyRoom extends Room {
       players: [...this.players.values()],
       phase: this.phase,
       solo: this.solo,
-      party: this.party && { code: this.party.code, name: this.party.name, mine: this.partyMine(id) },
+      party: this.party && { code: this.party.code, name: this.party.name, ...(this.party.fixedGame && { fixedGame: this.party.fixedGame }), mine: this.partyMine(id) },
       gameId: this.gameId,
       mode: this.mode,
       seats: this.seats,

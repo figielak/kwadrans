@@ -1,5 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
-import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import type { LocalMatch } from "./games/czolkoLokalna.ts";
+import type { Duel, HistoryRow, Insights, LocalRow, LocalTurn, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 import { gameInLink, pageBefore } from "./link.ts";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
@@ -379,9 +380,62 @@ export const fetchPartySummary = async (party: SavedParty): Promise<PartySummary
   return status === 200 ? json : null;
 };
 
+const LOCAL_KEY = `mg.czolko.telefon${slot}`;
+const LOCAL_USED_KEY = `mg.czolko.uzyte${slot}`;
+const LOCAL_OUT_KEY = `mg.czolko.wyniki${slot}`;
+function stored<T>(key: string, empty: T): T {
+  try {
+    return (JSON.parse(read(key) ?? "null") as T | null) ?? empty;
+  } catch {
+    return empty;
+  }
+}
+
+/** Partia na jednym telefonie, zapisywana po każdym ruchu: odświeżenie wraca do tego samego hasła i czasu. */
+export function savedLocal(party: SavedParty): LocalMatch | null {
+  const match = stored<LocalMatch | null>(LOCAL_KEY, null);
+  return match?.party === party.key ? match : null;
+}
+export const saveLocal = (match: LocalMatch | null) => write(LOCAL_KEY, match && JSON.stringify(match));
+/** Hasła, które ta impreza widziała już na tym telefonie. */
+export const localUsed = (party: SavedParty): string[] => {
+  const used = stored<{ party: string; words: string[] } | null>(LOCAL_USED_KEY, null);
+  return used?.party === party.key ? used.words : [];
+};
+export const saveLocalUsed = (party: SavedParty, words: string[]) => write(LOCAL_USED_KEY, JSON.stringify({ party: party.key, words }));
+
+/** Numer partii nadaje telefon, żeby mógł ją odwołać także wtedy, gdy odpowiedź na start nie dotrze. */
+export const localId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+export async function startLocal(party: SavedParty, id: string, people: number[]): Promise<void> {
+  const answer = await askParty(`/${party.code}/local`, party.key, { game: "czolko", id, people });
+  if (answer.status === 409 && answer.json?.refusal === "playing") throw new Error("Ktoś z wybranych osób już gra.");
+  if (answer.status === 410) throw new PartyRefusal("ended");
+  if (answer.status !== 200) throw partyError(answer);
+}
+/** Wynik czekający na wysłanie; zostaje w telefonie, dopóki serwer nie odpowie. */
+export interface LocalResult {
+  party: string;
+  id: string;
+  turns: LocalTurn[];
+  seconds: number;
+}
+/** Przerwana partia: znika z sali, a jej gracze mogą zacząć następną. */
+export type LocalOut = LocalResult | { party: string; id: string; stop: true };
+export const localResults = (party: SavedParty) => stored<LocalOut[]>(LOCAL_OUT_KEY, []).filter((r) => r.party === party.key);
+export const queueLocal = (result: LocalOut) => write(LOCAL_OUT_KEY, JSON.stringify([...stored<LocalOut[]>(LOCAL_OUT_KEY, []).filter((r) => r.id !== result.id), result]));
+/** Punkty z serwera, `refused` po odmowie, `stopped` po przerwaniu albo null, gdy trzeba spróbować jeszcze raz. */
+export async function sendLocal(party: SavedParty, out: LocalOut): Promise<LocalRow[] | "refused" | "stopped" | null> {
+  const { id } = out;
+  const { status, json } = await askParty(`/${party.code}/local/${id}`, party.key, "stop" in out ? { stop: true } : { turns: out.turns, seconds: out.seconds });
+  if (![200, 204].includes(status) && ![400, 401, 404, 409, 410].includes(status)) return null;
+  write(LOCAL_OUT_KEY, JSON.stringify(stored<LocalOut[]>(LOCAL_OUT_KEY, []).filter((r) => r.id !== id)));
+  if ("stop" in out) return "stopped";
+  return status === 200 && json ? json.rows : "refused";
+}
+
 /** Nowy stół albo miejsce przy istniejącym; nick i tak nadaje serwer z listy imprezy. */
-export async function sitAtTable(party: SavedParty, table?: string): Promise<Room> {
-  const options = { nick: party.nick, party: party.code, partyKey: party.key };
+export async function sitAtTable(party: SavedParty, table?: string, fixedGame?: string): Promise<Room> {
+  const options = { nick: party.nick, party: party.code, partyKey: party.key, ...(fixedGame && { fixedGame }) };
   try {
     return remember(await (table ? client.joinById(table, options) : client.create("lobby", options)));
   } catch (error) {

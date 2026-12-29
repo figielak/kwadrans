@@ -31,6 +31,8 @@ import { schulte } from "./schulte.ts";
 import { sudoku } from "./sudoku.ts";
 import { simon } from "./simon.ts";
 import { kubki } from "./kubki.ts";
+import { tajniacy } from "./tajniacy.ts";
+import { czolko } from "./czolko.ts";
 import { podrobka } from "./podrobka.ts";
 import { poprawka } from "./poprawka.ts";
 import { sledzenie } from "./sledzenie.ts";
@@ -49,6 +51,12 @@ import { zaslona } from "./zaslona.ts";
 
 export * from "./core.ts";
 export * from "./lobby.ts";
+export {
+  tajniacy, teamsReady as tajniacyTeamsReady,
+  type View as TajniacyView, type Team as TajniacyTeam, type Card as TajniacyCard,
+  SIDE as TAJNIACY_SIDE,
+  TEAM_SECONDS as TAJNIACY_TEAM_SECONDS, CLUE_SECONDS as TAJNIACY_CLUE_SECONDS, GUESS_SECONDS as TAJNIACY_GUESS_SECONDS,
+} from "./tajniacy.ts";
 export * from "./nick.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
@@ -337,6 +345,19 @@ export {
   type View as LicytacjaView,
 } from "./licytacja.ts";
 export {
+  CHECK_SECONDS as CZOLKO_CHECK_SECONDS,
+  COUNTDOWN_SECONDS as CZOLKO_COUNTDOWN_SECONDS,
+  MAX_WORDS as CZOLKO_MAX_WORDS,
+  PLAY_SECONDS as CZOLKO_PLAY_SECONDS,
+  READY_SECONDS as CZOLKO_READY_SECONDS,
+  LOCAL_MAX as CZOLKO_LOCAL_MAX,
+  czolko,
+  type State as CzolkoState,
+  type Move as CzolkoMove,
+  type TurnRecord as CzolkoTurn,
+  type View as CzolkoView,
+} from "./czolko.ts";
+export {
   ANSWER_MAX as PODROBKA_ANSWER_MAX,
   ROUNDS as PODROBKA_ROUNDS,
   SUMMARY_SECONDS as PODROBKA_SUMMARY_SECONDS,
@@ -417,6 +438,8 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [panstwaMiasta.id]: panstwaMiasta,
   [kalambury.id]: kalambury,
   [podrobka.id]: podrobka,
+  [czolko.id]: czolko,
+  [tajniacy.id]: tajniacy,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
   [minigolf.id]: minigolf,
@@ -433,7 +456,7 @@ export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
 export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
 
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
-export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */
 export const partyGameKey = (id: string) => (MINI_GAME_IDS.includes(id) ? "mini" : id);

@@ -294,7 +294,7 @@ export interface GameDot {
  */
 export function GameDots({ dots, square, open, onToggle, compact = false }: { dots: GameDot[]; square: boolean; open: boolean; onToggle?: () => void; compact?: boolean }) {
   // Rząd bierze pełne 48 px dotyku i nie wchodzi pod ikony nad nim (L-11); w zwiniętym nagłówku kropki stoją u góry tego pola.
-  const row = `flex min-h-12 shrink-0 ${compact ? "-mb-1.5 items-start gap-1 self-start pt-1" : "items-center gap-1.5"}`;
+  const row = `flex min-h-12 shrink-0 ${dots.length > 7 ? "gap-0.5 [&>span]:size-7 [&>span>span:first-child]:size-6 [&>span>span:first-child>span]:size-5" : compact ? "-mb-1.5 items-start gap-1 self-start pt-1" : "items-center gap-1.5"}`;
   const body = dots.map((d) => (
         <span
           key={d.id}
