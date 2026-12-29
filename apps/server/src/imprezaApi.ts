@@ -77,7 +77,12 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
   };
   /** Stoły z kimś obecnym, bez id uczestników. */
   const visible = (party: Party): PartyRoom[] =>
-    tables.list(party.id).filter((table) => table.players.some((p) => p.connected)).map(({ members: _, ...table }) => table);
+    tables.list(party.id)
+      .filter(table => table.players.some(p => p.connected))
+      .map(({ code, gameId, phase, free, elapsedMs, players }) => ({
+        code, gameId, phase, free, elapsedMs,
+        players: players.map(({ nick, color, connected }) => ({ nick, color, connected })),
+      }));
 
   /** Partie na jednym telefonie, tylko w pamięci: restart zdejmuje stół z sali, ale wynik i tak przyjmie. */
   const locals = new Map<string, { party: number; people: MemberId[]; at: number; table: string }>();

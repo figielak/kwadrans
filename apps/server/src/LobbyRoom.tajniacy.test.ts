@@ -240,3 +240,70 @@ test("przywrócenie po wyjściu, restarcie i zajęciu koloru nie rozdaje klucza 
   expect(new Set(view(returned).players.map(p => p.color)).size).toBe(5);
   expect(view(returned).seats[1]).toBe(returned.sessionId);
 });
+
+/** Wszystko, co wolno wiedzieć agentowi i widzowi. Nowe pole stanu ma najpierw trafić na tę listę. */
+const PUBLIC = ["active", "captains", "first", "gone", "guessesLeft", "history", "idle", "nonce", "phase", "players", "ready", "remaining", "rev", "revealed", "teams", "won", "words"];
+
+test("w całej partii agent i widz dostają tylko pola z listy, a ukryty układ nic u nich nie zmienia", async () => {
+  const { seats, host, join } = await open(5, "large");
+  start(seats);
+  const spectator = await join(5);
+  await deal(seats);
+  const room = matchMaker.getLocalRoomById(host.roomId) as InstanceType<typeof server.LobbyRoom>;
+  const blind = [...seats.slice(2), spectator];
+  const samePublicView = () => {
+    const match = room["match"]!;
+    const real = match.state as { key: string[]; revealed: unknown[] };
+    const before = blind.map(s => room["viewFor"](s.sessionId));
+    const hidden = real.key.filter((_, i) => !real.revealed[i]).reverse();
+    match.state = { ...real, key: real.key.map((card, i) => real.revealed[i] ? card : hidden.shift()!) };
+    expect(room["viewFor"](host.sessionId).game!.view).not.toEqual(state(host));
+    expect(blind.map(s => room["viewFor"](s.sessionId))).toEqual(before);
+    match.state = real;
+  };
+  samePublicView();
+  clue(seats);
+  samePublicView();
+  const { key, active } = state(host);
+  move(acting(seats), "guess", { index: key!.indexOf(active) });
+  samePublicView();
+  move(acting(seats), "guess", { index: key!.indexOf("assassin") });
+  expect(view(host).phase).toBe("over");
+  samePublicView();
+  const phases = new Set<string>();
+  for (const seat of blind) for (const message of seat.views) {
+    if (!message.game) continue;
+    const seen = message.game.view as TajniacyView;
+    phases.add(seen.phase);
+    expect(Object.keys(seen).sort()).toEqual(PUBLIC);
+  }
+  expect([...phases].sort()).toEqual(["clue", "guess", "over", "teams"]);
+});
+
+test("dwa telefony strzelają naraz: liczy się pierwszy, a zegar po restarcie idzie od tego samego miejsca", async () => {
+  const { seats, host } = await open(6);
+  start(seats);
+  await deal(seats);
+  move(acting(seats), "clue", { word: "skojarzenie", count: 3 });
+  const { key, active, nonce, rev } = state(host);
+  const own = key!.flatMap((card, i) => card === active ? [i] : []);
+  const agents = seats.filter(s => view(s).game!.waitingFor.includes(s.sessionId));
+  expect(agents).toHaveLength(2);
+  for (const [i, agent] of agents.entries()) send(agent, "move", { nonce, rev, type: "guess", index: own[i] });
+  expect(state(host).history.at(-1)!.picks).toEqual([own[0]]);
+  expect(state(host).guessesLeft).toBe(3);
+  const rival = seats.find(s => state(s).teams[s.sessionId] !== active)!;
+  move(rival, "guess", { index: own[1] });
+  move(agents[0], "timeout");
+  expect(state(host).guessesLeft).toBe(3);
+
+  await tick(20_000);
+  const back = await restart(seats);
+  const left = view(back[0]).game!.msLeft!;
+  expect(left).toBeGreaterThan(30_000);
+  expect(left).toBeLessThanOrEqual(40_000);
+  expect(state(back[0])).toMatchObject({ phase: "guess", active, guessesLeft: 3 });
+  await tick(left + 1000);
+  expect(state(back[0])).toMatchObject({ phase: "clue", idle: 0 });
+  expect(state(back[0]).active).not.toBe(active);
+});

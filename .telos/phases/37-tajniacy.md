@@ -88,7 +88,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Tests first for `screens/results.ts` and `tv.ts`. Render two team rows with remaining agents and accessible member lists in `Game.tsx` and `ui.tsx`. Use the shared winner list for the title and personal win feedback. Keep individual party gain and placement. Show the decisive card and why the game ended, even when the other team made the last guess. Never display the hidden remainder of the key.
   Check hall and `ImprezaTv.tsx` with five long winning names. Preserve individual winners and shared first places in other games. Disable rematch below four active seats with a way back to setup.
   Accept: winners, opponents and observer see the same winning side. Each winner gets feedback once. A team victory never reads „Remis”. All ten people can find their outcome.
-- [ ] **37-16 Verify privacy and recovery over the network**
+- [x] **37-16 Verify privacy and recovery over the network**
   New `apps/server/src/LobbyRoom.tajniacy.test.ts` with `roomHarness.ts` and the restart pattern from `impreza.load.test.ts`. Check actual room messages against an allowlist for each role in every phase. Permute unrevealed assignments and verify that agents and spectators receive identical public data. Check hall and TV responses in `imprezaApi.test.ts`.
   Exercise a captain becoming an agent on rematch, reconnection with replaced id, late spectator, restored deadline, simultaneous guesses, invalid client skip, idle stop and rematch. Test `viewFor` directly when a full table has no observer slot.
   Accept: the key reaches only the two captains, the same turn resumes with the correct guesses left and scoring runs once. A restart of the finished table never adds another win.
