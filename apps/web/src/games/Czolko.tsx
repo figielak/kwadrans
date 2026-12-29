@@ -155,7 +155,10 @@ function Forehead({ view, left }: { view: CzolkoView; left: number }) {
             <p className="text-2xl font-bold">Przyłóż telefon do czoła, ekranem do innych</p>
           </div>
         ) : flash ? (
-          <BigWord word="Dobrze!" />
+          // Ruch samego napisu; kolor zmienia się od razu, a następne hasło stoi nieruchomo.
+          <div className="absolute inset-0 animate-[winner-in_0.2s_ease-out]">
+            <BigWord word="Dobrze!" />
+          </div>
         ) : flash === false ? (
           // Kropki, nie słowo: napis widoczny przez ułamek sekundy wyglądał jak kolejne pominięte hasło.
           <div className="absolute inset-0 flex items-center justify-center gap-8" role="img" aria-label="Pominięte">
