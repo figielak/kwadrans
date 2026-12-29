@@ -1,16 +1,16 @@
-<!-- telos-area: commit 2bd0bf149ff67ec3556109719520835888b99758 · 2026-12-29 · paths: apps/server/ -->
+<!-- telos-area: commit 511ffebb3ad6327230dcd3580d28680120b5b717 · 2026-12-29 · paths: apps/server/ -->
 # server
 
 ## Purpose
 Colyseus room, SQLite stats, records, match history and Na ryby, HTTP API.
 
 ## Entry points
-- `apps/server/src/index.ts` — boot: `restoreRooms` before listening, then the sweep of stale parties, `maxPayload` 32 KB, routes
+- `apps/server/src/index.ts` — boot: `restoreRooms` before listening, then stale parties, `maxPayload` 32 KB, routes
 - `apps/server/src/LobbyRoom.ts:150` `saveRooms`, `:156` `restoreRooms`, `:190` `partyTables`, `:194` `closePartyTables`
 - `apps/server/src/LobbyRoom.ts:295` — `onCreate` and message handlers
 - `apps/server/src/LobbyRoom.ts:538` `openParty`, `:593` `snapshot`, `:630` `restore`, `:738` `partyAuth`, `:779` `takeOver`
 - `apps/server/src/LobbyRoom.ts:1047` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1171` `finish`, `:1233` `score` (party points)
-- `apps/server/src/LobbyRoom.ts:1266` `measure` (match history), `:1310` `countEntry`, `:1344` `viewFor` (per-player view)
+- `apps/server/src/LobbyRoom.ts:1266` `measure`, `:1310` `countEntry`, `:1344` `viewFor` (per-player view)
 - Impreza: `apps/server/src/impreza.ts` `openImpreza`, `imprezaApi.ts` `imprezaRouter`; `http.ts` `limiter`, `ipOf`
 - Tests: `roomHarness.ts` (sockets), `impreza.load.test.ts` (whole party)
 - `apps/server/src/stats.ts` — `openStats`: wins, records, record matches, `rooms` table
