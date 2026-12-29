@@ -66,9 +66,9 @@ async function deal(seats: TestSeat[]) {
   for (const seat of seats) move(seat, "ready");
   expect(state(seats[0]).phase).toBe("clue");
 }
-const lead = (seats: TestSeat[]) => state(seats[0]).active === "red" ? seats[0] : seats[1];
-const agent = (seats: TestSeat[]) => state(seats[0]).active === "red" ? seats[2] : seats[3];
-const clue = (seats: TestSeat[]) => move(lead(seats), "clue", { word: "skojarzenie", count: 1 });
+// Przy rewanżu pokój przesuwa miejsca. Telefon wybieramy po aktualnej roli.
+const acting = (seats: TestSeat[]) => seats.find(s => view(s).game!.waitingFor.includes(s.sessionId))!;
+const clue = (seats: TestSeat[]) => move(acting(seats), "clue", { word: "skojarzenie", count: 1 });
 
 test.each(["room", "party"] as const)("%s zachowuje sześć miejsc przed i po restarcie", async kind => {
   const { host, seats, join } = await open(6, kind);
@@ -115,8 +115,8 @@ test("tylko szefowie widzą klucz, strzał rozstrzyga raz, po restarcie trwa ta 
   clue(seats);
   const g = state(host);
   const stale = { nonce: g.nonce, rev: g.rev, type: "guess", index: key.indexOf("assassin") };
-  move(agent(seats), "guess", { index: key.indexOf(g.active) });
-  send(agent(seats), "move", stale);
+  move(acting(seats), "guess", { index: key.indexOf(g.active) });
+  send(acting(seats), "move", stale);
   expect(state(host).guessesLeft).toBe(1);
   const back = await restart(seats);
   expect(state(back[0]).key).toEqual(key);
@@ -124,7 +124,7 @@ test("tylko szefowie widzą klucz, strzał rozstrzyga raz, po restarcie trwa ta 
   expect(state(back[5])).toEqual(state(back[2]));
   expect(state(back[2]).guessesLeft).toBe(1);
   await expect(join(6)).rejects.toThrow();
-  move(agent(back), "pass");
+  move(acting(back), "pass");
   expect(state(back[0]).active).not.toBe(g.active);
 });
 test("brak składu i cztery puste tury nie zapisują wyniku, jedno wygaśnięcie nie zużywa następnej tury", async () => {
@@ -152,7 +152,7 @@ test("5 na 5: pięć wygranych w jednej partii, limit powtórek i brak duplikatu
     const s = state(host);
     expect(JSON.stringify(tables())).not.toContain(s.words[0]);
     clue(seats);
-    move(agent(seats), "guess", { index: s.key!.indexOf("assassin") });
+    move(acting(seats), "guess", { index: s.key!.indexOf("assassin") });
     expect(view(host).phase).toBe("over");
     expect(record).toHaveBeenCalledTimes(round+1);
     expect(record.mock.calls[round][0].players.filter(p => p.won)).toHaveLength(5);
