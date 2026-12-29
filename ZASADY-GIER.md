@@ -2157,19 +2157,15 @@ Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a re
 
 Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie `nonce` i numer tury (`turn`), więc spóźniony ruch nie trafi do następnej tury.
 
-- **Przygotowanie (`ready`, 45 s)**: zgadujący wysyła `start { tilt }`. `tilt: true` oznacza przechylanie, `tilt: false` przyciski u jednej osoby
-  (telefon bez czujnika, brak zgody albo wybór gracza). Po limicie tura przepada z zerem.
+- **Przygotowanie (`ready`, 45 s)**: zgadujący wysyła `start`. Po limicie tura przepada z zerem.
 - **Zgadywanie (`play`, 63 s)**: 3 s odliczania na ekranie i 60 s gry. `mark { index, hit }` zalicza (`hit: true`) albo pomija hasło; `index` to numer hasła w turze,
-  więc powtórzony lub równoczesny ruch niczego nie zmienia. Przy `tilt: true` oznacza tylko zgadujący, przy `tilt: false` tylko klikający (`clicker`).
+  więc powtórzony lub równoczesny ruch niczego nie zmienia. Oznacza tylko klikający (`clicker`), bo zgadujący nie widzi ekranu.
   Klikającym jest osoba, która zgaduje następna; reszta widzi, kto klika, i tylko podpowiada. Dzięki temu jeden rywal odpowiada za przyciski na oczach stołu, a dwie osoby nie klikną naraz.
-  Klikający może cofnąć ostatnie oznaczenie (`undo { index }`, numer cofanego hasła): hasło wraca na ekran. Gdy klikający straci połączenie, telefon kolejnej obecnej osoby przejmuje przyciski (`take`, dozwolone każdemu podpowiadającemu).
+  Klikający może cofnąć ostatnie oznaczenie (`undo { index }`, numer cofanego hasła): hasło wraca na ekran, a po nim to, które już się pokazało. Pokazane hasło nigdy nie wraca do talii. Gdy klikający straci połączenie, telefon kolejnej obecnej osoby przejmuje przyciski (`take`, dozwolone każdemu podpowiadającemu).
   Po zmianie hasła przyciski stoją 700 ms, żeby podwójne dotknięcie nie zaliczyło następnego. Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
 - **Poprawki (`check`, 30 s)**: wszyscy widzą hasła tury. Hasło przerwane przez czas jest na liście jako niezgadnięte. Zgadujący może zmienić każde z nich
   (`fix { index, hit }`), a potem wskazuje osobę, która najlepiej podpowiadała (`best { player }`, nie siebie). Bez zgadniętego hasła wysyła `next`.
   Po limicie hasła zostają tak, jak są, i nikt nie dostaje premii (`next` z kontekstem timeoutu).
-
-Przechylenie: ekran do podłogi to zgadnięte, ekran do sufitu to pominięcie. Liczy się `cos(beta) · cos(gamma)`: powyżej 0,64 (około 40°) ruch się liczy, a następny dopiero po powrocie poniżej 0,35
-i co najmniej 700 ms po poprzednim. Mierzy to klient, bo tylko on ma czujnik; pomyłki poprawia się w `check` na oczach wszystkich.
 
 ### Punkty
 
@@ -2182,13 +2178,13 @@ i co najmniej 700 ms po poprzednim. Mierzy to klient, bo tylko on ma czujnik; po
 | Faza | Zgadujący | Podpowiadający i obserwator |
 |---|---|---|
 | `ready` | bez haseł | bez haseł |
-| `play` | hasło bieżące i następne | hasła tej tury do bieżącego włącznie |
+| `play` | hasła tej tury do bieżącego włącznie | to samo |
 | `check`, `over` | wszystkie hasła tury | to samo |
 
 Wcześniejsze tury są jawne. Talii nie widzi nikt.
 
 **Świadome wyjątki od reguł wspólnych**
-- Telefon zgadującego dostaje hasło, którego ta osoba nie powinna znać, bo to on pokazuje je innym. Następne hasło dostaje od razu, żeby wolna sieć nie opóźniała zmiany.
+- Telefon zgadującego dostaje hasło, którego ta osoba nie powinna znać, bo to on pokazuje je innym.
 - Dźwięk: krótkie sygnały (zgadnięte, pominięte, ostatnie 5 s, koniec) tylko na telefonie zgadującego, z wyłącznikiem. Zgadujący nie widzi ekranu, a przeglądarki na iPhonie nie wibrują.
 
 `waitingFor`: we wszystkich fazach zgadujący, po końcu nikt. Klucz limitu: `nonce:tura:faza`. Najdłuższa partia: 10 × (45 + 63 + 30) s = 23 min.
