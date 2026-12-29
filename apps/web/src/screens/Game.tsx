@@ -1063,7 +1063,9 @@ export function OverActions({ view, me, send, onLeave, stacked = false }: { view
   const wants = seated.filter((p) => p.ready);
   const waiting = seated.filter((p) => !p.ready);
   const iWant = wants.some((p) => p.id === me);
-  const asking = wants.length > 0 && !iWant;
+  // Partia umie skończyć się w mniejszym składzie, niż potrzebuje start (Czółko we dwoje): serwer nie ruszy wtedy rewanżu.
+  const missing = (GAMES[view.gameId ?? ""]?.minPlayers ?? 0) - seated.filter((p) => p.connected).length;
+  const asking = wants.length > 0 && !iWant && missing <= 0;
   const who = `${wants.length === 1 ? wants[0].nick : plural(wants.length, "osoba", "osoby", "osób")} ${wants.length % 10 >= 2 && wants.length % 10 <= 4 ? "chcą" : "chce"} rewanżu`;
   // ZASADY §4: dwie decyzje o grze obok siebie, wypełniona po stronie kciuka jak w solo; prośba rywala stoi w przycisku, więc taca nie rośnie.
   return (
@@ -1078,7 +1080,11 @@ export function OverActions({ view, me, send, onLeave, stacked = false }: { view
         </button>
       )}
       {seatedMe &&
-        (iWant ? (
+        (missing > 0 ? (
+          <div className={half}>
+            <TrayNote>Do rewanżu brakuje {plural(missing, "osoby", "osób", "osób")}</TrayNote>
+          </div>
+        ) : iWant ? (
           // Po własnej prośbie akcji już nie ma: w jej miejscu stoi, na kogo czekamy (DESIGN §4).
           <div className={half}>
             <TrayNote>{waiting.length === 1 ? <>Czekasz na: <b className="wrap-anywhere">{waiting[0].nick}</b></> : `Czekasz na ${plural(waiting.length, "osobę", "osoby", "osób")}`}</TrayNote>

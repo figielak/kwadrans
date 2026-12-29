@@ -1,7 +1,21 @@
 /** Sygnały dla zgadującego, który nie widzi ekranu (drugi wyjątek od trybu cichego, ZASADY-GIER §21). Bez plików, z Web Audio. */
 const KEY = "mg.czolko.dzwiek";
-export const soundOn = () => localStorage.getItem(KEY) !== "0";
-export const setSound = (on: boolean) => localStorage.setItem(KEY, on ? "1" : "0");
+/** Wybór z tej wizyty: działa też, gdy przeglądarka blokuje `localStorage`. */
+let chosen: boolean | null = null;
+export function soundOn() {
+  if (chosen !== null) return chosen;
+  try {
+    return localStorage.getItem(KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+export function setSound(on: boolean) {
+  chosen = on;
+  try {
+    localStorage.setItem(KEY, on ? "1" : "0");
+  } catch {}
+}
 
 let audio: AudioContext | null = null;
 

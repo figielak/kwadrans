@@ -83,7 +83,8 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
       </button>
     </li>
   );
-  const crowded = (view?.tables.length ?? 0) >= PARTY_MAX_TABLES;
+  // Partia na jednym telefonie stoi na sali jak stół, ale serwer jej do limitu nie liczy.
+  const crowded = (view?.tables.filter((t) => !t.phone).length ?? 0) >= PARTY_MAX_TABLES;
 
   return (
     <Screen name="hall" dropped={silent}>

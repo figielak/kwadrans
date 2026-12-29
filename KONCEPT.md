@@ -272,7 +272,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   gdy zmienia się `waitingFor` (albo `key` z `turn`) lub ten sam gracz ma kolejny ruch.
 - Gracze bez miejsca oglądają partię. Nowy gracz dostaje miejsce sam, jeśli gra wybrana i jest wolne.
 - Rewanż po zgodzie wszystkich obecnych grających, kolejność miejsc rotuje (poza mini-grami, gdzie wszyscy grają naraz); do lobby zabiera wszystkich tylko gospodarz.
-  Rozłączony nie blokuje rewanżu: gdy obecnych starcza na grę, rewanż rusza bez niego, a on zostaje w pokoju jako obserwator. W turnieju „Dalej” też liczy tylko obecnych, ale miejsce rozłączonego zostaje.
+  Rozłączony nie blokuje rewanżu: gdy obecnych starcza na grę, rewanż rusza bez niego, a on zostaje w pokoju jako obserwator. Gdy obecnych jest za mało na start gry, zamiast „Rewanżu” stoi notka, ilu osób brakuje. W turnieju „Dalej” też liczy tylko obecnych, ale miejsce rozłączonego zostaje.
 - **Powrót kodem**: kto wchodzi do pokoju kodem pod nickiem rozłączonego gracza (ten sam `nickKey`), przejmuje jego miejsce zamiast wejść jako druga osoba: kolor, rola gospodarza,
   miejsce w partii, punkty i głosy przechodzą na nową sesję (`takeOver` w `LobbyRoom.ts` przepisuje id przez `renameId` z core.ts), a stary token przestaje działać.
   Obecnego gracza o tym samym nicku nikt nie zastąpi. Wygraną w rankingu dostaje jeden wpis na nick, także gdy w partii grają dwie osoby o tym samym nicku.

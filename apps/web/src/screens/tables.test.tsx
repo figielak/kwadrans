@@ -498,6 +498,14 @@ describe("OverActions (07-20)", () => {
     expect(t).toMatch(/Rewanż\s+B chce/);
   });
 
+  test("za mało osób na start: notka zamiast rewanżu, który i tak by nie ruszył", () => {
+    const t = render(view({ gameId: "czolko" }), "a");
+    expect(t).toContain("Do rewanżu brakuje 1 osoby");
+    expect(t).not.toContain("Rewanż ");
+    expect(t).toContain("Inna gra");
+    expect(render(view({ gameId: "czolko", seats: ["a", "b", "c"] }), "a")).toContain("Rewanż");
+  });
+
   test("solo: Jeszcze raz i Wyjdź, bez głosowania", () => {
     const t = render(view({ solo: true }), "a");
     expect(t).toContain("Jeszcze raz");
