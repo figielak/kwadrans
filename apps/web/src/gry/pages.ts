@@ -102,8 +102,8 @@ export const PAGES: Record<string, GamePage> = {
 };
 
 export const LIST = {
-  title: "Gry online ze znajomymi na telefonie | Kwadrans",
-  description: "Statki, Kalambury, Państwa-miasta, Chińczyk i inne gry dla znajomych. Każdy gra na swoim telefonie, wystarczy kod pokoju. Bez konta i instalacji.",
+  title: "Gry na telefon ze znajomymi, bez logowania | Kwadrans",
+  description: "Jedna osoba tworzy pokój, reszta wpisuje kod, każdy gra na swoim telefonie. Kalambury, Statki, Państwa-miasta i inne. Za darmo, bez konta i instalacji.",
   heading: "Gry ze znajomymi",
   lead: "Przy każdej są zasady i zrzuty z partii. W pokoju do wyboru jest więcej gier, także krótkie mini-gry.",
 };
