@@ -69,6 +69,8 @@ import { openStats } from "./stats.ts";
 const RECONNECT_SECONDS = 10 * 60; // telefon śpi między turami
 /** Tyle rozłączony gospodarz trzyma rolę, gdy w pokoju jest ktoś obecny; krótkie zerwanie jej nie zabiera. */
 const HOST_WAIT_MS = 15_000;
+/** Jak często sprawdzać, czy partia trzymająca miejsce rozłączonego już się skończyła. */
+const HOLD_CHECK_MS = 60_000;
 /** Emotki od jednej osoby: seria ma wejść, zalew nie. */
 const REACTS_PER_SECOND = 3;
 const IDLE_MS = 60 * 60 * 1000;
@@ -820,8 +822,16 @@ export class LobbyRoom extends Room {
     // Reszta mogła już zgodzić się na rewanż i czekać tylko na niego.
     this.guarded("rewanż po zerwaniu połączenia", () => this.maybeRematch());
     this.update();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const reconnection = this.allowReconnection(client, RECONNECT_SECONDS);
+      // Partia, która gra dalej bez kogoś, trzyma jego miejsce do końca: uśpiony telefon to nie wyjście.
+      const held = this.holdsSeat(client.sessionId);
+      const reconnection = this.allowReconnection(client, held ? "manual" : RECONNECT_SECONDS);
+      const expire = () => {
+        if (this.holdsSeat(client.sessionId)) timer = setTimeout(expire, HOLD_CHECK_MS);
+        else reconnection.reject();
+      };
+      if (held) timer = setTimeout(expire, RECONNECT_SECONDS * 1000);
       this.awaitingReturn.set(client.sessionId, { client, reconnection });
       await reconnection;
       player.connected = true;
@@ -830,8 +840,13 @@ export class LobbyRoom extends Room {
     } catch {
       return false;
     } finally {
+      clearTimeout(timer);
       this.awaitingReturn.delete(client.sessionId);
     }
+  }
+
+  private holdsSeat(id: string) {
+    return !this.closing && this.phase === "playing" && this.seats.includes(id) && !!this.match?.def.leave;
   }
 
   /** Zamknięcie serwera: kod, po którym SDK klienta samo próbuje wrócić, zamiast pokazać koniec połączenia. */
@@ -856,12 +871,30 @@ export class LobbyRoom extends Room {
       this.seats = this.seats.filter((s) => s !== id);
       // Walkower: w grze 1v1 wygrywa ten, kto został. W turnieju gra przepada bez punktów, a turniej trwa.
       if (this.phase === "playing") {
+        if (this.goOn(id)) return;
         const walkover = this.seats.length === 1 && !this.tournament;
         this.finish(walkover ? { winner: this.seats[0] } : {}, walkover ? "walkover" : "aborted");
       }
       else if (this.vote) this.voteAfterLeave(id);
       else this.maybeRematch();
     }
+  }
+
+  /** Partia toczy się dalej bez osoby, która wyszła, gdy gra to umie i zostały co najmniej dwie. */
+  private goOn(id: string) {
+    const { match } = this;
+    if (!match?.def.leave || this.seats.length < 2) return false;
+    let done = false;
+    this.guarded("wyjście z trwającej partii", () => {
+      const keyBefore = match.def.turn?.(match.state).key;
+      const state = match.def.leave!(match.state, id, match.rng);
+      const result = match.def.isOver(state);
+      match.state = state;
+      done = true;
+      if (result) this.finish(result);
+      else if (match.def.turn?.(state).key !== keyBefore) this.startTurnTimer();
+    });
+    return done;
   }
 
   /** Wyłączenie serwera (onBeforeShutdown) i bezczynność (touch) zamykają pokój tędy. Kto wtedy odpada, nie wyszedł:

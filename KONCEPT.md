@@ -211,6 +211,7 @@ interface GameDefinition<State, Move> {
   playerView(state: State, player: PlayerId): unknown; // ukrywanie informacji; obserwator dostaje ""
   isOver(state: State): { winner?: PlayerId; ranking?: PlayerId[]; places?: Record<PlayerId, number> } | null; // places: równe dalsze miejsca (Szybki Chińczyk)
   places?(state: State): Record<PlayerId, number>; // mini-gry i gry główne z remisami: miejsca po końcu (od 1, remis = to samo); punkty turnieju
+  leave?(state: State, player: PlayerId, rng: Rng): State; // ktoś wyszedł w trakcie, reszta (2+) gra dalej; brak pola: wyjście kończy partię
   waitingFor(state: State): PlayerId[]; // jedna osoba albo kilka w fazie równoczesnej; [] po końcu
   turnSeconds?: number;                 // limit tury
   turn?(state: State): { key: string; seconds: number }; // limit zależny od fazy, licznik od nowa przy zmianie key
@@ -289,6 +290,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
 - Limit tury: 60 s w większości gier; limity pozostałych w tabeli `ZASADY-GIER.md`. Państwa-miasta i Kalambury mają limit per faza.
 - Gdy gracz z miejscem zniknie z pokoju w trakcie partii (wyjdzie sam albo nie wróci w 10 minut), partia się kończy:
   jeśli został jeden gracz, wygrywa walkowerem; przy większej liczbie kończy się bez zwycięzcy.
+  Wyjątkiem jest gra z polem `leave` (dziś Czółko): gdy zostają co najmniej dwie osoby, partia toczy się dalej i kończy normalnym wynikiem. Miejsce rozłączonego trwa tam do końca partii, także po 10 minutach, a celowe wyjście zwalnia je od razu.
 - Lobby: gospodarz wybiera grę i daje start, goście potwierdzają gotowość albo wskazują, w co chcą grać (`wish`, tylko w lobby, `null` kasuje, jedno życzenie na osobę;
   widać je jako kółko z inicjałem przy grze, a u gospodarza także w tacy („Goście chcą zagrać”, dotknięcie wybiera grę); gość ma w tacy swoje życzenie i „Cofnij”; `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
   zwija się do paska u góry. Gracze to zawsze rząd awatarów (kolory rozwija dotknięcie własnego, przy wolnym miejscu „Zaproś”); każdy może zmienić swój kolor

@@ -37,6 +37,11 @@ export interface GameDefinition<State, Move> {
   isOver(state: State): GameResult | null;
   /** Miejsca po końcu gry (od 1, remis = to samo miejsce): mini-gry i gry główne z remisami. Turniej liczy z nich punkty. */
   places?(state: State): Record<PlayerId, number>;
+  /**
+   * Ktoś z miejscem wyszedł w trakcie: stan, w którym reszta (co najmniej dwie osoby) gra dalej bez niego.
+   * Taka gra trzyma też miejsce rozłączonego do końca partii. Brak pola: wyjście kończy partię wszystkim.
+   */
+  leave?(state: State, player: PlayerId, rng: Rng): State;
   /** Na kogo czekamy (ruch po kolei: jedna osoba; faza równoczesna: kilka); [] po końcu gry. */
   waitingFor(state: State): PlayerId[];
   /** Limit czasu tury; po nim platforma wykonuje timeoutMove za gracza. */

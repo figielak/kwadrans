@@ -4,6 +4,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import { StickyBar, TrayNote } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
+import { wordDelay } from "./czolkoLokalna.ts";
 import { play, setSound, soundOn, unlockSound } from "./czolkoSound.ts";
 
 /** Błysk po oznaczeniu; następne hasło stoi od razu, gdy kolor zgaśnie. */
@@ -216,9 +217,6 @@ function Forehead({ view, left, send }: { view: CzolkoView; left: number; send?:
   );
 }
 
-/** Odsłona haseł po turze: co 40 ms, a przy długiej liście gęściej, żeby całość zmieściła się w 0,6 s. */
-export const wordDelay = (i: number, count: number) => Math.round(i * Math.min(40, 380 / Math.max(1, count)));
-
 /** Lista haseł tury; u zgadującego w poprawkach każde da się przełączyć, także w trakcie odsłony (`reveal`). */
 function Words({ words, marks, onFix, reveal = false }: { reveal?: boolean; words: string[]; marks: boolean[]; onFix?: (index: number, hit: boolean) => void }) {
   return (
@@ -395,7 +393,7 @@ function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoV
 function CheckMine({ view, me, players, color, plain, covered, send }: { view: CzolkoView; me: string; players: LobbyPlayer[]; color: string; plain: boolean; covered: boolean; send: Send }) {
   const [pick, setPick] = useState<string | null>(null);
   const count = view.marks.filter(Boolean).length;
-  const others = view.players.filter((id) => id !== me);
+  const others = view.players.filter((id) => id !== me && !view.gone?.includes(id));
   return (
     <>
       <div className="px-1">
@@ -461,7 +459,10 @@ export function Turns({ view, nick }: { view: CzolkoView; nick: (id: string) => 
 
 export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
   const send: Send = (move) => onMove({ nonce: view.nonce, turn: view.turn, ...move } as CzolkoMove);
-  const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
+  // Kto wyszedł, znika z pokoju, a jego tury dalej są na liście: nick zostaje z ostatniego widoku.
+  const nicks = useRef(new Map<string, string>());
+  for (const p of players) nicks.current.set(p.id, p.nick);
+  const nick = (id: string) => nicks.current.get(id) ?? "Gracz";
   const color = players.find((p) => p.id === me)?.color ?? "var(--color-fg-muted)";
   const mine = view.guesser === me && view.phase !== "over";
   const seated = view.players.includes(me);
@@ -496,7 +497,7 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
           {onePhone && <h1 key={view.turn} className="screen-title animate-[row-in_0.22s_var(--ease-settle)] wrap-anywhere">Podaj telefon: {nick(view.guesser)}</h1>}
           {last && (!mine || onePhone) && <LastTurn key={view.turn} turn={last} nick={nick} />}
           {mine ? (
-            <Ready key={view.turn} color={color} clicker={nick(view.players[(view.turn + 1) % view.players.length])} send={send} onSkip={onePhone?.onSkip} />
+            <Ready key={view.turn} color={color} clicker={nick(view.next)} send={send} onSkip={onePhone?.onSkip} />
           ) : (
             <div className="tile flex flex-col gap-2 p-4">
               <p className="text-xl font-bold wrap-anywhere">Teraz zgaduje {nick(view.guesser)}</p>

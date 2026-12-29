@@ -14,6 +14,7 @@ Czółko (`czolko`): one person holds the phone to their forehead and guesses th
 - **Passing** costs nothing but time, and a passed word does not come back.
 - **Marking** (user, 2026-12-29): no tilt. The next guesser marks every word (`clicker`), can undo the last one, and another clue giver takes over (`take`) when they disconnect. Tilt was built and removed: it needs HTTPS and permission, and one person with undo replaces it. Tasks below that mention tilt or a sensor no longer apply.
 - **One phone without tilt** (2026-12-29): the next guesser taps the buttons on the screen at the forehead; `ready` and `check` have no limit there, „Pomiń turę” skips a person who left.
+- **Leaving never ends the match for the rest** (user, 2026-12-29): `GameDefinition.leave`, used by Czółko; a disconnected seat is held until the end of the match. Meant also for 37 and 38.
 - **Mistakes are fixed in `check`**, visible to everybody: the guesser can switch any word shown in this turn, also the last one that time cut off. This replaces any argument with the sensor.
 - **Limits**: `ready` 45 s (timeout: the turn is skipped with 0), `play` 63 s (3 s countdown on the client + 60 s), `check` 30 s (timeout: words stay as marked, nobody gets the bonus).
 - **Secrecy, a deliberate exception**: during `play` the guesser's phone must receive the word, because it shows it to the others. It also gets the next one, so a slow network never delays a change. Nobody else gets the next word, and nobody gets any word in `ready`.

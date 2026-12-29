@@ -54,3 +54,6 @@ export const usedWords = (used: string[], { state }: LocalMatch): string[] => [.
 
 /** Rewanż: zaczyna kolejna osoba, a kolejność przy stole zostaje. */
 export const rotate = <T,>(list: T[]): T[] => [...list.slice(1), ...list.slice(0, 1)];
+
+/** Odsłona haseł po turze: co 40 ms, a przy długiej liście gęściej, żeby całość zmieściła się w 0,6 s. */
+export const wordDelay = (i: number, count: number) => Math.round(i * Math.min(40, 380 / Math.max(1, count)));

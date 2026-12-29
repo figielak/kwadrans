@@ -501,7 +501,7 @@ Gra jest gotowa, gdy w `/dev` (`/dev?n=...` dla większej liczby graczy) przesz�
   (limit pokoju to 6 osób: gdy maksimum graczy to 6, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez siódmego połączenia; obserwatora na żywo przy minimum),
 - [ ] odświeżenie strony w każdej fazie,
 - [ ] dobiegnięcie limitu tury w każdej fazie,
-- [ ] wyjście gracza w trakcie (walkower),
+- [ ] wyjście gracza w trakcie (walkower albo dalsza gra bez niego, gdy gra ma `leave`),
 - [ ] remis, rewanż i powrót do lobby,
 - [ ] wynik w rankingu na stronie głównej (mini-gra: na ekranie „Rekordy” i w panelu po partii),
 - [ ] ekran 360×640, w wiadomościach WebSocket nie ma ukrytych danych,

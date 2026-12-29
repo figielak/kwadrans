@@ -960,6 +960,7 @@ function Progress({ done, total, color }: { done: number; total: number; color?:
 function leaveEffect(view: RoomView, me: string) {
   if (!view.seats.includes(me)) return "Partia potoczy się dalej bez Ciebie.";
   if (view.tournament) return `Ta gra ${view.tournament.cup ? "Igrzysk" : "turnieju"} przepadnie bez punktów.`;
+  if (view.seats.length > 2 && GAMES[view.gameId!]?.leave) return "Reszta gra dalej. Nie wrócisz już na swoje miejsce w tej partii.";
   return view.seats.length === 2 ? "Rywal wygra walkowerem." : "Partia skończy się bez zwycięzcy.";
 }
 

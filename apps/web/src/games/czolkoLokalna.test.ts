@@ -1,6 +1,6 @@
 import { CZOLKO_COUNTDOWN_SECONDS, CZOLKO_PLAY_SECONDS, localPlaces, PARTY_ACTIONS } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
-import { actLocal, type LocalMatch, localSeconds, localTurns, newLocal, rotate, skipLocal, tickLocal, usedWords } from "./czolkoLokalna.ts";
+import { actLocal, type LocalMatch, localSeconds, localTurns, newLocal, rotate, skipLocal, tickLocal, usedWords, wordDelay } from "./czolkoLokalna.ts";
 
 // 36-09: partia na jednym telefonie. Zasady sprawdza czolko.test.ts, tu są zegar, używane hasła i to, co idzie na serwer.
 const PLAY_MS = (CZOLKO_COUNTDOWN_SECONDS + CZOLKO_PLAY_SECONDS) * 1000;
@@ -63,9 +63,7 @@ describe("Czółko na jednym telefonie", () => {
   test("w rewanżu zaczyna następna osoba", () => expect(rotate([1, 2, 3])).toEqual([2, 3, 1]));
 });
 
-test("odsłona haseł mieści się w 0,6 s także przy pełnej liście", async () => {
-  Object.assign(globalThis, { location: { hostname: "localhost", origin: "http://localhost", search: "", hash: "" } });
-  const { wordDelay } = await import("./Czolko.tsx");
+test("odsłona haseł mieści się w 0,6 s także przy pełnej liście", () => {
   for (const n of [1, 5, 12, 60]) expect(wordDelay(n - 1, n) + 220).toBeLessThanOrEqual(600);
   expect(wordDelay(1, 5)).toBe(40);
 });

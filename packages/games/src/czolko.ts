@@ -48,15 +48,24 @@ export interface State {
   /** Zgadnięte (true) albo nie, po jednym na oznaczone hasło. */
   marks: boolean[];
   history: TurnRecord[];
+  /** Kto wyszedł z partii: nie zgaduje, nie klika i nie ma miejsca w wynikach. Brak pola: nikt. */
+  gone?: PlayerId[];
 }
 
-export type View = Omit<State, "pile"> & { guesser: PlayerId; totals: Record<PlayerId, number> };
+export type View = Omit<State, "pile"> & { guesser: PlayerId; next: PlayerId; totals: Record<PlayerId, number> };
 
 /** Tur w partii: do pięciu osób każdy zgaduje dwa razy. */
 export const turnsFor = (people: number) => people * (people <= 5 ? 2 : 1);
 
 const guesserOf = (s: State) => s.players[s.turn % s.players.length];
-const nextOf = (s: State) => s.players[(s.turn + 1) % s.players.length];
+const isGone = (s: State, player: PlayerId) => s.gone?.includes(player) ?? false;
+const presentOf = (s: State) => s.players.filter((p) => !isGone(s, p));
+/** Pierwsza obecna osoba po zgadującym: ona oznacza hasła. */
+function nextOf(s: State): PlayerId {
+  const at = s.turn % s.players.length;
+  const after = [...s.players.slice(at + 1), ...s.players.slice(0, at)];
+  return after.find((p) => !isGone(s, p)) ?? after[0];
+}
 const hitsOf = (s: State) => s.marks.filter(Boolean).length;
 const bonusFor = (count: number) => Math.ceil(count / 2);
 const compare = (a: number, b: number) => b - a;
@@ -93,8 +102,15 @@ function close(s: State, best: PlayerId | null): State {
     best,
     bonus: best === null ? 0 : bonusFor(count),
   };
-  const last = s.turn === s.turns - 1;
-  return { ...s, history: [...s.history, record], turn: last ? s.turn : s.turn + 1, phase: last ? "over" : "ready", clicker: null, words: [], marks: [] };
+  return advance({ ...s, history: [...s.history, record] });
+}
+
+/** Tura następnej obecnej osoby; gdy takiej już nie ma, koniec partii. */
+function advance(s: State): State {
+  let turn = s.turn + 1;
+  while (turn < s.turns && isGone(s, s.players[turn % s.players.length])) turn++;
+  const over = turn >= s.turns;
+  return { ...s, turn: over ? s.turn : turn, phase: over ? "over" : "ready", clicker: null, words: [], marks: [] };
 }
 
 const stamp = { nonce: z.number().int().min(0), turn: z.number().int().min(0) };
@@ -136,7 +152,7 @@ export const czolko: GameDefinition<State, Move> = {
   },
 
   validateMove: (s, player, move, context) => {
-    if (s.phase === "over" || !s.players.includes(player) || !moveSchema.safeParse(move).success) return false;
+    if (s.phase === "over" || !presentOf(s).includes(player) || !moveSchema.safeParse(move).success) return false;
     if (move.nonce !== s.nonce || move.turn !== s.turn) return false;
     const mine = player === guesserOf(s);
     const fromClock = context?.source === "timeout";
@@ -154,7 +170,7 @@ export const czolko: GameDefinition<State, Move> = {
       case "fix":
         return s.phase === "check" && mine && move.index < s.marks.length && s.marks[move.index] !== move.hit;
       case "best":
-        return s.phase === "check" && mine && hitsOf(s) > 0 && move.player !== player && s.players.includes(move.player);
+        return s.phase === "check" && mine && hitsOf(s) > 0 && move.player !== player && presentOf(s).includes(move.player);
       case "next":
         return s.phase === "check" && mine && (fromClock || hitsOf(s) === 0);
     }
@@ -190,11 +206,20 @@ export const czolko: GameDefinition<State, Move> = {
   playerView: (s): View => {
     const { pile, ...open } = s;
     const words = s.phase === "play" ? s.words.slice(0, s.marks.length + 1) : s.words;
-    return { ...open, words, guesser: guesserOf(s), totals: scoreTurns(s.players, s.history) };
+    return { ...open, words, guesser: guesserOf(s), next: nextOf(s), totals: scoreTurns(s.players, s.history) };
   },
 
-  isOver: (s) => (s.phase === "over" ? rankResults(s.players, scoreTurns(s.players, s.history), compare) : null),
-  places: (s) => rankPlaces(s.players, scoreTurns(s.players, s.history), compare),
+  isOver: (s) => (s.phase === "over" ? rankResults(presentOf(s), scoreTurns(s.players, s.history), compare) : null),
+  places: (s) => rankPlaces(presentOf(s), scoreTurns(s.players, s.history), compare),
+  leave: (s, player) => {
+    if (s.phase === "over" || !presentOf(s).includes(player)) return s;
+    const left = { ...s, gone: [...(s.gone ?? []), player] };
+    // Hasła przerwanej tury stół już widział, więc nie wracają do talii.
+    if (player === guesserOf(s)) return advance(left);
+    if (player === s.clicker) return { ...left, clicker: nextOf(left) };
+    // Ostatnie tury mogły należeć już tylko do nieobecnych, ale bieżąca trwa do końca.
+    return left;
+  },
   waitingFor: (s) => (s.phase === "over" ? [] : [guesserOf(s)]),
   turn: (s) => ({
     key: `${s.nonce}:${s.turn}:${s.phase}`,

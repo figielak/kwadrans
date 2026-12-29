@@ -2167,6 +2167,12 @@ Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie 
   (`fix { index, hit }`), a potem wskazuje osobę, która najlepiej podpowiadała (`best { player }`, nie siebie). Bez zgadniętego hasła wysyła `next`.
   Po limicie hasła zostają tak, jak są, i nikt nie dostaje premii (`next` z kontekstem timeoutu).
 
+### Ktoś znika
+
+- **Zablokowany telefon albo inna aplikacja**: miejsce, punkty i kolejność zostają do końca partii, bez limitu 10 minut. Tura takiej osoby przepada po 45 s z zerem, a premię za podpowiedzi dalej może dostać. Po powrocie gra na swoim miejscu.
+- **Celowe wyjście** (`leave`): partia toczy się dalej, dopóki zostają dwie osoby. Tury tej osoby znikają, nie da się jej wskazać i nie ma jej w wynikach, a premie, które przyznała, zostają. Gdy wychodzi zgadujący, zaczyna się tura następnej osoby;
+  gdy klikający, przyciski dostaje następna obecna osoba. Gdy zostaje jedna osoba, wygrywa walkowerem.
+
 ### Punkty
 
 - Zgadujący: 1 pkt za każde zgadnięte hasło. Najlepiej podpowiadający: połowa zgadniętych haseł tej tury, w górę.
