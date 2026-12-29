@@ -49,7 +49,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   In `packages/games/src/tajniacy.ts` implement pre-deal selection and confirmation for 4-10 seats. Lock the roster before drawing from the supplied RNG. Sample one board without replacement and independently shuffle the assignments for the randomly chosen starting colour. Save both in JSON.
   Build `playerView` from public fields and add the private overlay only for the two locked captain ids. Expose clue history, remaining counts and revealed identities, never the seed, hidden assignments or draw order. Keep the clock readable from public fields.
   Accept: selection, distribution, secrecy and JSON tests from 37-02 pass, including identical public views when only hidden cells are permuted.
-- [ ] **37-06 Resolve turns, endings and interruptions**
+- [x] **37-06 Resolve turns, endings and interruptions**
   Finish `tajniacy.ts` with server-validated clue, guess, pass and timeout actions. Check victory before switching turns. Keep one deadline per decision, independent of how many agents may act. In `apps/server/src/LobbyRoom.ts` ensure the timeout loop cannot act on a new decision with an old waiting list. Route idle stops through the existing unscored interruption path.
   Export the view and prefixed constants in `index.ts`, register in `GAMES` and `PARTY_GAME_IDS`. Replace six-element fixtures in `index.test.ts` and `zapis.test.ts` with generated ids. Include eager moves through selection, clue and guessing with ten distinct players.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/tajniacy.test.ts src/index.test.ts src/zapis.test.ts` passes with every phase exercised.
@@ -57,11 +57,11 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Extend `apps/server/src/LobbyRoom.impreza.test.ts` and `LobbyRoom.restore.test.ts` with `roomHarness.ts`. Cover creation without membership, bogus size/game options, room and ordinary table at 6, dedicated table at 10, invitations, observer seats, concurrent final joins, disconnects, host transfer and restoring a full table.
   Try changing game, clearing the pick, voting, starting each series, taking an occupied colour or using a large-table colour in a normal room.
   Accept: only the new large-table behaviours fail before 37-08. Existing solo, regular table and room tests keep their expectations.
-- [ ] **37-08 Open and restore a dedicated table**
+- [x] **37-08 Open and restore a dedicated table**
   `packages/games/src/lobby.ts` and `index.ts` provide capacity, a ten-colour party palette extending the six and the validated colour schema. Expose the fixed game in `RoomView.party` and the saved party descriptor. Derive capacity from the authorised table type, never a client number.
   In `apps/server/src/LobbyRoom.ts` set `maxClients` on create and restore, preselect the game, cap `maxSeats`, auto-seating and picks by both limits, and use actual capacity for `partyTable().free`. Guard every path from 37-07, including `quickSeries`. Default old snapshots to six. Keep normal table selection and one-phone play intact.
   Accept: 37-07 passes. After restart ten members reclaim distinct seats and colours, and a freed place can be filled once.
-- [ ] **37-09 Record one match for all winners**
+- [x] **37-09 Record one match for all winners**
   Tests first in `apps/server/src/stats.test.ts`, `LobbyRoom.history.test.ts` and `LobbyRoom.impreza.test.ts`. Adapt `LobbyRoom.finish`, `measure`, room scores and `stats.record` to process winning seats in one batch. Keep the existing duplicate-nick policy and one participation per seat. Never call the whole-match recorder once per winner.
   Reuse `placesFromResult`, `score` and `partyPoints`. Check party standings, evening points, profile, history and ranking, including a last enemy agent, assassin, repeat cap, excluded leaver, idle stop and restart after scoring.
   Accept: a 5 vs 5 win creates one match, ten player rows, five wins and party gains of 4 for each winner and 1 for each opponent. Existing games still pass.

@@ -130,12 +130,12 @@ export function openStats(path: string) {
     ryby: openRyby(db, transaction),
     impreza: openImpreza(db, transaction),
 
-    record(gameId: string, nicks: string[], winner: string) {
+    record(gameId: string, nicks: string[], winner: string | string[]) {
       const at = Date.now();
       // Dwie osoby o tym samym nicku to w rankingu jedna osoba: wygraną dostaje jeden wpis, nie oba.
-      const winnerAt = nicks.indexOf(winner);
+      const winnerAt = new Set((typeof winner === "string" ? [winner] : winner).map(nick => nicks.indexOf(nick)));
       transaction(() => {
-        nicks.forEach((nick, i) => insert.run(gameId, nick, Number(i === winnerAt), at));
+        nicks.forEach((nick, i) => insert.run(gameId, nick, Number(winnerAt.has(i)), at));
       });
     },
 

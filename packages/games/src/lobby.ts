@@ -9,6 +9,9 @@ import type { EveningRow, EveningTitle } from "./wieczor.ts";
 export const PLAYER_COLORS = ["#3b9eff", "#ffc53d", "#46a758", "#8e7cff", "#0ac5b3", "#f76fbe"] as const;
 
 export const MAX_PLAYERS = PLAYER_COLORS.length;
+/** Dodatkowe kolory są dostępne wyłącznie przy dużym stole. */
+export const TABLE_COLORS = [...PLAYER_COLORS, "#e690ff", "#97d444", "#5ed7ff", "#e7d6a5"] as const;
+export const roomColors = (fixedGame?: string) => fixedGame ? TABLE_COLORS : PLAYER_COLORS;
 export const NICK_MAX = 16;
 /** Limit instrukcji mini-gry przy 2+ grających; jedna osoba czeka na Start bez odliczania. */
 export const INTRO_SECONDS = 15;
@@ -36,7 +39,7 @@ export interface RoomView {
   /** Pokój gry solo z ekranu głównego: jeden gracz, od razu mini-gra, bez lobby, kodu i wpisu w ostatnich pokojach. */
   solo: boolean;
   /** Impreza, do której należy stół; null w zwykłym pokoju. */
-  party: { code: string; name: string; mine: PartyMine | null } | null;
+  party: { code: string; name: string; fixedGame?: string; mine: PartyMine | null } | null;
   gameId: string | null;
   /** Tryb wybranej gry (id z `modes`); null, gdy gra nie ma trybów. */
   mode: string | null;
@@ -111,7 +114,7 @@ export const ROOM_MESSAGES = {
   pickMode: z.object({ mode: z.string() }),
   toggleSeat: z.object({ id: z.string() }),
   kick: z.object({ id: z.string() }),
-  pickColor: z.object({ color: z.enum(PLAYER_COLORS) }),
+  pickColor: z.object({ color: z.enum(TABLE_COLORS) }),
   ready: z.object({ ready: z.boolean() }),
   start: z.unknown(),
   // „Start” na ekranie instrukcji mini-gry.
