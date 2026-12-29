@@ -53,7 +53,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Finish `tajniacy.ts` with server-validated clue, guess, pass and timeout actions. Check victory before switching turns. Keep one deadline per decision, independent of how many agents may act. In `apps/server/src/LobbyRoom.ts` ensure the timeout loop cannot act on a new decision with an old waiting list. Route idle stops through the existing unscored interruption path.
   Export the view and prefixed constants in `index.ts`, register in `GAMES` and `PARTY_GAME_IDS`. Replace six-element fixtures in `index.test.ts` and `zapis.test.ts` with generated ids. Include eager moves through selection, clue and guessing with ten distinct players.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/tajniacy.test.ts src/index.test.ts src/zapis.test.ts` passes with every phase exercised.
-- [ ] **37-07 Test large table boundaries**
+- [x] **37-07 Test large table boundaries**
   Extend `apps/server/src/LobbyRoom.impreza.test.ts` and `LobbyRoom.restore.test.ts` with `roomHarness.ts`. Cover creation without membership, bogus size/game options, room and ordinary table at 6, dedicated table at 10, invitations, observer seats, concurrent final joins, disconnects, host transfer and restoring a full table.
   Try changing game, clearing the pick, voting, starting each series, taking an occupied colour or using a large-table colour in a normal room.
   Accept: only the new large-table behaviours fail before 37-08. Existing solo, regular table and room tests keep their expectations.
