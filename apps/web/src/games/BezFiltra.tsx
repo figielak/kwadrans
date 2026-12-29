@@ -26,15 +26,15 @@ export const beforeVerdict = (view: BezFiltraView): BezFiltraView =>
 /** Im krótszy żart, tym większy; najdłuższe teksty (69 znaków) mieszczą się na 360 px. */
 const heroSize = (text: string) => (text.length <= 18 ? "text-4xl" : text.length <= 42 ? "text-3xl" : "text-2xl");
 
-/** Czarna karta z pytaniem. `hero`: główny element ekranu, inaczej pasek nad odpowiedziami. */
-function Prompt({ view, nick, hero = false }: { view: BezFiltraView; nick: Props["nick"]; hero?: boolean }) {
+/** Czarna karta z pytaniem. `hero`: główny element ekranu, inaczej pasek nad odpowiedziami; `tight`: samo pytanie, gdy pod nim musi się zmieścić pięć odpowiedzi. */
+function Prompt({ view, nick, hero = false, tight = false }: { view: BezFiltraView; nick: Props["nick"]; hero?: boolean; tight?: boolean }) {
   return (
-    <section className={`bf-black flex flex-col justify-between gap-3 px-4 py-3.5 ${hero ? "min-h-56 -rotate-1" : ""}`} aria-label="Pytanie">
-      <h2 className={`font-extrabold tracking-tight text-balance wrap-break-word ${hero ? `${heroSize(view.prompt)} leading-[1.1]` : "text-xl leading-tight"}`}>{view.prompt}</h2>
-      <p className="flex items-baseline justify-between gap-3 text-xs font-semibold opacity-70">
+    <section className={`bf-black flex flex-col justify-between gap-3 px-4 ${tight ? "py-2.5" : "py-3.5"} ${hero ? "min-h-56 -rotate-1" : ""}`} aria-label="Pytanie">
+      <h2 className={`font-extrabold tracking-tight text-balance wrap-break-word ${hero ? `${heroSize(view.prompt)} leading-[1.1]` : tight ? "text-lg leading-tight" : "text-xl leading-tight"}`}>{view.prompt}</h2>
+      {!tight && <p className="flex items-baseline justify-between gap-3 text-xs font-semibold opacity-70">
         <span className="shrink-0">Runda {view.round} z {view.players.length * BEZ_FILTRA_ROTATIONS}</span>
         <span className="min-w-0 truncate">Sędzia: {nick(view.judge)}</span>
-      </p>
+      </p>}
     </section>
   );
 }
@@ -218,8 +218,8 @@ function Pick({ view, me, nick, color, onMove, dropped }: Props) {
   const locked = sent || dropped;
   return (
     <>
-      <Prompt view={view} nick={nick} />
-      <ol className="flex flex-1 flex-col gap-2 pb-1" aria-label="Anonimowe odpowiedzi">
+      <Prompt view={view} nick={nick} tight />
+      <ol className="flex flex-1 flex-col gap-1.5 pb-1" aria-label="Anonimowe odpowiedzi">
         {view.answers.map((text, index) => {
           const number = index + 1;
           const selected = slot === number;
@@ -228,7 +228,7 @@ function Pick({ view, me, nick, color, onMove, dropped }: Props) {
               <button
                 type="button"
                 aria-pressed={selected}
-                className={`bf-hand paper-card flex min-h-12 w-full items-center gap-3 px-3.5 py-1.5 text-left text-base leading-tight font-bold ${selected ? "bf-selected" : slot ? "opacity-75" : ""}`}
+                className={`bf-hand paper-card flex min-h-12 w-full items-center gap-3 px-3.5 py-1.5 text-left text-[15px] leading-tight font-bold ${selected ? "bf-selected" : slot ? "opacity-75" : ""}`}
                 disabled={locked}
                 onClick={() => {
                   setSlot(number);
