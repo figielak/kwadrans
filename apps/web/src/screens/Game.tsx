@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, ArrowUp, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
+import { BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, type CzolkoView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -10,6 +10,7 @@ import { Kalambury } from "../games/Kalambury.tsx";
 import { PanstwaMiasta } from "../games/PanstwaMiasta.tsx";
 import { KropkiIKreski } from "../games/KropkiIKreski.tsx";
 import { Labirynt } from "../games/Labirynt.tsx";
+import { Czolko } from "../games/Czolko.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
 import { Poprawka } from "../games/Poprawka.tsx";
 import { Kapsle } from "../games/Kapsle.tsx";
@@ -68,11 +69,12 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
   },
   kalambury: totals,
   podrobka: totals,
+  czolko: totals,
   "panstwa-miasta": totals,
 };
 
 /** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
-const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "wyscig-kurczakow", "poprawka"]);
+const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "wyscig-kurczakow", "poprawka", "czolko"]);
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
@@ -121,7 +123,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Reakcje: u grającego w mini-grze czekają do końca pomiaru, więc nic nie rusza się w trakcie.
   const [reactionStore] = useState(createReactionStore);
   useEffect(() => watchReact(room, (m) => reactionStore.showReaction(m)), [room, reactionStore]);
-  const measuring = def.minPlayers === 1 && view.phase === "playing" && seated && myTurn;
+  // W Czółku tak samo: emotka zasłoniłaby hasło na telefonie przy czole.
+  const forehead = def.id === "czolko" && (game.view as CzolkoView).phase === "play";
+  const measuring = (def.minPlayers === 1 || forehead) && view.phase === "playing" && seated && myTurn;
   useEffect(() => reactionStore.setHeld(measuring), [measuring, reactionStore]);
   const reactable = canReact({ mini: def.minPlayers === 1, phase: view.phase, seated, waiting: myTurn, people: view.players.length });
   const react = (index: number) => send("react", { index });
@@ -427,9 +431,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       : myTurn
         ? simultaneous
           ? myPhaseTitle(def.id, game.view, def.name, def.minPlayers === 1) // wszyscy działają naraz, więc to nie jest niczyj „ruch”
-          : "Twój ruch"
+          : def.id === "czolko" ? "Zgadujesz ty" : "Twój ruch"
         : turnOf && !simultaneous
-          ? <>Ruch: <span style={{ color: turnColor }}>{nick(turnOf)}</span></>
+          ? <>{def.id === "czolko" ? "Zgaduje" : "Ruch"}: <span style={{ color: turnColor }}>{nick(turnOf)}</span></>
           : `Czekamy na: ${waitingNicks}`;
 
   // Na ekranie instrukcji limit jeszcze nie ruszył. Stoper, Rytm, Przytrzymaj i Za zasłoną: tykający limit zdradzałby upływ sekund, więc grający go nie widzi.
@@ -565,7 +569,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 // Pasek nie jest do dotykania, więc może leżeć na dolnym zapasie pola kropek.
                 <div className={compact ? "pointer-events-none min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
-                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" ? def.turn?.(game.view).key : undefined}
+                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" || def.id === "czolko" ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
                     calm={ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal"}
                     total={round ? (def.id === "wyscig-kurczakow" ? WYSCIG_RUN_TICKS / WYSCIG_TICKS_PER_SECOND : QUIZ_DURATION_MS / 1000) : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
@@ -753,6 +757,17 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               ranking={game.result?.ranking}
               timer={ownHeader && <Countdown game={drawTime ?? game} total={drawTime?.total ?? def.turn?.(game.view).seconds} color={turnColor} tense calm={(game.view as KalamburyView).phase === "reveal"} />}
               help={ownHeader && <><RulesButton gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />{exitButton}</>}
+              onMove={(move) => send("move", move)}
+            />
+          )}
+
+          {def.id === "czolko" && (
+            <Czolko
+              key={(game.view as CzolkoView).nonce}
+              view={game.view as CzolkoView}
+              me={me}
+              players={view.players}
+              turn={game}
               onMove={(move) => send("move", move)}
             />
           )}

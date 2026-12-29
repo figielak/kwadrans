@@ -36,7 +36,7 @@ nie piszemy testów.
 - Wszystkie liczby (rozmiar planszy, liczba rund, czasy, kary) jako nazwane stałe, bez „około”.
 
 **Ekran**
-- Pion czy poziom. Poziom tylko wtedy, gdy plansza naprawdę nie mieści się w pionie (dziś wyłącznie Kampus Tour, klasa `.landscape`).
+- Pion czy poziom. Poziom tylko wtedy, gdy plansza naprawdę nie mieści się w pionie (Kampus Tour, a w Czółku sam telefon zgadującego w trakcie tury; klasa `.landscape`).
 - Co gracz widzi, gdy czeka na innych, i co widzi obserwator.
 - Co pokazuje ekran końcowy poza rankingiem.
 
@@ -436,6 +436,8 @@ animacja tylko go dogania na ekranie.
 - **Okno otwierane dotknięciem** (szczegóły pola w Kampus Tour) pojawia się od razu; `card-in` jest tylko dla okna albo karty, które otwiera stan gry.
 - **Błysk trafienia** (`tile-hit`) w quizach błyska na liczniku trafień (albo punktów), bo po trafieniu od razu jest nowe pytanie
   i błysk trafiłby w przypadkowy przycisk. W Dziesiątkach reszta planszy zostaje, więc reakcja jest na polach pary, a nowe liczby są czytelne od pierwszej klatki. Poza tym błysk dotyczy miejsca dokonanej odpowiedzi; błysk pomyłki zostaje na dotkniętym przycisku, bo pytanie stoi przez blokadę.
+- **Czółko, telefon przy czole**: po oznaczeniu cały ekran przyjmuje kolor `success` („Dobrze!”, 350 ms) albo `line-2` („Pomijam”, 200 ms), bez ruchu, potem następne hasło stoi od razu. Błysków jest najwyżej jeden na 700 ms.
+  To telefon, którego gracz nie widzi, więc dostaje też krótkie sygnały dźwiękowe (wyjątek od trybu cichego, z wyłącznikiem; `czolkoSound.ts`).
 - **Wibracje zamiast dźwięku**, zawsze `navigator.vibrate?.(...)`:
 
   | Zdarzenie | Wzór |
@@ -465,6 +467,7 @@ animacja tylko go dogania na ekranie.
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie, odsłona najlepszego poziomu sprzętu | [30, 50, 30, 50, 60] |
   | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
+  | Czółko, telefon zgadującego: zgadnięte hasło, pominięte, koniec czasu; gracz nie widzi ekranu | 40; 15; 400 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |

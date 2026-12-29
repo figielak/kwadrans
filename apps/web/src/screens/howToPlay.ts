@@ -1,4 +1,5 @@
 import {
+  CZOLKO_PLAY_SECONDS,
   SLOIK_MAX_TICKS,
   SLOIK_QUEUE_LENGTH,
   SLOIK_TICKS_PER_SECOND,
@@ -99,6 +100,20 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Podróbka jest wykryta tylko wtedy, gdy ma samodzielnie najwięcej głosów i co najmniej 2. Remis na prowadzeniu oznacza ucieczkę.",
       "Broń odpowiedzi, nie cytuj swojego pytania. Brak odpowiedzi od kogokolwiek anuluje rundę: wszyscy dostają 0.",
+    ],
+  },
+  czolko: {
+    goal: "Zgadnij jak najwięcej haseł, których nie widzisz, i dobrze podpowiadaj innym.",
+    flow: [
+      "Zgadujecie po kolei. Trzymasz telefon poziomo przy czole, ekranem do innych, a reszta podpowiada na głos.",
+      `Masz ${CZOLKO_PLAY_SECONDS} s. Ekran do podłogi zalicza hasło, ekran do sufitu je pomija. Bez czujnika w telefonie klikają podpowiadający.`,
+      "Po turze poprawiasz listę, jeśli coś się nie zgadza, i wskazujesz osobę, która najlepiej podpowiadała.",
+    ],
+    scoring: ["Zgadujący dostaje 1 pkt za hasło, a najlepiej podpowiadający połowę tej liczby, w górę."],
+    watch: [
+      "Nie wolno powiedzieć hasła ani jego części. W talii „Pokaż to” są same gesty, bez mówienia.",
+      "Trzymaj telefon mocno i nie biegaj z nim. Po każdym haśle wróć do pionu, inaczej następne się nie zaliczy.",
+      "Przy 3-5 osobach każdy zgaduje dwa razy, przy 6 raz.",
     ],
   },
   poprawka: {

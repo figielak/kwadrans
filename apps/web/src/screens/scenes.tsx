@@ -157,6 +157,18 @@ export const SCENES: Record<string, ReactNode> = {
       <rect x="40" y="39" width="18" height="4" rx="2" className="fill-raised" />
     </>
   ),
+  czolko: (
+    <>
+      <path d="M26 50 a14 13 0 0 1 28 0 Z" fill={BLUE} />
+      <circle cx="40" cy="28" r="10" fill={BLUE} />
+      <rect x="24" y="8" width="32" height="16" rx="3" className="fill-fg" />
+      <rect x="26" y="10" width="28" height="12" rx="1.5" className="fill-bg" />
+      <path d="M31 16 h18" className="stroke-accent" strokeWidth="3" strokeLinecap="round" />
+      <path d="M36 32 a4 3 0 0 0 8 0" fill="none" className="stroke-bg" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M6 30 h9 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-5 l-3 4 v-4 h-1 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 Z" fill={YELLOW} />
+      <path d="M65 30 h9 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-1 v4 l-3 -4 h-5 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 Z" fill={GREEN} />
+    </>
+  ),
   podrobka: (
     <>
       {([[20, BLUE], [40, YELLOW], [60, GREEN]] as const).map(([x, color], i) => (
