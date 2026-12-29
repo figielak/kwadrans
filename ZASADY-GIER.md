@@ -2157,11 +2157,13 @@ Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a re
 
 Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie `nonce` i numer tury (`turn`), więc spóźniony ruch nie trafi do następnej tury.
 
-- **Przygotowanie (`ready`, 45 s)**: zgadujący wysyła `start { tilt }`. `tilt: true` oznacza przechylanie, `tilt: false` przyciski u podpowiadających
+- **Przygotowanie (`ready`, 45 s)**: zgadujący wysyła `start { tilt }`. `tilt: true` oznacza przechylanie, `tilt: false` przyciski u jednej osoby
   (telefon bez czujnika, brak zgody albo wybór gracza). Po limicie tura przepada z zerem.
 - **Zgadywanie (`play`, 63 s)**: 3 s odliczania na ekranie i 60 s gry. `mark { index, hit }` zalicza (`hit: true`) albo pomija hasło; `index` to numer hasła w turze,
-  więc powtórzony lub równoczesny ruch niczego nie zmienia. Przy `tilt: true` oznacza tylko zgadujący, przy `tilt: false` tylko podpowiadający i liczy się pierwsze dotknięcie.
-  Po zmianie hasła przyciski stoją 700 ms, żeby spóźnione dotknięcie drugiej osoby nie zaliczyło następnego. Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
+  więc powtórzony lub równoczesny ruch niczego nie zmienia. Przy `tilt: true` oznacza tylko zgadujący, przy `tilt: false` tylko klikający (`clicker`).
+  Klikającym jest osoba, która zgaduje następna; reszta widzi, kto klika, i tylko podpowiada. Dzięki temu jeden rywal odpowiada za przyciski na oczach stołu, a dwie osoby nie klikną naraz.
+  Klikający może cofnąć ostatnie oznaczenie (`undo { index }`, numer cofanego hasła): hasło wraca na ekran. Gdy klikający straci połączenie, telefon kolejnej obecnej osoby przejmuje przyciski (`take`, dozwolone każdemu podpowiadającemu).
+  Po zmianie hasła przyciski stoją 700 ms, żeby podwójne dotknięcie nie zaliczyło następnego. Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
 - **Poprawki (`check`, 30 s)**: wszyscy widzą hasła tury. Hasło przerwane przez czas jest na liście jako niezgadnięte. Zgadujący może zmienić każde z nich
   (`fix { index, hit }`), a potem wskazuje osobę, która najlepiej podpowiadała (`best { player }`, nie siebie). Bez zgadniętego hasła wysyła `next`.
   Po limicie hasła zostają tak, jak są, i nikt nie dostaje premii (`next` z kontekstem timeoutu).

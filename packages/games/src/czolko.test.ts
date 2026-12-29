@@ -7,7 +7,8 @@ import { DECKS } from "./czolko-dane.ts";
 // - 3-6 graczy, tryby to talie: ogolne (domyślna), pokaz, dorosli; setup przyjmuje do 10 osób,
 // - zgaduje się po kolei od players[0]; 3-5 osób po dwa razy, 6 i więcej raz,
 // - tura: ready (45 s) → play (3 + 60 s) → check (30 s), potem następna osoba albo over,
-// - start mówi, czy jest przechylanie: z nim oznacza zgadujący, bez niego podpowiadający, pierwsze dotknięcie wygrywa,
+// - start mówi, czy jest przechylanie: z nim oznacza zgadujący, bez niego jeden klikający: osoba, która zgaduje następna,
+// - klikający cofa ostatnie oznaczenie, a inny podpowiadający może przejąć przyciski,
 // - mark ma numer hasła, więc powtórka niczego nie zmienia; w turze najwyżej MAX_WORDS haseł,
 // - turę kończy tylko zegar (end); hasło przerwane przez czas zostaje na liście jako niezgadnięte, niepokazane wraca do talii,
 // - w check zgadujący zmienia dowolne hasło tury i wskazuje najlepszą podpowiedź (nie siebie); next bez zgadniętych albo z zegara,
@@ -124,19 +125,60 @@ describe("tura", () => {
     expect(view(s).history).toEqual([{ guesser: A, words: [], count: 0, best: null, bonus: 0 }]);
   });
 
-  test("z przechylaniem oznacza tylko zgadujący, bez niego tylko podpowiadający", () => {
+  test("z przechylaniem oznacza tylko zgadujący, bez niego tylko klikający", () => {
     const mark: Plain = { type: "mark", index: 0, hit: true };
     const tilt = go(start(), true);
     const buttons = go(start(), false);
     expect([A, B, C, "", "obcy"].map((p) => can(tilt, p, mark))).toEqual([true, false, false, false, false]);
-    expect([A, B, C, "", "obcy"].map((p) => can(buttons, p, mark))).toEqual([false, true, true, false, false]);
+    expect([A, B, C, "", "obcy"].map((p) => can(buttons, p, mark))).toEqual([false, true, false, false, false]);
+  });
+
+  test("klika osoba, która zgaduje następna, także na przejściu do początku kolejki; z przechylaniem nikt", () => {
+    expect(view(start()).clicker).toBeNull();
+    expect(view(go(start(), true)).clicker).toBeNull();
+    let s = start();
+    for (const clicker of [B, C, A]) {
+      expect(view(go(s, false)).clicker).toBe(clicker);
+      s = clock(s);
+    }
+  });
+
+  test("cofnięcie przywraca ostatnie hasło, tylko klikającemu i tylko ostatnie", () => {
+    const first = go(start(), false);
+    expect(can(first, B, { type: "undo", index: 0 })).toBe(false);
+    const s = send(send(first, B, { type: "mark", index: 0, hit: true }), B, { type: "mark", index: 1, hit: false });
+    for (const p of [A, C, ""]) expect(can(s, p, { type: "undo", index: 1 })).toBe(false);
+    expect(can(s, B, { type: "undo", index: 0 })).toBe(false);
+    const back = send(s, B, { type: "undo", index: 1 });
+    expect(view(back).marks).toEqual([true]);
+    expect(view(back, C).words).toEqual(view(s, C).words.slice(0, 2));
+    expect(can(back, B, { type: "undo", index: 1 })).toBe(false);
+    const checked = clock(send(back, B, { type: "mark", index: 1, hit: true }));
+    expect(view(checked).marks).toEqual([true, true, false]);
+    expect(can(checked, B, { type: "undo", index: 2 })).toBe(false);
+  });
+
+  test("z przechylaniem nie ma cofania ani przejmowania", () => {
+    const s = hits(go(start()), [true]);
+    for (const p of [A, B, C]) {
+      expect(can(s, p, { type: "undo", index: 0 })).toBe(false);
+      expect(can(s, p, { type: "take" })).toBe(false);
+    }
+  });
+
+  test("przyciski przejmuje inny podpowiadający, nie zgadujący ani obserwator", () => {
+    const s = go(start(), false);
+    expect([A, B, C, "", "obcy"].map((p) => can(s, p, { type: "take" }))).toEqual([false, false, true, false, false]);
+    const taken = send(s, C, { type: "take" });
+    expect(view(taken).clicker).toBe(C);
+    expect([B, C].map((p) => can(taken, p, { type: "mark", index: 0, hit: true }))).toEqual([false, true]);
   });
 
   test("powtórzone oznaczenie tego samego hasła odpada, liczy się pierwsze", () => {
     const s = send(go(start(), false), B, { type: "mark", index: 0, hit: true });
-    expect(can(s, C, { type: "mark", index: 0, hit: false })).toBe(false);
-    expect(can(s, C, { type: "mark", index: 2, hit: true })).toBe(false);
-    expect(can(s, C, { type: "mark", index: 1, hit: false })).toBe(true);
+    expect(can(s, B, { type: "mark", index: 0, hit: false })).toBe(false);
+    expect(can(s, B, { type: "mark", index: 2, hit: true })).toBe(false);
+    expect(can(s, B, { type: "mark", index: 1, hit: false })).toBe(true);
     expect(view(s).marks).toEqual([true]);
   });
 
