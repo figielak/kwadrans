@@ -1,4 +1,4 @@
-<!-- telos-area: commit 4d9cef0591ab50078b5e6bf1701b2bb724f5a554 · 2026-12-29 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
+<!-- telos-area: commit 2bd0bf149ff67ec3556109719520835888b99758 · 2026-12-29 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -22,10 +22,9 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `DESIGN.md` is style G "Ciepłe drewno" (20-14, replaced the mockup folder `design/`, removed): §2 is the only token and radius catalogue, §6 lists exceptions (dense boards, content colours in `games/colors.ts`, off-scale radii, Statki, Kampus 2.5D, wide report) and layouts to keep.
 - `ZASADY.md` §4-5 speak of the tray (`StickyBar`), Bricolage Grotesque and Martian Mono; tests read `DESIGN.md` and `ZASADY.md` strings, so a rewrite keeps the tested phrases.
 - Phase 21 wrote the result screen, Home order, reward and mini-game tray into KONCEPT §1/§3, DESIGN §3.1/§3.2/§3.5 and ZASADY §4-5; `FORMAT` now lives in `apps/web/src/screens/format.ts` (21-09).
-- Phase 22 wrote the main-game header and result layout into DESIGN and ZASADY (22-11).
 - Phase files 18-22, the checklists of phases 20 and 22 and the plans of dropped games live in git at `9107dc5`; the screenshots were deleted.
 - Audit M1 (phases 01-05) lives in git at `fb0f5d2`; the post-audit digests (audit summary, proposals, games digest, lessons) were archived in git when telos moved to areas.
-- Texts of public pages are plain: what you do in the game, no slogans (39-02).
+- Texts of public pages are plain: what you do in the game, no slogans
 
 ## Rejected
 - Game drafts in `plany/` — rules live only in `ZASADY-GIER.md`.

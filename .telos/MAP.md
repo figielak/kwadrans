@@ -9,12 +9,13 @@
 
 ## Areas
 - games — contract, registry, rules of every game · `packages/games/`
-- server — room, persistence, stats, history, API, load test · `apps/server/`, `tools/load/`
+- server — room, persistence, stats, history, API · `apps/server/`
 - web-screens — platform screens and shared UI · `apps/web/src/screens/`
 - web-games — per-game UI and mini games · `apps/web/src/games/`
-- web-shell — bootstrap, connection, dev mode, live, public game pages · `apps/web/src/net.ts`, `apps/web/src/gry/`
+- web-shell — bootstrap, connection, dev mode, live · `apps/web/src/net.ts`
+- web-pages — public game pages, sitemap · `apps/web/src/gry/`
 - web-style — tokens, animations, UI consistency tests · `apps/web/src/index.css`
-- infra — CI, Docker, tunnel, workspace · `Dockerfile`
+- infra — CI, Docker, tunnel, workspace, load test · `Dockerfile`
 - docs — sources of truth, game ideas, repo memory, agent skills, interface rebuild files · `KONCEPT.md`
 
 ## Find

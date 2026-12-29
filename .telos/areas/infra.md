@@ -1,4 +1,4 @@
-<!-- telos-area: commit 4d9cef0591ab50078b5e6bf1701b2bb724f5a554 · 2026-12-29 · paths: Dockerfile, .dockerignore, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json -->
+<!-- telos-area: commit 2bd0bf149ff67ec3556109719520835888b99758 · 2026-12-29 · paths: Dockerfile, .dockerignore, .github/, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json, tools/load/ -->
 # infra
 
 ## Purpose
@@ -9,6 +9,7 @@ Workspace config, CI, the Docker image and deployment to the Raspberry Pi throug
 - `Dockerfile` — image, tagged with the full commit SHA
 - Production stack, tunnel config, database path and backups: `stacks/kwadrans/` and `docs/services/kwadrans.md` in the `homelab` repo
 - `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json` — workspace scripts and shared TS settings
+- `tools/load/rooms.mjs` — load test with bots (`tools/load/README.md`); the limit of 80 rooms comes from it: p95 25 ms, 66 MB on the Pi (39-05)
 
 ## Invariants
 - A push to `master` builds the image; production changes only when `homelab` pins its SHA. Work on a branch, the user pushes.
