@@ -96,7 +96,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
   bez `places` mini-gra nie przejdzie testu kontraktu, bo turniej liczy z niego punkty.
   Świadomy remis po osiągnięciu kompletu jest dopuszczalny: zasady gry opisują powód, a wspólny komparator zachowuje
   ten sam remis w wyniku i miejscach. Sam osiągalny sufit nie wymusza nowego `tie`, pomiaru szybkości ani dodatkowych rund.
-- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama.
+- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama. W Tajniakach zaczyna drużyna z dziewięcioma hasłami, którą wyznacza klucz.
 - **Losowość tylko z `rng`** przekazanego do `setup` i `applyMove`. Żadnego `Math.random` ani `Date.now` w zasadach.
   Losowość czysto klienckiej dekoracji lub wyboru gry nie ustala wyzwania, punktacji ani stanu zasad i nie podlega tej regule.
 - **Stan to zwykły obiekt** dający się zapisać do JSON, a `applyMove` zwraca nowy.
@@ -498,7 +498,7 @@ Po zmianie w `packages/games` serwer deweloperski restartuje się sam (`node --w
 Gra jest gotowa, gdy w `/dev` (`/dev?n=...` dla większej liczby graczy) przeszło wszystko poniżej:
 - [ ] `pnpm test` i `pnpm typecheck` bez błędów,
 - [ ] pełna partia przy minimalnej i maksymalnej liczbie graczy, plus jeden obserwator,
-  (limit pokoju to 6 osób: gdy maksimum graczy to 6, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez siódmego połączenia; obserwatora na żywo przy minimum),
+  (limit zwykłego pokoju to 6 osób, dużego stołu Tajniaków 10. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
 - [ ] odświeżenie strony w każdej fazie,
 - [ ] dobiegnięcie limitu tury w każdej fazie,
 - [ ] wyjście gracza w trakcie (walkower albo dalsza gra bez niego, gdy gra ma `leave`),

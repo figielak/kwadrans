@@ -9,8 +9,8 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 
 ## 1. Założenia
 
-- **Do 6 graczy naraz** w pokoju, kilka pokoi równolegle; większą grupę łączy Impreza (sekcja 2.7), której stoły to dalej pokoje. Limit miejsc zależy od gry
-  (Kampus Tour, Chińczyk, Labirynt i Kropki i kreski 2-4, Gomoku i Statki 2, Podróbka i Czółko 3-6, nie wystartują z mniejszą liczbą); reszta ogląda.
+- **Do 6 graczy naraz** w zwykłym pokoju, kilka pokoi równolegle; większą grupę łączy Impreza (sekcja 2.7), która ma też stoły do 10 osób do Tajniaków. Limit miejsc zależy od gry
+  (Kampus Tour, Chińczyk, Labirynt i Kropki i kreski 2-4, Gomoku i Statki 2, Podróbka i Czółko 3-6, Tajniacy od 4, nie wystartują z mniejszą liczbą); reszta ogląda.
 - **Mobile-first**: telefon w pionie, bez instalacji (PWA z ikoną na ekranie głównym).
 - **Bez kont** (wyjątkiem od pamięci po nicku jest „Na ryby”: jej postęp należy do urządzenia, a na inne przenosi go 6-znakowy kod, sekcja 2.6): gracz wpisuje nick i kod pokoju. Token sesji w `localStorage` pozwala wrócić do gry po odświeżeniu strony.
   Nick jest zapamiętany po pierwszym wpisaniu (ekran główny pokazuje kółko z inicjałem w nagłówku, jego dotknięcie otwiera profil gracza, a w nim zmianę nicku), tak samo trzy ostatnie pokoje z ostatniej doby do szybkiego powrotu
@@ -97,6 +97,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Labirynt | `labirynt` | 2-4 | Quoridor: krok albo ścianka, tryby 9×9 i 7×7 |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | zamykanie kwadratów, kto zamknie, rusza jeszcze raz; tryby 3×3, 5×5 i 7×7 kwadratów |
 | Podróbka | `podrobka` | 3-6 | prywatne pytania, jedna tajna osoba z innym, podobnym; tajne głosowanie i odsłona, 6 rund, punkty 2/3 |
+| Tajniacy | `tajniacy` | 4-6, do 10 na dużym stole | dwie drużyny, szefowie znają klucz do 25 słów, agenci odgadują swoje hasła i unikają zabójcy |
 | Czółko | `czolko` | 3-6 | telefon przy czole, reszta podpowiada na głos albo gestami; hasła zalicza jedna klikająca osoba, trzy talie, punkty także za najlepsze podpowiedzi |
 | Licytacja na ślepo | `licytacja` | 2-6 | odkryta nagroda, wszyscy naraz kładą zakrytą kartę 1-15, równe karty się znoszą, pula przechodzi dalej, 15 rund |
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |
@@ -150,9 +151,9 @@ Połów tygodnia to jedno łowisko i pożyczony sprzęt, taki sam dla wszystkich
 Warstwa nad zwykłymi pokojami dla grupy do 30 osób: jeden kod, wspólna sala, kilka stołów naraz i jedna tabela punktów. To nie jest gra ani duży pokój.
 Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
 
-- **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
+- **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Z sali można też otworzyć duży stół do Tajniaków (4-10 osób). Gra jest tam stała, więc po partii można wrócić do ustawień, zagrać rewanż lub wrócić na salę. Obserwatorzy również zajmują miejsca. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
 - **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi; liczą się do limitu całego serwera (sekcja 3).
-- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Czółko, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
+- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Czółko, Tajniacy, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
 - **Na jednym telefonie**: Czółko dla 3-10 osób z sali, bez pokoju. Jeden telefon krąży, sam prowadzi partię (`CzolkoLocal.tsx`, także po odświeżeniu i bez internetu) i na końcu wysyła liczby tur, a serwer liczy z nich punkty.
   Trwająca partia stoi na sali i na TV jako stół bez wolnych miejsc: gra, osoby i czas, nigdy hasło. Serwer pamięta ją do godziny, tylko w pamięci, ale wynik przyjmie też później i po restarcie, dopóki impreza trwa. Zasady: `ZASADY-GIER.md` §21.
 - **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.
@@ -209,9 +210,10 @@ interface GameDefinition<State, Move> {
   validateMove(state: State, player: PlayerId, move: Move, context?: MoveContext): boolean;
   applyMove(state: State, player: PlayerId, move: Move, rng: Rng): State;
   playerView(state: State, player: PlayerId): unknown; // ukrywanie informacji; obserwator dostaje ""
-  isOver(state: State): { winner?: PlayerId; ranking?: PlayerId[]; places?: Record<PlayerId, number> } | null; // places: równe dalsze miejsca (Szybki Chińczyk)
+  isOver(state: State): { winner?: PlayerId; winners?: PlayerId[]; stopped?: true; ranking?: PlayerId[]; places?: Record<PlayerId, number> } | null; // places: równe dalsze miejsca (Szybki Chińczyk)
   places?(state: State): Record<PlayerId, number>; // mini-gry i gry główne z remisami: miejsca po końcu (od 1, remis = to samo); punkty turnieju
   leave?(state: State, player: PlayerId, rng: Rng): State; // ktoś wyszedł w trakcie, reszta (2+) gra dalej; brak pola: wyjście kończy partię
+  rejoin?(state: State, player: PlayerId): State; // powrót na miejsce po świadomym wyjściu
   waitingFor(state: State): PlayerId[]; // jedna osoba albo kilka w fazie równoczesnej; [] po końcu
   turnSeconds?: number;                 // limit tury
   turn?(state: State): { key: string; seconds: number }; // limit zależny od fazy, licznik od nowa przy zmianie key
@@ -226,6 +228,9 @@ Kontekst `validateMove` pochodzi z miejsca wywołania w serwerze: wiadomość gr
 ruch zegara `source: "timeout"`. Brak kontekstu oznacza klienta, więc wywołania z trzema argumentami pozostają poprawne.
 Kontekst nie jest częścią ruchu ani JSON klienta; pole `source` przesłane przez klienta nie daje uprawnień timeoutu.
 Każdy ruch po limicie nadal przechodzi przez `validateMove`. Podpowiedź `hint` Kalamburów jest dozwolona tylko z kontekstem timeoutu.
+Gra drużynowa zwraca `winners` ze wszystkimi zwycięzcami, pełny `ranking` i wspólne miejsca `places`.
+Każdy zwycięzca dostaje wygraną w pokoju, historii, profilu i rankingu. Sam remis na szczycie bez `winners` nadal nie daje wygranej.
+Wynik `stopped` po bezczynności przerywa grę bez punktów. Gra z `rejoin` pozwala powrócić także po świadomym wyjściu, do końca partii i przy wolnym miejscu, po nicku w pokoju lub jako ten sam uczestnik imprezy.
 Serwer przekazuje gotowe miejsca po partii w `RoomView.game.places`: przy wyniku z `ranking` bierze najpierw `result.places`,
 potem `def.places(state)`, a gdy obu brak, zwraca `null`. W trakcie partii i po zakończeniu bez rankingu (np. walkowerze)
 również zwraca `null`. Miejsca uwzględniają remisy, nie zmieniają zwycięzcy ani punktacji. Poza mini-grami `places` mają
@@ -290,7 +295,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
 - Limit tury: 60 s w większości gier; limity pozostałych w tabeli `ZASADY-GIER.md`. Państwa-miasta i Kalambury mają limit per faza.
 - Gdy gracz z miejscem zniknie z pokoju w trakcie partii (wyjdzie sam albo nie wróci w 10 minut), partia się kończy:
   jeśli został jeden gracz, wygrywa walkowerem; przy większej liczbie kończy się bez zwycięzcy.
-  Wyjątkiem jest gra z polem `leave` (dziś Czółko): gdy zostają co najmniej dwie osoby, partia toczy się dalej i kończy normalnym wynikiem. Miejsce rozłączonego trwa tam do końca partii, także po 10 minutach, a celowe wyjście zwalnia je od razu.
+  Wyjątkiem jest gra z polem `leave` (Czółko i Tajniacy): gdy zostają co najmniej dwie osoby, partia toczy się dalej i kończy normalnym wynikiem. Miejsce rozłączonego trwa tam do końca partii, także po 10 minutach, a celowe wyjście zwalnia je od razu.
 - Lobby: gospodarz wybiera grę i daje start, goście potwierdzają gotowość albo wskazują, w co chcą grać (`wish`, tylko w lobby, `null` kasuje, jedno życzenie na osobę;
   widać je jako kółko z inicjałem przy grze, a u gospodarza także w tacy („Goście chcą zagrać”, dotknięcie wybiera grę); gość ma w tacy swoje życzenie i „Cofnij”; `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
   zwija się do paska u góry. Gracze to zawsze rząd awatarów (kolory rozwija dotknięcie własnego, przy wolnym miejscu „Zaproś”); każdy może zmienić swój kolor

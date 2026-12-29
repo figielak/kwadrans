@@ -29,7 +29,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
 - **Leaving (proposed).** Preserve captain seats and assignments through disconnects and returns. If another agent of that side is still present, they can act. Never let a captain become an agent on a known board. With a missing captain or no agents, let the clock skip unavailable actions and allow return. Keep the platform walkover for one remaining player. If neither team can progress, use the idle stop above. No automatic win for having more agents left.
 
 ## Tasks
-- [ ] **37-01 Specify the rules and team scoring**
+- [x] **37-01 Specify the rules and team scoring**
   In Polish, add the table row and next free section in `ZASADY-GIER.md` following `ZASADY.md` §1. Distinguish the table rules from the phone controls, clock and interruptions. Include visibility by role and examples for „morze 3”, a neutral, a last opposing agent and the assassin.
   Update `KONCEPT.md` §§1, 2.2, 2.7 and 3 for table limits, the catalogue, team wins and persistence. Document the first-turn exception to seat order and clarify the full-room observer check in `ZASADY.md` §6.
   Accept: a reader can explain the choices after each guess, who wins on the opponent's turn and how a third party match scores.

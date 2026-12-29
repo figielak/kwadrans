@@ -16,6 +16,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
+| Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
 | Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
@@ -2206,3 +2207,32 @@ Tylko na imprezie, dla 3-10 jej uczestników. Zasady, tury i punkty są te same;
 - Wynik daje punkty imprezy jak partia przy stole (§20), raz, choćby telefon wysłał go kilka razy. Nie trafia do rankingu wygranych ani historii partii.
 
 `waitingFor`: we wszystkich fazach zgadujący, po końcu nikt. Klucz limitu: `nonce:tura:faza`. Najdłuższa partia: 10 × (45 + 63 + 30) s = 23 min.
+
+## 22. Tajniacy (`tajniacy`)
+
+Wariant podstawowy według przesłanej instrukcji „Tajniacy”, bez wskazówek specjalnych. Jedna osoba gra na jednym telefonie.
+W zwykłym pokoju i przy zwykłym stole gra 4-6 osób, przy dużym stole Imprezy 4-10.
+
+### Składy i plansza
+
+- W ciągu 120 s (`TEAM_SECONDS`) każdy wybiera stronę (`team`), może zostać szefem wywiadu lub zrezygnować (`captain`) i potwierdza skład (`ready`). Na początku miejsca trafiają naprzemiennie do czerwonych i niebieskich. Zmiana składu kasuje potwierdzenia. Przejście do innej drużyny zwalnia funkcję szefa.
+- Po obu stronach musi być szef i przynajmniej jeden agent w terenie. Po zgodzie wszystkich serwer losuje 25 różnych słów na planszę 5×5 (`SIDE`), kolor rozpoczynający i układ klucza. Zaczynający mają 9 haseł, rywale 8 (`AGENTS`), do tego 7 neutralnych i jeden zabójca.
+- Do końca partii układ i role są stałe. Obaj szefowie widzą ten sam klucz. Agenci i oglądający widzą te same słowa, ale przynależność tylko odsłoniętych kart. Dla wszystkich jawne są składy, liczniki pozostałych haseł, historia wskazówek i kolejność odkryć. Sala i TV nie dostają planszy. Rewanż od nowa ustala składy i losuje planszę z nowym kluczem.
+
+### Tura
+
+1. Szef aktywnej drużyny podaje publiczną wskazówkę (`clue`) w ciągu 90 s (`CLUE_SECONDS`). Jeden wyraz (1-20 liter, `CLUE_MAX`) i liczba od 1 do liczby pozostałych własnych haseł. Serwer odrzuca słowo z dowolnej nieodsłoniętej karty po `normalize`. Gracze pilnują, by chodziło o znaczenie, bez podawania części wyrazu, liter, położenia lub dodatkowych gestów.
+2. Agenci tej drużyny naradzają się na głos. Szef milczy. Dowolny z jej agentów wybiera jedną kartę, po czym potwierdza strzał (`guess`). Liczy się pierwsza zatwierdzona odpowiedź. Serwer odkrywa kartę wszystkim. Każdy ruch niesie `nonce` partii i numer decyzji `rev`, więc drugi równoczesny strzał nie odkryje kolejnej karty.
+3. Zawsze trzeba spróbować choć raz. Po trafieniu własnego agenta można zgadywać dalej albo spasować (`pass`). Limit to liczba ze wskazówki plus jeden. Przy „morze 3” można strzelić do czterech razy, także w pierwszej turze. Można wracać do starszych skojarzeń.
+4. Neutralny kończy turę. Agent przeciwnika zbliża go do zwycięstwa i kończy turę. Po błędzie, pasie albo wyczerpaniu prób wskazówkę podaje drugi szef.
+
+### Koniec i punkty
+
+- Zabójca natychmiast daje zwycięstwo drugiej drużynie. Odkrycie ostatniego agenta daje zwycięstwo jego drużynie, nawet gdy strzelali rywale. Koniec ma pierwszeństwo przed zmianą tury.
+- Zwycięzcy, także szef, zajmują wspólnie pierwsze miejsce, pozostali miejsce po wszystkich zwycięzcach. Nie ma remisu ani punktów za pojedyncze hasła. Przy wyniku 2 na 3, jeśli wygra para, oboje są pierwsi i dostają po 3 punkty wieczoru, rywale są na trzecim miejscu. Na imprezie wygrani dostają po 4, reszta po 1, od trzeciej partii tej gry w tym samym składzie wszyscy po 1 (§20).
+
+### Limity i wyjście
+
+- Wybór karty lub pas ma 60 s (`GUESS_SECONDS`) na każdą decyzję. `waitingFor` obejmuje niepotwierdzonych podczas ustalania składów, potem aktywnego szefa albo agentów. Zegar zmienia się przy przejściu do nowej fazy, tury lub kolejnego strzału. Zmiana składu nie odnawia czasu.
+- Tylko zegar może wykonać `timeout`. Brak wskazówki lub strzału oddaje turę bez losowego odkrycia karty. To wyjątek od obowiązku oddania strzału. Nieustalony skład po limicie lub 4 kolejne tury bez odkrycia (`IDLE_TURNS`) przerywają partię bez wyniku.
+- Rozłączony zachowuje miejsce. Po wyjściu można wrócić na swoją pozycję do końca partii, jeśli jest miejsce. Pozostali agenci mogą zgadywać. Gdy brakuje szefa lub wszystkich agentów, zegar dalej działa. Nikt nie przejmuje klucza. Wychodzący bez powrotu nie dostaje miejsca ani punktów. Gdy zostaje jedna osoba, obowiązuje walkower.
