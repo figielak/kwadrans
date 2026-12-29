@@ -69,6 +69,29 @@ describe("Czółko bez jednej osoby", () => {
     await tick(2 * MINUTE);
     expect(view(seats[0]).players.map((p) => p.nick)).toEqual(NICKS.slice(0, 4));
   });
+  test("telefon zablokowany w lobby, tuż przed startem: miejsce też trzyma się do końca partii", async () => {
+    const seats = [await createRoom({ nick: NICKS[0] })];
+    for (const nick of NICKS.slice(1)) seats.push(await joinRoom(seats[0].roomId, { nick }));
+    send(seats[0], "pickGame", { gameId: "czolko" });
+    for (const seat of seats.slice(1)) send(seat, "ready", { ready: true });
+    seats[4].socket.drop();
+    await tick(1000);
+    send(seats[0], "start");
+    await tick(100);
+    expect(view(seats[0]).seats).toContain(seats[4].sessionId);
+    for (let i = 0; i < 6; i++) await turn(seats.slice(0, 4), seats[0]);
+    expect(view(seats[0]).phase).toBe("playing");
+    expect(view(seats[0]).seats).toContain(seats[4].sessionId);
+  });
+  test("w lobby rozłączony dalej znika po 10 minutach", async () => {
+    const seats = [await createRoom({ nick: "Ala" })];
+    seats.push(await joinRoom(seats[0].roomId, { nick: "Ola" }));
+    seats[1].socket.drop();
+    await tick(9 * MINUTE);
+    expect(view(seats[0]).players).toHaveLength(2);
+    await tick(2 * MINUTE);
+    expect(view(seats[0]).players.map((p) => p.nick)).toEqual(["Ala"]);
+  });
   test("celowe wyjście: reszta gra dalej i kończy z wynikiem", async () => {
     const written = vi.spyOn(stats, "recordMatch");
     const seats = await match(4);
