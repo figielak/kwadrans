@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-11-19 phase 19: closed 19-atrakcyjnosc-etapy-4-5: 13/13 zadań, typy, 3020+337+722 testów i build PASS; zrzuty 360×640 lobby, Dla was teraz i karty gry; wpis 1.5.0 w Co nowego
 - 2026-11-18 phase 18: closed 18-licytacja: ZASADY-GIER §15, 39 testów zasad i pełny pnpm test (games 3006, server 321, web 671), kafel, karta Jak grać i ekran w lobby, odbiór 2 i 6 graczy z obserwatorem na 360×640
 - 2026-11-18 decision quick: Migracja do telos 0.2: config v2, blok w AGENTS.md, 8 obszarów w .telos/areas/, MAP bez numerów linii (limit 600), rozpiski faz 07-16 w formacie 0.1 w gicie pod 53da0f3
 - 2026-11-18 remove quick: Ręczne skróty w .telos/ (GAMES, AUDIT, PROPOSALS, LESSONS) dezaktualizowały się bez kotwicy; wiedza w .telos/areas/, archiwum 53da0f3
