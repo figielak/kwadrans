@@ -279,3 +279,79 @@ describe("sprzątanie", () => {
     expect(closed).toEqual([id]);
   });
 });
+
+// 36-10: partia Czółka na jednym telefonie. Punkty liczy serwer z liczb tur, a wynik przeżywa jego restart.
+describe("jeden telefon", () => {
+  const people = [1, 2, 3];
+  const turns = (ids = people, count = 2) => Array.from({ length: 2 * ids.length }, (_, i) => ({ guesser: ids[i % ids.length], count: i === 0 ? count + 2 : count, best: ids[(i + 1) % ids.length] }));
+  const begin = async (code: string, by: ReturnType<typeof phone>, ids = people) => by.post(`/${code}/local`, { game: "czolko", people: ids });
+  const points = (id: number) => Object.fromEntries(stats.impreza.standings(id).map((row) => [row.nick, row.points]));
+
+  it("trwająca partia stoi jako stół na sali i na TV, a wynik dodaje punkty raz", async () => {
+    const { code, ala, id } = await party("Ola", "Kuba", "Iga");
+    const { status, json } = await begin(code, ala);
+    expect(status).toBe(200);
+    now += 60_000;
+    const hall = (await ala.get(`/${code}/hall`)).json;
+    expect(hall.tables).toMatchObject([{ gameId: "czolko", phase: "playing", free: 0, elapsedMs: 60_000, phone: true, players: [{ nick: "Ala" }, { nick: "Ola" }, { nick: "Kuba" }] }]);
+    expect(hall.people.map((p: any) => p.status)).toEqual(["table", "table", "table", "away"]);
+    const tv = await phone(null).get(`/${code}/tv`);
+    expect(tv.json.tables).toHaveLength(1);
+    // Numer partii pozwala wysłać wynik, więc zna go tylko telefon, który ją zaczął.
+    expect(tv.text + JSON.stringify(hall)).not.toContain(json.id);
+    const first = await ala.post(`/${code}/local/${json.id}`, { turns: turns(), seconds: 600 });
+    expect(first).toMatchObject({ status: 200, json: { rows: [{ id: 1, place: 1, points: 4 }, { points: 1 }, { points: 1 }] } });
+    const again = await ala.post(`/${code}/local/${json.id}`, { turns: turns(), seconds: 600 });
+    expect(again).toMatchObject({ status: 200, json: first.json });
+    expect(points(id)).toEqual({ Ala: 4, Ola: 1, Kuba: 1, Iga: 0 });
+    expect(stats.impreza.matches(id)).toBe(1);
+    expect(stats.impreza.last(id, 1)[0].gameId).toBe("czolko");
+    expect((await ala.get(`/${code}/hall`)).json.tables).toEqual([]);
+  });
+  it("obcy, zła kolejność, inny skład i zła treść nie dają punktów", async () => {
+    const { code, ala, id } = await party("Ola", "Kuba", "Iga");
+    const { json } = await begin(code, ala);
+    const send = (by: ReturnType<typeof phone>, body: unknown, local = json.id) => by.post(`/${code}/local/${local}`, body);
+    expect((await send(phone("Obcy"), { turns: turns(), seconds: 1 })).status).toBe(401);
+    expect((await begin(code, phone("Obcy"))).status).toBe(401);
+    expect(await begin(code, ala, [2, 3, 99])).toMatchObject({ status: 409, json: { refusal: "unknown" } });
+    expect((await begin(code, ala, [1, 2])).status).toBe(400);
+    expect((await send(ala, { turns: [...turns()].reverse(), seconds: 1 })).status).toBe(400);
+    expect((await send(ala, { turns: turns([1, 2, 4]), seconds: 1 })).status).toBe(400);
+    expect((await send(ala, { turns: turns(people, 60), seconds: 1 })).status).toBe(400);
+    expect((await send(ala, { turns: turns(), seconds: 1 }, "x")).status).toBe(400);
+    expect(stats.impreza.matches(id)).toBe(0);
+  });
+  it("po restarcie serwera i po godzinie wynik dalej się liczy, ale obcy skład nie", async () => {
+    const { code, ala, id } = await party("Ola", "Kuba");
+    const first = (await begin(code, ala)).json.id;
+    now += HOUR + 1;
+    expect((await ala.get(`/${code}/hall`)).json.tables).toEqual([]);
+    expect((await ala.post(`/${code}/local/${first}`, { turns: turns(), seconds: 600 })).status).toBe(200);
+    // Numer, którego ta pamięć nie zna: jak po restarcie.
+    const old = "a".repeat(first.length);
+    expect((await ala.post(`/${code}/local/${old}`, { turns: turns([1, 2, 99]), seconds: 600 })).status).toBe(409);
+    expect((await ala.post(`/${code}/local/${old}`, { turns: turns(), seconds: 600 })).status).toBe(200);
+    expect((await ala.post(`/${code}/local/${old}`, { turns: turns(), seconds: 600 })).status).toBe(200);
+    expect(stats.impreza.matches(id)).toBe(2);
+  });
+  it("kto gra przy stole albo na drugim telefonie, tego nie da się wybrać; przerwana partia zwalnia ludzi", async () => {
+    const { code, ala, id } = await party("Ola", "Kuba", "Iga", "Jan");
+    live = [table({ players: [{ nick: "Ola", color: "#ffc53d", connected: true }], members: [2] })];
+    expect(await begin(code, ala)).toMatchObject({ status: 409, json: { refusal: "playing" } });
+    live = [table({ phase: "lobby", players: [{ nick: "Ola", color: "#ffc53d", connected: true }], members: [2] })];
+    const { json } = await begin(code, ala);
+    expect(await begin(code, ala, [3, 4, 5])).toMatchObject({ status: 409, json: { refusal: "playing" } });
+    expect((await ala.post(`/${code}/local/${json.id}`, { stop: true })).status).toBe(204);
+    expect((await begin(code, ala, [3, 4, 5])).status).toBe(200);
+    expect(stats.impreza.matches(id)).toBe(0);
+  });
+  it("po końcu imprezy nie ma startu ani wyniku", async () => {
+    const { code, ala, id } = await party("Ola", "Kuba");
+    const { json } = await begin(code, ala);
+    await ala.post(`/${code}/admin`, { type: "end" });
+    expect((await ala.post(`/${code}/local/${json.id}`, { turns: turns(), seconds: 600 })).status).toBe(410);
+    expect((await begin(code, ala)).status).toBe(410);
+    expect(stats.impreza.matches(id)).toBe(0);
+  });
+});
