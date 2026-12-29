@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import type { Duel, HistoryRow, Insights, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
-import { gameInLink } from "./link.ts";
+import { gameInLink, pageBefore } from "./link.ts";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
 import { type Answer, currentParty, dropParty, type HallAnswer, keepParty, leaveParty, linkWins, placeOf, recentParty, type SavedParty } from "./party.ts";
@@ -198,7 +198,19 @@ function remember(room: Room, nick?: string) {
 }
 
 /** `solo`: id mini-gry, którą pokój od razu startuje dla jednego gracza; `from`: skąd na ekranie głównym (tylko etykieta w historii). */
-export const createRoom = async (nick: string, solo?: string, from?: SoloSource) => remember(await client.create("lobby", { nick, solo, from }), nick);
+export async function createRoom(nick: string, solo?: string, from?: SoloSource) {
+  const room = await client.create("lobby", { nick, solo, from, entry: cameFrom() });
+  entryUsed = true;
+  return remember(room, nick);
+}
+
+/** Strona gry, z której przyszedłem, tylko dla pierwszego pokoju po wejściu; odświeżenie i „wstecz” to już nie wejście. */
+let entryUsed = false;
+function cameFrom(): string | undefined {
+  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  if (entryUsed || (navigation && navigation.type !== "navigate")) return undefined;
+  return pageBefore(document.referrer, location.origin) ?? undefined;
+}
 
 /** Pokój z grą wybraną z góry (link `/?gra=`): zwykły wybór gospodarza, tylko wysłany od razu. */
 export async function createRoomWith(nick: string, gameId: string) {

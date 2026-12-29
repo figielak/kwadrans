@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
-  addGame, compareRecords, dailyStreak, type Duel, eveningTable, GAMES, isMainGame, type Evening, type GameDetail, type HistoryRow, type Insights, type MatchEntry, type MatchKind, type MatchOutcome, type MatchSource,
+  addGame, compareRecords, dailyStreak, type Duel, type EntryKind, type EntryStat, eveningTable, GAMES, isMainGame, type Evening, type GameDetail, type HistoryRow, type Insights, type MatchEntry, type MatchKind, type MatchOutcome, type MatchSource,
   nickKey, type PlayerStat, type Profile, type RecordOrder, type RecordRow, type Report, type ReportGame, type Signal, SIGNALS,
 } from "@kwadrans/games";
 
@@ -69,6 +69,11 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
     SELECT 1 FROM matches m JOIN match_players p ON p.match_id = m.id
     WHERE p.nick_key = ? AND m.game_id = ? AND m.daily = 1 AND m.started = 1 AND m.started_at >= ? LIMIT 1`);
   const upsertSignal = db.prepare("INSERT INTO game_signals VALUES (?, ?, ?, 1) ON CONFLICT (game_id, day, kind) DO UPDATE SET n = n + 1");
+
+  // Strony gier: anonimowo, sama strona i dzień.
+  db.exec(`CREATE TABLE IF NOT EXISTS page_entries (
+    page TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (page, day, kind))`);
+  const upsertEntry = db.prepare("INSERT INTO page_entries VALUES (?, ?, ?, 1) ON CONFLICT (page, day, kind) DO UPDATE SET n = n + 1");
 
   const write = (entry: MatchEntry) => {
     const { lastInsertRowid } = insertMatch.run(
@@ -147,6 +152,11 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
 
     signal(gameId: string, kind: Signal, at = Date.now()) {
       upsertSignal.run(gameId, localDay(at), kind);
+    },
+
+    /** Wejście na stronę gry albo partia rozpoczęta w pokoju, który po nim powstał. */
+    entry(page: string, kind: EntryKind, at = Date.now()) {
+      upsertEntry.run(page, localDay(at), kind);
     },
 
     /** Partie gracza od najnowszej; `before` to id ostatniej partii poprzedniej strony. */
@@ -235,7 +245,10 @@ export function openHistory(db: DatabaseSync, transaction: (fn: () => void) => v
       const totals = db.prepare(`
         SELECT COUNT(DISTINCT m.id) AS matches, COUNT(DISTINCT p.nick_key) AS players, COUNT(DISTINCT ${DAY_SQL}) AS days
         FROM matches m LEFT JOIN match_players p ON p.match_id = m.id WHERE m.started_at >= ?`).get(since) as Report["totals"];
-      return { games, totals: { matches: totals.matches, players: totals.players, days: totals.days } };
+      const entries = db.prepare(`
+        SELECT page, SUM(CASE WHEN kind = 'visit' THEN n ELSE 0 END) AS visits, SUM(CASE WHEN kind = 'match' THEN n ELSE 0 END) AS matches
+        FROM page_entries WHERE day >= ? GROUP BY page ORDER BY visits DESC, matches DESC, page`).all(localDay(since)) as unknown as EntryStat[];
+      return { games, entries: entries.map((e) => ({ ...e })), totals: { matches: totals.matches, players: totals.players, days: totals.days } };
     },
   };
 

@@ -440,3 +440,11 @@ export const partyGameKey = (id: string) => (MINI_GAME_IDS.includes(id) ? "mini"
 
 /** Gra główna: stoi w lobby jako osobny kafel i ma ekran przed partią. Dłuższa gra solo też nią jest. */
 export const isMainGame = (id: string) => id in GAMES && !MINI_GAME_IDS.includes(id);
+
+/** Strona gry w liczniku wejść: `gry` to lista, reszta to id gry. */
+export const isEntryPage = (page: unknown): page is string => page === "gry" || (typeof page === "string" && Object.hasOwn(GAMES, page));
+/** Strona gry spod adresu `/gry` albo `/gry/<id>`; null dla każdego innego. */
+export function entryPage(path: string): string | null {
+  const page = path === "/gry" ? "gry" : path.match(/^\/gry\/([\w-]+)$/)?.[1];
+  return isEntryPage(page) ? page : null;
+}
