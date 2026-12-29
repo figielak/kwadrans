@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { byHitsThenAverage, byScoreThenAverage, compareRecords, createRng, dailyGame, dailySeed, dailyStreak, initials, tableRecord, nickKey, ranked, rankPlaces, rankResults, ROOM_CODE_ALPHABET, roomCode, shuffle, standing, withSum } from "./core.ts";
+import { resultWinners, byHitsThenAverage, byScoreThenAverage, compareRecords, createRng, dailyGame, dailySeed, dailyStreak, initials, tableRecord, nickKey, ranked, rankPlaces, rankResults, ROOM_CODE_ALPHABET, roomCode, shuffle, standing, withSum } from "./core.ts";
 
 test("ten sam seed daje ten sam ciąg", () => {
   const a = createRng(42);
@@ -368,4 +368,14 @@ describe("tableRecord", () => {
     expect(tableRecord(rows, ["ala", "jan"], { lower: false })).toBeNull();
     expect(tableRecord(rows, ["ala", "ola"], { lower: false })?.nick).toBe("Ola");
   });
+});
+
+test("wygrana drużyny jest jawna, samo wspólne pierwsze miejsce to remis", () => {
+  const tie = { ranking: ["a", "b", "c"], places: { a: 1, b: 1, c: 3 } };
+  expect(resultWinners(tie)).toEqual([]);
+  expect(resultWinners({ ...tie, winners: ["a", "b"] })).toEqual(["a", "b"]);
+  expect(resultWinners({ ...tie, winners: ["a", "a", "b", "c", "obcy"] })).toEqual(["a", "b"]);
+  expect(resultWinners({ winner: "a" })).toEqual(["a"]);
+  expect(resultWinners({})).toEqual([]);
+  expect(resultWinners(null)).toEqual([]);
 });
