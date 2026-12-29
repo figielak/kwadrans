@@ -298,6 +298,18 @@ function Avatar({ label, admin, away }: { label: string; admin: boolean; away: b
 /** Tyle ms po przestawieniu kafli dotknięcie jeszcze celuje w poprzedni układ, więc się nie liczy. */
 const SETTLE_MS = 300;
 type Spot = { x: number; y: number };
+/**
+ * Miejsce na stronie bez trwających przejazdów. Suma po rodzicach, bo kafel wskakującej osoby (`stone-pop`) na czas animacji sam jest punktem odniesienia:
+ * samo `offsetLeft` dawało wtedy 0, następny widok udawał przestawienie, a pierwsze dotknięcie po czyimś przyjściu przepadało.
+ */
+function spotOf(node: HTMLElement): Spot {
+  const at = { x: 0, y: 0 };
+  for (let n: HTMLElement | null = node; n; n = n.offsetParent as HTMLElement | null) {
+    at.x += n.offsetLeft;
+    at.y += n.offsetTop;
+  }
+  return at;
+}
 const NOBODY = new Set<string>();
 
 /**
@@ -334,7 +346,7 @@ function useCalmView(latest: PartyView | null) {
   const measure = () => {
     // `offsetTop`, nie prostokąt: trwający przejazd i przewinięcie nie zmieniają pomiaru. Zwinięta lista stoi w miejscu.
     const nodes = [...(spots.current?.querySelectorAll<HTMLElement>("[data-spot], [data-glide]") ?? [])].filter((node) => !node.closest("details:not([open]) > ul"));
-    const now = nodes.map((node) => ({ node, key: node.dataset.spot ?? `glide:${node.dataset.glide}`, x: node.offsetLeft, y: node.offsetTop }));
+    const now = nodes.map((node) => ({ node, key: node.dataset.spot ?? `glide:${node.dataset.glide}`, ...spotOf(node) }));
     places.current = new Map(now.map(({ key, x, y }) => [key, { x, y }]));
     return now;
   };
