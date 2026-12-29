@@ -203,8 +203,15 @@ function Forehead({ view, left, send }: { view: CzolkoView; left: number; send: 
             <p className="font-mono text-8xl font-bold text-accent tabular-nums">{countdown}</p>
             <p className="text-2xl font-bold">Przyłóż telefon do czoła, ekranem do innych</p>
           </div>
-        ) : flash !== null ? (
-          <BigWord word={flash ? "Dobrze!" : "Pomijam"} />
+        ) : flash ? (
+          <BigWord word="Dobrze!" />
+        ) : flash === false ? (
+          // Kropki, nie słowo: napis widoczny przez ułamek sekundy wyglądał jak kolejne pominięte hasło.
+          <div className="absolute inset-0 flex items-center justify-center gap-8" role="img" aria-label="Pominięte">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="size-14 rounded-full bg-fg" />
+            ))}
+          </div>
         ) : (
           word && <BigWord key={marks.length} word={word} />
         )}
