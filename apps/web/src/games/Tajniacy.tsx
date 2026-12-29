@@ -1,6 +1,7 @@
 import { Check, Crown, Eye, ClockCounterClockwise, Skull, X } from "@phosphor-icons/react";
-import { normalize, TAJNIACY_CLUE_MAX, tajniacyTeamsReady, type LobbyPlayer, type TajniacyCard as Card, type TajniacyTeam as Team, type TajniacyView as View } from "@kwadrans/games";
+import { tajniacyTeamsReady, type LobbyPlayer, type TajniacyCard as Card, type TajniacyTeam as Team, type TajniacyView as View } from "@kwadrans/games";
 import { useRef, useState } from "react";
+import { plural } from "../screens/format.ts";
 import { Sheet } from "../screens/ui.tsx";
 import { TAJNIACY_TEAMS as ink } from "./colors.ts";
 
@@ -8,6 +9,7 @@ const teams = ["red", "blue"] as const;
 const names = { red: "Czerwoni", blue: "Niebiescy", neutral: "Neutralny", assassin: "Zabójca" };
 const mark = { red: "▲", blue: "●", neutral: "◆", assassin: "×" };
 const tone = (kind: Card) => kind === "neutral" ? "var(--color-fg-muted)" : kind === "assassin" ? "var(--color-fg)" : ink[kind];
+const wordCount = (n: number) => plural(n, "hasło", "hasła", "haseł");
 const teamLabel = (t: Team) => <span className="font-bold" style={{ color: ink[t] }}><span aria-hidden>{mark[t]}</span> {names[t]}</span>;
 
 interface Props {
@@ -25,8 +27,7 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
   const primary = { backgroundColor: mine?.color, color: "var(--color-bg)" };
   const history = useRef<HTMLDialogElement>(null);
   const [picked, setPicked] = useState<number | null>(null);
-  const [word, setWord] = useState("");
-  const [count, setCount] = useState(1);
+  const [count, setCount] = useState<number | null>(null);
   const roster = (team: Team) => v.players.filter(id => v.teams[id] === team && !v.gone.includes(id));
   const person = (id: string) => players.find(p => p.id === id);
   const captain = own && v.captains[own] === me;
@@ -75,8 +76,6 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
   const hint = v.history.at(-1);
   const guessing = v.phase === "guess" && canMove;
   const writing = v.phase === "clue" && canMove;
-  const repeated = v.words.some((w, i) => !v.revealed[i] && normalize(w) === normalize(word));
-  const letters = /^[a-ząćęłńóśźż]+$/iu.test(word.trim());
   const last = hint?.picks.at(-1);
   const over = v.phase === "over";
   return (
@@ -123,21 +122,27 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
         })}
       </div>
       {writing ? (
-        <form className="flex flex-col gap-2" onSubmit={e => { e.preventDefault(); if (letters && !repeated) send("clue", { word: word.trim(), count }); }}>
-          <div className="flex items-center gap-2">
-            <input className="field min-h-12 min-w-0 flex-1" aria-label="Wskazówka" placeholder="Jedno słowo" maxLength={TAJNIACY_CLUE_MAX} value={word} autoComplete="off" onChange={e => setWord(e.target.value)} />
-            <select className="field min-h-12 w-20" aria-label="Liczba haseł" value={count} onChange={e => setCount(Number(e.target.value))}>
-              {Array.from({ length: v.remaining[v.active] }, (_, i) => <option key={i}>{i + 1}</option>)}
-            </select>
-          </div>
-          {word && (!letters || repeated) && <p role="alert" className="text-sm text-warning-text">{repeated ? "To słowo jest na planszy" : "Użyj tylko liter"}</p>}
-          <button type="submit" className="btn min-h-12 w-full disabled:opacity-50" style={primary} disabled={!letters || repeated}>Podaj wskazówkę</button>
-        </form>
+        // Słowo pada na głos; telefon potrzebuje tylko liczby, bo z niej liczy próby.
+        <div className="flex flex-col gap-1.5">
+          <p className="text-center text-xs text-fg-muted">Powiedz na głos jedno słowo i ilu haseł dotyczy</p>
+          {count === null ? (
+            <div className="grid grid-cols-5 gap-1" role="group" aria-label="Liczba haseł">
+              {Array.from({ length: v.remaining[v.active] }, (_, i) => (
+                <button type="button" key={i} className="min-h-12 rounded-chip bg-raised font-mono text-lg font-bold tabular-nums press" aria-label={wordCount(i + 1)} onClick={() => setCount(i + 1)}>{i + 1}</button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-ghost" onClick={() => setCount(null)}>Zmień</button>
+              <button type="button" className="btn min-w-0 flex-1" style={primary} onClick={() => send("clue", { count })}>Powiedziane · {wordCount(count)}</button>
+            </div>
+          )}
+        </div>
       ) : (
         <>
           {v.phase === "guess" && hint && (
             <div role="status" className="flex items-center justify-between gap-2 rounded-chip bg-surface px-3 py-2">
-              <strong className="min-w-0 text-lg wrap-anywhere">{hint.word} · {hint.count}</strong>
+              <strong className="min-w-0 text-lg wrap-anywhere">{wordCount(hint.count)}</strong>
               <span className="shrink-0 text-xs text-fg-muted">Próby: {v.guessesLeft}</span>
             </div>
           )}
@@ -163,7 +168,7 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
         <ol className="flex flex-col gap-2 pb-4">
           {[...v.history].reverse().map((h,i) => (
             <li key={i} className="rounded-chip bg-raised p-3 text-sm wrap-anywhere">
-              {teamLabel(h.team)} · <b>{h.word} {h.count}</b>
+              {teamLabel(h.team)} · <b>{wordCount(h.count)}</b>
               <p>{h.picks.map(j => v.words[j]).join(", ") || "Bez strzału"}</p>
             </li>
           ))}

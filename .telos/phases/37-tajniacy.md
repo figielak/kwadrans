@@ -98,6 +98,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Accept: all Done when checks pass, screenshots and playtest observations are available, `pnpm typecheck && pnpm test` and `pnpm --filter web build` succeed.
 
 ## Notes
+- Changed by the user on 2026-12-29: clues are spoken, never typed. The phone takes only the number, so the word, its checks and the keyboard in the decisions and tasks above no longer apply.
 - The user's revised brief takes precedence over the first proposal. One persistent board, player-chosen sides and captains, public clues and alternating turns are required. No score race, team ballot or role rotation during a match.
 - Assumed: players discuss aloud. The confirmation gesture, team selection mechanics, timers, idle stop, handling of missing roles and separate large table are Kwadrans proposals for approval.
 - Order: agree 37-01 before implementation, then 02-06. Base the work on a feature branch with phase 36's `leave`. Coordinate 37-10 and 16 with 40-03/04 for explicit returns. A missing captain at 2 vs 2 cannot be replaced by an agent who is then allowed to guess on the same board. Resolve the trade-off with phase 40 before shipping.

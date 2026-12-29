@@ -9,6 +9,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
     date: "2026-12-29",
     changes: [
       "Podzielcie się na dwie drużyny i wybierzcie szefów wywiadu. Na wspólnej planszy czeka 25 haseł, a klucz znają tylko szefowie",
+      "Wskazówki mówicie na głos, bez pisania. Szef wybiera w telefonie tylko liczbę haseł",
       "W pokoju zagrają 4-6 osób. Na Imprezie otworzycie też duży stół do Tajniaków dla maksymalnie 10 osób",
       "Wygrana liczy się każdemu w zwycięskiej drużynie, także szefowi",
       "Na sali imprezy pierwsze dotknięcie po czyimś przyjściu już nie przepada",

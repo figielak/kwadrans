@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type GameResult, type Rng, normalize, shuffle } from "./core.ts";
+import { type GameDefinition, type GameResult, type Rng, shuffle } from "./core.ts";
 import { WORDS } from "./tajniacy-dane.ts";
 
 export const SIDE = 5;
@@ -7,7 +7,6 @@ export const AGENTS = 8;
 export const TEAM_SECONDS = 120;
 export const CLUE_SECONDS = 90;
 export const GUESS_SECONDS = 60;
-export const CLUE_MAX = 20;
 export const IDLE_TURNS = 4;
 const CELLS = SIDE * SIDE;
 const sides = ["red", "blue"] as const;
@@ -19,13 +18,14 @@ const moveSchema = z.discriminatedUnion("type", [
   z.object({ ...stamp, type: z.literal("team"), team: z.enum(sides) }),
   z.object({ ...stamp, type: z.literal("captain") }),
   z.object({ ...stamp, type: z.literal("ready") }),
-  z.object({ ...stamp, type: z.literal("clue"), word: z.string().trim().min(1).max(CLUE_MAX), count: z.number().int() }),
+  z.object({ ...stamp, type: z.literal("clue"), count: z.number().int() }),
   z.object({ ...stamp, type: z.literal("guess"), index: z.number().int() }),
   z.object({ ...stamp, type: z.literal("pass") }),
   z.object({ ...stamp, type: z.literal("timeout") }),
 ]);
 export type Move = z.infer<typeof moveSchema>;
-type Hint = { team: Team; word: string; count: number; picks: number[] };
+/** Samo słowo pada na głos, gra zna tylko liczbę. */
+type Hint = { team: Team; count: number; picks: number[] };
 interface PublicState {
   nonce: number;
   rev: number;
@@ -136,10 +136,7 @@ export const tajniacy = {
     }
     if (!waitingFor(s).includes(p)) return false;
     if (s.phase === "clue") {
-      if (m.type !== "clue" || !Number.isInteger(m.count) || m.count < 1 || m.count > s.remaining[team]) return false;
-      const word = m.word.trim();
-      return word.length <= CLUE_MAX && /^[a-ząćęłńóśźż]+$/iu.test(word)
-        && !s.words.some((w, i) => !s.revealed[i] && normalize(w) === normalize(word));
+      return m.type === "clue" && Number.isInteger(m.count) && m.count >= 1 && m.count <= s.remaining[team];
     }
     if (m.type === "pass") return s.history.at(-1)!.picks.length > 0;
     return m.type === "guess" && Number.isInteger(m.index) && s.revealed[m.index] === null;
@@ -162,7 +159,7 @@ export const tajniacy = {
         return waitingFor(next).length ? next : deal({ ...next, rev: t.rev }, rng);
       }
       case "clue":
-        return { ...t, phase: "guess", guessesLeft: m.count + 1, history: [...s.history, { team, word: m.word.trim(), count: m.count, picks: [] }] };
+        return { ...t, phase: "guess", guessesLeft: m.count + 1, history: [...s.history, { team, count: m.count, picks: [] }] };
       case "guess": return reveal(t, m.index);
       case "pass": return nextTurn(t);
       case "timeout":

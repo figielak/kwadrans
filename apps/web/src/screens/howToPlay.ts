@@ -107,7 +107,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     goal: "Odkryjcie wszystkich swoich agentów, zanim zrobią to rywale.",
     flow: [
       "Wybierzcie drużyny i po jednym szefie wywiadu. Tylko szefowie widzą klucz. Zaczyna strona z 9 hasłami, druga ma 8.",
-      `Szef ma ${TAJNIACY_CLUE_SECONDS} s na jedno słowo i liczbę powiązanych haseł. Potem milczy.`,
+      `Szef ma ${TAJNIACY_CLUE_SECONDS} s: mówi na głos jedno słowo i liczbę haseł, a w telefonie wybiera samą liczbę. Potem milczy.`,
       `Naradźcie się. Dowolny agent potwierdza jedno hasło w ciągu ${TAJNIACY_GUESS_SECONDS} s. Po trafieniu można spasować albo strzelać dalej. „Morze 3” daje od 1 do 4 prób.`,
     ],
     scoring: [

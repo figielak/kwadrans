@@ -54,7 +54,7 @@ export * from "./lobby.ts";
 export {
   tajniacy, teamsReady as tajniacyTeamsReady,
   type View as TajniacyView, type Team as TajniacyTeam, type Card as TajniacyCard,
-  CLUE_MAX as TAJNIACY_CLUE_MAX, SIDE as TAJNIACY_SIDE,
+  SIDE as TAJNIACY_SIDE,
   TEAM_SECONDS as TAJNIACY_TEAM_SECONDS, CLUE_SECONDS as TAJNIACY_CLUE_SECONDS, GUESS_SECONDS as TAJNIACY_GUESS_SECONDS,
 } from "./tajniacy.ts";
 export * from "./nick.ts";
