@@ -23,7 +23,7 @@ const captain = { type: "captain" };
 const ready = { type: "ready" };
 const pass = { type: "pass" };
 const guess = (index: number) => ({ type: "guess", index });
-const clue = (count = 1, word = "podpowiedź") => ({ type: "clue", count, word });
+const clue = (count = 1) => ({ type: "clue", count });
 const other = (t: Team) => t === "red" ? "blue" : "red";
 const chief = (s: State) => s.captains[s.active]!;
 const agent = (s: State) => s.active === "red" ? C : D;
@@ -83,15 +83,15 @@ test.each([4, 5, 6, 7, 9, 10])("%i osób, wspólne słowa i rozkład 9/8/7/1 tyl
     expect(game.playerView(s, id)).toEqual(game.playerView({ ...s, key: [...s.key].reverse() }, id));
   }
 });
-test("serwer odrzuca złą fazę, rolę, śmieci, nieaktualną decyzję i nieodsłonięte słowo", () => {
+test("serwer odrzuca złą fazę, rolę, śmieci, nieaktualną decyzję i złą liczbę", () => {
   const s = deal(10);
   const p = chief(s);
-  for (const m of [clue(0), clue(10), clue(1,"wyraz drugi"), clue(1,"1"), clue(1,"x".repeat(21)), clue(1,normalize(s.words[0]).toUpperCase()), guess(0), pass, { ...clue(), nonce: -1 }]) expect(valid(s, p, m)).toBe(false);
-  for (const m of [null, {}, move(s, clue(1.5)), move(s, clue(1,"a".repeat(21))), move(s, guess(0.5)), move(s, {type:"clue", word:1})]) expect(game.moveSchema.safeParse(m).success).toBe(false);
+  for (const m of [clue(0), clue(10), clue(-1), guess(0), pass, { ...clue(), nonce: -1 }]) expect(valid(s, p, m)).toBe(false);
+  for (const m of [null, {}, move(s, clue(1.5)), move(s, guess(0.5)), move(s, { type: "clue" })]) expect(game.moveSchema.safeParse(m).success).toBe(false);
   expect(valid(s, agent(s), clue())).toBe(false);
   expect(valid(s, s.captains[other(s.active)]!, clue())).toBe(false);
-  expect(valid(s, p, clue(9,"a".repeat(20)))).toBe(true);
-  const g = send(s, p, clue(2,"A"));
+  expect(valid(s, p, clue(9))).toBe(true);
+  const g = send(s, p, clue(2));
   const [a,b] = game.waitingFor(g);
   expect(game.turn!(g).seconds).toBe(60);
   expect(game.waitingFor(g)).toHaveLength(4);
@@ -106,7 +106,8 @@ test("serwer odrzuca złą fazę, rolę, śmieci, nieaktualną decyzję i nieods
   expect(game.playerView(r,"").revealed[i]).toBe(g.active);
   const t = send(r,b,pass);
   expect(t.active).toBe(other(g.active));
-  expect(valid(t,chief(t),clue(1,s.words[i]))).toBe(true);
+  expect(valid(t,chief(t),clue(8))).toBe(true);
+  expect(valid(t,chief(t),clue(9))).toBe(false);
 });
 test("morze 3 pozwala na cztery próby, potem zmienia się szef", () => {
   const s = deal();
@@ -120,6 +121,12 @@ test("morze 3 pozwala na cztery próby, potem zmienia się szef", () => {
   expect(t.history).toHaveLength(1);
   expect(t.remaining[s.active]).toBe(5);
   expect(t.history[0].picks).toHaveLength(4);
+});
+test("wskazówkę mówi się na głos: gra zna tylko liczbę, a słowo z telefonu przepada", () => {
+  const s = deal();
+  const m = game.moveSchema.parse(move(s, { ...clue(3), word: "morze" }));
+  expect(m).not.toHaveProperty("word");
+  expect(game.applyMove(s, chief(s), m, createRng(1)).history).toEqual([{ team: s.active, count: 3, picks: [] }]);
 });
 test("neutralny i rywal kończą turę, rywal zyskuje odkrycie", () => {
   const s=deal();

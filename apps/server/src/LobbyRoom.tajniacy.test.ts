@@ -68,7 +68,7 @@ async function deal(seats: TestSeat[]) {
 }
 // Przy rewanżu pokój przesuwa miejsca. Telefon wybieramy po aktualnej roli.
 const acting = (seats: TestSeat[]) => seats.find(s => view(s).game!.waitingFor.includes(s.sessionId))!;
-const clue = (seats: TestSeat[]) => move(acting(seats), "clue", { word: "skojarzenie", count: 1 });
+const clue = (seats: TestSeat[]) => move(acting(seats), "clue", { count: 1 });
 
 test.each(["room", "party"] as const)("%s zachowuje sześć miejsc przed i po restarcie", async kind => {
   const { host, seats, join } = await open(6, kind);
@@ -284,7 +284,7 @@ test("dwa telefony strzelają naraz: liczy się pierwszy, a zegar po restarcie i
   const { seats, host } = await open(6);
   start(seats);
   await deal(seats);
-  move(acting(seats), "clue", { word: "skojarzenie", count: 3 });
+  move(acting(seats), "clue", { count: 3 });
   const { key, active, nonce, rev } = state(host);
   const own = key!.flatMap((card, i) => card === active ? [i] : []);
   const agents = seats.filter(s => view(s).game!.waitingFor.includes(s.sessionId));

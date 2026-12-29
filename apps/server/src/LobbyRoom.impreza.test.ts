@@ -224,7 +224,7 @@ describe("punkty", () => {
       act(seats[1], "captain");
       for (const seat of seats) act(seat, "ready");
       const red = current().active === "red";
-      act(seats[red ? 0 : 1], "clue", { word: "skojarzenie", count: 1 });
+      act(seats[red ? 0 : 1], "clue", { count: 1 });
       act(seats[red ? 2 : 3], "guess", { index: current().key!.indexOf("assassin") });
     }
     for (let i = 0; i < 400 && view(seats[0]).phase !== "over"; i++) await tick(60_000);

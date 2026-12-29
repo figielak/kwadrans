@@ -45,7 +45,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
   // Sam zegar pomija każdą turę już w przygotowaniu.
   tajniacy: (_, state) => {
     const { nonce, rev, revealed } = state as { nonce: number; rev: number; revealed: unknown[] };
-    return [{ type: "ready", nonce, rev }, { type: "captain", nonce, rev }, { type: "clue", nonce, rev, word: "skojarzenie", count: 2 },
+    return [{ type: "ready", nonce, rev }, { type: "captain", nonce, rev }, { type: "clue", nonce, rev, count: 2 },
       { type: "guess", nonce, rev, index: revealed.indexOf(null) }];
   },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
