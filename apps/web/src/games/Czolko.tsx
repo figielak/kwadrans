@@ -351,11 +351,11 @@ function Clues({ view, left, color, guesserColor, seated, me, players, send }: {
       >
         {countdown > 0 ? <p className="grid h-full place-items-center font-mono text-7xl font-bold tabular-nums">{countdown}</p> : word && <BigWord word={word} />}
       </Stage>
-      {seated && (
-        <StickyBar className="mt-auto">
+      {/* Obserwator też ma tacę: bez niej popiersie urywało się nad dołem ekranu. */}
+      <StickyBar className="mt-auto">
           {!mine ? (
             <TrayNote>
-              Klika <b>{players.find((p) => p.id === view.clicker)?.nick ?? "Gracz"}</b>, ty podpowiadasz
+              Klika <b>{players.find((p) => p.id === view.clicker)?.nick ?? "Gracz"}</b>, {seated ? "ty podpowiadasz" : "oglądasz"}
             </TrayNote>
           ) : (
             <div className="flex w-full flex-col gap-1">
@@ -374,8 +374,7 @@ function Clues({ view, left, color, guesserColor, seated, me, players, send }: {
             </button>
             </div>
           )}
-        </StickyBar>
-      )}
+      </StickyBar>
     </>
   );
 }
