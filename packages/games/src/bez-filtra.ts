@@ -5,11 +5,13 @@ import { ranked, shuffle, type GameDefinition, type PlayerId } from "./core.ts";
 export const HAND_SIZE = 6;
 export const ROTATIONS = 2;
 export const SUBMIT_SECONDS = 40;
-export const PICK_SECONDS = 45;
+/** Limit jednego kroku czytania: odkrycie karty i przeczytanie jej na głos. */
+export const READ_SECONDS = 20;
+export const PICK_SECONDS = 30;
 export const REVEAL_SECONDS = 8;
 const MAX_PLAYERS = 6;
 
-type Phase = "submit" | "pick" | "reveal" | "over";
+type Phase = "submit" | "read" | "pick" | "reveal" | "over";
 type Submission = { player: PlayerId; cardId: string };
 
 export interface State {
@@ -23,6 +25,8 @@ export interface State {
   answers: string[];
   submitted: Partial<Record<PlayerId, string>>;
   ballot: Submission[];
+  /** Ile odpowiedzi sędzia już odkrył w tej rundzie. */
+  opened: number;
   slot: number | null;
 }
 
@@ -34,6 +38,8 @@ export interface View {
   phase: Phase;
   prompt: string;
   count: number;
+  opened: number;
+  /** Do werdyktu tylko dla sędziego i tylko odkryte, potem u wszystkich sama zwycięska. */
   answers: string[];
   winner: PlayerId | null;
   slot: number | null;
@@ -44,6 +50,7 @@ export interface View {
 const round = z.number().int().min(1).max(MAX_PLAYERS * ROTATIONS);
 const moveSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("submit"), round, cardId: z.string().regex(/^a[0-9]{3}$/) }),
+  z.object({ type: z.literal("next"), round, step: z.number().int().min(0).max(MAX_PLAYERS - 1) }),
   z.object({ type: z.literal("pick"), round, slot: z.number().int().min(1).max(MAX_PLAYERS - 1) }),
   z.object({ type: z.literal("miss"), round }),
   z.object({ type: z.literal("advance"), round }),
@@ -56,7 +63,7 @@ const waitingToSubmit = (state: State) => {
   return state.players.filter(player => player !== currentJudge && !Object.hasOwn(state.submitted, player));
 };
 const ranking = ranked((state: State) => state.scores, (a, b) => b - a);
-const seconds = { submit: SUBMIT_SECONDS, pick: PICK_SECONDS, reveal: REVEAL_SECONDS, over: 0 };
+const seconds = { submit: SUBMIT_SECONDS, read: READ_SECONDS, pick: PICK_SECONDS, reveal: REVEAL_SECONDS, over: 0 };
 
 export const bezFiltra: GameDefinition<State, Move> = {
   id: "bez-filtra",
@@ -80,6 +87,7 @@ export const bezFiltra: GameDefinition<State, Move> = {
       answers,
       submitted: {},
       ballot: [],
+      opened: 0,
       slot: null,
     };
   },
@@ -90,6 +98,8 @@ export const bezFiltra: GameDefinition<State, Move> = {
     }
     if (player !== judge(state)) return false;
     switch (move.type) {
+      case "next":
+        return state.phase === "read" && move.step === state.opened;
       case "pick":
         return state.phase === "pick" && Number.isInteger(move.slot) && move.slot >= 1 && move.slot <= state.ballot.length;
       case "miss":
@@ -110,8 +120,10 @@ export const bezFiltra: GameDefinition<State, Move> = {
         const currentJudge = judge(state);
         const entries = state.players.filter(player => player !== currentJudge)
           .map(player => ({ player, cardId: next.submitted[player]! }));
-        return { ...next, phase: "pick", ballot: shuffle(entries, rng) };
+        return { ...next, phase: "read", ballot: shuffle(entries, rng) };
       }
+      case "next":
+        return state.opened < state.ballot.length ? { ...state, opened: state.opened + 1 } : { ...state, phase: "pick" };
       case "pick": {
         const { player: winner } = state.ballot[move.slot - 1];
         return { ...state, phase: "reveal", slot: move.slot, scores: { ...state.scores, [winner]: state.scores[winner] + 1 } };
@@ -136,6 +148,7 @@ export const bezFiltra: GameDefinition<State, Move> = {
           prompts,
           submitted: {},
           ballot: [],
+          opened: 0,
           slot: null,
         };
       }
@@ -145,20 +158,23 @@ export const bezFiltra: GameDefinition<State, Move> = {
     if (state.phase === "submit") return waitingToSubmit(state);
     return state.phase === "over" ? [] : [judge(state)];
   },
-  turn: state => ({ key: `${state.round}:${state.phase}`, seconds: seconds[state.phase] }),
+  // Każda czytana karta ma własny limit.
+  turn: state => ({ key: `${state.round}:${state.phase}${state.phase === "read" ? `:${state.opened}` : ""}`, seconds: seconds[state.phase] }),
   timeoutMove(state, player, rng) {
     const { round } = state;
     if (state.phase === "submit") {
       const hand = state.hands[player];
       return { type: "submit", round, cardId: hand[Math.floor(rng() * hand.length)] };
     }
+    if (state.phase === "read") return { type: "next", round, step: state.opened };
     return { type: state.phase === "pick" ? "miss" : "advance", round };
   },
   playerView(state, player): View {
     const winning = state.slot === null ? null : state.ballot[state.slot - 1];
     let answers: string[] = [];
-    if (state.phase === "pick") answers = state.ballot.map(({ cardId }) => ANSWERS[cardId]);
-    else if (winning) answers = [ANSWERS[winning.cardId]];
+    if (state.phase === "read" || state.phase === "pick") {
+      if (player === judge(state)) answers = state.ballot.slice(0, state.opened).map(({ cardId }) => ANSWERS[cardId]);
+    } else if (winning) answers = [ANSWERS[winning.cardId]];
     return {
       players: state.players,
       judge: judge(state),
@@ -167,6 +183,7 @@ export const bezFiltra: GameDefinition<State, Move> = {
       phase: state.phase,
       prompt: PROMPTS[state.promptId],
       count: Object.keys(state.submitted).length,
+      opened: state.opened,
       answers,
       winner: winning?.player ?? null,
       slot: state.slot,
