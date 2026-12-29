@@ -31,6 +31,7 @@ import { schulte } from "./schulte.ts";
 import { sudoku } from "./sudoku.ts";
 import { simon } from "./simon.ts";
 import { kubki } from "./kubki.ts";
+import { czolko } from "./czolko.ts";
 import { podrobka } from "./podrobka.ts";
 import { poprawka } from "./poprawka.ts";
 import { sledzenie } from "./sledzenie.ts";
@@ -337,6 +338,16 @@ export {
   type View as LicytacjaView,
 } from "./licytacja.ts";
 export {
+  CHECK_SECONDS as CZOLKO_CHECK_SECONDS,
+  COUNTDOWN_SECONDS as CZOLKO_COUNTDOWN_SECONDS,
+  MAX_WORDS as CZOLKO_MAX_WORDS,
+  PLAY_SECONDS as CZOLKO_PLAY_SECONDS,
+  READY_SECONDS as CZOLKO_READY_SECONDS,
+  type Move as CzolkoMove,
+  type TurnRecord as CzolkoTurn,
+  type View as CzolkoView,
+} from "./czolko.ts";
+export {
   ANSWER_MAX as PODROBKA_ANSWER_MAX,
   ROUNDS as PODROBKA_ROUNDS,
   SUMMARY_SECONDS as PODROBKA_SUMMARY_SECONDS,
@@ -417,6 +428,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [panstwaMiasta.id]: panstwaMiasta,
   [kalambury.id]: kalambury,
   [podrobka.id]: podrobka,
+  [czolko.id]: czolko,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
   [minigolf.id]: minigolf,

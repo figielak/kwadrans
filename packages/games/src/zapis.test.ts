@@ -35,6 +35,11 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
   },
+  czolko: (rng, state) => {
+    const { nonce, turn, marks, players } = state as { nonce: number; turn: number; marks: boolean[]; players: string[] };
+    const stamp = { nonce, turn };
+    return [{ type: "start", ...stamp, tilt: true }, ...(rng() < 0.8 ? [{ type: "mark", ...stamp, index: marks.length, hit: rng() < 0.7 }] : []), ...players.map((player) => ({ type: "best", ...stamp, player }))];
+  },
   poprawka: (rng, state) => {
     const { nonce, turn, current, players, hands } = state as { nonce: number; turn: number; current: string; players: string[]; hands: Record<string, number[]> };
     const plays = hands[current].flatMap((card) => [{ card }, { card, subject: "matma" }, ...players.map((target) => ({ card, subject: "matma", target }))]);

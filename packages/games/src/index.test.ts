@@ -42,6 +42,12 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const { nonce, round, players } = state as { nonce: number; round: number; players: string[] };
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
   },
+  // Sam zegar pomija każdą turę już w przygotowaniu.
+  czolko: (rng, state) => {
+    const { nonce, turn, marks, players } = state as { nonce: number; turn: number; marks: boolean[]; players: string[] };
+    const stamp = { nonce, turn };
+    return [{ type: "start", ...stamp, tilt: true }, ...(rng() < 0.8 ? [{ type: "mark", ...stamp, index: marks.length, hit: true }] : []), ...players.map((player) => ({ type: "best", ...stamp, player }))];
+  },
   // Sam timeoutMove tylko dobiera i kończy turę, więc nigdy nie zagra karty.
   poprawka: (rng, state) => {
     const { nonce, turn, current, players, hands } = state as { nonce: number; turn: number; current: string; players: string[]; hands: Record<string, number[]> };
@@ -53,7 +59,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(47);
+  expect(Object.keys(GAMES)).toHaveLength(48);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -248,6 +254,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     "panstwa-miasta": ["write", "vote", "summary"],
     kalambury: ["choose", "draw", "reveal"],
     podrobka: ["write", "vote", "summary"],
+    czolko: ["ready", "play", "check"],
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],
     minigolf: ["play", "reveal"],

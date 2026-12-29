@@ -28,9 +28,10 @@ function freeze<T>(value: T): T {
 }
 const start = (n = 3, seed = 1, mode?: string) => freeze(game.setup(seats(n), createRng(seed), mode));
 const view = (s: State, p = "") => game.playerView(s, p) as View;
-type Plain = Move extends infer M ? (M extends Move ? Omit<M, "nonce" | "turn"> : never) : never;
+type Unstamped<M> = M extends Move ? Omit<M, "nonce" | "turn"> : never;
+type Plain = Unstamped<Move>;
 const stamp = (s: State, move: Plain) => ({ nonce: view(s).nonce, turn: view(s).turn, ...move }) as Move;
-const can = (s: State, p: PlayerId, move: Plain, context?: MoveContext) => game.validateMove(s, p, stamp(s, move), context);
+const can = (s: State, p: PlayerId, move: Plain, context?: MoveContext): boolean => game.validateMove(s, p, stamp(s, move), context);
 function send(s: State, p: PlayerId, move: Plain, context?: MoveContext): State {
   expect(can(s, p, move, context), `${p}: ${JSON.stringify(move)}`).toBe(true);
   return freeze(game.applyMove(s, p, stamp(s, move), createRng(7)));
@@ -148,7 +149,7 @@ describe("tura", () => {
   test("turę kończy tylko zegar", () => {
     const s = go(start());
     for (const p of [A, B]) expect(can(s, p, { type: "end" })).toBe(false);
-    expect(game.validateMove(s, A, { ...stamp(s, { type: "end" }), source: "timeout" } as Move)).toBe(false);
+    expect(game.validateMove(s, A, Object.assign(stamp(s, { type: "end" }), { source: "timeout" }))).toBe(false);
     expect(view(clock(s)).phase).toBe("check");
   });
 
