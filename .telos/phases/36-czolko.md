@@ -13,6 +13,7 @@ Czółko (`czolko`): one person holds the phone to their forehead and guesses th
 - **Points**: 1 per guessed word for the guesser. In `check` the guesser names the best clue giver, who gets half of the turn's words, rounded up. Reason: with points only for the guesser, bad clues would pay off. Highest total wins; a tie is shared and has no winner.
 - **Passing** costs nothing but time, and a passed word does not come back.
 - **Marking** (user, 2026-12-29): no tilt. The next guesser marks every word (`clicker`), can undo the last one, and another clue giver takes over (`take`) when they disconnect. Tilt was built and removed: it needs HTTPS and permission, and one person with undo replaces it. Tasks below that mention tilt or a sensor no longer apply.
+- **One phone without tilt** (2026-12-29): the next guesser taps the buttons on the screen at the forehead; `ready` and `check` have no limit there, „Pomiń turę” skips a person who left.
 - **Mistakes are fixed in `check`**, visible to everybody: the guesser can switch any word shown in this turn, also the last one that time cut off. This replaces any argument with the sensor.
 - **Limits**: `ready` 45 s (timeout: the turn is skipped with 0), `play` 63 s (3 s countdown on the client + 60 s), `check` 30 s (timeout: words stay as marked, nobody gets the bonus).
 - **Secrecy, a deliberate exception**: during `play` the guesser's phone must receive the word, because it shows it to the others. It also gets the next one, so a slow network never delays a change. Nobody else gets the next word, and nobody gets any word in `ready`.
@@ -58,7 +59,7 @@ Findings of `game-design-skill` (multiplayer, fairness, core loop), already sett
 - [x] **36-07 Wiring**
   `ZASADY.md` §6 points 5-7: `Game.tsx`, `ICONS`, `BLURBS`, `SCENES`, `howToPlay.ts` (up to 900 characters), score formats. „Uważaj” says: hold the phone firmly, sit or stand still.
   Accept: a full match with 3 and 6 people in `/dev?n=6` including timeouts of each phase, reload, a person leaving, rematch, restart of the server; `pnpm typecheck && pnpm test`.
-- [ ] **36-08 Feel of a hit, with `/game-feel`**
+- [x] **36-08 Feel of a hit, with `/game-feel`**
   Only after 36-07 works. Load the skill, keep its tiers, measure before and after. Starting point:
   - Hit (medium): whole screen in the success colour with „Dobrze!” for 350 ms, tone up, vibration. Pass (small): neutral colour 200 ms, low tone. Never red.
   - The next word stands still as soon as the colour goes; no movement while people read.
@@ -66,13 +67,13 @@ Findings of `game-design-skill` (multiplayer, fairness, core loop), already sett
   - At most 3 flashes per second (the 700 ms lock ensures it). With reduced motion the colour changes without moving; muted, every result still reads.
   Then the user tries the tilt on their own phone. Sensors need HTTPS, so not over plain LAN: offer an Android Chrome flag for the dev address or a temporary tunnel, and open a tunnel only with the user's consent.
   Accept: a mark shows in under 100 ms on 4× CPU slowdown; the user accepts the tilt or gives notes, which are applied here.
-- [ ] **36-09 One phone: play**
+- [x] **36-09 One phone: play**
   Needs 35-01 to 35-09. In the hall „Na jednym telefonie”: choose Czółko, a deck and 3-10 people from the party (people at a running table are disabled, with the reason). `apps/web/src/games/CzolkoLocal.tsx` runs `czolko` with its own timers and the screen from 36-06, plus „Podaj telefon: Ola” between turns. State in `localStorage` after each move, words used at this party are not repeated while others remain. The app stays usable without a network until the end.
   Accept: 3 and 10 people to the end; a reload in each phase; the network off during the match.
-- [ ] **36-10 One phone: result on the server, tests first**
+- [x] **36-10 One phone: result on the server, tests first**
   `packages/games/src/impreza.ts` schemas, `apps/server/src/imprezaApi.ts`: `POST /:code/local` (start: game, people; returns an id) and `POST /:code/local/:id` (turns: guesser, count, best). The server checks membership, turn order, counts 0-60 and recomputes with `scoreTurns`; places go through the same function as party tables. Resending the same id adds nothing. A running one-phone match is held in memory for 60 minutes and shown as a table in the hall and on the TV; its result is accepted also after a restart or that hour, while the party lasts.
   Accept: tests for a stranger, a wrong order, a repeat, a restart in between, an ended party; the unsent result waits on the phone and is sent again.
-- [ ] **36-11 Party table**
+- [x] **36-11 Party table**
   Add `czolko` to `PARTY_GAME_IDS` (35-03). The TV and hall show only game, people and time, never a word. `KONCEPT.md` Impreza section: one-phone games.
   Accept: a match at a party table and one on one phone each add points once; the TV answer contains no word from the decks.
 - [ ] **36-12 Motion, with `/find-animation-opportunities`**

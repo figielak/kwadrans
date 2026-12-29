@@ -85,6 +85,7 @@ App-Version: 1.10.0
 
 - **Serwer jest jedynym źródłem prawdy.** Klient wysyła intencje, `validateMove` jest jedynym strażnikiem.
   Jawny wyjątek: kanał `live` to dekoracyjna liczba zgłaszana przez klienta, przekazywana rywalom bez `validateMove`; nie wpływa na stan zasad, wyniki ani rekordy.
+  Drugi wyjątek: Czółko na jednym telefonie na imprezie prowadzi telefon, a serwer liczy punkty z liczb tur (`ZASADY-GIER.md` §21).
 - **Losowość tylko z `rng`** przekazanego do `setup` i `applyMove`. Żadnego `Math.random` ani `Date.now` w zasadach.
 - **Stan gry to zwykły obiekt JSON**, `applyMove` zwraca nowy i nie zmienia poprzedniego.
   Pokoje przeżywają restart serwera, więc zmiana kształtu stanu istniejącej gry podbija jej `stateVersion` (szczegóły: `ZASADY.md`).

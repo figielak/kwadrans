@@ -152,7 +152,9 @@ Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
 
 - **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
 - **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi; liczą się do limitu całego serwera (sekcja 3).
-- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
+- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Czółko, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
+- **Na jednym telefonie**: Czółko dla 3-10 osób z sali, bez pokoju. Jeden telefon krąży, sam prowadzi partię (`CzolkoLocal.tsx`, także po odświeżeniu i bez internetu) i na końcu wysyła liczby tur, a serwer liczy z nich punkty.
+  Trwająca partia stoi na sali i na TV jako stół bez wolnych miejsc: gra, osoby i czas, nigdy hasło. Serwer pamięta ją do godziny, tylko w pamięci, ale wynik przyjmie też później i po restarcie, dopóki impreza trwa. Zasady: `ZASADY-GIER.md` §21.
 - **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.
   Administrator może zwolnić nick: następne urządzenie, które go poda, przejmuje osobę razem z punktami.
 - **Przy stole** lobby pokazuje kod imprezy (nie stołu) i „Na salę” zamiast „Wyjdź”, a po partii zamiast tabeli wieczoru stoi linia z punktami za tę partię, sumą i miejscem na imprezie.
@@ -177,7 +179,7 @@ Telefon (PWA, React)  ⇄  WebSocket  ⇄  Serwer Colyseus (Node)
 **Zasada:** serwer jest jedynym źródłem prawdy. Klient wysyła intencje („rzucam kośćmi”),
 serwer je waliduje, losuje, liczy nowy stan i rozsyła każdemu graczowi jego widok.
 Jawny wyjątek: kanał `live` przenosi dekoracyjną liczbę zgłaszaną przez klienta. Nie trafia do `validateMove`,
-nie zmienia stanu zasad, wyników ani rekordów; serwer sprawdza tylko dostęp, format i limit wysyłki.
+nie zmienia stanu zasad, wyników ani rekordów; serwer sprawdza tylko dostęp, format i limit wysyłki. Drugi wyjątek to Czółko na jednym telefonie (sekcja 2.7).
 
 **Gra bez pokoju** („Na ryby”): zasady to też czyste funkcje w `packages/games`, ale klient wysyła akcje przez HTTP (`/api/ryby`), a serwer trzyma zapis w SQLite
 (`ryby_profiles`, `ryby_keys`, `ryby_fish`, połów tygodnia w `ryby_weeks` i `ryby_attempts`, a pobite rekordy w `ryby_news`). Serwer losuje ryby i odtwarza hol z zapisu dotknięć, a klient poznaje gatunek dopiero po złowieniu.

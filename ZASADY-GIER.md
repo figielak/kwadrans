@@ -2187,4 +2187,16 @@ Wcześniejsze tury są jawne. Talii nie widzi nikt.
 - Telefon zgadującego dostaje hasło, którego ta osoba nie powinna znać, bo to on pokazuje je innym.
 - Dźwięk: krótkie sygnały (zgadnięte, pominięte, ostatnie 5 s, koniec) tylko na telefonie zgadującego, z wyłącznikiem. Zgadujący nie widzi ekranu, a przeglądarki na iPhonie nie wibrują.
 
+### Na jednym telefonie
+
+Tylko na imprezie, dla 3-10 jej uczestników. Zasady, tury i punkty są te same; różni się to, co wynika z jednego telefonu:
+
+- Osoby wybiera się w kolejności siedzenia i w tej kolejności zgadują. Kto siedzi przy stole, na którym trwa partia, albo gra już na innym telefonie, tego nie da się wybrać. „Jeszcze raz” zostawia skład i zaczyna od następnej osoby.
+- Klikający nie ma osobnego ekranu: dotyka „Zgadnięte”, „Pomiń” i „Cofnij” na telefonie przy czole, który i tak jest zwrócony do niego.
+- Limit czasu ma tylko zgadywanie (63 s). Przygotowanie i poprawki czekają, bo telefon idzie z rąk do rąk. Turę kogoś, kto odszedł, pomija „Pomiń turę” (0 pkt).
+- Hasła użyte na tej imprezie na tym telefonie trafiają na koniec talii, więc wracają dopiero, gdy innych zabraknie.
+- Partię liczy telefon, a na serwer idą na końcu same liczby tur: zgadujący, liczba haseł i najlepsza podpowiedź. Serwer sprawdza skład, kolejność i zakres (0-`MAX_WORDS`), po czym sam liczy punkty (`scoreTurns`) i miejsca (`localPlaces`).
+  To świadomy wyjątek od reguły „serwer jest jedynym źródłem prawdy”: cała grupa patrzy na ten jeden ekran.
+- Wynik daje punkty imprezy jak partia przy stole (§20), raz, choćby telefon wysłał go kilka razy. Nie trafia do rankingu wygranych ani historii partii.
+
 `waitingFor`: we wszystkich fazach zgadujący, po końcu nikt. Klucz limitu: `nonce:tura:faza`. Najdłuższa partia: 10 × (45 + 63 + 30) s = 23 min.
