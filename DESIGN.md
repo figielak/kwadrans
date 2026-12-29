@@ -84,6 +84,8 @@ Papier (tylko gry karciane, patrz 3.4, i Czółko, bo hasła są kartami z talii
 | `paper-penalty` | `#b3203f` | wartość i ramka ujemnej nagrody (5,1:1), zawsze z ikoną i słowem „Kara” |
 
 Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`, bez zmian): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
+Tylko duży stół Imprezy uzupełnia je o cztery kolory z `TABLE_COLORS` (liliowy, limonkowy, błękitny i piaskowy). Powyżej sześciu osób są dwa rzędy po pięć miejsc, a w nagłówku gry mniejsze kropki w jednym wspólnym polu dotykowym.
+W Tajniakach kolory drużyn są treścią klucza (`TAJNIACY_TEAMS` w `games/colors.ts`). Trójkąt oznacza czerwonych, koło niebieskich, romb neutralnego, czaszka zabójcę. Szefowie widzą obrys tajnej roli, wszyscy po odkryciu widzą pełne tło i znak potwierdzenia.
 Tekst na kolorze gracza to `bg` (od 5,6:1 na fiolecie do 11,5:1 na żółtym). Wszystko, co jest „moje” albo „czyjeś”
 (awatar, kropka, pasek czasu, wybrana karta, zwycięzca, mistrz wieczoru, przycisk akcji w partii), ma kolor gracza.
 

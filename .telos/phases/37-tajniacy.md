@@ -69,10 +69,10 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Tests first in `tajniacy.test.ts` and `apps/server/src/LobbyRoom.leave.test.ts`. Preserve the locked role across id replacement, explicit exit and restore. Use the existing `leave` hook and coordinate explicit returns with phase 40's `rejoin`. Distinguish an unavailable player from a spectator.
   Cover a captain missing before a clue, the only field agent leaving, a teammate continuing, an unavailable team returning, and a spectator trying to act. Never hand a key to another seat on a live board.
   Accept: the same returning captain can read the key, a returning agent cannot, and a missing role never stalls a room indefinitely.
-- [ ] **37-11 Build team selection**
+- [x] **37-11 Build team selection**
   In `apps/web/src/games/Tajniacy.tsx` show both rosters, the two captain slots, personal actions and the reason a team cannot start. Support 2 vs 2, uneven teams and ten players. Distinguish observers from the seven neutral cards. Keep selection public and the board hidden until ready.
   Accept: two players competing for the last captain slot cannot both take it. A changed roster requires fresh confirmations. Rematch allows new captains.
-- [ ] **37-12 Build the shared board**
+- [x] **37-12 Build the shared board**
   In `Tajniacy.tsx` render the same fixed grid for everybody. Distinguish captains' hidden assignments from public covers. Show team names, remaining counts, active side, clue, guesses left and a history sheet. The active captain gets a clue form, agents get a local preview, confirmation and eligible pass. Everyone else watches.
   Use team colours as board content with symbols and labels. Keep player actions in the player's colour. Validate tokens in `games/colors.ts` and `DESIGN.md`. Use existing CSS and vibration patterns in `index.css` and `vibrate.ts`. Clear stale previews on any accepted guess, turn change or rematch.
   Accept: at 360×640 all 25 cells keep 48 px targets, long words remain readable with preview, the keyboard leaves clue controls usable and reduced motion keeps reveals clear.
