@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 41 closed: Bez filtra for 3-6 people, only the judge reads the answers, censor-bar reveals, version 2.9.0
 - 37 closed: Tajniacy for 4-6 in a room and 10 at a party table, spoken clues, paper cards and reveals
 - 36 closed: Czółko in rooms, at party tables and on one phone, with card-on-forehead screens
-- 39 closed: public game pages, server limits and entry counter

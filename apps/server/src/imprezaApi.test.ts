@@ -128,13 +128,15 @@ describe("kod zwykłego pokoju", () => {
 });
 
 describe("sala", () => {
-  it("sala i telewizor pokazują tylko publiczne dane stołu Tajniaków", async () => {
+  it.each([
+    ["tajniacy", 8, { key: ["assassin"], words: ["sekret"], history: [] }],
+    ["bez-filtra", 4, { hands: { Ala: ["a001"] }, submitted: { Ala: "a002" }, ballot: [{ player: "Ala", cardId: "a002" }] }],
+  ] as const)("sala i telewizor pokazują tylko publiczne dane stołu: %s", async (gameId, free, secrets) => {
     const { code, ala } = await party("Ola");
-    const internal = { ...table({ gameId: "tajniacy", free: 8 }), key: ["assassin"], words: ["sekret"], history: [] };
-    live = [internal];
+    live = [{ ...table({ gameId, free }), ...secrets }];
     for (const response of [await ala.get(`/${code}/hall`), await phone(null).get(`/${code}/tv`)]) {
       expect(response.status).toBe(200);
-      expect(response.json.tables).toEqual([{ code: "STOL", gameId: "tajniacy", phase: "playing", free: 8, players: table().players, elapsedMs: 5000 }]);
+      expect(response.json.tables).toEqual([{ code: "STOL", gameId, phase: "playing", free, players: table().players, elapsedMs: 5000 }]);
     }
   });
   it("pokazuje osoby, stoły i tabelę; obcy dostaje 401", async () => {

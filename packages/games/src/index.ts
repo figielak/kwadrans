@@ -1,4 +1,5 @@
 import type { GameDefinition } from "./core.ts";
+import { bezFiltra } from "./bez-filtra.ts";
 import { balon } from "./balon.ts";
 import { chinczyk } from "./chinczyk.ts";
 import { dziesiatki } from "./dziesiatki.ts";
@@ -51,6 +52,13 @@ import { zaslona } from "./zaslona.ts";
 
 export * from "./core.ts";
 export * from "./lobby.ts";
+export {
+  bezFiltra, type View as BezFiltraView, type Move as BezFiltraMove,
+  HAND_SIZE as BEZ_FILTRA_HAND_SIZE, ROTATIONS as BEZ_FILTRA_ROTATIONS,
+  SUBMIT_SECONDS as BEZ_FILTRA_SUBMIT_SECONDS, READ_SECONDS as BEZ_FILTRA_READ_SECONDS, PICK_SECONDS as BEZ_FILTRA_PICK_SECONDS,
+  REVEAL_SECONDS as BEZ_FILTRA_REVEAL_SECONDS,
+} from "./bez-filtra.ts";
+export { ANSWERS as BEZ_FILTRA_ANSWERS } from "./bez-filtra-deck.ts";
 export {
   tajniacy, teamsReady as tajniacyTeamsReady,
   type View as TajniacyView, type Team as TajniacyTeam, type Card as TajniacyCard,
@@ -440,6 +448,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [podrobka.id]: podrobka,
   [czolko.id]: czolko,
   [tajniacy.id]: tajniacy,
+  [bezFiltra.id]: bezFiltra,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
   [minigolf.id]: minigolf,
@@ -456,7 +465,7 @@ export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
 export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
 
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
-export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */
 export const partyGameKey = (id: string) => (MINI_GAME_IDS.includes(id) ? "mini" : id);

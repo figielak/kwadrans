@@ -186,6 +186,17 @@ export const SCENES: Record<string, ReactNode> = {
       <path d="M65 30 h9 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-1 v4 l-3 -4 h-5 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 Z" fill={GREEN} />
     </>
   ),
+  "bez-filtra": (
+    <>
+      <Card x={40} y={14} turn={90} back="var(--color-line)" />
+      <text x="40" y="18" textAnchor="middle" fontSize="11" className="fill-fg font-bold">?</text>
+      {[1, 2, 3].map((slot) => (
+        <Card key={slot} x={20 * slot} y={35} turn={(slot - 2) * 9}>
+          {digit(String(slot))}
+        </Card>
+      ))}
+    </>
+  ),
   podrobka: (
     <>
       {([[20, BLUE], [40, YELLOW], [60, GREEN]] as const).map(([x, color], i) => (

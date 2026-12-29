@@ -80,6 +80,7 @@ Papier (tylko gry karciane, patrz 3.4, oraz Czółko i Tajniacy, bo hasła są k
 | `paper` | `#efe2c8` + delikatny szum | lico karty: nagroda, karty w ręce, odsłonięte karty |
 | `paper-edge` | `#b49c74` | grubość karty (cień 3 px pod spodem) i wewnętrzna ramka karty nagrody |
 | `paper-ink` | `#26180f` | tekst na karcie (13,4:1) |
+| `censor` | `#0b0705` | czarna karta pytania i pasek cenzury w Bez filtra, tekst na nim w `paper` (3.4c) |
 | `paper-matma`, `paper-fizyka`, `paper-chemia`, `paper-polski` | `#123a78`, `#5b1f73`, `#0f4a2c`, `#74300c` | tusz przedmiotu na karcie Poprawki (co najmniej 7:1), tylko pomoc obok ikony i litery |
 | `paper-penalty` | `#b3203f` | wartość i ramka ujemnej nagrody (5,1:1), zawsze z ikoną i słowem „Kara” |
 
@@ -199,7 +200,7 @@ Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje p
 Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
 Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko, Tajniacy); plansze i gry na czas zostają płaskie.
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko, Tajniacy, Bez filtra); plansze i gry na czas zostają płaskie.
 
 ### 3.4a Czółko: karta na czole
 
@@ -218,6 +219,14 @@ Nad planszą dwie karty drużyn: ta z turą jest w pełnym kolorze, druga na `su
 Składy to dwie teczki: nagłówek z postacią, puste miejsce szefa z przerywanym obrysem, pod nim agenci. Potwierdzenie leży w tacy.
 Siła ruchu rośnie z wagą zdarzenia: wybór karty tylko ją unosi, trafienie odsuwa sąsiednie karty, agent rywala trzęsie planszą, a koniec partii ma własną odsłonę (hasło, karta agenta, zalanie kolorem, tytuł; około 1,1 s, taca działa od początku).
 Wynik zaczyna karta w kolorze zwycięskiej drużyny z postacią, powodem i hasłem, które rozstrzygnęło; pod nią dwa składy, szef z koroną pierwszy.
+
+### 3.4c Bez filtra: cenzura
+
+Znak gry to czarny pasek cenzury (`censor`, `#0b0705`), a odsłona to jego zdjęcie. Pytanie jest białym tekstem na czarnej karcie, odpowiedzi czarnym na papierze.
+Żart jest największy na ekranie: 24-36 px zależnie od długości, na karcie przekręconej o 1°. Gdy pod pytaniem leży ręka albo lista do wyboru, pytanie ma 20 px.
+Do werdyktu teksty widzi tylko sędzia. Reszta ma w wielkim napisie, co robi sędzia („Ola czyta 2 z 5”), i ocenzurowaną kartę, żeby patrzeć na ludzi, a nie w telefon. Paski są zawsze takie same, więc nie zdradzają długości tekstu, a własnej karty nie widać, żeby nie zdradzić się przed sąsiadem.
+Zakryte karty na stole to małe papierowe karty z trzema paskami: przerywany obrys czeka na zgłoszenie, czytana wystaje, przeczytane ciemnieją.
+Werdykt idzie w dwóch krokach: najpierw odpowiedź, po 1,3 s nick autora. Do tej chwili kropki trzymają punkty sprzed werdyktu. Telefon autora zalewa jego kolor.
 
 ### 3.5 Wynik po partii
 

@@ -1,4 +1,9 @@
 import {
+  BEZ_FILTRA_HAND_SIZE,
+  BEZ_FILTRA_PICK_SECONDS,
+  BEZ_FILTRA_READ_SECONDS,
+  BEZ_FILTRA_ROTATIONS,
+  BEZ_FILTRA_SUBMIT_SECONDS,
   CZOLKO_PLAY_SECONDS,
   TAJNIACY_GUESS_SECONDS, TAJNIACY_CLUE_SECONDS,
   SLOIK_MAX_TICKS,
@@ -38,6 +43,21 @@ import {
 export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch: string[] };
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
+  "bez-filtra": {
+    goal: "Rozbaw sędziego, dobierając do pytania najlepszą odpowiedź ze swojej ręki.",
+    flow: [
+      `Dostajesz ${BEZ_FILTRA_HAND_SIZE} kart. Poza sędzią każdy ma ${BEZ_FILTRA_SUBMIT_SECONDS} s na zatwierdzenie jednej odpowiedzi.`,
+      `Sędzia czyta pytanie, a potem odkrywa i czyta na głos po jednej odpowiedzi (do ${BEZ_FILTRA_READ_SECONDS} s na kartę). Tylko on widzi teksty, reszta słucha.`,
+      `Ma ${BEZ_FILTRA_PICK_SECONDS} s na wybór najlepszej. Wtedy wszyscy widzą wygraną odpowiedź, a po chwili jej autora.`,
+      `Po werdykcie każdy, kto zagrał, dobiera kartę. Rola sędziego obchodzi stół ${BEZ_FILTRA_ROTATIONS} razy.`,
+    ],
+    scoring: ["Autor wybranej odpowiedzi dostaje 1 punkt. Wygrywa największa suma, remis oznacza wspólne miejsce."],
+    watch: [
+      "Po czasie serwer losuje kartę z ręki osoby, która nie odpowiedziała. Jeśli sędzia nie wybierze, nikt nie punktuje.",
+      "Grajcie w jednym pokoju albo na rozmowie głosowej, bo odpowiedzi trzeba słyszeć.",
+      "W talii jest czarny humor i niezręczne sytuacje.",
+    ],
+  },
   kapsle: {
     goal: `Zdobądź najwięcej punktów w ${KAPSLE_ROUNDS} rundach (w Igrzyskach w ${KAPSLE_SHORT_ROUNDS}). Zatrzymaj kapsel na najlepszym polu.`,
     flow: [

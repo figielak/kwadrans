@@ -1,26 +1,25 @@
-<!-- telos-area: commit df0d6ab25c5cd613d042af750292077fb2e793c1 · 2026-12-29 · paths: apps/server/ -->
+<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: apps/server/ -->
 # server
 
 ## Purpose
-Colyseus room, SQLite, HTTP API.
+Room, SQLite, HTTP API.
 
 ## Entry points
 - `apps/server/src/index.ts` — boot: `restoreRooms` before listening, routes
-- `apps/server/src/LobbyRoom.ts:153` `saveRooms`, `:159` `restoreRooms`, `:193` `partyTables`, `:197` `closePartyTables`
-- `apps/server/src/LobbyRoom.ts:301` — `onCreate` and message handlers
-- `apps/server/src/LobbyRoom.ts:553` `openParty`, `:609` `snapshot`, `:646` `restore`, `:755` `partyAuth`, `:805` `takeOver`
-- `apps/server/src/LobbyRoom.ts:1109` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1236` `finish`, `:1305` `score` (party points)
-- `apps/server/src/LobbyRoom.ts:1338` `measure`, `:1382` `countEntry`, `:1416` `viewFor` (per-player view)
-- Impreza: `apps/server/src/impreza.ts` `openImpreza`, `imprezaApi.ts` `imprezaRouter`
-- Tests: `roomHarness.ts`, `impreza.load.test.ts`
+- `apps/server/src/LobbyRoom.ts:155` `saveRooms`, `:161` `restoreRooms`, `:195` `partyTables`, `:199` `closePartyTables`
+- `apps/server/src/LobbyRoom.ts:303` — `onCreate` and message handlers
+- `apps/server/src/LobbyRoom.ts:555` `openParty`, `:611` `snapshot`, `:648` `restore`, `:757` `partyAuth`, `:807` `takeOver`
+- `apps/server/src/LobbyRoom.ts:1111` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1238` `finish`, `:1307` `score` (party points)
+- `apps/server/src/LobbyRoom.ts:1340` `measure`, `:1384` `countEntry`, `:1418` `viewFor` (per-player view)
+- `impreza.ts` `openImpreza`, `imprezaApi.ts` `imprezaRouter`; tests: `roomHarness.ts`, `impreza.load.test.ts`
 - `apps/server/src/stats.ts` — `openStats`: wins, records, record matches, `rooms` table
 - `apps/server/src/ryby.ts` `openRyby`, `rybyApi.ts` `rybyRouter`; `rybyZawody.ts` `openContest`
-- `apps/server/src/history.ts` — `openHistory`: history, profile, report, daily ranking, duels, `entry` (table `page_entries`)
-- `apps/server/src/entries.ts` `countVisits`; `hidden.ts`, `nicki.ts` (owner hides a nick)
+- `history.ts` — `openHistory`: profile, report, daily ranking, duels, `entry` (table `page_entries`)
+- `entries.ts` `countVisits`; `hidden.ts`, `nicki.ts` (hidden nicks)
 
 ## Invariants
-- Every move, including the clock's, passes `validateMove`; `MoveContext` comes from the call site, never from the client.
-- Limits: 80 rooms in total, 6 per IP (solo 20, party tables free), 10 messages/s, reactions 3/s, `live` 2/s; IP from `cf-connecting-ip`.
+- Every move, also the clock's, passes `validateMove`; `MoveContext` comes from the call site, never from the client.
+- Limits: 80 rooms, 6 per IP (solo 20, party tables free), 10 messages/s, reactions 3/s, `live` 2/s; IP from `cf-connecting-ip`.
 - Snapshot within 5 s of a change and on SIGTERM; `rng` and rate counters are not saved.
 - A room closed by the server records no match; a history write error never changes the end of a match.
 
@@ -30,9 +29,8 @@ Colyseus room, SQLite, HTTP API.
 - Impreza (35): a party is data above ordinary rooms, a table is a `LobbyRoom` with `party`; hall and TV poll over HTTP. A finished match is saved at once (`saveNow`), so it counts once.
 - One-phone Czółko (36): matches live only in memory (`locals` in `imprezaApi.ts`); the result is accepted also after a restart.
 - Entry source (39) is the public page; matches count in the first room opened after it.
-
-
 - Tajniacy (37): table capacity comes from `party.fixedGame`, not a client number.
+- Bez filtra (41): `viewFor` cuts `waitingFor` to the viewer in `submit`; the list shows who played.
 - Hall and TV get only the fields listed in `imprezaApi.ts` `visible` (37-16).
 
 ## Rejected

@@ -1,19 +1,19 @@
-<!-- telos-area: commit df0d6ab25c5cd613d042af750292077fb2e793c1 · 2026-12-29 · paths: packages/games/ -->
+<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: packages/games/ -->
 # games
 
 ## Purpose
-Pure game rules, registry, messages, shared types.
+Pure game rules and registry.
 
 ## Entry points
 - `packages/games/src/core.ts:28` — `GameDefinition` contract and shared helpers
-- `packages/games/src/impreza.ts` — party points, table, titles, view types; `PARTY_GAME_IDS` in `packages/games/src/index.ts:459`
-- `packages/games/src/index.ts:397` — `GAMES` registry, `:453` `MINI_GAME_IDS`, `ZAWODY_IDS` below, `entryPage` at the end
-- `packages/games/src/nick.ts` — `rudeNick`
+- `packages/games/src/impreza.ts` — party points, table, titles, view types; `PARTY_GAME_IDS` in `packages/games/src/index.ts:468`
+- `packages/games/src/index.ts:405` — `GAMES`, `:462` `MINI_GAME_IDS`, then `ZAWODY_IDS`, `entryPage`
+- `nick.ts` — `rudeNick`
 - `packages/games/src/lobby.ts:34` — `RoomView` (`ROOM_MESSAGES` at `:101`)
-- `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
+- `turniej.ts`, `wieczor.ts` — tournament; evening table, titles, vote
 - Na ryby, outside `GAMES`: `ryby.ts` (haul), `rybyGatunki.ts` (`SPECIES`, `GEAR`, `BONUS`, `drawCast`), `rybyWyprawa.ts` (`act`, `publicSave`, `SAVE_VERSION`), `rybyZawody.ts` (weekly contest around `act`: `CONTEST`, `actAttempt`, `contestTable`)
-- `packages/games/src/profil.ts` — match-history, profile (`Duel`, `Profile.daily`) and report types
-- `czolko.ts` with words in `czolko-dane.ts`; `tajniacy.ts` with `tajniacy-dane.ts`
+- `profil.ts` — history, profile and report types
+- `czolko.ts`, `tajniacy.ts` (words in `*-dane.ts`), `bez-filtra.ts` (`bez-filtra-deck.ts`)
 - Patterns: turns `piec-w-rzedzie.ts`, hidden state `statki.ts`, simultaneous `licytacja.ts`
 
 ## Invariants
@@ -27,7 +27,8 @@ Pure game rules, registry, messages, shared types.
 - Team wins (37): `GameResult.winners` with `resultWinners`; a shared first place alone may be a draw. `stopped` ends a match without a result.
 - Tajniacy (37): clues are spoken, the game stores only the number.
 - Czółko (36): no tilt sensor (HTTPS, permission); the next guesser marks and can undo.
-- Mini-game limit is one deadline from the end of the intro (04).
+- Bez filtra (41): only the judge gets answer texts, one card at a time, so the table listens (user). `next` carries `step` against double taps.
+- Mini-game limit: one deadline from the end of the intro (04).
 - Difficulty comes from shuffled sets of equal content (Stoper 5, 10 and 7 s, Rytm three fixed tempos): equal record chances (05, 2.3.0).
 - `MoveContext.source` is set by the server; Kalambury `hint` is legal only from a timeout (P4-027).
 - Na ryby (27): gear opens waters, never eases a fight. `act` takes the album before the catch (27:D-13).
