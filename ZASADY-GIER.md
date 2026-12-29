@@ -2161,7 +2161,7 @@ Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie 
   (telefon bez czujnika, brak zgody albo wybór gracza). Po limicie tura przepada z zerem.
 - **Zgadywanie (`play`, 63 s)**: 3 s odliczania na ekranie i 60 s gry. `mark { index, hit }` zalicza (`hit: true`) albo pomija hasło; `index` to numer hasła w turze,
   więc powtórzony lub równoczesny ruch niczego nie zmienia. Przy `tilt: true` oznacza tylko zgadujący, przy `tilt: false` tylko podpowiadający i liczy się pierwsze dotknięcie.
-  Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
+  Po zmianie hasła przyciski stoją 700 ms, żeby spóźnione dotknięcie drugiej osoby nie zaliczyło następnego. Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
 - **Poprawki (`check`, 30 s)**: wszyscy widzą hasła tury. Hasło przerwane przez czas jest na liście jako niezgadnięte. Zgadujący może zmienić każde z nich
   (`fix { index, hit }`), a potem wskazuje osobę, która najlepiej podpowiadała (`best { player }`, nie siebie). Bez zgadniętego hasła wysyła `next`.
   Po limicie hasła zostają tak, jak są, i nikt nie dostaje premii (`next` z kontekstem timeoutu).

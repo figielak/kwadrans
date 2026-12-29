@@ -38,11 +38,8 @@ export function watchTilt(onLevel: (value: number, now: number) => void): () => 
 export async function tiltWorks(): Promise<boolean> {
   if (typeof DeviceOrientationEvent === "undefined") return false;
   const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
-  try {
-    if (ask && (await ask.call(DeviceOrientationEvent)) !== "granted") return false;
-  } catch {
-    return false;
-  }
+  // O czujniku rozstrzyga odczyt, nie odpowiedź: nowe przeglądarki mają różne zasady zgody.
+  await ask?.call(DeviceOrientationEvent).catch(() => {});
   return new Promise((resolve) => {
     const done = (works: boolean) => {
       clearTimeout(timer);
