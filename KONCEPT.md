@@ -97,6 +97,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Labirynt | `labirynt` | 2-4 | Quoridor: krok albo ścianka, tryby 9×9 i 7×7 |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | zamykanie kwadratów, kto zamknie, rusza jeszcze raz; tryby 3×3, 5×5 i 7×7 kwadratów |
 | Podróbka | `podrobka` | 3-6 | prywatne pytania, jedna tajna osoba z innym, podobnym; tajne głosowanie i odsłona, 6 rund, punkty 2/3 |
+| Bez filtra | `bez-filtra` | 3-6 | czarny humor, anonimowe karty z odpowiedziami i sędzia wybierający najlepszą parę w każdej rundzie |
 | Tajniacy | `tajniacy` | 4-6, do 10 na dużym stole | dwie drużyny, szefowie znają klucz do 25 słów, agenci odgadują swoje hasła i unikają zabójcy |
 | Czółko | `czolko` | 3-6 | telefon przy czole, reszta podpowiada na głos albo gestami; hasła zalicza jedna klikająca osoba, trzy talie, punkty także za najlepsze podpowiedzi |
 | Licytacja na ślepo | `licytacja` | 2-6 | odkryta nagroda, wszyscy naraz kładą zakrytą kartę 1-15, równe karty się znoszą, pula przechodzi dalej, 15 rund |
@@ -153,7 +154,7 @@ Punktacja, tabela i tytuły: `ZASADY-GIER.md` §20.
 
 - **Sala** pokazuje osoby, stoły i punkty. **Stół** to zwykły pokój (`LobbyRoom`, do 6 osób) przypisany do imprezy. Z sali można też otworzyć duży stół do Tajniaków (4-10 osób). Gra jest tam stała, więc po partii można wrócić do ustawień, zagrać rewanż lub wrócić na salę. Obserwatorzy również zajmują miejsca. Miejsca są wolne: każdy uczestnik siada przy dowolnym stole bez pytania, a w trakcie partii ogląda.
 - **Limity**: 30 osób, 12 stołów, 3 nowe imprezy z jednego IP na godzinę. Stoły imprezy nie wchodzą do limitu pokoi na IP, bo cała impreza ma jedno Wi-Fi; liczą się do limitu całego serwera (sekcja 3).
-- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Czółko, Tajniacy, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
+- **Gry przy stole** (`PARTY_GAME_IDS`, pilnuje serwer): Statki, Kalambury, Podróbka, Czółko, Tajniacy, Bez filtra, Kapsle, Minigolf, Wyścig kurczaków, Państwa-miasta i wszystkie mini-gry, a do tego Turniej, Szybka seria i Igrzyska. Bez Kampus Tour, pozostałych długich gier i dłuższych gier solo.
 - **Na jednym telefonie**: Czółko dla 3-10 osób z sali, bez pokoju. Jeden telefon krąży, sam prowadzi partię (`CzolkoLocal.tsx`, także po odświeżeniu i bez internetu) i na końcu wysyła liczby tur, a serwer liczy z nich punkty.
   Trwająca partia stoi na sali i na TV jako stół bez wolnych miejsc: gra, osoby i czas, nigdy hasło. Serwer pamięta ją do godziny, tylko w pamięci, ale wynik przyjmie też później i po restarcie, dopóki impreza trwa. Zasady: `ZASADY-GIER.md` §21.
 - **Kto jest kim**: urządzenie ma losowy klucz imprezy w `localStorage`, serwer trzyma tylko jego skrót. Nick jest w imprezie jeden (`nickKey`) i nie zmienia się po dołączeniu; przy stole obowiązuje nick z imprezy.

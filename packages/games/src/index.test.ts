@@ -4,6 +4,8 @@ import {
   CUP_ID,
   GAMES,
   MINI_GAME_IDS,
+  PARTY_GAME_IDS,
+  bezFiltra,
   PODROBKA_ANSWER_MAX,
   PODROBKA_ROUNDS,
   POPRAWKA_CARDS,
@@ -64,8 +66,15 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(49);
+  expect(Object.keys(GAMES)).toHaveLength(50);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
+});
+
+test("Bez filtra jest grą główną dla 3-6 osób dostępną na Imprezie", () => {
+  expect(GAMES["bez-filtra"]).toBe(bezFiltra);
+  expect(bezFiltra).toMatchObject({ minPlayers: 3, maxPlayers: 6 });
+  expect(PARTY_GAME_IDS).toContain(bezFiltra.id);
+  expect(MINI_GAME_IDS).not.toContain(bezFiltra.id);
 });
 
 test("mini-gry mają zasady narzucone z góry: tryby tylko w grach głównych", () => {
@@ -261,6 +270,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     kalambury: ["choose", "draw", "reveal"],
     podrobka: ["write", "vote", "summary"],
     tajniacy: ["teams", "clue", "guess"],
+    "bez-filtra": ["submit", "pick", "reveal"],
     czolko: ["ready", "play", "check"],
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],

@@ -6,6 +6,8 @@ import {
   advance,
   addGame,
   begin,
+  bezFiltra,
+  type BezFiltraView,
   cleanConfig,
   cleanNick,
   rudeNick,
@@ -1415,6 +1417,11 @@ export class LobbyRoom extends Room {
 
   private viewFor(id: string): RoomView {
     const match = this.match;
+    // Obserwator dostaje widok gracza "", czyli bez czyichkolwiek ukrytych informacji.
+    const gameView = match?.def.playerView(match.state, this.seats.includes(id) ? id : "");
+    const waitingFor = match?.def.waitingFor(match.state) ?? [];
+    // Licznik zgłoszeń jest publiczny. Lista oczekujących zdradziłaby kolejność składania kart.
+    const privateWaiting = match?.def === bezFiltra && (gameView as BezFiltraView).phase === "submit";
     return {
       code: this.roomId,
       hostId: this.hostId,
@@ -1432,9 +1439,8 @@ export class LobbyRoom extends Room {
       wishes: this.wishes,
       vote: this.vote && { ...this.vote, msLeft: Math.max(0, (this.deadline?.endsAt ?? 0) - Date.now()) },
       game: match && {
-        // Obserwator dostaje widok gracza "", czyli bez czyichkolwiek ukrytych informacji.
-        view: match.def.playerView(match.state, this.seats.includes(id) ? id : ""),
-        waitingFor: match.def.waitingFor(match.state),
+        view: gameView,
+        waitingFor: privateWaiting ? waitingFor.filter(player => player === id) : waitingFor,
         msLeft: this.deadline && Math.max(0, this.deadline.endsAt - Date.now()),
         intro: this.intro,
         countdown: this.countdown,
