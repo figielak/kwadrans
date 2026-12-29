@@ -20,7 +20,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
   silent: boolean;
   notice?: string;
   /** Siada przy stole, a bez kodu zakłada nowy; odrzuca z komunikatem dla gracza. */
-  onTable: (code?: string, invite?: MemberId) => Promise<void>;
+  onTable: (code?: string, invite?: MemberId, fixedGame?: string) => Promise<void>;
   /** Czółko na tym jednym telefonie. */
   onPhone: () => void;
   onAdmin: (action: PartyAdminAction) => Promise<void>;
@@ -43,12 +43,12 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
   useEffect(() => {
     if (newest) navigator.vibrate?.(VIBRATE.turn);
   }, [newest]);
-  const sit = async (table?: string, invite?: MemberId) => {
+  const sit = async (table?: string, invite?: MemberId, fixedGame?: string) => {
     if (busy) return;
     personSheet.current?.close();
     setBusy(true);
     try {
-      await onTable(table, invite);
+      await onTable(table, invite, fixedGame);
     } catch (error) {
       showToast((error as Error).message);
     }
@@ -127,6 +127,16 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
               ...taken.map(tile),
             ]}
           </section>
+
+          <button type="button" data-glide="large" data-spot="duzy-stol" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press"
+            disabled={busy || crowded} onClick={() => settled() && sit(undefined, undefined, "tajniacy")}>
+            <GameScene id="tajniacy" className="w-12" />
+            <span className="min-w-0 flex-1">
+              <strong className="block text-sm">Duży stół · Tajniacy</strong>
+              <span className="block text-xs text-fg-muted">4-10 osób, każdy na swoim telefonie</span>
+            </span>
+            <Plus size={18} aria-hidden />
+          </button>
 
           {!alone && (
             <button type="button" data-glide="phone" data-spot="telefon" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => settled() && onPhone()}>
@@ -436,8 +446,8 @@ function EmptyTable({ disabled, onSit }: { disabled: boolean; onSit: () => void 
 }
 
 const Chairs = ({ side, players, seats, isNew }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number; isNew?: (nick: string) => boolean }) => (
-  <span className="grid grid-cols-3 gap-2 px-4">
-    {CHAIRS[side].map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
+  <span className={`grid ${seats > 6 ? "grid-cols-5 gap-1" : "grid-cols-3 gap-2"} px-4`}>
+    {(seats > 6 ? (side === "top" ? [6, 2, 0, 4, 8] : [9, 5, 1, 3, 7]) : CHAIRS[side]).map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
   </span>
 );
 

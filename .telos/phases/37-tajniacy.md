@@ -79,7 +79,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
 - [x] **37-13 Connect the game in six-seat rooms**
   Under `apps/web/src/screens/` wire `Game.tsx`, `header.ts`, `Lobby.tsx` icons and blurbs, `scenes.tsx` and `howToPlay.ts` (up to 900 characters, use exported constants). Show 4-6 in regular rooms and normal party tables by intersecting game and room limits. Show the active team's name, whether the captain or agents act and the current decision clock.
   Accept: in `/dev?n=5` four people play and one watches. At three seats start is unavailable. Tile, wish, „Jak grać”, vote and rematch work. The game is absent from solo and series.
-- [ ] **37-14 Connect the large table**
+- [x] **37-14 Connect the large table**
   Thread the dedicated creation action from `screens/Hall.tsx` through `App.tsx` to `net.ts` (`sitAtTable`). Joining uses the existing code and membership. Derive chairs and free seats from table data in the hall, invites and TV. Keep „Na jednym telefonie” separate.
   Adapt `screens/Lobby.tsx`, `Setup.tsx` and `Game.tsx` for two rows of five, 4-10, accessible colour names and the fixed setup. Keep invitations, host seating, „Na salę” and rematch. Hide game switching and series there. Keep the six-nick duels API unchanged and omit incomplete duel rows above six.
   Update `DESIGN.md` for palette and large rosters, with contrast tests in `apps/web/src/tokens.test.ts`.

@@ -432,8 +432,8 @@ export async function sendLocal(party: SavedParty, { id, turns, seconds }: Local
 }
 
 /** Nowy stół albo miejsce przy istniejącym; nick i tak nadaje serwer z listy imprezy. */
-export async function sitAtTable(party: SavedParty, table?: string): Promise<Room> {
-  const options = { nick: party.nick, party: party.code, partyKey: party.key };
+export async function sitAtTable(party: SavedParty, table?: string, fixedGame?: string): Promise<Room> {
+  const options = { nick: party.nick, party: party.code, partyKey: party.key, ...(fixedGame && { fixedGame }) };
   try {
     return remember(await (table ? client.joinById(table, options) : client.create("lobby", options)));
   } catch (error) {
