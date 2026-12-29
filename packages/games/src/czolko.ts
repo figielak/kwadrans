@@ -52,6 +52,9 @@ export interface State {
 
 export type View = Omit<State, "pile"> & { guesser: PlayerId; totals: Record<PlayerId, number> };
 
+/** Tur w partii: do pięciu osób każdy zgaduje dwa razy. */
+export const turnsFor = (people: number) => people * (people <= 5 ? 2 : 1);
+
 const guesserOf = (s: State) => s.players[s.turn % s.players.length];
 const nextOf = (s: State) => s.players[(s.turn + 1) % s.players.length];
 const hitsOf = (s: State) => s.marks.filter(Boolean).length;
@@ -121,7 +124,7 @@ export const czolko: GameDefinition<State, Move> = {
       players,
       nonce: Math.floor(rng() * 2 ** 32),
       deck,
-      turns: players.length * (players.length <= 5 ? 2 : 1),
+      turns: turnsFor(players.length),
       turn: 0,
       phase: "ready",
       clicker: null,

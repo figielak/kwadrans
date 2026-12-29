@@ -343,6 +343,9 @@ export {
   MAX_WORDS as CZOLKO_MAX_WORDS,
   PLAY_SECONDS as CZOLKO_PLAY_SECONDS,
   READY_SECONDS as CZOLKO_READY_SECONDS,
+  LOCAL_MAX as CZOLKO_LOCAL_MAX,
+  czolko,
+  type State as CzolkoState,
   type Move as CzolkoMove,
   type TurnRecord as CzolkoTurn,
   type View as CzolkoView,
@@ -445,7 +448,7 @@ export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
 export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
 
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
-export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */
 export const partyGameKey = (id: string) => (MINI_GAME_IDS.includes(id) ? "mini" : id);

@@ -1,7 +1,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  lineupKey, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
+  lineupKey, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type LocalRow, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
 } from "@kwadrans/games";
 
 export interface Party {
@@ -38,6 +38,9 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
     admin INTEGER NOT NULL, joined INTEGER NOT NULL, removed INTEGER, UNIQUE (party, nick_key), UNIQUE (party, key_hash))`);
   db.exec(`CREATE TABLE IF NOT EXISTS party_results (
     id INTEGER PRIMARY KEY, party INTEGER NOT NULL, game_id TEXT NOT NULL, game_key TEXT NOT NULL, lineup TEXT NOT NULL, at INTEGER NOT NULL, seconds INTEGER NOT NULL)`);
+  // 36-10: numer partii z jednego telefonu; powtórzona wysyłka tego samego wyniku nic nie dodaje.
+  if (!(db.prepare("PRAGMA table_info(party_results)").all() as { name: string }[]).some((c) => c.name === "local_id")) db.exec("ALTER TABLE party_results ADD COLUMN local_id TEXT");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS party_results_local ON party_results (party, local_id) WHERE local_id IS NOT NULL");
   db.exec("CREATE INDEX IF NOT EXISTS party_results_party ON party_results (party, game_key, lineup)");
   db.exec("CREATE TABLE IF NOT EXISTS party_points (result INTEGER NOT NULL, member INTEGER NOT NULL, place INTEGER NOT NULL, points INTEGER NOT NULL, PRIMARY KEY (result, member))");
 
@@ -54,9 +57,10 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
   const grant = db.prepare("UPDATE party_members SET admin = 1 WHERE id = ?");
   const release = db.prepare("UPDATE party_members SET key_hash = NULL, admin = 0 WHERE id = ?");
   const remove = db.prepare("UPDATE party_members SET key_hash = NULL, admin = 0, removed = ? WHERE id = ?");
-  const insertResult = db.prepare("INSERT INTO party_results (party, game_id, game_key, lineup, at, seconds) VALUES (?, ?, ?, ?, ?, ?)");
+  const insertResult = db.prepare("INSERT INTO party_results (party, game_id, game_key, lineup, at, seconds, local_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const insertPoints = db.prepare("INSERT INTO party_points VALUES (?, ?, ?, ?)");
   const countSame = db.prepare("SELECT COUNT(*) AS n FROM party_results WHERE party = ? AND game_key = ? AND lineup = ?");
+  const selectLocal = db.prepare("SELECT p.member AS id, p.place, p.points FROM party_results r JOIN party_points p ON p.result = r.id WHERE r.party = ? AND r.local_id = ? ORDER BY p.place, p.rowid");
   const selectResults = db.prepare(`
     SELECT r.id, r.game_id, r.game_key, r.at, r.seconds, p.member, p.place, p.points
     FROM party_results r JOIN party_points p ON p.result = r.id WHERE r.party = ? ORDER BY r.id, p.place, p.rowid`);
@@ -150,7 +154,7 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
     members: (party: number): Member[] => load(party).members.filter((m) => m.removed === null).map(({ id, nick, admin }) => ({ id, nick, admin: admin === 1 })),
 
     /** Zapisuje ukończoną partię. False, gdy się nie liczy: po końcu imprezy, jedna osoba albo ktoś spoza imprezy. */
-    record(party: number, { gameId, rows, seconds }: { gameId: string; rows: { id: MemberId; place: number }[]; seconds: number }, now = Date.now()): boolean {
+    record(party: number, { gameId, rows, seconds, localId }: { gameId: string; rows: { id: MemberId; place: number }[]; seconds: number; localId?: string }, now = Date.now()): boolean {
       const ids = new Set(rows.map((row) => row.id));
       const { members } = load(party);
       if (!isLive(party) || ids.size !== rows.length || !rows.every((row) => members.some((m) => m.id === row.id))) return false;
@@ -159,11 +163,17 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
       const points = partyPoints(rows, (countSame.get(party, gameKey, lineup) as { n: number }).n);
       if (!points) return false;
       write(party, () => {
-        const result = Number(insertResult.run(party, gameId, gameKey, lineup, now, Math.round(seconds)).lastInsertRowid);
+        const result = Number(insertResult.run(party, gameId, gameKey, lineup, now, Math.round(seconds), localId ?? null).lastInsertRowid);
         for (const { id, place } of rows) insertPoints.run(result, id, place, points[id]);
         touch.run(now, party);
       });
       return true;
+    },
+
+    /** Zapisany wynik partii z jednego telefonu albo null. */
+    localRows(party: number, localId: string): LocalRow[] | null {
+      const rows = (selectLocal.all(party, localId) as LocalRow[]).map(({ id, place, points }) => ({ id, place, points }));
+      return rows.length ? rows : null;
     },
 
     standings: (party: number): PartyTableRow[] => load(party).table,
