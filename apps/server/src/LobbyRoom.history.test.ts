@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 /** n grających i (gdy jest miejsce) jeden obserwator; nicki jak id sesji. */
-async function openRoom(n: number, options?: { solo?: string; from?: string; nick?: string }) {
+async function openRoom(n: number, options?: { solo?: string; from?: string; nick?: string; entry?: unknown }) {
   const room = new LobbyRoom();
   rooms.push(room);
   const handlers = new Map<string, (client: Client, raw: unknown) => void>();
@@ -308,5 +308,41 @@ describe("wspólny układ wyzwania dnia", () => {
     expect((await attempt("franek-19", "list")).match.daily).toBe(false);
     const other = MINI_GAME_IDS.find((id) => id !== today())!;
     expect((await attempt("gosia-19", "daily", other)).match.daily).toBe(false);
+  });
+});
+
+describe("partie ze stron gier (39-06)", () => {
+  const counted = () => vi.spyOn(stats, "entry");
+  const play = (send: (player: number, type: string, raw?: unknown) => void, gameId: string) => {
+    send(0, "pickGame", { gameId });
+    send(1, "ready", { ready: true });
+    send(0, "start");
+  };
+
+  test("pokój ze strony liczy każdą rozpoczętą partię, także innej gry i rewanż", async () => {
+    const entry = counted();
+    const { send, snapshot } = await openRoom(2, { entry: "statki" });
+    expect(entry).not.toHaveBeenCalled();
+    play(send, "piec-w-rzedzie");
+    expect(snapshot().phase).toBe("playing");
+    expect(entry.mock.calls).toEqual([["statki", "match"]]);
+    winGomoku(send);
+    send(0, "rematch");
+    send(1, "rematch");
+    expect(entry.mock.calls).toEqual([["statki", "match"], ["statki", "match"]]);
+  });
+
+  test("mini-gra liczy się dopiero po instrukcji", async () => {
+    const entry = counted();
+    const { send } = await openRoom(1, { solo: "stoper", entry: "gry" });
+    expect(entry).not.toHaveBeenCalled();
+    send(0, "begin");
+    expect(entry.mock.calls).toEqual([["gry", "match"]]);
+  });
+
+  test("zwykły pokój i nieznana strona niczego nie liczą", async () => {
+    const entry = counted();
+    for (const from of [undefined, "szachy", "constructor", 7]) play((await openRoom(2, { entry: from })).send, "piec-w-rzedzie");
+    expect(entry).not.toHaveBeenCalled();
   });
 });

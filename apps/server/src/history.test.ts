@@ -216,6 +216,25 @@ describe("raport gier", () => {
   });
 });
 
+describe("wejścia ze stron gier (39-06)", () => {
+  it("raport podaje wejścia i rozpoczęte partie każdej strony w okresie, najpierw te z największą liczbą wejść", () => {
+    const stats = openStats(":memory:");
+    expect(stats.report(["statki"], 0).entries).toEqual([]);
+    for (const [page, kind, at] of [
+      ["statki", "visit", T], ["gry", "visit", T], ["gry", "visit", T], ["statki", "match", T], ["statki", "match", T], ["memory", "match", T],
+      ["statki", "visit", T - 40 * 86_400_000],
+    ] as const) stats.entry(page, kind, at);
+    expect(stats.report(["statki"], T - 1).entries).toEqual([
+      { page: "gry", visits: 2, matches: 0 },
+      { page: "statki", visits: 1, matches: 2 },
+      { page: "memory", visits: 0, matches: 1 },
+    ]);
+    expect(stats.report(["statki"], 0).entries.find((e) => e.page === "statki")).toEqual({ page: "statki", visits: 2, matches: 2 });
+    // Osobny licznik: sygnały gier w tabeli gier bez zmian.
+    expect(stats.report(["statki"], 0).games[0]).toMatchObject({ matches: 0, picked: 0 });
+  });
+});
+
 describe("import starych wyników", () => {
   it("results i scores sprzed historii stają się partiami z `source: import`, raz", () => {
     const path = `${process.env.TMPDIR ?? "/tmp"}/kwadrans-import-${process.pid}-${Date.now()}.db`;

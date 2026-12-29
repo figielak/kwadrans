@@ -709,3 +709,16 @@ describe("punkt kontrolny: zapis także bez zamknięcia serwera (awaria, brak pr
     expect(stats.takeRooms(0)).toEqual([]);
   });
 });
+
+test("pokój ze strony gry pamięta ją po restarcie, a trwająca partia nie liczy się drugi raz (39-06)", async () => {
+  const entry = vi.spyOn(stats, "entry");
+  const { roomId, seats: [p1] } = await open(1, context, { solo: "stoper", entry: "gry" });
+  send(p1, "begin");
+  await restart([roomId], [p1]);
+  const b1 = await back(roomId, p1);
+  expect(entry).toHaveBeenCalledTimes(1);
+  send(b1, "move", { type: "result", deviation: 100 });
+  send(b1, "rematch");
+  send(b1, "begin");
+  expect(entry.mock.calls).toEqual([["gry", "match"], ["gry", "match"]]);
+});
