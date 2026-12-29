@@ -33,7 +33,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   In Polish, add the table row and next free section in `ZASADY-GIER.md` following `ZASADY.md` §1. Distinguish the table rules from the phone controls, clock and interruptions. Include visibility by role and examples for „morze 3”, a neutral, a last opposing agent and the assassin.
   Update `KONCEPT.md` §§1, 2.2, 2.7 and 3 for table limits, the catalogue, team wins and persistence. Document the first-turn exception to seat order and clarify the full-room observer check in `ZASADY.md` §6.
   Accept: a reader can explain the choices after each guess, who wins on the opponent's turn and how a third party match scores.
-- [ ] **37-02 Test the game rules**
+- [x] **37-02 Test the game rules**
   Write `packages/games/src/tajniacy.test.ts` before implementation, in its own test commit when authorised. Follow `ZASADY.md` §2 including Polish names, seeded setup, immutable JSON, schema garbage, wrong roles, duplicate, stale and post-game moves.
   Cover 4, 5, 6, 7, 9 and 10 seats, conflicting captain claims, changing sides, confirmations, both starts, identical word order, exact 9/8/7/1 counts and serialized views including `""`. Check uncovered and covered clue matches, number bounds and every timeout.
   Verify first-guess pass refusal, voluntary stop after a hit, the extra guess, automatic turn change, each card type, both teams winning by each route, two agents confirming simultaneously, no secret after rematch, and termination under clock-only play.
