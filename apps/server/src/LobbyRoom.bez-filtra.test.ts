@@ -83,10 +83,23 @@ test.each([["pokój", 3], ["impreza", 6]] as const)(
     for (const seat of submitters.slice(1)) {
       send(seat, "move", { type: "submit", round: 1, cardId: hands.get(seat)![0] });
     }
+    // Czytanie: teksty dostaje tylko sędzia i tylko odkryte, reszta zna sam numer karty.
+    const texts = submitters.map(seat => BEZ_FILTRA_ANSWERS[hands.get(seat)![0]]);
+    expect(state(judge)).toMatchObject({ phase: "read", opened: 0, answers: [] });
+    expect(view(judge).game!.msLeft).toBe(20_000);
+    for (let step = 0; step <= submitters.length; step++) {
+      send(judge, "move", { type: "next", round: 1, step });
+      // Podwójne dotknięcie nie odkrywa kolejnej karty.
+      send(judge, "move", { type: "next", round: 1, step });
+      const opened = Math.min(step + 1, submitters.length);
+      expect(state(judge)).toMatchObject({ phase: step < submitters.length ? "read" : "pick", opened });
+      expect(state(judge).answers).toHaveLength(opened);
+      await tick(250);
+    }
     const ballot = state(judge).answers;
-    expect([...ballot].sort()).toEqual(submitters.map(seat => BEZ_FILTRA_ANSWERS[hands.get(seat)![0]]).sort());
+    expect([...ballot].sort()).toEqual([...texts].sort());
     expect(view(judge).game!.waitingFor).toEqual([judge.sessionId]);
-    expect(publicGame().view).toEqual({ ...state(judge), hand: [] });
+    expect(publicGame().view).toEqual({ ...state(judge), hand: [], answers: [] });
 
     for (const seat of [...seats, ...(spectator ? [spectator] : [])]) {
       const own = hands.get(seat) ?? [];
@@ -101,14 +114,15 @@ test.each([["pokój", 3], ["impreza", 6]] as const)(
         if (game.phase === "submit") {
           expect(message.game.waitingFor.every(player => player === seat.sessionId)).toBe(true);
         } else {
-          expect(game.answers).toEqual(ballot);
+          expect(game.answers).toEqual(seat === judge ? ballot.slice(0, game.opened) : []);
         }
+        if (seat !== judge) for (const text of texts) expect(wire).not.toContain(JSON.stringify(text));
       }
     }
 
     if (party) {
       expect(server.partyTables(party.party)).toEqual([{
-        code: host.roomId, gameId, phase: "playing", free: 0, elapsedMs: 1000,
+        code: host.roomId, gameId, phase: "playing", free: 0, elapsedMs: 1000 + count * 250,
         players: view(host).players.map(({ nick, color, connected }) => ({ nick, color, connected })),
         members: view(host).players.map(player => api.members(party.party).find(member => member.nick === player.nick)!.id),
       }]);
@@ -125,7 +139,7 @@ test.each([["pokój", 3], ["impreza", 6]] as const)(
     await tick();
     expect(returned.map(state)).toEqual(beforeRestart);
     const returnedJudge = returned[seats.indexOf(judge)];
-    expect(view(returnedJudge).game!.msLeft).toBe(43_000);
+    expect(view(returnedJudge).game!.msLeft).toBe(27_750);
     send(returnedJudge, "move", { type: "miss", round: 1, source: "timeout" });
     expect(state(returnedJudge).phase).toBe("pick");
     send(returnedJudge, "move", { type: "pick", round: 1, slot: 1 });

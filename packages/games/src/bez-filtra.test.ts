@@ -1,7 +1,9 @@
 // Zasady przed implementacją (§23):
 // - 3-6 osób, po 6 kart, 2 obiegi losowej kolejności, bez powtórzeń,
 // - 40 s na równoczesne odpowiedzi, potem losowe karty z rąk spóźnionych,
-// - 45 s na jedną anonimową decyzję sędziego, po czasie nikt nie punktuje,
+// - sędzia odkrywa odpowiedzi po jednej, najwyżej 20 s na krok, po czasie robi to serwer,
+// - teksty widzi tylko sędzia i tylko odkryte, reszta słucha i zna sam numer karty,
+// - 30 s na jedną anonimową decyzję sędziego, po czasie nikt nie punktuje,
 // - 8 s odsłony także w finale, dobór po odsłonie, remis bez zwycięzcy,
 // - tylko własna ręka i wybór, publicznie tylko autor wygranej odpowiedzi,
 // - ruchy dotyczą bieżącej rundy, zegar nie ufa danym klienta.
@@ -19,22 +21,30 @@ const judge = (s: State): string => s.players[(s.round - 1) % s.players.length];
 const submit = (s: State, p: string, index = 0): Move =>
   ({ type: "submit", round: s.round, cardId: s.hands[p][index] });
 const pick = (s: State, slot = 1): Move => ({ type: "pick", round: s.round, slot });
+const next = (s: State, step = s.opened): Move => ({ type: "next", round: s.round, step });
 const advance = (s: State): Move => ({ type: "advance", round: s.round });
 
 function send(s: State, p: string, move: Move, context?: MoveContext): State {
   expect(game.validateMove(s, p, move, context)).toBe(true);
   const old = copy(s);
   const seed = s.round * 100 + game.waitingFor(s).length;
-  const next = game.applyMove(s, p, move, createRng(seed));
+  const after = game.applyMove(s, p, move, createRng(seed));
   expect(s).toStrictEqual(old);
-  expect(next).not.toBe(s);
-  expect(copy(next)).toStrictEqual(next);
-  expect(game.applyMove(copy(old), p, move, createRng(seed))).toStrictEqual(next);
-  return next;
+  expect(after).not.toBe(s);
+  expect(copy(after)).toStrictEqual(after);
+  expect(game.applyMove(copy(old), p, move, createRng(seed))).toStrictEqual(after);
+  return after;
 }
 
-function ballot(s: State): State {
+function submitAll(s: State): State {
   for (const p of game.waitingFor(s)) s = send(s, p, submit(s, p));
+  return s;
+}
+
+/** Wszystkie odpowiedzi odkryte i przeczytane, sędzia może wybierać. */
+function ballot(s: State): State {
+  s = submitAll(s);
+  while (s.phase === "read") s = send(s, judge(s), next(s));
   return s;
 }
 
@@ -97,7 +107,13 @@ test.each([3, 6])("%i miejsc: dwa obiegi, wspólny zegar, dobór bez powtórzeń
       s = send(s, p, submit(s, p));
       expect(s.hands[p]).toEqual(hands[p].slice(1));
     }
-    phase("pick", 45);
+    for (let step = 0; step < n; step++) {
+      phase("read", 20);
+      expect(s.opened).toBe(step);
+      expect(game.waitingFor(s)).toEqual([j]);
+      s = send(s, j, next(s));
+    }
+    phase("pick", 30);
     expect(game.waitingFor(s)).toEqual([j]);
     expect(s.ballot).toHaveLength(n - 1);
     for (const p of order.filter(p => p !== j))
@@ -166,6 +182,10 @@ test.each([3, 6])("%i osób: same limity kończą partię bez punktów", n => {
   let s = setup(n);
   for (let r = 1; r <= 2 * n; r++) {
     for (let i = 1; i < n; i++) s = expire(s);
+    for (let step = 0; step < n; step++) {
+      expect(s).toMatchObject({ phase: "read", opened: step });
+      s = expire(s);
+    }
     expect(s.phase).toBe("pick");
     s = expire(s);
     expect(s.phase).toBe("reveal");
@@ -182,16 +202,19 @@ describe("walidacja", () => {
   const [a, b] = game.waitingFor(s);
   const j = judge(s);
   const first = send(s, a, submit(s, a));
+  const read = submitAll(s);
+  const half = send(read, j, next(read));
   const vote = ballot(s);
   const reveal = send(vote, j, pick(vote));
-  const next = expire(reveal);
+  const later = expire(reveal);
 
   test.each([
     null, {}, "submit", { type: "submit", cardId: "a001" },
     { type: "submit", round: 1, cardId: 1 }, { type: "submit", round: 1, cardId: "a".repeat(1000) },
     { type: "pick", round: 1 }, { type: "pick", round: 1, slot: 1.5 },
     { type: "pick", round: "1", slot: 1 }, { type: "advance", round: 0 },
-    { type: "advance", round: 1.2 }, { type: "advance", round: 13 }, { type: "pass", round: 1 },
+    { type: "next", round: 1 }, { type: "next", round: 1, step: -1 }, { type: "next", round: 1, step: 6 },
+    { type: "next", round: 1, step: 0.5 }, { type: "advance", round: 1.2 }, { type: "advance", round: 13 }, { type: "pass", round: 1 },
   ])("schemat odrzuca %j", raw => expect(game.moveSchema.safeParse(raw).success).toBe(false));
 
   test.each<[string, State, string, Move]>([
@@ -201,6 +224,15 @@ describe("walidacja", () => {
     ["karta spoza talii", s, a, { type: "submit", round: 1, cardId: "a999" }],
     ["druga odpowiedź", first, a, submit(first, a)],
     ["za wczesny werdykt", first, j, pick(first)],
+    ["odkrycie przed kompletem", first, j, next(first)],
+    ["odpowiedź w trakcie czytania", read, a, submit(read, a)],
+    ["tylko sędzia odkrywa", read, a, next(read)],
+    ["odkrycie z wyprzedzeniem", read, j, next(read, 1)],
+    ["podwójne dotknięcie nie odkrywa drugiej", half, j, next(read)],
+    ["werdykt przed przeczytaniem", half, j, pick(half)],
+    ["pominięcie czytania", read, j, advance(read)],
+    ["odkrycie po przeczytaniu", vote, j, next(vote)],
+    ["odkrycie ze starej rundy", submitAll(later), a, next(read)],
     ["odpowiedź po zamknięciu", vote, a, submit(vote, a)],
     ["tylko sędzia wybiera", vote, a, pick(vote)],
     ["przed pierwszą", vote, j, pick(vote, 0)],
@@ -208,14 +240,20 @@ describe("walidacja", () => {
     ["pominięcie wyboru", vote, j, advance(vote)],
     ["ponowny wybór", reveal, j, pick(reveal)],
     ["tylko sędzia przechodzi dalej", reveal, a, advance(reveal)],
-    ["stare zgłoszenie", next, j, submit(s, j)],
-    ["stary werdykt", ballot(next), a, pick(vote)],
-    ["stara odsłona", expire(ballot(next)), a, advance(reveal)],
+    ["stare zgłoszenie", later, j, submit(s, j)],
+    ["stary werdykt", ballot(later), a, pick(vote)],
+    ["stara odsłona", expire(ballot(later)), a, advance(reveal)],
   ])("%s", (_, state, p, move) => expect(game.validateMove(state, p, move)).toBe(false));
 
   test("obie skrajne karty i numery przechodzą schemat i walidację", () => {
     for (const i of [0, 5]) expect(game.validateMove(s, a, game.moveSchema.parse(submit(s, a, i)))).toBe(true);
     for (const slot of [1, 2]) expect(game.validateMove(vote, j, game.moveSchema.parse(pick(vote, slot)))).toBe(true);
+  });
+
+  test("krok czytania przechodzi schemat i walidację, zegar odkrywa następną kartę", () => {
+    expect(game.validateMove(read, j, game.moveSchema.parse(next(read)))).toBe(true);
+    expect(game.timeoutMove!(half, j, createRng(1))).toEqual({ type: "next", round: 1, step: 1 });
+    expect(half.ballot).toEqual(read.ballot);
   });
 
   test("brak werdyktu tylko z zegara sędziego, source w JSON nie daje uprawnień", () => {
@@ -226,7 +264,8 @@ describe("walidacja", () => {
     expect(game.validateMove(vote, j, forged, { source: "client" })).toBe(false);
     expect(game.validateMove(vote, a, miss, clock)).toBe(false);
     expect(game.validateMove(reveal, j, miss, clock)).toBe(false);
-    expect(game.validateMove(ballot(next), a, miss, clock)).toBe(false);
+    expect(game.validateMove(half, j, miss, clock)).toBe(false);
+    expect(game.validateMove(ballot(later), a, miss, clock)).toBe(false);
   });
 });
 
@@ -239,18 +278,20 @@ test("kolejność odpowiedzi zależy od rng i pozostaje zapisana", () => {
   expect(new Set(orders.map(order => JSON.stringify(order))).size).toBeGreaterThan(1);
 });
 
-test("widoki po zapisie pokazują tylko własne karty i autora zwycięskiej pary", () => {
+test("widoki po zapisie: teksty odkrywa tylko sędzia, reszta widzi dopiero zwycięską parę i jej autora", () => {
   let s = setup(6);
   const viewers = ["", "Gość", ...s.players];
   const wire = (state: State, p: string) => copy(game.playerView(state, p));
   function check(count: number, answers: string[] = [], winner: string | null = null, slot: number | null = null) {
+    // Do werdyktu teksty dostaje wyłącznie sędzia.
+    const secret = s.phase === "read" || s.phase === "pick";
     expect(s.submitted[""]).toBeUndefined();
     const publicView = {
       players: s.players, judge: judge(s), scores: s.scores, round: s.round, phase: s.phase,
-      prompt: PROMPTS[s.promptId], count, answers, winner, slot,
+      prompt: PROMPTS[s.promptId], count, opened: s.opened, winner, slot,
     };
     for (const p of viewers) {
-      const expected = { ...publicView, hand: s.hands[p] ?? [], submitted: s.submitted[p] ?? null };
+      const expected = { ...publicView, answers: secret && p !== judge(s) ? [] : answers, hand: s.hands[p] ?? [], submitted: s.submitted[p] ?? null };
       expect(wire(s, p)).toStrictEqual(expected);
       expect(wire(copy(s), p)).toStrictEqual(expected);
     }
@@ -264,6 +305,20 @@ test("widoki po zapisie pokazują tylko własne karty i autora zwycięskiej pary
     if (i < 4) check(i + 1);
   }
   const texts = s.ballot.map(({ cardId }: { cardId: string }) => ANSWERS[cardId]);
+  for (let step = 0; step < 6; step++) {
+    expect(s).toMatchObject({ phase: "read", opened: step });
+    check(5, texts.slice(0, step));
+    for (const p of viewers) {
+      const seen = JSON.stringify(game.playerView(s, p));
+      const open = p === judge(s) ? step : 0;
+      for (const { cardId } of s.ballot.slice(open)) {
+        expect(seen).not.toContain(ANSWERS[cardId]);
+        if (s.submitted[p] !== cardId) expect(seen).not.toContain(`"${cardId}"`);
+      }
+    }
+    s = expire(s);
+  }
+  expect(s.phase).toBe("pick");
   check(5, texts);
   const vote = s;
   s = expire(vote);
