@@ -71,6 +71,7 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
     return v.phase === "draw" && v.players?.includes(me) && !v.guessed?.includes(me) ? `guess:${v.round}` : null;
   }
   if (!waitingFor.includes(me)) return null;
+  if (gameId === "tajniacy") return `${v.nonce}:${v.phase}:${v.phase === "teams" ? 0 : (view as { rev: number }).rev}`;
   // Podróbka: każda faza i runda to nowa decyzja; cudze zatwierdzenie i szkic klucza nie zmieniają, a po moim zatwierdzeniu go nie ma.
   // Wykrycie i nietrafiony głos są wynikiem rundy, nie szkodą od rywala: nie wibrują.
   if (gameId === "podrobka") return `${v.nonce}:${v.round}:${v.phase}`;

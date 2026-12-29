@@ -76,7 +76,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   In `Tajniacy.tsx` render the same fixed grid for everybody. Distinguish captains' hidden assignments from public covers. Show team names, remaining counts, active side, clue, guesses left and a history sheet. The active captain gets a clue form, agents get a local preview, confirmation and eligible pass. Everyone else watches.
   Use team colours as board content with symbols and labels. Keep player actions in the player's colour. Validate tokens in `games/colors.ts` and `DESIGN.md`. Use existing CSS and vibration patterns in `index.css` and `vibrate.ts`. Clear stale previews on any accepted guess, turn change or rematch.
   Accept: at 360×640 all 25 cells keep 48 px targets, long words remain readable with preview, the keyboard leaves clue controls usable and reduced motion keeps reveals clear.
-- [ ] **37-13 Connect the game in six-seat rooms**
+- [x] **37-13 Connect the game in six-seat rooms**
   Under `apps/web/src/screens/` wire `Game.tsx`, `header.ts`, `Lobby.tsx` icons and blurbs, `scenes.tsx` and `howToPlay.ts` (up to 900 characters, use exported constants). Show 4-6 in regular rooms and normal party tables by intersecting game and room limits. Show the active team's name, whether the captain or agents act and the current decision clock.
   Accept: in `/dev?n=5` four people play and one watches. At three seats start is unavailable. Tile, wish, „Jak grać”, vote and rematch work. The game is absent from solo and series.
 - [ ] **37-14 Connect the large table**
@@ -84,7 +84,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Adapt `screens/Lobby.tsx`, `Setup.tsx` and `Game.tsx` for two rows of five, 4-10, accessible colour names and the fixed setup. Keep invitations, host seating, „Na salę” and rematch. Hide game switching and series there. Keep the six-nick duels API unchanged and omit incomplete duel rows above six.
   Update `DESIGN.md` for palette and large rosters, with contrast tests in `apps/web/src/tokens.test.ts`.
   Accept: open from the hall, invite person ten, start at 4 and 10, return to setup, leave for the hall. No clipped controls at 360×640 or missing chairs on TV. Old tables still offer other games.
-- [ ] **37-15 Show team results**
+- [x] **37-15 Show team results**
   Tests first for `screens/results.ts` and `tv.ts`. Render two team rows with remaining agents and accessible member lists in `Game.tsx` and `ui.tsx`. Use the shared winner list for the title and personal win feedback. Keep individual party gain and placement. Show the decisive card and why the game ended, even when the other team made the last guess. Never display the hidden remainder of the key.
   Check hall and `ImprezaTv.tsx` with five long winning names. Preserve individual winners and shared first places in other games. Disable rematch below four active seats with a way back to setup.
   Accept: winners, opponents and observer see the same winning side. Each winner gets feedback once. A team victory never reads „Remis”. All ten people can find their outcome.

@@ -1,7 +1,7 @@
 import { Bird, Boat, PersonSimple } from "@phosphor-icons/react";
 import { PLAYER_COLORS } from "@kwadrans/games";
 import type { ReactNode } from "react";
-import { KAMPUS_GROUPS } from "../games/colors.ts";
+import { KAMPUS_GROUPS, TAJNIACY_TEAMS } from "../games/colors.ts";
 import { GamePreview } from "../games/previews.tsx";
 
 /** Scenka gry głównej (80×50): jeden kadr z partii w kolorach graczy, ten sam na ekranie gry i na kaflu w lobby. Nieruchoma. */
@@ -155,6 +155,18 @@ export const SCENES: Record<string, ReactNode> = {
         </g>
       ))}
       <rect x="40" y="39" width="18" height="4" rx="2" className="fill-raised" />
+    </>
+  ),
+  tajniacy: (
+    <>
+      {Array.from({ length: 25 }, (_, i) => (
+        <g key={i} transform={`translate(${6 + i % 5 * 14} ${1 + Math.floor(i / 5) * 10})`}>
+          <rect width="12" height="8" rx="2" className="fill-raised" />
+          {i % 7 === 0 ? <path d="M6 1 L10 7 H2 Z" fill={TAJNIACY_TEAMS.red} /> :
+            i % 4 === 1 ? <circle cx="6" cy="4" r="3" fill={TAJNIACY_TEAMS.blue} /> :
+            <rect x="2" y="3" width="8" height="2" rx="1" className="fill-fg-muted" />}
+        </g>
+      ))}
     </>
   ),
   czolko: (

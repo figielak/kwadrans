@@ -14,6 +14,7 @@ import {
   CirclesThree,
   Crown,
   Detective,
+  Fingerprint,
   Gavel,
   DiceFive,
   DotsNine,
@@ -58,7 +59,7 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PARTY_GAME_IDS, PLAYER_COLORS, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
+import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PARTY_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDuelScores } from "./Duels.tsx";
 import { useInvite } from "./Invite.tsx";
@@ -404,7 +405,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
           </span>
         )}
       </div>
-      <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(5, view.players.length)}, minmax(0, 1fr))` }} aria-label="Gracze przy grze">
+      <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${view.players.length > MAX_PLAYERS ? 5 : Math.max(5, view.players.length)}, minmax(0, 1fr))` }} aria-label="Gracze przy grze">
         {order.map((p) => {
           const seated = view.seats.includes(p.id);
           const mine = p.id === me;
@@ -693,6 +694,7 @@ export const ICONS: Record<string, Icon> = {
   "panstwa-miasta": GlobeHemisphereEast,
   kalambury: PencilSimple,
   podrobka: Detective,
+  tajniacy: Fingerprint,
   czolko: DeviceRotate,
   licytacja: Gavel,
   poprawka: CardsThree,
@@ -733,8 +735,9 @@ export const ICONS: Record<string, Icon> = {
   klocki: PuzzlePiece,
 };
 
-export function seats(g: { minPlayers: number; maxPlayers: number }) {
-  return g.minPlayers === g.maxPlayers ? `${g.minPlayers} os.` : `${g.minPlayers}-${g.maxPlayers} os.`;
+export function seats(g: { minPlayers: number; maxPlayers: number }, limit: number = MAX_PLAYERS) {
+  const max = Math.min(g.maxPlayers, limit);
+  return g.minPlayers === max ? `${g.minPlayers} os.` : `${g.minPlayers}-${max} os.`;
 }
 
 /** Jedno zdanie o grze dla gościa, zanim zgłosi gotowość. */
@@ -756,6 +759,7 @@ export const BLURBS: Record<string, string> = {
   sloik: "Upuszczacie te same owoce, każdy do swojego słoika, a dwa jednakowe łączą się w większy.",
   klocki: "Układacie te same klocki, każdy na swojej planszy, a pełny rząd albo kolumna znika.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
+  tajniacy: "Po wskazówkach szefa odkryjcie swoich agentów i omińcie zabójcę.",
   czolko: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średnia z 11 najlepszych, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą i szybszą sekwencję 4 kolorów. Liczy się najdłuższa seria.",
@@ -824,18 +828,19 @@ export const TASKS: Record<string, string> = {
 };
 
 /** Nazwy kolorów z PLAYER_COLORS (ta sama kolejność), dla czytników ekranu. */
-const COLOR_NAMES = ["niebieski", "żółty", "zielony", "fioletowy", "morski", "różowy"];
+const COLOR_NAMES = ["niebieski", "żółty", "zielony", "fioletowy", "morski", "różowy", "liliowy", "limonkowy", "błękitny", "piaskowy"];
 
 /** Wybór własnego koloru: zajęte przez innych są przygaszone, nieaktywne i podpisane inicjałem właściciela. */
 function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string; send: Send; onPicked?: () => void }) {
   const mine = view.players.find((p) => p.id === me)?.color;
+  const colors = roomColors(view.party?.fixedGame);
   const def = picked(view);
   const labels = initials(view.players.map((p) => p.nick));
   return (
     <div className={def ? "mt-1" : "mt-3"}>
       {/* Same próbki, bez podpisu nad nimi (aria-label zostaje): rozwijają się po dotknięciu własnego awatara. */}
-      <div className="grid grid-cols-6 gap-1 rounded-btn bg-surface p-2" role="radiogroup" aria-label="Twój kolor" onKeyDown={onRadioKeys}>
-        {PLAYER_COLORS.map((color, i) => {
+      <div className={`grid ${colors.length > MAX_PLAYERS ? "grid-cols-5" : "grid-cols-6"} gap-1 rounded-btn bg-surface p-2`} role="radiogroup" aria-label="Twój kolor" onKeyDown={onRadioKeys}>
+        {colors.map((color, i) => {
           const owner = view.players.find((p) => p.color === color);
           const taken = !!owner && owner.id !== me;
           return (
@@ -867,7 +872,7 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
           );
         })}
       </div>
-      {PLAYER_COLORS.every((c) => c === mine || view.players.some((p) => p.color === c)) && <p className="mt-1 text-center text-sm text-fg-muted">Wszystkie kolory zajęte</p>}
+      {colors.every((c) => c === mine || view.players.some((p) => p.color === c)) && <p className="mt-1 text-center text-sm text-fg-muted">Wszystkie kolory zajęte</p>}
     </div>
   );
 }

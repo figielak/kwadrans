@@ -28,6 +28,7 @@ export function showsAfter(before: PartyTvView | null, now: PartyTvView): TvShow
     const game = playedName(gameId);
     const winners = players.filter((row) => row.place === 1).map((row) => row.nick);
     if (winners.length === players.length) return { id, title: "Remis", sub: `${game} · ${joinNicks(winners)}` };
+    if (winners.length > 3) return { id, title: game, sub: `Wygrywają ${joinNicks(winners)}` };
     return { id, title: `${joinNicks(winners)} ${winners.length === 1 ? "wygrywa" : "wygrywają"}`, sub: game };
   });
   const leader = leaderOf(now);
