@@ -10,7 +10,7 @@ Bez filtra, an original Polish dark-humour card game for 3-6 players in rooms an
 - Use original writing, artwork and identity. Build humour around Polish everyday absurdities, awkward social situations and dark twists. Show the tone in the lobby before joining.
 - One prompt and one answer per person except the judge. Prefer questions or independent punchlines so random Polish pairs work without changing grammatical case.
 - Deal six private answers to each player. Shuffle seats once with server rng and rotate the judge twice around the table for equal scoring opportunities. Draw without replacement. At six seats the maximum is 12 prompts and 96 answers including final refills.
-- Submit simultaneously within 40 s, then give the judge 45 s to read the shuffled answers aloud and pick one. On timeout play a random legal card for each missing player. A missed verdict awards no point to avoid random wins.
+- Submit simultaneously within 40 s, then let the judge open and read the shuffled answers one at a time (20 s per step) and pick one within 30 s. Only the judge receives the texts before the verdict, so the table listens instead of reading (changed 2026-12-29 at the user's request). On timeout play a random legal card for each missing player. A missed verdict awards no point to avoid random wins.
 - Reveal the winning pair and its author only, award one point, then let the judge advance or auto-advance after 8 s. Keep the final reveal before results. Rank by points with shared places and no win on a tie at the top.
 - Store shuffled order in server state once per round. Use round and slot for decisions. Only the server maps slots to owners. No free text, custom decks, shared phone or new dependencies.
 
@@ -59,6 +59,10 @@ Bez filtra, an original Polish dark-humour card game for 3-6 players in rooms an
 - [x] **41-10 Connect lobby and results**
   In apps/web/src/screens/ wire Game.tsx including phase timers, scores and ResultDetails, Lobby.tsx icon and description, scenes.tsx and howToPlay.ts. Explain scoring, timeouts and tone in Polish.
   Accept: pnpm typecheck and pnpm test pass. Lobby, help, results, shared places and rematch agree with the rules.
+
+- [x] **41-12 Judge-only reading and the censorship look**
+  Add the read phase, send texts to the judge only and redraw every screen of BezFiltra.tsx around the black censor bar: black prompt card, large paper answers, the author uncovered 1.3 s after the answer.
+  Accept: no message to other seats holds an answer text before the verdict, refresh and timeouts keep the step, screens fit 360×640 at 3 and 6 seats.
 
 - [ ] **41-11 Verify full matches**
   Run ZASADY.md §6 in /dev and at a party table. Play at 3 with a spectator and at 6 with spectator coverage via viewFor. Refresh and expire every phase, leave, tie, rematch and return to lobby.

@@ -19,7 +19,7 @@ import { beforeRound } from "../games/kapsleShow.ts";
 import { WyscigKurczakow } from "../games/WyscigKurczakow.tsx";
 import { Minigolf } from "../games/Minigolf.tsx";
 import { beforeHole } from "../games/minigolfShow.ts";
-import { BezFiltra, BezFiltraVerdict } from "../games/BezFiltra.tsx";
+import { beforeVerdict, BezFiltra, BezFiltraVerdict } from "../games/BezFiltra.tsx";
 import { Licytacja } from "../games/Licytacja.tsx";
 import { PiecWRzedzie } from "../games/PiecWRzedzie.tsx";
 import { FleetLeft, Statki } from "../games/Statki.tsx";
@@ -104,6 +104,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const [golfRolling, setGolfRolling] = useState(false);
   // Kapsle do końca powtórki i Minigolf, póki toczą się piłki: kropki trzymają punkty sprzed rundy, żeby nie zdradzały wyniku.
   const scoreView = def.id === "kapsle" && kapsleReplay ? beforeRound(game.view as KapsleView) : def.id === "minigolf" && golfRolling ? beforeHole(game.view as MinigolfView) : game.view;
+  // Bez filtra: kropki nie zdradzają autora, zanim zejdzie z niego cenzura.
+  const [verdictSecret, setVerdictSecret] = useState(false);
+  const dotView = bezFiltra && verdictSecret ? beforeVerdict(bezFiltra) : scoreView;
   const seenView = useRef<{ id: string; view: unknown } | null>(null);
   useEffect(() => {
     const prev = seenView.current?.id === def.id ? seenView.current.view : null;
@@ -410,7 +413,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               fraction: def.minPlayers > 1 ? (game.waitingFor.includes(id) ? 1 : 0) : done ? 1 : progress ? progress.done / progress.total : 0,
               reading,
               connected: p?.connected ?? false,
-              score: view.phase === "playing" && SCORE_ON_DOTS.has(def.id) ? MAIN_SCORE[def.id](scoreView, id) : undefined,
+              score: view.phase === "playing" && SCORE_ON_DOTS.has(def.id) ? MAIN_SCORE[def.id](dotView, id) : undefined,
               status: !p?.connected ? "rozłączony" : reading ? "czyta zasady" : playing && !anonymous ? (def.minPlayers > 1 ? (game.waitingFor.includes(id) ? "ma ruch" : "czeka") : done ? "wynik oddany" : "gra") : undefined,
             };
           })
@@ -441,9 +444,11 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       : bezFiltra
         ? bezFiltra.phase === "submit"
           ? myTurn ? "Twoja odpowiedź" : "Składanie kart"
-          : bezFiltra.phase === "pick"
-            ? myTurn ? "Wybierz odpowiedź" : "Wybór sędziego"
-            : "Odsłona"
+          : bezFiltra.phase === "read"
+            ? myTurn ? "Czytaj na głos" : "Słuchaj"
+            : bezFiltra.phase === "pick"
+              ? myTurn ? "Twój werdykt" : "Wybór sędziego"
+              : "Werdykt"
       : myTurn
         ? simultaneous
           ? myPhaseTitle(def.id, game.view, def.name, def.minPlayers === 1) // wszyscy działają naraz, więc to nie jest niczyj „ruch”
@@ -589,7 +594,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                   <Countdown
                     key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" || def.id === "czolko" || def.id === "tajniacy" || bezFiltra ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
-                    calm={bezFiltra?.phase === "reveal" || (ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal")}
+                    calm={(bezFiltra && (bezFiltra.phase === "reveal" || !myTurn)) || (ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal")}
                     total={round ? (def.id === "wyscig-kurczakow" ? WYSCIG_RUN_TICKS / WYSCIG_TICKS_PER_SECOND : QUIZ_DURATION_MS / 1000) : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
                     color={myTurn ? myColor : simultaneous ? undefined : turnColor}
                     label={compact ? undefined : round ? "Czas" : simultaneous ? "Limit" : undefined}
@@ -865,7 +870,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
 
           {bezFiltra && view.phase === "playing" && (
             <BezFiltra view={bezFiltra} me={me} canMove={myTurn} dropped={dropped} nick={nick} color={colorOf}
-              onMove={move => send("move", move)} />
+              onMove={move => send("move", move)} onSecret={setVerdictSecret} />
           )}
           {bezFiltra?.phase === "over" && <BezFiltraVerdict view={bezFiltra} nick={nick} color={colorOf} />}
 

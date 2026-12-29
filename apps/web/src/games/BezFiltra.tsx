@@ -1,7 +1,7 @@
-import { Check } from "@phosphor-icons/react";
 import { BEZ_FILTRA_ANSWERS, BEZ_FILTRA_ROTATIONS, type BezFiltraMove, type BezFiltraView } from "@kwadrans/games";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { calm } from "../screens/motion.ts";
+import { StickyBar } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 
 interface Props {
@@ -12,187 +12,317 @@ interface Props {
   nick: (id: string) => string;
   color: (id: string) => string | undefined;
   onMove: (move: BezFiltraMove) => void;
+  /** Werdykt jeszcze zakrywa autora, więc kropki nie mogą pokazać nowego punktu. */
+  onSecret?: (secret: boolean) => void;
 }
 
-const answer = (cardId: string) => BEZ_FILTRA_ANSWERS[cardId];
+/** Od werdyktu do zerwania cenzury z nicku: tyle trwa odsłonięcie odpowiedzi i chwila napięcia. */
+export const AUTHOR_MS = 1300;
 
-function Question({ children }: { children: string }) {
-  return <h2 className="rounded-card bg-raised px-3 py-2.5 text-base leading-snug font-bold wrap-break-word">{children}</h2>;
-}
+/** Punkty sprzed werdyktu, dopóki autor jest zakryty. */
+export const beforeVerdict = (view: BezFiltraView): BezFiltraView =>
+  view.winner === null ? view : { ...view, scores: { ...view.scores, [view.winner]: view.scores[view.winner] - 1 } };
 
-export function BezFiltraVerdict({ view, nick, color, fresh = false }: Pick<Props, "view" | "nick" | "color"> & { fresh?: boolean }) {
-  const { winner, answers, slot } = view;
+/** Im krótszy żart, tym większy; najdłuższe teksty (69 znaków) mieszczą się na 360 px. */
+const heroSize = (text: string) => (text.length <= 18 ? "text-4xl" : text.length <= 42 ? "text-3xl" : "text-2xl");
+
+/** Czarna karta z pytaniem. `hero`: główny element ekranu, inaczej pasek nad odpowiedziami. */
+function Prompt({ view, nick, hero = false }: { view: BezFiltraView; nick: Props["nick"]; hero?: boolean }) {
   return (
-    <section className="flex flex-col gap-2.5" aria-label="Werdykt">
-      {view.phase === "over" && <Question>{view.prompt}</Question>}
-      {winner === null ? (
-        <p className="tile p-3 text-sm" role="status">Czas na wybór minął. W tej rundzie nikt nie zdobywa punktu.</p>
-      ) : (
+    <section className={`bf-black flex flex-col justify-between gap-3 px-4 py-3.5 ${hero ? "min-h-56 -rotate-1" : ""}`} aria-label="Pytanie">
+      <h2 className={`font-extrabold tracking-tight text-balance wrap-break-word ${hero ? `${heroSize(view.prompt)} leading-[1.1]` : "text-xl leading-tight"}`}>{view.prompt}</h2>
+      <p className="flex items-baseline justify-between gap-3 text-xs font-semibold opacity-70">
+        <span className="shrink-0">Runda {view.round} z {view.players.length * BEZ_FILTRA_ROTATIONS}</span>
+        <span className="min-w-0 truncate">Sędzia: {nick(view.judge)}</span>
+      </p>
+    </section>
+  );
+}
+
+/** Papierowa karta na środku ekranu. `fresh`: czarny pasek cofa się z tekstu wiersz po wierszu. */
+function Answer({ text, fresh = false }: { text: string; fresh?: boolean }) {
+  return (
+    <div className="paper-card relative flex min-h-36 rotate-1 items-center px-5 py-5">
+      <p className={`font-extrabold tracking-tight text-balance wrap-break-word leading-[1.1] ${heroSize(text)}`}>{text}</p>
+      {fresh && (
+        <span className="absolute inset-2.5 flex flex-col overflow-hidden rounded-pip" aria-hidden>
+          {[0, 1, 2].map(row => <span key={row} className="bf-strip flex-1" style={{ animationDelay: `${100 + row * 130}ms` }} />)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Ocenzurowana karta. Paski są zawsze takie same, żeby nie zdradzały długości tekstu. */
+function Censored() {
+  return (
+    <div className="paper-card flex min-h-44 rotate-1 flex-col justify-center gap-2.5 px-5 py-6" aria-hidden>
+      <span className="bf-tape h-8 w-11/12" />
+      <span className="bf-tape grid h-8 w-full place-items-center text-sm font-extrabold tracking-[0.3em]">CENZURA</span>
+      <span className="bf-tape h-8 w-3/5" />
+    </div>
+  );
+}
+
+/** Zakryte karty na stole: puste miejsca czekają na zgłoszenia, `current` to karta czytana teraz. */
+function Table({ total, filled, current, done = 0 }: { total: number; filled: number; current?: number; done?: number }) {
+  return (
+    <div className="flex items-end justify-center gap-2" aria-hidden>
+      {Array.from({ length: total }, (_, i) =>
+        i < filled ? (
+          <span key={`${i}:karta`} className={`bf-mini paper-card ${current === i ? "-translate-y-2" : i < done ? "opacity-40" : ""}`}>
+            <i /><i /><i />
+          </span>
+        ) : <span key={i} className="h-16 w-11 rounded-card border-2 border-dashed border-line-2" />,
+      )}
+    </div>
+  );
+}
+
+function Action({ children, color, disabled, onClick }: { children: ReactNode; color: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <StickyBar className="mt-auto">
+      <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} disabled={disabled} onClick={onClick}>{children}</button>
+    </StickyBar>
+  );
+}
+
+/** Wynik partii: ostatnia odsłonięta para, bez pokazu. */
+export function BezFiltraVerdict({ view, nick, color }: Pick<Props, "view" | "nick" | "color">) {
+  const { winner, answers } = view;
+  return (
+    <section className="flex flex-col gap-3" aria-label="Werdykt">
+      <Prompt view={view} nick={nick} />
+      {winner === null ? <Missed /> : (
         <>
-          <p className="paper-card flex items-baseline gap-2.5 px-3 py-2.5 text-sm wrap-break-word">
-            <span className="shrink-0 font-mono tabular-nums font-bold">{slot}.</span>
-            <span className="min-w-0">{answers[0]}</span>
-          </p>
-          <p className="flex items-center justify-between gap-2 px-1 text-sm font-semibold" role="status">
-            <span className="min-w-0 wrap-break-word">{nick(winner)} zdobywa punkt</span>
-            <span
-              className={`shrink-0 rounded-chip bg-raised px-2 py-1 font-mono tabular-nums ${fresh ? "bez-filtra-point" : ""}`}
-              style={{ color: color(winner) }}
-              aria-hidden
-            >
-              +1
-            </span>
-          </p>
+          <p className="paper-card px-4 py-3.5 text-lg leading-tight font-bold wrap-break-word">{answers[0]}</p>
+          <p className="px-1 text-sm font-semibold"><span style={{ color: color(winner) }}>{nick(winner)}</span> zdobywa punkt</p>
         </>
       )}
     </section>
   );
 }
 
-function RoundControls({ view, me, canMove, nick, color, onMove, dropped }: Props) {
+function Missed() {
+  return <p className="tile p-4 text-base font-semibold" role="status">Czas na wybór minął. W tej rundzie nikt nie zdobywa punktu.</p>;
+}
+
+function Submit({ view, me, canMove, nick, color, onMove, dropped }: Props) {
   const [card, setCard] = useState<string | null>(null);
-  const [slot, setSlot] = useState<number | null>(null);
   const [sent, setSent] = useState(false);
-  const { phase, round } = view;
-  const isJudge = view.judge === me;
-  const seated = view.players.includes(me);
-  const canSubmit = phase === "submit" && seated && !isJudge && canMove && view.submitted === null;
-  const canPick = phase === "pick" && isJudge && canMove;
-  const canAdvance = phase === "reveal" && isJudge && canMove;
+  const total = view.players.length - 1;
   const myColor = color(me) ?? "var(--color-fg)";
   const locked = sent || dropped;
 
-  function confirm(move: BezFiltraMove) {
-    if (locked) return;
-    setSent(true);
-    onMove(move);
+  if (canMove && view.submitted === null) {
+    return (
+      <>
+        <Prompt view={view} nick={nick} />
+        <div className="grid flex-1 grid-cols-2 gap-2.5 pb-1" role="group" aria-label="Twoja ręka">
+          {view.hand.map(id => (
+            <button
+              key={id}
+              type="button"
+              className={`bf-hand paper-card min-h-16 px-3 py-2.5 text-left text-[15px] leading-tight font-semibold wrap-break-word ${card === id ? "bf-selected" : card ? "opacity-60" : ""}`}
+              style={{ "--pc": myColor } as CSSProperties}
+              aria-pressed={card === id}
+              disabled={locked}
+              onClick={() => {
+                setCard(id);
+                if (card !== id) navigator.vibrate?.(VIBRATE.place);
+              }}
+            >
+              {BEZ_FILTRA_ANSWERS[id]}
+            </button>
+          ))}
+        </div>
+        <Action color={myColor} disabled={locked || card === null} onClick={() => {
+          if (card === null || locked) return;
+          setSent(true);
+          onMove({ type: "submit", round: view.round, cardId: card });
+        }}>
+          {sent ? "Wysyłanie…" : card ? "Zagraj kartę" : "Wybierz kartę"}
+        </Action>
+      </>
+    );
   }
 
   return (
     <>
-      {phase === "submit" && (
-        <>
-          <p className="px-1 text-sm text-fg-muted" role="status">
-            Zagrane odpowiedzi <b className="font-mono tabular-nums text-fg">{view.count}/{view.players.length - 1}</b>
+      <Prompt view={view} nick={nick} hero />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 pb-6">
+        {view.submitted !== null && (
+          <p className="bf-played paper-card max-w-64 px-4 py-3 text-center text-base leading-tight font-bold wrap-break-word" aria-label={`Twoja karta: ${BEZ_FILTRA_ANSWERS[view.submitted]}`}>
+            {BEZ_FILTRA_ANSWERS[view.submitted]}
           </p>
-          {view.submitted !== null && seated ? (
-            <section className="flex flex-col gap-2" aria-label="Twoja odpowiedź">
-              <p className="label flex items-center gap-1.5"><Check size={16} aria-hidden /> Twoja zagrana karta</p>
-              <p className="paper-card px-3 py-2.5 text-sm wrap-break-word">{answer(view.submitted)}</p>
-            </section>
-          ) : canSubmit ? (
-            <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Twoja ręka">
-              {view.hand.map(id => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`paper-card min-h-12 px-2.5 py-2 text-left text-sm leading-tight wrap-break-word ${card === id ? "bez-filtra-selected" : ""}`}
-                  style={{ "--pc": myColor } as CSSProperties}
-                  aria-pressed={card === id}
-                  disabled={locked}
-                  onClick={() => {
-                    setCard(id);
-                    if (card !== id) navigator.vibrate?.(VIBRATE.place);
-                  }}
-                >
-                  {answer(id)}
-                </button>
-              ))}
+        )}
+        <Table total={total} filled={view.count} />
+        <p className="text-center text-sm text-fg-muted" role="status">
+          {view.judge === me && <b className="block text-base text-fg">Przeczytaj pytanie na głos</b>}
+          Na stole <b className="font-mono tabular-nums text-fg">{view.count}/{total}</b>
+        </p>
+      </div>
+    </>
+  );
+}
+
+/** Reszta stołu słucha. Telefon mówi tylko, co robi sędzia, więc można patrzeć na ludzi. */
+function Listen({ view, nick, color }: Props) {
+  const total = view.players.length - 1;
+  const { opened, phase } = view;
+  const judge = <span style={{ color: color(view.judge) }}>{nick(view.judge)}</span>;
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-6 pb-8">
+      <h2 className="text-center text-4xl leading-[1.05] font-extrabold tracking-tight wrap-break-word" role="status">
+        {phase === "pick" ? <>{judge} wybiera</> : opened === 0 ? <>{judge} czyta pytanie</> : <>{judge} czyta {opened} z {total}</>}
+      </h2>
+      <div key={phase === "pick" ? "wybor" : opened} className="bf-deal"><Censored /></div>
+      <Table total={total} filled={total} current={phase === "read" ? opened - 1 : undefined} done={phase === "read" ? opened - 1 : 0} />
+      <p className="text-center text-sm text-fg-muted">{phase === "pick" ? "Zaraz werdykt." : "Odłóż telefon i słuchaj."}</p>
+    </div>
+  );
+}
+
+/** Sędzia odkrywa po jednej karcie. Karta zastana po odświeżeniu stoi od razu odkryta. */
+function Read({ view, me, nick, color, onMove, dropped }: Props) {
+  const total = view.players.length - 1;
+  const { opened, round } = view;
+  const [mounted] = useState(opened);
+  const [sentStep, setSentStep] = useState<number | null>(null);
+  const sent = sentStep === opened;
+  return (
+    <>
+      <Prompt view={view} nick={nick} hero={opened === 0} />
+      <div className="flex flex-1 flex-col justify-center gap-4 pb-1">
+        {opened > 0 && <Answer key={opened} text={view.answers[opened - 1]} fresh={opened !== mounted} />}
+        <Table total={total} filled={total} current={opened - 1} done={opened - 1} />
+        <p className={opened === 0 ? "text-center text-sm font-semibold text-fg-muted" : "sr-only"} role="status">
+          {opened === 0 ? "Przeczytaj pytanie na głos. Odpowiedzi widzisz tylko ty." : `Karta ${opened} z ${total}`}
+        </p>
+      </div>
+      <Action color={color(me) ?? "var(--color-fg)"} disabled={sent || dropped} onClick={() => {
+        if (sent || dropped) return;
+        setSentStep(opened);
+        if (opened < total) navigator.vibrate?.(VIBRATE.place);
+        onMove({ type: "next", round, step: opened });
+      }}>
+        {opened === 0 ? "Odkryj pierwszą" : opened < total ? "Odkryj następną" : "Do wyboru"}
+      </Action>
+    </>
+  );
+}
+
+function Pick({ view, me, nick, color, onMove, dropped }: Props) {
+  const [slot, setSlot] = useState<number | null>(null);
+  const [sent, setSent] = useState(false);
+  const locked = sent || dropped;
+  return (
+    <>
+      <Prompt view={view} nick={nick} />
+      <ol className="flex flex-1 flex-col gap-2 pb-1" aria-label="Anonimowe odpowiedzi">
+        {view.answers.map((text, index) => {
+          const number = index + 1;
+          const selected = slot === number;
+          return (
+            <li key={number}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                className={`bf-hand paper-card flex min-h-12 w-full items-center gap-3 px-3.5 py-1.5 text-left text-base leading-tight font-bold ${selected ? "bf-selected" : slot ? "opacity-75" : ""}`}
+                disabled={locked}
+                onClick={() => {
+                  setSlot(number);
+                  if (!selected) navigator.vibrate?.(VIBRATE.place);
+                }}
+              >
+                <span className="shrink-0 font-mono text-sm tabular-nums opacity-60">{number}</span>
+                <span className="min-w-0 wrap-break-word">{text}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <Action color={color(me) ?? "var(--color-fg)"} disabled={locked || slot === null} onClick={() => {
+        if (slot === null || locked) return;
+        setSent(true);
+        onMove({ type: "pick", round: view.round, slot });
+      }}>
+        {sent ? "Wysyłanie…" : slot === null ? "Wybierz najlepszą" : "Ta wygrywa"}
+      </Action>
+    </>
+  );
+}
+
+/** Werdykt: najpierw odpowiedź, po chwili autor. Telefon autora zalewa jego kolor. `live`: stan zmienił się na moich oczach. */
+function Verdict({ view, me, canMove, nick, color, onMove, dropped, onSecret, live }: Props & { live: boolean }) {
+  const { winner, round } = view;
+  const [show] = useState(() => live && winner !== null && !calm());
+  const [secret, setSecret] = useState(show);
+  const [sent, setSent] = useState(false);
+  const mine = winner !== null && winner === me;
+
+  useLayoutEffect(() => {
+    onSecret?.(secret);
+    return () => onSecret?.(false);
+  }, [secret]);
+  useEffect(() => {
+    if (!secret) return;
+    const timer = setTimeout(() => setSecret(false), AUTHOR_MS);
+    return () => clearTimeout(timer);
+  }, [secret]);
+  const buzzed = useRef(!live);
+  useEffect(() => {
+    if (secret || buzzed.current) return;
+    buzzed.current = true;
+    if (mine) navigator.vibrate?.(VIBRATE.lines);
+  }, [secret]);
+
+  return (
+    <>
+      {mine && !secret && <div className={`bf-flood ${show ? "bf-flood-in" : ""}`} style={{ backgroundColor: color(me) }} aria-hidden />}
+      <Prompt view={view} nick={nick} />
+      <div className="flex flex-1 flex-col justify-center gap-3 pb-1">
+        {winner === null ? <Missed /> : (
+          <>
+            <Answer text={view.answers[0]} fresh={show} />
+            <div className="flex min-h-20 flex-col items-center justify-center gap-1.5 text-center" role="status">
+              {secret ? (
+                <span className="rounded-btn bg-raised px-5 py-3.5" aria-hidden><span className="bf-tape block h-8 w-48" /></span>
+              ) : (
+                <p className={`flex max-w-full items-center gap-3 rounded-btn bg-bg px-5 py-2.5 ${show ? "bf-author" : ""}`} style={{ color: color(winner) }}>
+                  <span className="min-w-0 text-3xl leading-tight font-extrabold tracking-tight wrap-break-word">{mine ? "To twoja karta" : nick(winner)}</span>
+                  <span className="shrink-0 font-mono text-2xl font-bold tabular-nums">+1</span>
+                </p>
+              )}
             </div>
-          ) : (
-            <TrayNote>{isJudge ? "Jesteś sędzią. Poczekaj na odpowiedzi." : "Trwa składanie kart."}</TrayNote>
-          )}
-        </>
-      )}
-
-      {phase === "pick" && (
-        <>
-          <p className="px-1 text-sm text-fg-muted">
-            {isJudge ? "Przeczytaj pary na głos i wybierz jedną." : <>Sędzia <b className="text-fg">{nick(view.judge)}</b> czyta pary i wybiera jedną.</>}
-          </p>
-          <ol className="flex flex-col gap-2.5" aria-label="Anonimowe odpowiedzi">
-            {view.answers.map((text, index) => {
-              const number = index + 1;
-              const selected = slot === number;
-              const className = "paper-card flex min-h-12 w-full items-baseline gap-2.5 px-3 py-2.5 text-left text-sm leading-snug";
-              const content = (
-                <>
-                  <span className="shrink-0 font-mono tabular-nums font-bold">{number}.</span>
-                  <span className="min-w-0 wrap-break-word">{text}</span>
-                </>
-              );
-              return (
-                <li key={number}>
-                  {canPick ? (
-                    <button
-                      type="button"
-                      aria-pressed={selected}
-                      className={`${className} ${selected ? "bez-filtra-selected" : ""}`}
-                      disabled={locked}
-                      onClick={() => {
-                        setSlot(number);
-                        if (!selected) navigator.vibrate?.(VIBRATE.place);
-                      }}
-                    >
-                      {content}
-                    </button>
-                  ) : <p className={className}>{content}</p>}
-                </li>
-              );
-            })}
-          </ol>
-        </>
-      )}
-
-      {(canSubmit || canPick || canAdvance) && (
-        <StickyBar className="mt-auto">
-          <div className="flex w-full flex-col gap-2">
-            {canSubmit && card && <p className="rounded-card bg-raised px-3 py-2 text-sm leading-snug wrap-break-word"><b>Twoja para</b><br />{answer(card)}</p>}
-            {canSubmit && (
-              <button type="button" className="btn btn-player w-full" style={{ backgroundColor: myColor }} disabled={locked || card === null}
-                onClick={() => card !== null && confirm({ type: "submit", round, cardId: card })}>
-                {sent ? "Wysyłanie…" : "Zagraj kartę"}
-              </button>
-            )}
-            {canPick && (
-              <button type="button" className="btn btn-player w-full" style={{ backgroundColor: myColor }} disabled={locked || slot === null}
-                onClick={() => slot !== null && confirm({ type: "pick", round, slot })}>
-                {sent ? "Wysyłanie…" : slot === null ? "Zatwierdź wybór" : `Wybierz odpowiedź ${slot}`}
-              </button>
-            )}
-            {canAdvance && (
-              <button type="button" className="btn btn-player w-full" style={{ backgroundColor: myColor }} disabled={locked}
-                onClick={() => confirm({ type: "advance", round })}>
-                {round === view.players.length * BEZ_FILTRA_ROTATIONS ? "Pokaż wyniki" : "Dalej"}
-              </button>
-            )}
-          </div>
-        </StickyBar>
+          </>
+        )}
+      </div>
+      {canMove && (
+        <Action color={color(me) ?? "var(--color-fg)"} disabled={sent || dropped || secret} onClick={() => {
+          if (sent || dropped || secret) return;
+          setSent(true);
+          onMove({ type: "advance", round });
+        }}>
+          {round === view.players.length * BEZ_FILTRA_ROTATIONS ? "Pokaż wyniki" : "Dalej"}
+        </Action>
       )}
     </>
   );
 }
 
 export function BezFiltra(props: Props) {
-  const { view, me, nick, color } = props;
-  const revealed = view.phase === "reveal";
-  const roundKey = `reveal:${view.round}`;
-  const { isNew } = useFresh(revealed ? [roundKey] : []);
-  const awarded = revealed && view.winner === me ? view.round : null;
-  const previous = useRef(awarded);
-  useEffect(() => {
-    if (awarded !== null && previous.current !== awarded) navigator.vibrate?.(VIBRATE.line);
-    previous.current = awarded;
-  }, [awarded]);
-
+  const { view, me } = props;
+  const isJudge = view.judge === me;
+  // Faza zastana przy wejściu albo po odświeżeniu nie odgrywa pokazu od nowa.
+  const phaseKey = `${view.round}:${view.phase}`;
+  const [initial] = useState(phaseKey);
+  const Phase = view.phase === "submit" ? Submit : !isJudge ? Listen : view.phase === "read" ? Read : Pick;
   return (
-    <section className="flex flex-1 flex-col gap-2.5" aria-label="Bez filtra">
-      <div className="sticky top-[var(--notch)] z-1 flex flex-col gap-1.5 bg-bg pb-1">
-        <p className="label px-1">Runda {view.round}/{view.players.length * BEZ_FILTRA_ROTATIONS} · Sędzia: {nick(view.judge)}</p>
-        <Question>{view.prompt}</Question>
-      </div>
-      {revealed && <BezFiltraVerdict view={view} nick={nick} color={color} fresh={isNew(roundKey)} />}
-      <RoundControls key={`${view.round}:${view.phase}:${props.dropped}`} {...props} />
+    <section className="flex flex-1 flex-col gap-3" aria-label="Bez filtra">
+      {view.phase === "reveal"
+        ? <Verdict key={phaseKey} {...props} live={initial !== phaseKey} />
+        : <Phase key={`${phaseKey}:${props.dropped}`} {...props} />}
     </section>
   );
 }

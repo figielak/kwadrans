@@ -67,6 +67,8 @@
   --color-paper-edge: #b49c74;
   --color-paper-ink: #26180f;
   --color-paper-penalty: #b3203f;
+  /* Bez filtra: czarna karta pytania i pasek cenzury. */
+  --color-censor: #0b0705;
   /* Tusz przedmiotów w Poprawce: tylko pomaga, przedmiot niosą ikona i litera. */
   --color-paper-matma: #123a78;
   --color-paper-fizyka: #5b1f73;
@@ -391,15 +393,79 @@ html {
       0 0 30px color-mix(in srgb, var(--pc) 55%, transparent);
   }
 
-  /* Bez filtra: na karcie w ręce obrys gracza, na anonimowej odpowiedzi neutralny tusz. */
-  .bez-filtra-selected {
-    outline: 2px solid var(--pc, var(--color-paper-ink));
+  /* Bez filtra: czarna karta pytania, papier odpowiedzi i czarny pasek cenzury, który zakrywa tekst. */
+  .bf-black {
+    border-radius: var(--radius-card);
+    background: var(--color-censor);
+    color: var(--color-paper);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 3px 0 var(--color-line),
+      0 8px 16px color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+  .bf-tape,
+  .bf-strip {
+    background: var(--color-censor);
+    color: var(--color-paper);
+  }
+  .bf-tape {
+    border-radius: 3px;
+  }
+  .bf-strip {
+    transform-origin: right;
+    animation: bf-uncensor 0.32s var(--ease-travel) both;
+  }
+  .bf-hand {
+    transition:
+      transform 180ms var(--ease-spring),
+      opacity 180ms var(--ease-settle);
+  }
+  /* W ręce obrys gracza, na anonimowej odpowiedzi neutralny tusz. */
+  .bf-selected {
+    transform: translateY(-4px) rotate(-1deg);
+    outline: 3px solid var(--pc, var(--color-paper-ink));
     outline-offset: -3px;
   }
-
-  /* Punkt w Bez filtra wpada po werdykcie; sama odpowiedź jest czytelna od razu. */
-  .bez-filtra-point {
-    animation: row-in 0.22s var(--ease-settle);
+  .bf-mini {
+    display: flex;
+    width: 44px;
+    height: 64px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 7px;
+    animation: stone-pop 0.35s var(--ease-settle);
+    transition:
+      transform 180ms var(--ease-spring),
+      opacity 180ms var(--ease-settle);
+  }
+  .bf-mini i {
+    height: 6px;
+    border-radius: 2px;
+    background: var(--color-censor);
+  }
+  .bf-mini i:last-child {
+    width: 60%;
+  }
+  .bf-played {
+    transform: rotate(-2deg);
+    animation: bf-deal 0.35s var(--ease-settle);
+  }
+  .bf-deal {
+    animation: bf-deal 0.35s var(--ease-settle);
+  }
+  .bf-author {
+    animation: winner-in 0.45s var(--ease-spring);
+  }
+  /* Zwycięska karta była moja: mój kolor zalewa cały telefon pod kartami. */
+  .bf-flood {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .bf-flood-in {
+    animation: bf-flood 0.5s var(--ease-settle);
   }
 
   /* Tajniacy: karta agenta na odkrytym haśle, kolor daje `--spy`; ta sama grubość co papier pod nią. */
@@ -1394,6 +1460,29 @@ html {
   [class*="animate-[reaction-float"],
   [class*="animate-[reaction-burst"] {
     animation: none !important;
+  }
+}
+
+/* Bez filtra: czarny pasek cofa się z tekstu od lewej do prawej, jak przy czytaniu. */
+@keyframes bf-uncensor {
+  to {
+    transform: scaleX(0);
+  }
+}
+/* Bez filtra: karta trafia na stół. */
+@keyframes bf-deal {
+  from {
+    transform: translateY(40px) rotate(-6deg);
+    opacity: 0;
+  }
+}
+/* Bez filtra: kolor autora zalewa jego telefon spod nicku. */
+@keyframes bf-flood {
+  from {
+    clip-path: circle(0 at 50% 75%);
+  }
+  to {
+    clip-path: circle(120% at 50% 75%);
   }
 }
 

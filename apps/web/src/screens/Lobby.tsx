@@ -759,7 +759,7 @@ export const BLURBS: Record<string, string> = {
   minigolf: "Każdy trafia do tego samego dołka swoją piłką, wygrywa najmniej uderzeń.",
   sloik: "Upuszczacie te same owoce, każdy do swojego słoika, a dwa jednakowe łączą się w większy.",
   klocki: "Układacie te same klocki, każdy na swojej planszy, a pełny rząd albo kolumna znika.",
-  "bez-filtra": "Dobieracie do pytań anonimowe odpowiedzi pełne absurdu i czarnego humoru.",
+  "bez-filtra": "Czarny humor czytany na głos: sędzia odkrywa wasze anonimowe odpowiedzi, reszta słucha.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   tajniacy: "Po wskazówkach szefa odkryjcie swoich agentów i omińcie zabójcę.",
   czolko: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos.",

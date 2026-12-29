@@ -136,6 +136,7 @@ export function funnyFrom(gameId: string, prev: unknown, next: unknown): boolean
     const [was, now] = [prev, next] as ({ nonce: number; active: string; revealed: (string | null)[] } | null)[];
     return !!was && !!now && was.nonce === now.nonce && now.revealed.some((kind, i) => kind !== null && was.revealed[i] === null && kind !== was.active);
   }
+  if (gameId === "bez-filtra") return (prev as { phase?: string } | null)?.phase === "pick" && (next as { phase?: string; winner?: string | null }).winner !== null;
   if (gameId !== "licytacja" && gameId !== "podrobka") return false;
   const [before, after] = [prev, next] as ({ history: any[] } | null)[];
   if (!before || !after || after.history.length <= before.history.length) return false;
@@ -154,6 +155,7 @@ const QUICK: Record<string, number[]> = {
   "wyscig-kurczakow": [0, 1, 2],
   licytacja: [0, 2, 4],
   podrobka: [0, 3, 4],
+  "bez-filtra": [0, 2, 3],
   czolko: [0, 4, 2],
   poprawka: [0, 3, 2],
 };

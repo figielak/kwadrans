@@ -270,7 +270,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     kalambury: ["choose", "draw", "reveal"],
     podrobka: ["write", "vote", "summary"],
     tajniacy: ["teams", "clue", "guess"],
-    "bez-filtra": ["submit", "pick", "reveal"],
+    "bez-filtra": ["submit", "read", "pick", "reveal"],
     czolko: ["ready", "play", "check"],
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],
