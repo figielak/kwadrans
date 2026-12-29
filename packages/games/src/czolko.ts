@@ -22,6 +22,8 @@ export const LOCAL_MAX = 10;
 export type Move =
   | { type: "start"; nonce: number; turn: number; tilt: boolean }
   | { type: "mark"; nonce: number; turn: number; index: number; hit: boolean }
+  | { type: "undo"; nonce: number; turn: number; index: number }
+  | { type: "take"; nonce: number; turn: number }
   | { type: "end"; nonce: number; turn: number }
   | { type: "fix"; nonce: number; turn: number; index: number; hit: boolean }
   | { type: "best"; nonce: number; turn: number; player: PlayerId }
@@ -38,6 +40,8 @@ export interface State {
   turn: number;
   phase: Phase;
   tilt: boolean;
+  /** Kto ma przyciski w turze bez przechylania; null poza nią. */
+  clicker: PlayerId | null;
   /** Zakryta talia, następne hasło na początku; nigdy w widoku. */
   pile: string[];
   /** Hasła tury: oznaczone, bieżące i następne, a od `check` tylko pokazane. */
@@ -50,6 +54,7 @@ export interface State {
 export type View = Omit<State, "pile"> & { guesser: PlayerId; totals: Record<PlayerId, number> };
 
 const guesserOf = (s: State) => s.players[s.turn % s.players.length];
+const nextOf = (s: State) => s.players[(s.turn + 1) % s.players.length];
 const hitsOf = (s: State) => s.marks.filter(Boolean).length;
 const bonusFor = (count: number) => Math.ceil(count / 2);
 const compare = (a: number, b: number) => b - a;
@@ -87,7 +92,7 @@ function close(s: State, best: PlayerId | null): State {
     bonus: best === null ? 0 : bonusFor(count),
   };
   const last = s.turn === s.turns - 1;
-  return { ...s, history: [...s.history, record], turn: last ? s.turn : s.turn + 1, phase: last ? "over" : "ready", tilt: false, words: [], marks: [] };
+  return { ...s, history: [...s.history, record], turn: last ? s.turn : s.turn + 1, phase: last ? "over" : "ready", tilt: false, clicker: null, words: [], marks: [] };
 }
 
 const stamp = { nonce: z.number().int().min(0), turn: z.number().int().min(0) };
@@ -95,6 +100,8 @@ const index = z.number().int().min(0).max(MAX_WORDS - 1);
 const moveSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), ...stamp, tilt: z.boolean() }),
   z.object({ type: z.literal("mark"), ...stamp, index, hit: z.boolean() }),
+  z.object({ type: z.literal("undo"), ...stamp, index }),
+  z.object({ type: z.literal("take"), ...stamp }),
   z.object({ type: z.literal("end"), ...stamp }),
   z.object({ type: z.literal("fix"), ...stamp, index, hit: z.boolean() }),
   z.object({ type: z.literal("best"), ...stamp, player: z.string() }),
@@ -119,6 +126,7 @@ export const czolko: GameDefinition<State, Move> = {
       turn: 0,
       phase: "ready",
       tilt: false,
+      clicker: null,
       pile: shuffle(DECKS[deck], rng),
       words: [],
       marks: [],
@@ -135,7 +143,11 @@ export const czolko: GameDefinition<State, Move> = {
       case "start":
         return s.phase === "ready" && mine;
       case "mark":
-        return s.phase === "play" && mine === s.tilt && move.index === s.marks.length;
+        return s.phase === "play" && (s.tilt ? mine : player === s.clicker) && move.index === s.marks.length;
+      case "undo":
+        return s.phase === "play" && player === s.clicker && s.marks.length > 0 && move.index === s.marks.length - 1;
+      case "take":
+        return s.phase === "play" && !s.tilt && !mine && player !== s.clicker;
       case "end":
         return fromClock && mine && (s.phase === "ready" || s.phase === "play");
       case "fix":
@@ -147,12 +159,17 @@ export const czolko: GameDefinition<State, Move> = {
     }
   },
 
-  applyMove: (s, _player, move, rng) => {
+  applyMove: (s, player, move, rng) => {
     switch (move.type) {
       case "start":
-        return deal({ ...s, phase: "play", tilt: move.tilt }, rng);
+        return deal({ ...s, phase: "play", tilt: move.tilt, clicker: move.tilt ? null : nextOf(s) }, rng);
       case "mark":
         return deal({ ...s, marks: [...s.marks, move.hit] }, rng);
+      // Hasła odkryte po cofniętym zostają w `words`, więc wrócą w tej samej kolejności.
+      case "undo":
+        return { ...s, marks: s.marks.slice(0, -1) };
+      case "take":
+        return { ...s, clicker: player };
       case "end": {
         if (s.phase === "ready") return close(s, null);
         // Hasło przerwane przez czas zostaje jako niezgadnięte, a niepokazane następne wraca na wierzch talii.

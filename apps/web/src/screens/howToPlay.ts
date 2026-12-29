@@ -106,7 +106,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     goal: "Zgadnij jak najwięcej haseł, których nie widzisz, i dobrze podpowiadaj innym.",
     flow: [
       "Zgadujecie po kolei. Trzymasz telefon poziomo przy czole, ekranem do innych, a reszta podpowiada na głos.",
-      `Masz ${CZOLKO_PLAY_SECONDS} s. Ekran do podłogi zalicza hasło, ekran do sufitu je pomija. Bez czujnika w telefonie klikają podpowiadający.`,
+      `Masz ${CZOLKO_PLAY_SECONDS} s. Ekran do podłogi zalicza hasło, ekran do sufitu je pomija. Bez czujnika klika osoba, która zgaduje następna.`,
       "Po turze poprawiasz listę, jeśli coś się nie zgadza, i wskazujesz osobę, która najlepiej podpowiadała.",
     ],
     scoring: ["Zgadujący dostaje 1 pkt za hasło, a najlepiej podpowiadający połowę tej liczby, w górę."],

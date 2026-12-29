@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, DeviceRotate, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowDown, ArrowUp, ChatCircle, Check, DeviceRotate, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import { CZOLKO_COUNTDOWN_SECONDS, CZOLKO_PLAY_SECONDS, type CzolkoMove, type CzolkoTurn, type CzolkoView, type LobbyPlayer } from "@kwadrans/games";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
@@ -89,7 +89,8 @@ function Forehead({ view, left, send }: { view: CzolkoView; left: number; send: 
   const [local, setLocal] = useState<boolean[]>(view.marks);
   const [flash, setFlash] = useState<boolean | null>(null);
   const [silent, setSilent] = useState(false);
-  const marks = local.length > view.marks.length ? local : view.marks;
+  // Bez przechylania liczy się tylko serwer: cofnięcie skraca listę.
+  const marks = view.tilt && local.length > view.marks.length ? local : view.marks;
   const { countdown, seconds } = clockOf(left);
   const live = countdown === 0 && left > 0;
   const word = view.words[marks.length];
@@ -278,8 +279,17 @@ const STEPS = [
   { icon: ArrowUp, text: "Pomijasz: odchyl telefon ekranem do sufitu." },
 ];
 
+/** Czujnik działa tylko pod HTTPS; bez niego instrukcja od razu mówi o osobie, która klika. */
+const canTilt = () => isSecureContext && typeof DeviceOrientationEvent !== "undefined";
+const spoken = (clicker: string) => [
+  STEPS[0],
+  { icon: ChatCircle, text: `Zgaduj na głos. ${clicker} klika „Zgadnięte”.` },
+  { icon: ArrowUp, text: "Nie wiesz? Powiedz „dalej”." },
+];
+
 /** Zgadujący przed startem. Zgoda na czujnik i dźwięk wymagają dotknięcia, więc oba biorą się z „Zaczynam”. */
-function Ready({ color, send }: { color: string; send: Send }) {
+function Ready({ color, clicker, send }: { color: string; clicker: string; send: Send }) {
+  const tiltable = canTilt();
   const [asking, setAsking] = useState(false);
   const begin = async (tilt: boolean) => {
     unlockSound();
@@ -290,7 +300,7 @@ function Ready({ color, send }: { color: string; send: Send }) {
   return (
     <>
       <ol className="flex flex-col gap-2">
-        {STEPS.map(({ icon: Icon, text }) => (
+        {(tiltable ? STEPS : spoken(clicker)).map(({ icon: Icon, text }) => (
           <li key={text} className="tile flex items-center gap-3 p-2">
             <span className="grid size-12 shrink-0 place-items-center rounded-chip bg-raised" style={{ color }}>
               <Icon size={28} weight="bold" aria-hidden />
@@ -301,12 +311,14 @@ function Ready({ color, send }: { color: string; send: Send }) {
       </ol>
       <StickyBar className="mt-auto">
         <div className="flex w-full flex-col gap-1">
-          <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} disabled={asking} onClick={() => void begin(true)}>
+          <button type="button" className="btn btn-player w-full" style={{ backgroundColor: color }} disabled={asking} onClick={() => void begin(tiltable)}>
             Zaczynam
           </button>
-          <button type="button" className="tap min-h-12 text-sm font-semibold text-fg-muted" disabled={asking} onClick={() => void begin(false)}>
-            Bez przechylania, niech klikają inni
-          </button>
+          {tiltable && (
+            <button type="button" className="tap min-h-12 text-sm font-semibold text-fg-muted" disabled={asking} onClick={() => void begin(false)}>
+              Bez przechylania, klika {clicker}
+            </button>
+          )}
         </div>
       </StickyBar>
     </>
@@ -314,11 +326,20 @@ function Ready({ color, send }: { color: string; send: Send }) {
 }
 
 /** Podpowiadający i obserwator w trakcie zgadywania. */
-function Clues({ view, left, color, seated, name, send }: { view: CzolkoView; left: number; color: string; seated: boolean; name: string; send: Send }) {
+function Clues({ view, left, color, seated, name, me, players, send }: { view: CzolkoView; left: number; color: string; seated: boolean; name: string; me: string; players: LobbyPlayer[]; send: Send }) {
   const { countdown } = clockOf(left);
   const index = view.marks.length;
   const word = view.words[index];
-  // Przyciski ma kilka osób: po zmianie hasła chwilę stoją, żeby spóźnione dotknięcie nie zaliczyło następnego.
+  const mine = view.clicker === me;
+  // Klikający zniknął: przyciski przejmuje telefon pierwszej obecnej osoby po zgadującym.
+  const online = (id: string) => players.find((p) => p.id === id)?.connected ?? false;
+  const from = view.players.indexOf(view.guesser);
+  const heir = [...view.players.slice(from + 1), ...view.players.slice(0, from)].find(online);
+  const takeOver = view.clicker !== null && !mine && !online(view.clicker) && heir === me;
+  useEffect(() => {
+    if (takeOver) send({ type: "take" });
+  }, [takeOver]);
+  // Po zmianie hasła przyciski chwilę stoją, żeby podwójne dotknięcie nie zaliczyło następnego.
   const [tapped, setTapped] = useState(-1);
   const [open, setOpen] = useState(index);
   useEffect(() => {
@@ -353,7 +374,13 @@ function Clues({ view, left, color, seated, name, send }: { view: CzolkoView; le
             <TrayNote>
               <b>{name}</b> zalicza hasła przechyleniem telefonu
             </TrayNote>
+          ) : !mine ? (
+            <TrayNote>
+              Klika <b>{players.find((p) => p.id === view.clicker)?.nick ?? "Gracz"}</b>, ty podpowiadasz
+            </TrayNote>
           ) : (
+            <div className="flex w-full flex-col gap-1">
+            <p className="text-sm font-semibold">Klikasz ty, za wszystkich</p>
             <div className="flex w-full gap-2">
               <button type="button" className="btn btn-ghost min-h-18 flex-1" disabled={!ready} onClick={() => mark(false)}>
                 Pomiń
@@ -361,6 +388,11 @@ function Clues({ view, left, color, seated, name, send }: { view: CzolkoView; le
               <button type="button" className="btn btn-player min-h-18 flex-1" style={{ backgroundColor: color }} disabled={!ready} onClick={() => mark(true)}>
                 Zgadnięte
               </button>
+            </div>
+            <button type="button" className="tap flex min-h-12 items-center justify-center gap-1.5 text-sm font-semibold text-fg-muted disabled:opacity-40" disabled={!ready || index === 0} onClick={() => send({ type: "undo", index: index - 1 })}>
+              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
+              {index > 0 ? `Cofnij: ${view.words[index - 1]}` : "Cofnij"}
+            </button>
             </div>
           )}
         </StickyBar>
@@ -473,7 +505,7 @@ export function Czolko({ view, me, players, turn, onMove }: Props) {
         <>
           {last && !mine && <p className="tile p-3 text-sm">{turnText(last, nick)}</p>}
           {mine ? (
-            <Ready key={view.turn} color={color} send={send} />
+            <Ready key={view.turn} color={color} clicker={nick(view.players[(view.turn + 1) % view.players.length])} send={send} />
           ) : (
             <div className="tile flex flex-col gap-2 p-4">
               <p className="text-xl font-bold wrap-anywhere">Teraz zgaduje {nick(view.guesser)}</p>
@@ -484,7 +516,7 @@ export function Czolko({ view, me, players, turn, onMove }: Props) {
         </>
       )}
       {view.phase === "play" &&
-        (mine ? <Forehead key={view.turn} view={view} left={left} send={send} /> : <Clues key={view.turn} view={view} left={left} color={color} seated={seated} name={nick(view.guesser)} send={send} />)}
+        (mine ? <Forehead key={view.turn} view={view} left={left} send={send} /> : <Clues key={view.turn} view={view} left={left} color={color} seated={seated} name={nick(view.guesser)} me={me} players={players} send={send} />)}
       {view.phase === "check" &&
         (mine ? (
           <CheckMine key={view.turn} view={view} me={me} players={players} color={color} send={send} />
