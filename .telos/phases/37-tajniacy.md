@@ -45,7 +45,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
 - [x] **37-04 Prepare the word pool**
   `packages/games/src/tajniacy-dane.ts` with a tested original pool of at least 300 common Polish nouns, one word of 2-9 letters each. Mix objects, animals, places and ideas. Exclude proper names, close spelling variants and near-duplicate stems. Review a sample of ten seeded boards for plausible connections.
   Accept: the pool passes length, character and normalized uniqueness tests. Every sampled board contains 25 unique words.
-- [ ] **37-05 Implement team selection and private views**
+- [x] **37-05 Implement team selection and private views**
   In `packages/games/src/tajniacy.ts` implement pre-deal selection and confirmation for 4-10 seats. Lock the roster before drawing from the supplied RNG. Sample one board without replacement and independently shuffle the assignments for the randomly chosen starting colour. Save both in JSON.
   Build `playerView` from public fields and add the private overlay only for the two locked captain ids. Expose clue history, remaining counts and revealed identities, never the seed, hidden assignments or draw order. Keep the clock readable from public fields.
   Accept: selection, distribution, secrecy and JSON tests from 37-02 pass, including identical public views when only hidden cells are permuted.

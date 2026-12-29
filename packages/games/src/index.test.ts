@@ -43,6 +43,11 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     return [{ type: "write", nonce, round, answer: "odpowiedź", done: true }, ...players.map((target) => ({ type: "vote", nonce, round, target }))];
   },
   // Sam zegar pomija każdą turę już w przygotowaniu.
+  tajniacy: (_, state) => {
+    const { nonce, rev, revealed } = state as { nonce: number; rev: number; revealed: unknown[] };
+    return [{ type: "ready", nonce, rev }, { type: "captain", nonce, rev }, { type: "clue", nonce, rev, word: "skojarzenie", count: 2 },
+      { type: "guess", nonce, rev, index: revealed.indexOf(null) }];
+  },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
   czolko: (_, state) => {
     const { nonce, turn } = state as { nonce: number; turn: number };
@@ -59,7 +64,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(48);
+  expect(Object.keys(GAMES)).toHaveLength(49);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -145,7 +150,7 @@ const CASES = Object.values(GAMES).flatMap((game) =>
 describe.each(CASES)("$name: kontrakt", ({ game, mode }) => {
   test("walidacja z trzema argumentami zachowuje kontekst klienta", () => {
     const rng = createRng(1);
-    const state = game.setup(["p1", "p2", "p3", "p4", "p5", "p6"].slice(0, game.minPlayers), rng, mode);
+    const state = game.setup(Array.from({ length: game.minPlayers }, (_, i) => `p${i + 1}`), rng, mode);
     const player = game.waitingFor(state)[0];
     const move = game.timeoutMove!(state, player, rng);
     expect(game.validateMove(state, player, move)).toBe(game.validateMove(state, player, move, { source: "client" }));
@@ -154,7 +159,7 @@ describe.each(CASES)("$name: kontrakt", ({ game, mode }) => {
 
   test.each([...new Set([game.minPlayers, game.maxPlayers])])("%i graczy: losowa partia do końca", (n) => {
     for (const seed of SEEDS) {
-      const players = ["p1", "p2", "p3", "p4", "p5", "p6"].slice(0, n);
+      const players = Array.from({ length: n }, (_, i) => `p${i + 1}`);
       const rng = createRng(seed);
       const views = (s: unknown) => [...players, ""].map((viewer) => JSON.stringify(game.playerView(s, viewer)));
       const seen = new Map<string, unknown>();
@@ -170,8 +175,9 @@ describe.each(CASES)("$name: kontrakt", ({ game, mode }) => {
           expect(game.moveSchema.safeParse(fallback).success, `seed ${seed}, ruch ${steps}: schemat ${JSON.stringify(fallback)}`).toBe(true);
           expect(game.validateMove(s, p, fallback, { source: "timeout" }), `seed ${seed}, ruch ${steps}: timeoutMove ${p} ${JSON.stringify(fallback)}`).toBe(true);
         }
-        const player = waiting[Math.floor(rng() * waiting.length)];
-        const eager = rng() < 0.7 ? EAGER[game.id]?.(rng, s).find((m) => game.validateMove(s, player, m)) : undefined;
+        const teams = game.id === "tajniacy" && s.phase === "teams";
+        const player = teams ? waiting.find(p => !s.captains[s.teams[p]]) ?? waiting[0] : waiting[Math.floor(rng() * waiting.length)];
+        const eager = teams || rng() < 0.7 ? EAGER[game.id]?.(rng, s).find((m) => game.validateMove(s, player, m)) : undefined;
         const move = eager ?? game.timeoutMove!(s, player, rng);
         const context = { source: eager === undefined ? "timeout" : "client" } as const;
         phases.add((s as { phase?: string }).phase ?? "");
@@ -254,6 +260,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     "panstwa-miasta": ["write", "vote", "summary"],
     kalambury: ["choose", "draw", "reveal"],
     podrobka: ["write", "vote", "summary"],
+    tajniacy: ["teams", "clue", "guess"],
     czolko: ["ready", "play", "check"],
     licytacja: ["choose", "reveal"],
     kapsle: ["aim", "reveal"],

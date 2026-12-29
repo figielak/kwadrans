@@ -124,7 +124,7 @@ describe("partyTitles", () => {
 
 describe("gry i dane z sieci", () => {
   test("PARTY_GAME_IDS to ustalone gry główne i wszystkie mini-gry", () => {
-    expect(PARTY_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id)).sort()).toEqual(["czolko", "kalambury", "kapsle", "minigolf", "panstwa-miasta", "podrobka", "statki", "wyscig-kurczakow"]);
+    expect(PARTY_GAME_IDS.filter((id) => !MINI_GAME_IDS.includes(id)).sort()).toEqual(["czolko", "kalambury", "kapsle", "minigolf", "panstwa-miasta", "podrobka", "statki", "tajniacy", "wyscig-kurczakow"]);
     for (const id of MINI_GAME_IDS) expect(PARTY_GAME_IDS).toContain(id);
     expect(new Set(PARTY_GAME_IDS).size).toBe(PARTY_GAME_IDS.length);
     for (const id of PARTY_GAME_IDS) {
