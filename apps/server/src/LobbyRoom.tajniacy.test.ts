@@ -196,3 +196,47 @@ test.each(["room","party"] as const)("wyjście szefa i powrót na to samo miejsc
   expect(state(back).key).toEqual(key);
   expect(state(back).captains.blue).toBe(back.sessionId);
 });
+
+test("pełny stół i późny widz nie dostają klucza, role w rewanżu są nadawane od nowa", async () => {
+  const { host, seats, join } = await open(4, "large");
+  start(seats);
+  await deal(seats);
+  const spectator = await join(4);
+  expect(state(spectator)).toEqual(state(seats[2]));
+  const room = matchMaker.getLocalRoomById(host.roomId) as InstanceType<typeof server.LobbyRoom>;
+  const publicState = () => room["viewFor"]("kibic").game!.view;
+  for (let i = 5; i < 10; i++) await join(i);
+  expect(publicState()).toEqual(state(spectator));
+  move(acting(seats), "timeout");
+  expect(state(host).phase).toBe("clue");
+  clue(seats);
+  expect(publicState()).toEqual(state(spectator));
+  const key = state(host).key!;
+  move(acting(seats), "guess", { index: key.indexOf("assassin") });
+  expect(state(spectator)).not.toHaveProperty("key");
+  await tick(1200);
+  for (const s of seats) send(s, "rematch");
+  for (const s of seats) expect(state(s)).not.toHaveProperty("key");
+  for (const s of seats.slice(2)) move(s, "captain");
+  for (const s of seats) move(s, "ready");
+  expect(state(seats[2]).key).toHaveLength(25);
+  for (const s of [host, seats[1], spectator]) expect(state(s)).not.toHaveProperty("key");
+  send(host, "stopGame");
+  expect(view(host).game).toBeNull();
+});
+
+test("przywrócenie po wyjściu, restarcie i zajęciu koloru nie rozdaje klucza na nowo", async () => {
+  const { seats, join } = await open(4, "party");
+  start(seats);
+  await deal(seats);
+  const key = state(seats[1]).key;
+  seats[1].socket.drop(CloseCode.CONSENTED);
+  await tick();
+  const watcher = await join(5);
+  const back = await restart([seats[0], seats[2], seats[3], watcher]);
+  const returned = await join(1);
+  expect(state(returned).key).toEqual(key);
+  expect(state(back[3])).not.toHaveProperty("key");
+  expect(new Set(view(returned).players.map(p => p.color)).size).toBe(5);
+  expect(view(returned).seats[1]).toBe(returned.sessionId);
+});
