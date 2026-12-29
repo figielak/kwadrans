@@ -293,6 +293,7 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
+  | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu | `0.4s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
   | `poprawka-wave` | Poprawka: uderzenie karty rozchodzi się po suknie kołem w kolorze grającego, przy karcie z efektem dalej | `0.5s` |
   | `poprawka-deal` | Poprawka: zakryta karta leci z talii do osoby, która dobiera, albo między zamienianymi rękami, i znika u celu | `0.45s` |

@@ -1,7 +1,7 @@
 import { Bird, Boat, PersonSimple } from "@phosphor-icons/react";
 import { PLAYER_COLORS } from "@kwadrans/games";
 import type { ReactNode } from "react";
-import { KAMPUS_GROUPS, TAJNIACY_TEAMS } from "../games/colors.ts";
+import { KAMPUS_GROUPS, TAJNIACY_COVERS } from "../games/colors.ts";
 import { GamePreview } from "../games/previews.tsx";
 
 /** Scenka gry głównej (80×50): jeden kadr z partii w kolorach graczy, ten sam na ekranie gry i na kaflu w lobby. Nieruchoma. */
@@ -161,10 +161,15 @@ export const SCENES: Record<string, ReactNode> = {
     <>
       {Array.from({ length: 25 }, (_, i) => (
         <g key={i} transform={`translate(${6 + i % 5 * 14} ${1 + Math.floor(i / 5) * 10})`}>
-          <rect width="12" height="8" rx="2" className="fill-raised" />
-          {i % 7 === 0 ? <path d="M6 1 L10 7 H2 Z" fill={TAJNIACY_TEAMS.red} /> :
-            i % 4 === 1 ? <circle cx="6" cy="4" r="3" fill={TAJNIACY_TEAMS.blue} /> :
-            <rect x="2" y="3" width="8" height="2" rx="1" className="fill-fg-muted" />}
+          <rect width="12" height="8" rx="1.5" className="fill-paper" />
+          {i % 7 === 0 || i % 4 === 1 ? (
+            <>
+              <rect width="12" height="8" rx="1.5" fill={i % 7 === 0 ? TAJNIACY_COVERS.red : TAJNIACY_COVERS.blue} />
+              <path d="M2.5 8 C2.5 5.8 9.5 5.8 9.5 8 Z M4.3 3 H7.7 V4.3 C7.7 6.3 4.3 6.3 4.3 4.3 Z M2.3 2.8 H9.7 V3.5 H2.3 Z M4 1 H8 V3 H4 Z" className="fill-paper" />
+            </>
+          ) : (
+            <rect x="2" y="3.2" width="8" height="1.8" rx="0.9" className="fill-paper-ink" />
+          )}
         </g>
       ))}
     </>

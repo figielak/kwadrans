@@ -73,7 +73,7 @@ Sprzęt rysuje `rybySprzet.ts` (kolory `RYBY_KIT`), ten sam w holu, porcie i skl
 Medale mają własne kolory (`RYBY_MEDALS`) i zawsze nazwę słowem albo dla czytnika; `gold` zostaje dla korony lidera.
 Tak samo Wyścig kurczaków: drewno, żelazo, trampolina i ziarno w `WYSCIG`, kurczak w kolorze gracza.
 
-Papier (tylko gry karciane, patrz 3.4, i Czółko, bo hasła są kartami z talii, patrz 3.4a):
+Papier (tylko gry karciane, patrz 3.4, oraz Czółko i Tajniacy, bo hasła są kartami z talii, patrz 3.4a i 3.4b):
 
 | Token | Wartość | Rola |
 |---|---|---|
@@ -85,7 +85,7 @@ Papier (tylko gry karciane, patrz 3.4, i Czółko, bo hasła są kartami z talii
 
 Kolory graczy to dane, nie dekoracja (`PLAYER_COLORS` w `lobby.ts`, bez zmian): `#3b9eff`, `#ffc53d`, `#46a758`, `#8e7cff`, `#0ac5b3`, `#f76fbe`.
 Tylko duży stół Imprezy uzupełnia je o cztery kolory z `TABLE_COLORS` (liliowy, limonkowy, błękitny i piaskowy). Powyżej sześciu osób są dwa rzędy po pięć miejsc, a w nagłówku gry mniejsze kropki w jednym wspólnym polu dotykowym.
-W Tajniakach kolory drużyn są treścią klucza (`TAJNIACY_TEAMS` w `games/colors.ts`). Trójkąt oznacza czerwonych, koło niebieskich, romb neutralnego, czaszka zabójcę. Szefowie widzą obrys tajnej roli, wszyscy po odkryciu widzą pełne tło i znak potwierdzenia.
+W Tajniakach kolory drużyn są treścią klucza (`games/colors.ts`): `TAJNIACY_TEAMS` to jasny tekst i znaki na ciemnym tle, `TAJNIACY_COVERS` to karty agentów z tekstem `fg`. Trójkąt oznacza czerwonych, koło niebieskich, romb neutralnego, czaszka zabójcę (wygląd: 3.4b).
 Tekst na kolorze gracza to `bg` (od 5,6:1 na fiolecie do 11,5:1 na żółtym). Wszystko, co jest „moje” albo „czyjeś”
 (awatar, kropka, pasek czasu, wybrana karta, zwycięzca, mistrz wieczoru, przycisk akcji w partii), ma kolor gracza.
 
@@ -199,7 +199,7 @@ Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje p
 Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
 Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko); plansze i gry na czas zostają płaskie.
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko, Tajniacy); plansze i gry na czas zostają płaskie.
 
 ### 3.4a Czółko: karta na czole
 
@@ -208,6 +208,15 @@ Scena bierze wysokość z wolnego miejsca nad tacą, karta kończy się zawsze t
 Talia ma znak w dwóch rogach karty i na rewersie: dymek (Ogólne), dłoń (Pokaż to), płomień (Dla dorosłych). Po bokach postaci rosną dwa stosy z liczbą: ciemny „pominięte” i papierowy „zgadnięte”.
 Telefon przy czole: tło w kolorze zgadującego, opaska `bg` od brzegu do brzegu, na niej karta bez szumu, żeby była jak najjaśniejsza. „Dobrze!” to pieczątka w `paper-chemia`, pominięcie to rewers. Przyciski gry na jednym telefonie są jasny (`fg`) i ciemny (`bg`), bo tło jest w akcencie.
 Po turze hasła leżą jak karty: zgadnięte z papieru, reszta na `raised`, każde z ikoną. Najlepszą podpowiedź wybiera się dymkiem w kolorze osoby, zaznaczony ma obrys `fg` i ptaszka; na jednym telefonie, gdzie osoby nie mają kolorów, niewybrane są na `raised`.
+
+### 3.4b Tajniacy: karty na stole
+
+Hasło to papierowa karta bez szumu (małych haseł jest 25, więc mają być jak najjaśniejsze), przekręcona o ułamek stopnia, zawsze tak samo. Odkryte przykrywa karta agenta (`CoverCard` w `TajniacyArt.tsx`), która spada na nie raz (`spy-cover`); słowo zostaje na dole.
+Drużyny różni sylwetka, nie tylko kolor: czerwony agent w kapeluszu z rondem, niebieska agentka z włosami do ramion, przechodzień bez nakrycia głowy, zabójca jako czaszka na czarnej karcie.
+Szef widzi klucz jako zabarwiony papier ze znakiem u góry, a zabójcę od razu jako czarną kartę. Zabarwiony papier znaczy „jeszcze zakryte”, pełny kolor z postacią „już odkryte”.
+Nad planszą dwie karty drużyn: ta z turą jest w pełnym kolorze, druga na `surface`; kreski pokazują, ile haseł zostało. Próby to kropki przy wskazówce. Wybrane hasło unosi się jak karta w ręce (`paper-lift`).
+Składy to dwie teczki: nagłówek z postacią, puste miejsce szefa z przerywanym obrysem, pod nim agenci. Potwierdzenie leży w tacy.
+Wynik zaczyna karta w kolorze zwycięskiej drużyny z postacią, powodem i hasłem, które rozstrzygnęło; pod nią dwa składy, szef z koroną pierwszy.
 
 ### 3.5 Wynik po partii
 

@@ -680,7 +680,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {teamResult && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} />}
+        {teamResult && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} />}
         {hero && !teamResult && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
         {/* Między grami serii: co ta gra zmieniła w tabeli (L-37). Wieczór ma swoją linię w swojej karcie. */}
         {hero && t && !final && seriesLine(t, view.seats, me) && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{seriesLine(t, view.seats, me)}</p>}
@@ -768,7 +768,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           )}
 
           {def.id === "tajniacy" && (
-            <Tajniacy key={def.turn!(game.view).key} view={game.view as TajniacyView} players={view.players}
+            <Tajniacy key={(game.view as TajniacyView).nonce} view={game.view as TajniacyView} players={view.players}
               me={me} canMove={myTurn} onMove={move => send("move", move)} />
           )}
           {def.id === "czolko" && (

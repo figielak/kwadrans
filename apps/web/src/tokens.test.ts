@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { PLAYER_COLORS, TABLE_COLORS } from "@kwadrans/games";
-import { TAJNIACY_TEAMS, KAMPUS_CORNERS, KAMPUS_GROUPS, KLOCKI_WOOD } from "./games/colors.ts";
+import { TAJNIACY_COVERS, TAJNIACY_TEAMS, KAMPUS_CORNERS, KAMPUS_GROUPS, KLOCKI_WOOD } from "./games/colors.ts";
 
 // P4-050: wspólna klasa akcji gracza, tokeny w swoich rolach, drugi znak właściciela i wyboru, nazwane wyjątki treści.
 const src = new URL(".", import.meta.url).pathname;
@@ -93,6 +93,7 @@ describe("tokeny w swoich rolach", () => {
     expect(new Set(TABLE_COLORS).size).toBe(10);
     for (const c of [...TABLE_COLORS, ...Object.values(TAJNIACY_TEAMS)]) expect(ratio(c, token("bg")), c).toBeGreaterThanOrEqual(4.5);
     for (const c of Object.values(TAJNIACY_TEAMS)) expect(ratio(c, token("raised")), c).toBeGreaterThanOrEqual(4.5);
+    for (const c of Object.values(TAJNIACY_COVERS)) expect(ratio(c, token("fg")), c).toBeGreaterThanOrEqual(4.5);
     expect(ratio(KLOCKI_WOOD, token("raised")), "Klocki").toBeGreaterThanOrEqual(3);
     for (const c of KAMPUS_GROUPS) expect(ratio(c, token("raised")), c).toBeGreaterThanOrEqual(3);
     for (const c of Object.values(KAMPUS_CORNERS)) expect(ratio(c, token("line")), c).toBeGreaterThanOrEqual(3);

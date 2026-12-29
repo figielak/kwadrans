@@ -1,16 +1,19 @@
-import { Check, Crown, Eye, ClockCounterClockwise, Skull, X } from "@phosphor-icons/react";
 import { tajniacyTeamsReady, type LobbyPlayer, type TajniacyCard as Card, type TajniacyTeam as Team, type TajniacyView as View } from "@kwadrans/games";
-import { useRef, useState } from "react";
+import { ArrowsLeftRight, ChatCircleDots, Check, ClockCounterClockwise, Crown, Eye, Skull, X } from "@phosphor-icons/react";
+import { type CSSProperties, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
-import { Sheet } from "../screens/ui.tsx";
-import { TAJNIACY_TEAMS as ink } from "./colors.ts";
+import { Sheet, StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
+import { TAJNIACY_COVERS as covers, TAJNIACY_TEAMS as ink } from "./colors.ts";
+import { CoverCard, Figure, MARKS, spy } from "./TajniacyArt.tsx";
 
 const teams = ["red", "blue"] as const;
 const names = { red: "Czerwoni", blue: "Niebiescy", neutral: "Neutralny", assassin: "Zabójca" };
-const mark = { red: "▲", blue: "●", neutral: "◆", assassin: "×" };
-const tone = (kind: Card) => kind === "neutral" ? "var(--color-fg-muted)" : kind === "assassin" ? "var(--color-fg)" : ink[kind];
 const wordCount = (n: number) => plural(n, "hasło", "hasła", "haseł");
-const teamLabel = (t: Team) => <span className="font-bold" style={{ color: ink[t] }}><span aria-hidden>{mark[t]}</span> {names[t]}</span>;
+const teamLabel = (t: Team) => <span className="font-bold" style={{ color: ink[t] }}><span aria-hidden>{MARKS[t]}</span> {names[t]}</span>;
+/** Najdłuższe hasła (9 liter) mają zmieścić się na karcie szerokości 62 px. */
+const wordSize = (word: string) => (word.length >= 8 ? "text-[11px]" : word.length >= 6 ? "text-xs" : "text-sm");
+/** Karty leżą na stole, a nie w tabeli: każda jest przekręcona o ułamek stopnia, zawsze tak samo. */
+const tilt = (i: number) => `rotate(${((i * 7) % 5 - 2) * 0.4}deg)`;
 
 interface Props {
   view: View;
@@ -21,57 +24,20 @@ interface Props {
 }
 
 export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
-  const mine = players.find(p => p.id === me);
+  const mine = players.find((p) => p.id === me);
   const own = v.teams[me];
   const send = (type: string, extra = {}) => onMove({ type, ...extra, nonce: v.nonce, rev: v.rev });
   const primary = { backgroundColor: mine?.color, color: "var(--color-bg)" };
   const history = useRef<HTMLDialogElement>(null);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [count, setCount] = useState<number | null>(null);
-  const roster = (team: Team) => v.players.filter(id => v.teams[id] === team && !v.gone.includes(id));
-  const person = (id: string) => players.find(p => p.id === id);
-  const captain = own && v.captains[own] === me;
-  const help = !own ? "Oglądasz" : captain ? "Szef wywiadu" : "Agent w terenie";
+  // Wybór dotyczy jednej decyzji: po cudzym strzale albo zmianie tury (`rev`) przepada.
+  const [choice, setChoice] = useState<{ rev: number; value: number } | null>(null);
+  const chosen = choice?.rev === v.rev ? choice.value : null;
+  const choose = (value: number | null) => setChoice(value === null ? null : { rev: v.rev, value });
+  const fresh = useFresh(v.revealed.flatMap((kind, i) => (kind ? [i] : [])));
+  const person = (id: string) => players.find((p) => p.id === id);
+  const captain = !!own && v.captains[own] === me;
 
-  if (v.phase === "teams") {
-    const enough = teams.every(t => roster(t).length >= 2);
-    const valid = tajniacyTeamsReady(v);
-    return (
-      <section className="flex flex-col gap-3">
-        <p className="text-center text-sm text-fg-muted">W każdej drużynie potrzeba szefa i co najmniej jednego agenta.</p>
-        <div className="grid grid-cols-2 gap-2">
-          {teams.map(t => (
-            <section key={t} className="tile min-w-0 px-2.5 pb-3" style={own === t ? { boxShadow: `inset 0 0 0 2px ${ink[t]}` } : undefined}>
-              <button type="button" className="min-h-12 w-full text-sm press" disabled={!own} aria-pressed={own === t} onClick={() => own !== t && send("team", { team: t })}>
-                {teamLabel(t)}
-              </button>
-              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
-                {roster(t).map(id => (
-                  <li key={id} className="flex min-h-7 shrink-0 items-center gap-1 text-sm">
-                    {v.captains[t] === id ? <Crown size={16} weight="fill" className="shrink-0 text-gold" aria-label="Szef" /> :
-                      <span className="mx-1 size-2 shrink-0 rounded-full" style={{ backgroundColor: person(id)?.color }} />}
-                    <span className="truncate" title={person(id)?.nick}>{person(id)?.nick}</span>
-                    {me === id && <span className="text-xs text-fg-muted">(ty)</span>}
-                    {v.ready.includes(id) && <Check size={14} weight="bold" className="ml-auto shrink-0 text-success" aria-label="Gotowe" />}
-                  </li>
-                ))}
-              </ul>
-              {!v.captains[t] && <p className="mt-1 text-center text-xs text-fg-muted">Brakuje szefa</p>}
-            </section>
-          ))}
-        </div>
-        {own && <p className="text-center text-sm text-fg-muted">Dotknij nazwy, żeby zmienić drużynę.</p>}
-        {own && (!v.captains[own] || captain) && (
-          <button type="button" className="btn btn-ghost w-full" onClick={() => send("captain")}>
-            <Crown size={20} />{captain ? "Oddaj rolę szefa" : "Zostań szefem"}
-          </button>
-        )}
-        {own && valid && !v.ready.includes(me) ?
-          <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Potwierdź skład</button> :
-          <p role="status" className="text-center text-sm font-semibold">{!own ? "Oglądasz" : !enough ? "Podzielcie się na dwie drużyny" : !valid ? "Wybierzcie szefów wywiadu" : "Skład potwierdzony"}</p>}
-      </section>
-    );
-  }
+  if (v.phase === "teams") return <Teams v={v} me={me} person={person} send={send} primary={primary} />;
 
   const hint = v.history.at(-1);
   const guessing = v.phase === "guess" && canMove;
@@ -80,84 +46,72 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
   const over = v.phase === "over";
   return (
     <section className="-mt-2 flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-1">
-        {teams.map(t => (
-          <div key={t} className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-chip bg-surface text-[13px]"
-            style={!over && t === v.active ? { boxShadow: `inset 0 -3px ${ink[t]}` } : undefined}>
-            {teamLabel(t)}<span role="img" className="font-mono tabular-nums text-lg font-bold" aria-label={`Pozostało ${v.remaining[t]}`}>{v.remaining[t]}</span>
-          </div>
-        ))}
-        <button type="button" className="btn-icon" aria-label="Historia wskazówek i składy" onClick={() => history.current?.showModal()}><ClockCounterClockwise size={23} /></button>
+      <div className="flex items-center gap-1.5">
+        {teams.map((t) => <Score key={t} v={v} team={t} active={!over && t === v.active} />)}
+        <button type="button" className="btn-icon shrink-0" aria-label="Historia wskazówek i składy" onClick={() => history.current?.showModal()}><ClockCounterClockwise size={23} /></button>
       </div>
       <div className="flex items-center justify-between gap-1 text-xs text-fg-muted">
-        <span>{help}{own && <> · {teamLabel(own)}</>}</span>
+        <span>{!own ? "Oglądasz" : captain ? "Szef wywiadu" : "Agent w terenie"}{own && <> · {teamLabel(own)}</>}</span>
         {v.key && <span className="flex items-center gap-1"><Eye size={14} /> Tajny klucz</span>}
       </div>
-      <div className="grid grid-cols-5 gap-1" role="group" aria-label="Plansza">
-        {v.words.map((w, i) => {
-          const revealed = v.revealed[i];
-          const kind = revealed ?? v.key?.[i];
-          const selected = picked === i;
-          const label = kind ? `${w}, ${names[kind]}${revealed ? ", odkryte" : ""}` : w;
-          const content = (
-            <>
-              {kind && (
-                <span aria-hidden className="absolute top-0.5 left-1/2 -translate-x-1/2 text-[10px] leading-none">
-                  {kind === "assassin" ? <Skull weight="fill" size={14} /> : mark[kind]}
-                </span>
-              )}
-              <span className={`block px-0.5 leading-none font-bold wrap-anywhere ${w.length >= 8 ? "text-[11px]" : w.length >= 6 ? "text-xs" : "text-sm"}`}>{w}</span>
-              {revealed && <Check aria-hidden className="absolute bottom-0.5 left-1/2 -translate-x-1/2" size={13} weight="bold" />}
-            </>
-          );
-          const cls = `relative flex h-[clamp(48px,calc((100dvh-400px)/5),68px)] min-w-0 items-center justify-center rounded-chip text-center ${revealed ? "text-bg" : "bg-raised"}`;
-          const style = {
-            backgroundColor: revealed ? tone(revealed) : undefined,
-            color: kind && !revealed ? tone(kind) : undefined,
-            boxShadow: selected ? `inset 0 0 0 3px ${mine?.color}` : kind && !revealed ? `inset 0 0 0 1px ${tone(kind)}` : undefined,
-          };
-          return guessing && !revealed ?
-            <button type="button" key={i} style={style} className={`${cls} press`} aria-label={label} aria-pressed={selected} onClick={() => setPicked(selected ? null : i)}>{content}</button> :
-            <div key={i} style={style} className={cls} role="img" aria-label={label}>{content}</div>;
-        })}
+      <div className="grid grid-cols-5 gap-x-1 gap-y-1.5" role="group" aria-label="Plansza">
+        {v.words.map((word, i) => (
+          <WordCard
+            key={i}
+            index={i}
+            word={word}
+            revealed={v.revealed[i]}
+            secret={v.key?.[i]}
+            isNew={fresh.isNew(i)}
+            selected={guessing && chosen === i}
+            color={mine?.color}
+            onPick={guessing && !v.revealed[i] ? () => choose(chosen === i ? null : i) : undefined}
+          />
+        ))}
       </div>
       {writing ? (
         // Słowo pada na głos; telefon potrzebuje tylko liczby, bo z niej liczy próby.
         <div className="flex flex-col gap-1.5">
           <p className="text-center text-xs text-fg-muted">Powiedz na głos jedno słowo i ilu haseł dotyczy</p>
-          {count === null ? (
+          {chosen === null ? (
             <div className="grid grid-cols-5 gap-1" role="group" aria-label="Liczba haseł">
               {Array.from({ length: v.remaining[v.active] }, (_, i) => (
-                <button type="button" key={i} className="min-h-12 rounded-chip bg-raised font-mono text-lg font-bold tabular-nums press" aria-label={wordCount(i + 1)} onClick={() => setCount(i + 1)}>{i + 1}</button>
+                <button type="button" key={i} className="min-h-12 rounded-chip bg-raised font-mono text-lg font-bold tabular-nums press" aria-label={wordCount(i + 1)} onClick={() => choose(i + 1)}>{i + 1}</button>
               ))}
             </div>
           ) : (
             <div className="flex gap-2">
-              <button type="button" className="btn btn-ghost" onClick={() => setCount(null)}>Zmień</button>
-              <button type="button" className="btn min-w-0 flex-1" style={primary} onClick={() => send("clue", { count })}>Powiedziane · {wordCount(count)}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => choose(null)}>Zmień</button>
+              <button type="button" className="btn min-w-0 flex-1" style={primary} onClick={() => send("clue", { count: chosen })}>Powiedziane · {wordCount(chosen)}</button>
             </div>
           )}
         </div>
       ) : (
         <>
           {v.phase === "guess" && hint && (
-            <div role="status" className="flex items-center justify-between gap-2 rounded-chip bg-surface px-3 py-2">
-              <strong className="min-w-0 text-lg wrap-anywhere">{wordCount(hint.count)}</strong>
+            <div role="status" className="flex min-h-11 items-center gap-2 rounded-chip bg-surface px-3">
+              <ChatCircleDots size={22} weight="fill" className="shrink-0" style={{ color: ink[hint.team] }} aria-hidden />
+              <strong className="flex-1 text-lg whitespace-nowrap">{wordCount(hint.count)}</strong>
+              <span className="flex items-center gap-1" aria-hidden>
+                {Array.from({ length: hint.count + 1 }, (_, i) => (
+                  <span key={i} className="size-2 rounded-full" style={i < v.guessesLeft ? { backgroundColor: ink[hint.team] } : { boxShadow: "inset 0 0 0 1px var(--color-fg-subtle)" }} />
+                ))}
+              </span>
               <span className="shrink-0 text-xs text-fg-muted">Próby: {v.guessesLeft}</span>
             </div>
           )}
           {guessing && hint ? (
             <div className="flex items-center gap-2">
               {hint.picks.length > 0 && <button type="button" className="btn btn-ghost" onClick={() => send("pass")}>Pas</button>}
-              {picked === null ? <p className="flex min-h-12 flex-1 items-center justify-center text-sm text-fg-muted">Wybierz hasło na planszy</p> :
-                <button type="button" className="btn min-w-0 flex-1" style={primary} onClick={() => send("guess", { index: picked })}>Odkryj „{v.words[picked]}”</button>}
+              {chosen === null ? <p className="flex min-h-13.5 flex-1 items-center justify-center text-sm text-fg-muted">Wybierz hasło na planszy</p> :
+                <button type="button" className="btn min-w-0 flex-1" style={primary} onClick={() => send("guess", { index: chosen })}>Odkryj „{v.words[chosen]}”</button>}
             </div>
           ) : !over && (
             <p className="text-center text-sm text-fg-muted" role="status">
               {v.phase === "clue" ? `Wskazówkę podaje ${person(v.captains[v.active]!)?.nick ?? "nieobecny szef"}` : `Zgadują ${names[v.active].toLowerCase()}`}
             </p>
           )}
-          {last !== undefined && !guessing && <p className="text-center text-sm">Odkryto „{v.words[last]}” · {names[v.revealed[last]!]}</p>}
+          {last !== undefined && !guessing && !over && <p className="text-center text-sm">Odkryto „{v.words[last]}” · {names[v.revealed[last]!]}</p>}
         </>
       )}
       <Sheet dialogRef={history} label="Historia wskazówek i składy">
@@ -166,38 +120,180 @@ export function Tajniacy({ view: v, me, players, canMove, onMove }: Props) {
           <button type="button" className="btn-icon" aria-label="Zamknij" onClick={() => history.current?.close()}><X size={20} /></button>
         </div>
         <ol className="flex flex-col gap-2 pb-4">
-          {[...v.history].reverse().map((h,i) => (
-            <li key={i} className="rounded-chip bg-raised p-3 text-sm wrap-anywhere">
-              {teamLabel(h.team)} · <b>{wordCount(h.count)}</b>
-              <p>{h.picks.map(j => v.words[j]).join(", ") || "Bez strzału"}</p>
+          {[...v.history].reverse().map((h, i) => (
+            <li key={v.history.length - i} className="flex items-center gap-3 rounded-chip bg-raised p-2.5">
+              <span className="spy-cover grid size-11 shrink-0 place-items-center font-mono text-lg font-bold tabular-nums" style={spy(h.team)}>{h.count}</span>
+              <div className="min-w-0 flex-1 text-sm">
+                <p>{teamLabel(h.team)} · {wordCount(h.count)}</p>
+                <p className="mt-1 flex flex-wrap gap-1">
+                  {h.picks.length ? h.picks.map((j) => <Chip key={j} word={v.words[j]} kind={v.revealed[j]!} />) : <span className="text-fg-muted">Bez strzału</span>}
+                </p>
+              </div>
             </li>
           ))}
-          {!hint && <li>Nie było jeszcze wskazówek.</li>}
+          {!hint && <li className="text-sm text-fg-muted">Nie było jeszcze wskazówek.</li>}
         </ol>
-        {teams.map(t => <p key={t} className="py-1 text-sm wrap-anywhere">{teamLabel(t)} · {roster(t).map(p => `${person(p)?.nick}${v.captains[t] === p ? " (szef)" : ""}`).join(", ")}</p>)}
+        {teams.map((t) => <p key={t} className="py-1 text-sm wrap-anywhere">{teamLabel(t)} · {roster(v, t).map((p) => `${person(p)?.nick}${v.captains[t] === p ? " (szef)" : ""}`).join(", ")}</p>)}
       </Sheet>
     </section>
   );
 }
 
-export function TajniacySummary({ view: v, me, nick }: { view: View; me: string; nick: (id: string) => string }) {
+const roster = (v: View, team: Team) => v.players.filter((id) => v.teams[id] === team && !v.gone.includes(id));
+
+/** Odkryte hasło w historii: kolor i znak karty. */
+function Chip({ word, kind }: { word: string; kind: Card }) {
+  return (
+    <span className="spy-cover inline-flex items-center gap-1 rounded-pip px-1.5 py-0.5 text-xs font-semibold" style={spy(kind)} title={names[kind]}>
+      <span className="text-[9px]" aria-hidden>{MARKS[kind]}</span>{word}
+    </span>
+  );
+}
+
+/** Drużyna nad planszą: ile haseł zostało. Drużyna z turą ma pełną kartę w swoim kolorze, druga czeka przygaszona. */
+function Score({ v, team, active }: { v: View; team: Team; active: boolean }) {
+  const total = v.remaining[team] + v.revealed.filter((kind) => kind === team).length;
+  return (
+    <div className={`flex h-12 min-w-0 flex-1 items-end gap-1 overflow-hidden rounded-chip pr-2.5 ${active ? "" : "bg-surface"}`} style={active ? { backgroundColor: covers[team] } : { color: ink[team] }}>
+      <Figure kind={team} cut={active ? covers[team] : "var(--color-surface)"} className="-ml-0.5 h-9 w-10 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 self-center">
+        <span className="truncate text-xs leading-none font-bold" >{names[team]}</span>
+        <span className="flex gap-0.5" aria-hidden>
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className="h-2 min-w-0 max-w-1.5 flex-1 rounded-full" style={i < v.remaining[team] ? { backgroundColor: active ? "var(--color-paper)" : ink[team] } : { boxShadow: `inset 0 0 0 1px ${active ? "var(--color-paper)" : "var(--color-line-2)"}` }} />
+          ))}
+        </span>
+      </span>
+      <span role="img" className="self-center font-mono text-xl font-bold text-fg tabular-nums" aria-label={`Pozostało ${v.remaining[team]}`}>{v.remaining[team]}</span>
+    </div>
+  );
+}
+
+/** Jedno hasło: papierowa karta, u szefa zabarwiona kluczem, a po odkryciu przykryta kartą agenta. */
+function WordCard({ index, word, revealed, secret, isNew, selected, color, onPick }: {
+  index: number; word: string; revealed: Card | null; secret?: Card; isNew: boolean; selected: boolean; color?: string; onPick?: () => void;
+}) {
+  const kind = revealed ?? secret;
+  const label = kind ? `${word}, ${names[kind]}${revealed ? ", odkryte" : ""}` : word;
+  const paper = `paper-card bg-none relative flex h-full w-full items-center justify-center text-center ${secret ? `spy-key ${secret === "assassin" ? "spy-assassin" : ""}` : ""} ${selected ? "paper-lift" : ""}`;
+  const face = (
+    <>
+      {secret && (
+        <span aria-hidden className="absolute inset-x-0 top-1 grid place-items-center text-[10px] leading-none" style={secret === "assassin" ? undefined : { color: `color-mix(in srgb, ${covers[secret]} 80%, var(--color-paper-ink))` }}>
+          {secret === "assassin" ? <Skull weight="fill" size={14} /> : MARKS[secret]}
+        </span>
+      )}
+      <span className={`leading-none font-bold tracking-[-0.01em] ${secret ? "mt-2.5" : ""} ${wordSize(word)}`}>{word}</span>
+    </>
+  );
+  const style = { ...(secret && spy(secret)), "--pc": color } as CSSProperties;
+  return (
+    // Papier bez szumu (`bg-none`): 25 małych haseł ma być jak najjaśniejszych. Klucz i strzał zmieniają tylko wnętrze: karta agenta zostaje zamontowana, więc nie spada drugi raz.
+    <div className="relative h-[clamp(48px,calc((100dvh-416px)/5),68px)] min-w-0" style={{ transform: tilt(index) }} role={onPick ? undefined : "img"} aria-label={onPick ? undefined : label}>
+      {revealed ? null : onPick ? (
+        <button type="button" className={`${paper} transition-transform duration-180`} style={style} aria-label={label} aria-pressed={selected} onClick={onPick}>{face}</button>
+      ) : (
+        <div className={paper} style={style}>{face}</div>
+      )}
+      {revealed && <CoverCard kind={revealed} word={word} size={word.length >= 8 ? "text-[10px]" : "text-[11px]"} className={`h-full w-full ${isNew ? "animate-[spy-cover_0.4s_ease-out]" : ""}`} />}
+    </div>
+  );
+}
+
+/** Składy przed rozdaniem: dwie teczki z postacią drużyny, miejscem szefa i listą agentów. */
+function Teams({ v, me, person, send, primary }: { v: View; me: string; person: (id: string) => LobbyPlayer | undefined; send: (type: string, extra?: object) => void; primary: CSSProperties }) {
+  const own = v.teams[me];
+  const seat = (id: string, boss = false) => (
+    <li key={id} className={`flex min-w-0 items-center gap-2 text-sm ${boss ? "min-h-12 rounded-chip bg-raised px-2" : "min-h-7 px-2"}`}>
+      {boss ? <Crown size={18} weight="fill" className="shrink-0 text-gold" aria-label="Szef" /> : <span className="mx-1 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: person(id)?.color }} aria-hidden />}
+      <span className={`truncate ${boss ? "font-bold" : ""}`} title={person(id)?.nick}>{person(id)?.nick}</span>
+      {me === id && <span className="shrink-0 text-xs text-fg-muted">(ty)</span>}
+      {v.ready.includes(id) && <Check size={16} weight="bold" className="ml-auto shrink-0 animate-[stone-pop_0.35s_ease-out] text-success" aria-label="Gotowe" />}
+    </li>
+  );
+  const enough = teams.every((t) => roster(v, t).length >= 2);
+  const valid = tajniacyTeamsReady(v);
+  const waiting = v.players.filter((id) => !v.gone.includes(id) && !v.ready.includes(id)).length;
+  return (
+    <>
+      <div className="grid grid-cols-2 items-start gap-2">
+        {teams.map((t) => {
+          const boss = v.captains[t];
+          return (
+            <section key={t} className="min-w-0 overflow-hidden rounded-tile bg-surface" style={own === t ? { boxShadow: `inset 0 0 0 2px ${covers[t]}` } : undefined} aria-label={names[t]}>
+              <div className="relative h-17 overflow-hidden px-3 pt-2.5" style={{ backgroundColor: covers[t] }}>
+                <Figure kind={t} cut={covers[t]} className="absolute -right-2 bottom-0 h-13 w-18 text-paper" />
+                <h2 className="relative text-[17px] leading-none font-extrabold tracking-[-0.02em]">{names[t]} <span className="align-middle text-[11px]" aria-hidden>{MARKS[t]}</span></h2>
+              </div>
+              <ul className="flex flex-col gap-0.5 p-2">
+                {boss ? seat(boss, true) : (
+                  <li>
+                    {own === t ? (
+                      <button type="button" className="press flex min-h-12 w-full items-center justify-center gap-1.5 rounded-chip border-[1.5px] border-dashed border-fg-subtle text-sm font-semibold" onClick={() => send("captain")}>
+                        <Crown size={18} aria-hidden />Zostań szefem
+                      </button>
+                    ) : (
+                      <p className="flex min-h-12 items-center justify-center gap-1.5 rounded-chip border-[1.5px] border-dashed border-line-2 text-sm text-fg-muted"><Crown size={18} aria-hidden />Brakuje szefa</p>
+                    )}
+                  </li>
+                )}
+                {roster(v, t).filter((id) => id !== boss).map((id) => seat(id))}
+                {own && own !== t && (
+                  <li>
+                    <button type="button" className="press flex min-h-12 w-full items-center justify-center gap-1.5 rounded-chip text-sm font-semibold" style={{ color: ink[t] }} onClick={() => send("team", { team: t })}>
+                      <ArrowsLeftRight size={18} aria-hidden />Przejdź tutaj
+                    </button>
+                  </li>
+                )}
+                {own === t && boss === me && (
+                  <li><button type="button" className="press min-h-12 w-full rounded-chip text-sm text-fg-muted" onClick={() => send("captain")}>Oddaj rolę szefa</button></li>
+                )}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {v.players.length <= 6 && <p className="text-center text-sm text-balance text-fg-muted">Szef zna klucz i podpowiada. Agenci odkrywają hasła.</p>}
+      <StickyBar className="mt-auto">
+        {own && valid && !v.ready.includes(me) ? (
+          <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Potwierdź skład</button>
+        ) : (
+          <TrayNote>{!own ? "Oglądasz. Gracze ustalają składy" : !enough ? "W każdej drużynie potrzeba 2 osób" : !valid ? "Każda drużyna potrzebuje szefa" : `Skład potwierdzony, jeszcze ${plural(waiting, "osoba", "osoby", "osób")}`}</TrayNote>
+        )}
+      </StickyBar>
+    </>
+  );
+}
+
+/** Wynik: karta zwycięskiej drużyny z hasłem, które rozstrzygnęło, i dwa składy. */
+export function TajniacySummary({ view: v, me, nick, color }: { view: View; me: string; nick: (id: string) => string; color: (id: string) => string | undefined }) {
   const team = v.won!;
   const last = v.history.at(-1)!;
   const index = last.picks.at(-1)!;
-  const reason = v.revealed[index] === "assassin" ? "Zabójca" : last.team === team ? "Ostatni agent" : "Rywal odkrył ostatniego agenta";
+  const kind = v.revealed[index]!;
+  const reason = kind === "assassin" ? "Zabójca" : last.team === team ? "Ostatni agent" : "Rywal odkrył ostatniego agenta";
   return (
     <section className="flex flex-col gap-2" aria-label="Wynik partii">
-      <h1 className="text-3xl font-extrabold" style={{ color: ink[team] }}>{v.teams[me] === team ? "Wygrywacie!" : `Wygrywają ${names[team].toLowerCase()}`}</h1>
-      <p className="text-sm text-fg-muted">{reason} · <strong className="text-fg">{v.words[index]}</strong></p>
-      {[team, ...teams.filter(t => t !== team)].map(t => (
-        <div key={t} className="tile p-3">
+      <div className="relative overflow-hidden rounded-tile px-4 pt-3.5 pb-4" style={{ backgroundColor: covers[team] }}>
+        <Figure kind={team} cut={covers[team]} className="absolute -right-6 bottom-0 h-24 w-32 text-paper" />
+        <h1 className="relative text-[30px] leading-none font-extrabold tracking-[-0.03em]">{v.teams[me] === team ? "Wygrywacie!" : `Wygrywają ${names[team].toLowerCase()}`}</h1>
+        <p className="relative mt-1.5 text-sm font-semibold">{reason}</p>
+        <div className="relative mt-2 w-fit -rotate-3 rounded-card bg-paper p-0.5 pb-1.5 animate-[stone-pop_0.35s_ease-out]"><CoverCard kind={kind} word={v.words[index]} size="text-sm" className="h-15 w-24" /></div>
+      </div>
+      {[team, ...teams.filter((t) => t !== team)].map((t) => (
+        <div key={t} className="tile flex flex-col gap-1 px-3 py-2.5">
           <div className="flex items-center justify-between">
             {teamLabel(t)}
-            <span className="font-mono tabular-nums text-xs">Pozostało {v.remaining[t]}</span>
+            <span className="text-xs text-fg-muted">Pozostało <b className="font-mono text-sm text-fg tabular-nums">{v.remaining[t]}</b></span>
           </div>
-          <p className="mt-1 text-sm wrap-anywhere">
-            {v.players.filter(p => v.teams[p] === t && !v.gone.includes(p)).map(id => nick(id) + (id === me ? " (ty)" : "")).join(", ")}
-          </p>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {roster(v, t).sort((a, b) => Number(b === v.captains[t]) - Number(a === v.captains[t])).map((id) => (
+              <li key={id} className="flex min-w-0 items-center gap-1.5">
+                {v.captains[t] === id ? <Crown size={14} weight="fill" className="shrink-0 text-gold" aria-label="Szef" /> : <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color(id) }} aria-hidden />}
+                <span className={`wrap-anywhere ${id === me ? "font-bold" : ""}`}>{nick(id)}{id === me && " (ty)"}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
     </section>

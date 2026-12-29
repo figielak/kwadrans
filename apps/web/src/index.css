@@ -62,7 +62,7 @@
   /* Tylko korona lidera. */
   --color-gold: #f2c14e;
 
-  /* Papier: tylko gry karciane (Licytacja, Memory, Poprawka). */
+  /* Papier: tylko gry karciane (Licytacja, Memory, Poprawka) i hasła z talii (Czółko, Tajniacy). */
   --color-paper: #efe2c8;
   --color-paper-edge: #b49c74;
   --color-paper-ink: #26180f;
@@ -389,6 +389,31 @@ html {
       0 0 0 3px var(--pc),
       0 4px 0 var(--color-paper-edge),
       0 0 30px color-mix(in srgb, var(--pc) 55%, transparent);
+  }
+
+  /* Tajniacy: karta agenta na odkrytym haśle, kolor daje `--spy`; ta sama grubość co papier pod nią. */
+  .spy-cover {
+    border-radius: var(--radius-card);
+    background: var(--spy);
+    color: var(--color-fg);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--spy) 70%, var(--color-fg)),
+      inset 0 0 0 1px color-mix(in srgb, var(--spy) 82%, var(--color-fg)),
+      0 3px 0 color-mix(in srgb, var(--spy) 60%, var(--color-bg));
+  }
+  .spy-figure {
+    color: color-mix(in srgb, var(--spy) 45%, var(--color-paper));
+  }
+  /* Tajny klucz szefa: to samo papierowe hasło, zabarwione kolorem drużyny. Zabójca jest ciemny, więc widać go od razu. */
+  .spy-key {
+    background-color: color-mix(in srgb, var(--spy) 34%, var(--color-paper));
+  }
+  .spy-key.spy-assassin {
+    background: var(--spy);
+    color: var(--color-fg);
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-fg-muted),
+      0 3px 0 var(--color-line-2);
   }
 
   /* Karta, która nie gra (zniesiona para, reszta ręki po „Gotowe”, rywal bez szans): przyciemniona, nie przezroczysta. */
@@ -1361,6 +1386,11 @@ html {
   }
 }
 
+/* Tajniacy: karta agenta spada na odkryte hasło i osiada. */
+@keyframes spy-cover {
+  from { transform: translateY(-18px) scale(1.35) rotate(-9deg); opacity: 0; }
+  55% { transform: scale(0.96) rotate(1deg); opacity: 1; }
+}
 /* Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada. */
 @keyframes poprawka-land {
   from { transform: translate(var(--dx), var(--dy)) rotate(-40deg) scale(0.6); }
