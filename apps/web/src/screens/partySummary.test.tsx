@@ -57,6 +57,11 @@ describe("podsumowanie", () => {
 });
 
 describe("TV", () => {
+  test("pięciu zwycięzców trafia do podpisu pod nazwą gry", () => {
+    const players = Array.from({ length: 10 }, (_, i) => ({ nick: "G" + i, place: i < 5 ? 1 : 6, points: i < 5 ? 4 : 1 }));
+    const last = [{ id: 2, gameId: "tajniacy", players, agoMs: 0 }];
+    expect(showsAfter(tv(), tv({ last }))[0]).toMatchObject({ title: "Tajniacy", sub: "Wygrywają G0, G1, G2, G3 i G4" });
+  });
   test("adres: kod z dowolną wielkością liter, inne ścieżki to nie TV", () => {
     expect(tvCode("/impreza/abcd")).toBe("ABCD");
     expect(tvCode("/impreza/ABCD/")).toBe("ABCD");
