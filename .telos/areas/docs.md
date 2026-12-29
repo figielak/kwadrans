@@ -1,4 +1,4 @@
-<!-- telos-area: commit 37731dff79b2394166789877177d912b3887a4bc · 2026-12-27 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
+<!-- telos-area: commit 4d9cef0591ab50078b5e6bf1701b2bb724f5a554 · 2026-12-29 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -25,6 +25,7 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - Phase 22 wrote the main-game header and result layout into DESIGN and ZASADY (22-11).
 - Phase files 18-22, the checklists of phases 20 and 22 and the plans of dropped games live in git at `9107dc5`; the screenshots were deleted.
 - Audit M1 (phases 01-05) lives in git at `fb0f5d2`; the post-audit digests (audit summary, proposals, games digest, lessons) were archived in git when telos moved to areas.
+- Texts of public pages are plain: what you do in the game, no slogans (39-02).
 
 ## Rejected
 - Game drafts in `plany/` — rules live only in `ZASADY-GIER.md`.

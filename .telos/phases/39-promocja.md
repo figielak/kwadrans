@@ -51,9 +51,10 @@ The link preview (title, description, Open Graph, `og-image.jpg`) was done befor
   | 80 | 320 | 25 ms | 84 ms | 66 MB | 25% | 161 ms (158 ms before the test) |
 
   Not covered: Kapsle, Minigolf and Wyścig kurczaków (server recomputes the moves), hours of play, the way through Cloudflare. The user chose 80 rooms in total and 6 per IP.
-- [ ] **39-06 Entry sources in the report**
+- [x] **39-06 Entry sources in the report**
   Count entries per page and matches started from them, shown on `/statystyki`.
   Accept: API test; the report shows both numbers for each source.
+  Done: the server counts a visit when it sends the page (`apps/server/src/entries.ts`, no robots), table `page_entries`; the first room opened after coming from a page (`document.referrer`, room option `entry`) counts its started matches. A source is a page, not the place where a link was posted.
 
 ## Notes
 - Assumed: Schema.org, pages of mini games and further splitting of JavaScript wait for Search Console and PageSpeed data.

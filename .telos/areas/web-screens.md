@@ -1,4 +1,4 @@
-<!-- telos-area: commit 37731dff79b2394166789877177d912b3887a4bc · 2026-12-27 · paths: apps/web/src/screens/ -->
+<!-- telos-area: commit 4d9cef0591ab50078b5e6bf1701b2bb724f5a554 · 2026-12-29 · paths: apps/web/src/screens/ -->
 # web-screens
 
 ## Purpose
@@ -30,6 +30,7 @@ Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki
 
 ## Pitfalls
 - The TV sets the root font size, so its sizes are `rem`; check it with a full party (30 people, 12 tables, five titles), not after one match: the summary overflowed only with titles (35-15).
+- The Home header holds the link to `/gry`; it must not squeeze the profile circle below 48 px (39-03).
 - Home has 5 px to spare above the tray at 360×640 for a returning player with two goals; `start.mjs` measures it (27-13).
 - Every platform `Screen` needs a `name`, and whatever opens a next screen a `data-spot`; without them „Wróć” loses the place and focus.
 - The host tray grows on a mini-game pick; `revealPick` scrolls the tapped tile above it. The tray is sticky in flow, so no bottom padding.

@@ -25,6 +25,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-29 phase 39: closed 39-promocja: /gry and 8 static pages, sitemap live in production, rude nicks refused and hiding command, 80 rooms after a test on the Pi, visits and matches per page in the report; build, types and tests pass
 - 2026-12-27 phase 35: closed 35-impreza: 30 people at 6 tables with 36 matches and a restart agree with an independent sum (impreza.load.test.ts); a whole evening in the browser with the TV, a restart and the admin gone passes; peak 128 MB; ordinary room and solo unchanged; version 2.5.1
 - 2026-12-27 decision 06: Phase 06 dropped, the user's choice: we do not plan trials on phones or with people. U03, U04, U09, U14 and P11 stay without a result; list: git show 53da0f3:.telos/AUDIT.md
 - 2026-12-23 phase 29: closed 29-wyscig-kurczakow: 2 players with an observer and 6 players finished five heats at 360x640, the server repeated the run to the tick, also with 500 ms of delay, a refresh and a hidden tab; limits, tie, rematch and walkover pass; 60 random tracks can be finished; build, types and tests pass; not checked on a phone
@@ -54,4 +55,3 @@
 - 2026-12-19 phase 22: closed 22-uklad-gier-glownych: 13 gier głównych ze zrzutami 360×640 przed i po (2 i 4-6 osób), 138 zrzutów po przyjętych przez użytkownika, trzy drobiazgi poprawione, pnpm typecheck, test i build bez błędów, wersja 1.8.0 na gałęzi
 - 2026-12-17 phase 21: closed 21-uklad-platformy: zrzuty 360×640 Home (nowy, stały gracz), lista mini-gier, wynik solo/pokój/nowy rekord/pierwszy wynik/obserwator przyjęte przez użytkownika; każda liczba wyniku raz w jednostce FORMAT; typecheck, test i build bez błędów
 - 2026-12-17 phase 20: closed 20-styl-g: strażnik stylu bez wyjątków (test pilnuje pustej listy), spis STYL-G-SPIS odhaczony ze zrzutami przed/po, DESIGN.md w stylu G (design/ usunięty), typecheck, test i build zielone
-- 2026-11-19 phase 19: closed 19-atrakcyjnosc-etapy-4-5: 13/13 zadań, typy, 3020+337+722 testów i build PASS; zrzuty 360×640 lobby, Dla was teraz i karty gry; wpis 1.5.0 w Co nowego

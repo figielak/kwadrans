@@ -31,6 +31,7 @@ import {
   VOTE_SECONDS,
   voteOptions,
   voteWinner,
+  isEntryPage,
   isMainGame,
   MINI_GAME_IDS,
   SOLO_GAME_IDS,
@@ -125,6 +126,8 @@ interface Snapshot {
   /** Od fazy 17; starsze zapisy ich nie mają. */
   quick?: boolean;
   soloSource?: MatchSource;
+  /** Od fazy 39. */
+  entry?: string;
   /** Od fazy 35: stół imprezy i czas dotychczasowych gier serii. */
   party?: { id: number; code: string; name: string };
   seriesSeconds?: number;
@@ -282,12 +285,14 @@ export class LobbyRoom extends Room {
   private quick = false;
   /** Miejsce na ekranie głównym, z którego ruszyło solo; tylko etykieta w historii. */
   private soloSource: MatchSource = "list";
+  /** Strona gry (`/gry…`), z której przyszedł zakładający pokój; tylko do anonimowego licznika w raporcie. */
+  private entry: string | null = null;
   /** Gra wybrana w lobby i jeszcze nie rozpoczęta: zmiana wyboru albo powrót do listy ją porzuca. */
   private picked: string | null = null;
   /** Kto już otworzył „Jak grać” której gry (nickKey:gameId), żeby jedna osoba liczyła się raz. */
   private howToSeen = new Set<string>();
 
-  async onCreate(options?: { solo?: unknown; from?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown }) {
+  async onCreate(options?: { solo?: unknown; from?: unknown; entry?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown }) {
     const saved = typeof options?.restore === "string" ? pendingRestore.get(options.restore) : undefined;
     if (saved) {
       const found = saved.party && stats.impreza.find(saved.party.code);
@@ -300,6 +305,7 @@ export class LobbyRoom extends Room {
         this.maxClients = 1;
         this.soloSource = SOLO_SOURCES.find((s) => s === options.from) ?? "list";
       }
+      if (isEntryPage(options?.entry)) this.entry = options.entry;
       let code = roomCode(Math.random);
       while ((await matchMaker.query({ roomId: code })).length > 0 || stats.impreza.find(code)?.ended === false) code = roomCode(Math.random);
       this.roomId = code;
@@ -608,6 +614,7 @@ export class LobbyRoom extends Room {
       match: match && (({ def, rng: _, ...rest }) => ({ stateVersion: def.stateVersion ?? 0, ...rest }))(match),
       quick: this.quick,
       soloSource: this.soloSource,
+      entry: this.entry ?? undefined,
       party: this.party ?? undefined,
       seriesSeconds: this.seriesSeconds,
       intro: this.intro,
@@ -643,6 +650,7 @@ export class LobbyRoom extends Room {
     this.liveValues = saved.liveValues;
     this.quick = saved.quick ?? false;
     this.soloSource = saved.soloSource ?? "list";
+    this.entry = saved.entry ?? null;
     this.party = saved.party ?? null;
     this.seriesSeconds = saved.seriesSeconds ?? 0;
     for (const { token: _, member, ...player } of saved.players) {
@@ -1057,7 +1065,10 @@ export class LobbyRoom extends Room {
     this.countdown = false;
     this.skipIntro = this.intro && skipIntro;
     this.disarm();
-    if (!this.intro) return this.startTurnTimer();
+    if (!this.intro) {
+      this.countEntry();
+      return this.startTurnTimer();
+    }
     if (this.seats.length === 1) return;
     this.arm("intro", introSeconds * 1000);
   }
@@ -1125,6 +1136,7 @@ export class LobbyRoom extends Room {
 
   private endIntro() {
     if (this.match) this.match.started = true;
+    this.countEntry();
     this.intro = false;
     this.countdown = false;
     this.skipIntro = false;
@@ -1292,6 +1304,11 @@ export class LobbyRoom extends Room {
   /** Licznik raportu gier; błąd bazy nic w pokoju nie zmienia. */
   private signal(gameId: string, kind: Signal) {
     this.guarded("sygnał gry", () => stats.signal(gameId, kind));
+  }
+
+  /** Partia naprawdę ruszyła (mini-gra: po instrukcji) w pokoju założonym po wejściu ze strony gry. */
+  private countEntry() {
+    if (this.entry) this.guarded("partia ze strony gry", () => stats.entry(this.entry!, "match"));
   }
 
   private dropPicked() {

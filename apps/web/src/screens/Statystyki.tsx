@@ -1,5 +1,5 @@
 import { CaretDown, CaretUp, Play, Warning } from "@phosphor-icons/react";
-import { GAMES, isMainGame, type GameDetail, type Insights, type PlayerStat, type Report, type ReportGame } from "@kwadrans/games";
+import { type EntryStat, GAMES, isMainGame, type GameDetail, type Insights, type PlayerStat, type Report, type ReportGame } from "@kwadrans/games";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { fetchReport } from "../net.ts";
 import { ICONS } from "./Lobby.tsx";
@@ -112,7 +112,7 @@ function Dashboard({ data }: { data: Data }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         <Panel title="Skąd się biorą partie">
           <Bars rows={i.sources.map((s) => ({ label: SOURCE_LABEL[s.source] ?? s.source, n: s.n }))} />
         </Panel>
@@ -122,7 +122,10 @@ function Dashboard({ data }: { data: Data }) {
         <Panel title="Ilu przy stole">
           <Bars rows={i.sizes.map((s) => ({ label: `${s.players} ${s.players === 1 ? "osoba" : s.players <= 4 ? "osoby" : "osób"}`, n: s.n }))} />
         </Panel>
-        <Panel title="Wieczory">
+        <Panel title="Strony gier">
+          <Entries rows={data.entries} />
+        </Panel>
+        <Panel title="Wieczory" className="md:col-span-2 xl:col-span-1">
           <dl className="grid grid-cols-3 gap-2 text-center">
             {[
               { label: "Wieczory", value: String(i.evenings.count) },
@@ -145,6 +148,7 @@ function Dashboard({ data }: { data: Data }) {
       <p className="text-xs text-fg-muted">
         Ukończone: partie z wynikiem. Rewanże: część ukończonych, które były rewanżem albo „Jeszcze raz”. Mediana: czas ukończonej partii (bez wyników sprzed historii).
         Wybrana i porzucona: kafel gry w lobby i zmiana wyboru bez startu. Wyjście z instrukcji: zamknięcie mini-gry przed startem. Głosowanie: wygrane z pokazanych.
+        Strony gier: wejścia bez robotów (odświeżenie to kolejne wejście) i partie rozpoczęte w pierwszym pokoju, który ktoś założył po wejściu ze strony.
         Trend: partie w 12 ostatnich tygodniach, niezależnie od okresu.
       </p>
     </>
@@ -296,6 +300,31 @@ function Bars({ rows }: { rows: { label: string; n: number }[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Wejścia na publiczne strony gier i partie, które ruszyły w pokojach założonych po wejściu z nich. */
+function Entries({ rows }: { rows: EntryStat[] }) {
+  if (rows.length === 0) return <p className="text-sm text-fg-muted">Brak wejść.</p>;
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-xs text-fg-muted">
+          <th scope="col" className="pb-1 text-left font-normal">Strona</th>
+          <th scope="col" className="pb-1 pl-3 text-right font-normal">Wejścia</th>
+          <th scope="col" className="pb-1 pl-3 text-right font-normal">Partie</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.page}>
+            <td className="py-0.5">{r.page === "gry" ? "Lista gier" : name(r.page)}</td>
+            <td className="py-0.5 pl-3 text-right font-mono tabular-nums">{r.visits}</td>
+            <td className="py-0.5 pl-3 text-right font-mono tabular-nums">{r.matches}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

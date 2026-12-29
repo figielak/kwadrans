@@ -4,6 +4,7 @@ import { WebSocketTransport } from "@colyseus/ws-transport";
 import { dailyGame, dailyStreak, GAMES, MINI_GAME_IDS, nickKey, SOLO_GAME_IDS } from "@kwadrans/games";
 import express from "express";
 import { closePartyTables, isRoomCode, LobbyRoom, partiesWithTables, partyTables, restoreRooms, saveRooms, stats, unseatMember } from "./LobbyRoom.ts";
+import { countVisits } from "./entries.ts";
 import { dailyDay } from "./history.ts";
 import { imprezaRouter } from "./imprezaApi.ts";
 import { rybyRouter } from "./rybyApi.ts";
@@ -91,6 +92,14 @@ const server = new Server({
     });
     app.use("/api/ryby", rybyRouter(stats.ryby, { secure: process.env.NODE_ENV === "production" }));
     app.use("/api/impreza", impreza.router);
+    // Błąd licznika nie może zepsuć strony ani serwera.
+    app.use(countVisits((page) => {
+      try {
+        stats.entry(page, "visit");
+      } catch (error) {
+        console.error("wejście na stronę gry", error);
+      }
+    }));
     // Strony gier (`/gry/statki`) to pliki .html z budowania frontendu, w adresie bez rozszerzenia i bez ukośnika na końcu.
     app.use(express.static(webDist, { extensions: ["html"], redirect: false }));
     app.get("/gry", (_req, res) => {

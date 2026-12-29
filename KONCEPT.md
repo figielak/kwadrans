@@ -31,7 +31,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
   i historię partii stronami po 20, od najnowszej. Wyniki sprzed historii są zaimportowane jako partie bez czasu trwania (gry główne: zwycięzca pierwszy, reszta druga).
 - **Raport gier** (`/statystyki`): ukryta strona właściciela, bez linku z aplikacji i bez indeksowania. Jako jedyny ekran ma szeroki układ na laptopa (do 1400 px; na telefonie tabele przewijają się w panelu).
   Okres 7/30/90 dni albo całość. Liczby zbiorcze (partie, ukończone, gracze, nowi, wracający, dni, wieczory, czas gry), partie dzień po dniu (gry główne, mini-gry w pokoju, solo),
-  siatka dzień tygodnia × godzina, źródła partii, rodzaje, liczba osób przy stole i mediany wieczorów. Tabela gier z sortowaniem, filtrem główne/mini, trendem 12 tygodni i rozwijanymi szczegółami
+  siatka dzień tygodnia × godzina, źródła partii, rodzaje, liczba osób przy stole i mediany wieczorów. Strony gier: wejścia na każdą stronę `/gry…` i partie z niej. Tabela gier z sortowaniem, filtrem główne/mini, trendem 12 tygodni i rozwijanymi szczegółami
   (tryby, źródła, sposób zakończenia, mediana czasu wg liczby osób, kto gra najczęściej) oraz tabela graczy. Krótkie uwagi („często przerywana”, „przegrywa głosowania”) dopiero przy kilku próbach.
   Kolory wykresów to trzy tokeny `--color-series-*` sprawdzone walidatorem palety.
   Wersję strony i ekran „Co nowego” z opisem zmian w kolejnych wersjach (`CHANGELOG` w `Changelog.tsx`) otwiera stopka własnego profilu, pod historią; ekran główny jej nie ma.
@@ -252,6 +252,8 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   wynik rekordu mini-gry z drugim kryterium (`tie`) i liczba ruchów zegara. Starsze wiersze mają `daily = 0` i `tie` puste. Zamknięcie pokoju przez serwer partii nie zapisuje.
   Obok anonimowe liczniki per gra i dzień (`game_signals`): wybór gry w lobby, porzucenie wyboru bez startu, pokazanie i wygrana w głosowaniu, otwarcie „Jak grać”
   (wiadomość `howTo`, raz na osobę i grę w pokoju). Błąd zapisu nie zmienia końca partii. `room_games` (pomiar bez nicków) zostaje osobno.
+  Strony gier mają własny anonimowy licznik (`page_entries`: strona, dzień, liczba): wejście liczy serwer, gdy wysyła stronę, bez robotów i podglądów linku (`entries.ts`),
+  a partię pokój założony jako pierwszy po wejściu ze strony (opcja `entry` z `document.referrer`, przeżywa restart), gdy naprawdę ruszy (mini-gra: po instrukcji).
 - **Zapis pokoi**: stan pokoju żyje w pamięci, a jego kopia w tabeli `rooms` (jeden wiersz JSON na pokój, `snapshot` w `LobbyRoom.ts`).
   Zapis następuje najpóźniej 5 s po zmianie (punkt kontrolny, jeden na serię zmian) oraz przy zamykaniu serwera (SIGTERM i nieobsłużony wyjątek, `saveRooms`).
   Przy starcie, zanim serwer przyjmie połączenia, `restoreRooms` odtwarza pokoje zapisane w ostatniej godzinie: ten sam kod, te same id graczy,

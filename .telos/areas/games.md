@@ -1,4 +1,4 @@
-<!-- telos-area: commit 37731dff79b2394166789877177d912b3887a4bc · 2026-12-27 · paths: packages/games/ -->
+<!-- telos-area: commit 4d9cef0591ab50078b5e6bf1701b2bb724f5a554 · 2026-12-29 · paths: packages/games/ -->
 # games
 
 ## Purpose
@@ -6,8 +6,9 @@ Game rules as pure functions, registry, room messages, tournament, evening, hist
 
 ## Entry points
 - `packages/games/src/core.ts:14` — `GameDefinition` contract; helpers below it (`createRng`, `ranked`, `standing`, `soloState`, `dailyGame`, `renameId`, `withSum`)
-- `packages/games/src/impreza.ts` — party points, table, titles, view types; `PARTY_GAME_IDS` in `packages/games/src/index.ts:435`
-- `packages/games/src/index.ts:375` — `GAMES` registry, `:428` `MINI_GAME_IDS`, `ZAWODY_IDS` below
+- `packages/games/src/impreza.ts` — party points, table, titles, view types; `PARTY_GAME_IDS` in `packages/games/src/index.ts:436`
+- `packages/games/src/index.ts:376` — `GAMES` registry, `:430` `MINI_GAME_IDS`, `ZAWODY_IDS` below, `entryPage` (public page id from a path) at the end
+- `packages/games/src/nick.ts` — `rudeNick`, used by `cleanNick`
 - `packages/games/src/lobby.ts:29-74` — `RoomView`; `ROOM_MESSAGES` further down
 - `packages/games/src/turniej.ts`, `packages/games/src/wieczor.ts` — tournament; evening table, titles, vote
 - Na ryby, outside `GAMES`: `ryby.ts` (haul), `rybyGatunki.ts` (`SPECIES`, `GEAR`, `BONUS`, `drawCast`), `rybyWyprawa.ts` (`act`, `publicSave`, `SAVE_VERSION`), `rybyZawody.ts` (weekly contest around `act`: `CONTEST`, `actAttempt`, `contestTable`)

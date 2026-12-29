@@ -93,8 +93,17 @@ export interface ReportGame {
   howTo: number;
 }
 
+/** Strona gry (`gry` to lista): ile razy ją otwarto i ile partii ruszyło w pokojach założonych po wejściu z niej. */
+export type EntryKind = "visit" | "match";
+export interface EntryStat {
+  page: string;
+  visits: number;
+  matches: number;
+}
+
 export interface Report {
   games: ReportGame[];
+  entries: EntryStat[];
   totals: { matches: number; players: number; days: number };
 }
 

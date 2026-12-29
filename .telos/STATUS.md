@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 39-promocja
-Task: 39-06
-Next: 39-06 entry sources in the report
+Phase: none
+Task: none
+Next: /telos:plan
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 39 closed: public game pages, server limits and entry counter
+- 39-06 done: visits and matches of each game page in /statystyki
 - 39-03 done: sitemap.xml, robots.txt and the link to /gry in the Home header
-- 39-02 done: /gry and eight static game pages
-- 39-05 done: 80 rooms in total and 6 per IP, measured on the Pi
