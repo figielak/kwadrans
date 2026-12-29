@@ -65,7 +65,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Tests first in `apps/server/src/stats.test.ts`, `LobbyRoom.history.test.ts` and `LobbyRoom.impreza.test.ts`. Adapt `LobbyRoom.finish`, `measure`, room scores and `stats.record` to process winning seats in one batch. Keep the existing duplicate-nick policy and one participation per seat. Never call the whole-match recorder once per winner.
   Reuse `placesFromResult`, `score` and `partyPoints`. Check party standings, evening points, profile, history and ranking, including a last enemy agent, assassin, repeat cap, excluded leaver, idle stop and restart after scoring.
   Accept: a 5 vs 5 win creates one match, ten player rows, five wins and party gains of 4 for each winner and 1 for each opponent. Existing games still pass.
-- [ ] **37-10 Handle departures and returns**
+- [x] **37-10 Handle departures and returns**
   Tests first in `tajniacy.test.ts` and `apps/server/src/LobbyRoom.leave.test.ts`. Preserve the locked role across id replacement, explicit exit and restore. Use the existing `leave` hook and coordinate explicit returns with phase 40's `rejoin`. Distinguish an unavailable player from a spectator.
   Cover a captain missing before a clue, the only field agent leaving, a teammate continuing, an unavailable team returning, and a spectator trying to act. Never hand a key to another seat on a live board.
   Accept: the same returning captain can read the key, a returning agent cannot, and a missing role never stalls a room indefinitely.

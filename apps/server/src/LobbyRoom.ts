@@ -207,6 +207,9 @@ const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find(
 
 /** To, co o partii trafia do historii (`stats.recordMatch`); żyje razem z partią i jej zapisem. */
 interface MatchLog {
+  /** Tylko gry z rejoin. Kolejność na starcie nie zmienia się po kilku wyjściach. */
+  order?: string[];
+  left?: { id: string; key: string; member?: MemberId; color: string }[];
   /** Stan przy starcie: onLeave zmienia `seats` jeszcze przed `finish`, a pomiar liczy osoby od początku partii. */
   players: number;
   nicks: string[];
@@ -769,7 +772,16 @@ export class LobbyRoom extends Room {
     if (ghost) this.takeOver(ghost, client.sessionId, auth.nick);
     else {
       const taken = new Set([...this.players.values()].map((p) => p.color));
-      const color = roomColors(this.party?.fixedGame).find((c) => !taken.has(c))!;
+      const match = this.phase === "playing" ? this.match : null;
+      const left = match?.left?.find(p => this.party ? p.member === auth.member : p.key === key);
+      const color = left && !taken.has(left.color) ? left.color : roomColors(this.party?.fixedGame).find(c => !taken.has(c))!;
+      if (left && match?.def.rejoin && match.order) {
+        const id = client.sessionId;
+        match.left = match.left!.filter(p => p !== left);
+        match.order = match.order.map(p => p === left.id ? id : p);
+        this.seats = match.order.filter(p => p === id || this.seats.includes(p));
+        match.state = match.def.rejoin(renameId(match.state, left.id, id), id);
+      }
       this.players.set(client.sessionId, { id: client.sessionId, nick: auth.nick, color, connected: true, ready: false });
     }
     // Powrót pod nową sesją odświeża pisownię także bez rozegrania kolejnej partii.
@@ -805,6 +817,7 @@ export class LobbyRoom extends Room {
     this.liveValues = swap(this.liveValues);
     this.began = new Set(swap([...this.began]));
     if (this.match) {
+      if (this.match.order) this.match.order = swap(this.match.order);
       this.match.state = swap(this.match.state);
       this.match.result = swap(this.match.result);
     }
@@ -868,6 +881,10 @@ export class LobbyRoom extends Room {
 
   /** Usuwa gracza z pokoju i rozlicza jego miejsce; drugie wywołanie dla tej samej osoby nic nie zmienia. */
   private removePlayer(id: string) {
+    const player = this.players.get(id);
+    if (player && this.phase === "playing" && this.match?.def.rejoin && this.seats.includes(id)) {
+      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), color: player.color });
+    }
     this.players.delete(id);
     this.members.delete(id);
     this.messageCounts.delete(id);
@@ -1097,6 +1114,7 @@ export class LobbyRoom extends Room {
     this.match = {
       // Ziarno dnia tylko dla `setup`: układ jest wspólny, a ruchy losują dalej z rng partii.
       def, state: def.setup(this.seats, daily ? createRng(dailySeed(dailyDay().day, def.id)) : rng, this.mode ?? undefined), rng, result: null,
+      ...(def.rejoin && { order: [...this.seats] }),
       players: this.seats.length, nicks, startedAt: Date.now(), source, kind: this.matchKind(), observers: this.players.size - this.seats.length,
       started: def.minPlayers > 1, timeouts: {}, reactions: 0, daily,
     };
