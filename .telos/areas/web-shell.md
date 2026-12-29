@@ -1,4 +1,4 @@
-<!-- telos-area: commit df0d6ab25c5cd613d042af750292077fb2e793c1 · 2026-12-29 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/phoneResults.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/party.ts, apps/web/src/party.test.ts, apps/web/src/partyTable.ts, apps/web/src/chunk.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/src/link.ts, apps/web/src/link.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
+<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/phoneResults.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/party.ts, apps/web/src/party.test.ts, apps/web/src/partyTable.ts, apps/web/src/chunk.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/src/link.ts, apps/web/src/link.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
 # web-shell
 
 ## Purpose
@@ -21,7 +21,7 @@ Client bootstrap and connection.
 - `live` is a decorative client number; it never touches rules, results or records.
 
 ## Decisions
-- `harmedNow` (`apps/web/src/vibrate.ts:92`): harm arriving with my turn wins, because a new `vibrate` cuts the old pattern (14).
+- `harmedNow` (`apps/web/src/vibrate.ts:93`): harm arriving with my turn wins, because a new `vibrate` cuts the old pattern (14).
 - The game page a player came from is read from `document.referrer`, not a link parameter (39).
 
 

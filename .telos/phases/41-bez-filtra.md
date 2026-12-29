@@ -64,7 +64,7 @@ Bez filtra, an original Polish dark-humour card game for 3-6 players in rooms an
   Add the read phase, send texts to the judge only and redraw every screen of BezFiltra.tsx around the black censor bar: black prompt card, large paper answers, the author uncovered 1.3 s after the answer.
   Accept: no message to other seats holds an answer text before the verdict, refresh and timeouts keep the step, screens fit 360×640 at 3 and 6 seats.
 
-- [ ] **41-11 Verify full matches**
+- [x] **41-11 Verify full matches**
   Run ZASADY.md §6 in /dev and at a party table. Play at 3 with a spectator and at 6 with spectator coverage via viewFor. Refresh and expire every phase, leave, tie, rematch and return to lobby.
   Inspect WebSocket messages, history, ranking and party points. Before publication add one player-facing entry in apps/web/src/screens/Changelog.tsx.
   Accept: pnpm typecheck && pnpm test and pnpm --filter web build pass. Record device checks and player feedback before closing.

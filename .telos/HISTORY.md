@@ -26,6 +26,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-29 phase 41: closed 41-bez-filtra: full matches of 3 with a spectator and of 6 in the browser at 360x640, and one at a party table with a server restart mid-reading; 550 messages to listeners carried no answer text before the verdict; refresh and timeout in every phase, tie, rematch, leaving, ranking and party points checked; only the judge reads the answers (user); build, types and tests pass; version 2.9.0
 - 2026-12-29 phase 37: closed 37-tajniacy: matches of 4 with a spectator, 5, 6, 7 and 10 people finished in the browser at 360x640 with all three endings, restart, return and rematch; raw socket frames carry the key only to the two captains; a restart keeps the turn and saves the result once; clues are spoken, not typed (user); accepted by the user; build, types and tests pass; version 2.8.0
 - 2026-12-29 phase 36: closed 36-czolko: build, types, tests pass; a 3-person room match and a 10-person one-phone match finished, points reached the party table, tile and card in lobby, screens fit 360x640; real-phone acceptance not confirmed
 - 2026-12-29 remove 36: Czółko: tilting the phone removed on the user's decision; it needs HTTPS and permission and one marking person with undo replaces it; last code: 4dc2470
@@ -55,4 +56,3 @@
 - 2026-12-21 remove quick: Wyprawa była niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove quick: Sabotaż był niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md
-- 2026-12-21 remove 09: Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md
