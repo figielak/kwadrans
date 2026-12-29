@@ -850,13 +850,13 @@ export class LobbyRoom extends Room {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       // Partia, która gra dalej bez kogoś, trzyma jego miejsce do końca: uśpiony telefon to nie wyjście.
-      const held = this.holdsSeat(client.sessionId);
-      const reconnection = this.allowReconnection(client, held ? "manual" : RECONNECT_SECONDS);
+      // Sprawdzane dopiero po 10 minutach, bo partia mogła ruszyć już po zerwaniu połączenia.
+      const reconnection = this.allowReconnection(client, "manual");
       const expire = () => {
         if (this.holdsSeat(client.sessionId)) timer = setTimeout(expire, HOLD_CHECK_MS);
         else reconnection.reject();
       };
-      if (held) timer = setTimeout(expire, RECONNECT_SECONDS * 1000);
+      timer = setTimeout(expire, RECONNECT_SECONDS * 1000);
       this.awaitingReturn.set(client.sessionId, { client, reconnection });
       await reconnection;
       player.connected = true;

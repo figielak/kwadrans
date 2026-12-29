@@ -144,6 +144,10 @@ describe("ekran", () => {
     expect(text(html)).toContain("Jest już 12 stołów");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Nowy stół/s);
   });
+  test("partie na jednym telefonie nie zajmują limitu stołów, tak jak na serwerze", () => {
+    const tables = Array.from({ length: 12 }, (_, i) => table({ code: `ST${i}`, ...(i < 2 && { phase: "playing", free: 0, phone: true }) }));
+    expect(text(render(view(30, tables)))).not.toContain("Jest już 12 stołów");
+  });
   test("koniec imprezy widzi tylko administrator", () => {
     expect(text(render(view(3)))).not.toContain("Zakończ imprezę");
     expect(text(render(view(3, [], { admin: true })))).toContain("Zakończ imprezę");

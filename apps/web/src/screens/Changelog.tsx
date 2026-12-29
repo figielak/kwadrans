@@ -4,6 +4,18 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.7.0",
+    title: "Czółko",
+    date: "2026-12-29",
+    changes: [
+      "Nowa gra dla 3-6 osób: przykładasz telefon do czoła, a reszta podpowiada ci hasło na głos. Masz 60 sekund, żeby zgadnąć jak najwięcej",
+      "Do wyboru są trzy talie: Ogólne, Pokaż to (same gesty, bez mówienia) i Dla dorosłych",
+      "Punkty dostaje też osoba, która najlepiej podpowiadała. Wskazuje ją zgadujący po swojej turze",
+      "Gdy ktoś wyjdzie w trakcie, reszta gra dalej, dopóki zostają co najmniej dwie osoby",
+      "Na imprezie w Czółko zagra też 3-10 osób na jednym telefonie, który krąży z rąk do rąk. Punkty trafiają do tabeli imprezy",
+    ],
+  },
+  {
     version: "2.6.0",
     title: "Strony gier i zaproszenia z obrazkiem",
     date: "2026-12-28",

@@ -88,8 +88,9 @@ function useMarking(index: number, live: boolean, send: Send) {
   };
 }
 
-/** Dotknięcie liczy się od razu: palec zgadującego leży na brzegu ekranu, a przy dwóch palcach przeglądarka nie wysyła kliknięcia. Klawiatura ma `detail` 0. */
-const press = (act: () => void) => ({ onPointerDown: act, onClick: (e: MouseEvent) => e.detail === 0 && act() });
+/** Dotknięcie liczy się od razu: palec zgadującego leży na brzegu ekranu, a przy dwóch palcach przeglądarka nie wysyła kliknięcia. Klawiatura ma `detail` 0.
+ * `on` sprawdza się tu, nie tylko przez `disabled`: Chrome wysyła `pointerdown` także do wyłączonego przycisku. */
+const press = (on: boolean, act: () => void) => ({ onPointerDown: () => on && act(), onClick: (e: MouseEvent) => on && e.detail === 0 && act() });
 
 /** Telefon przy czole: samo hasło, czas i licznik. Hasła oznacza ktoś inny, tu widać i słychać skutek; z `send` robi to na tym ekranie. */
 function Forehead({ view, left, color, send }: { view: CzolkoView; left: number; color: string; send?: Send }) {
@@ -157,7 +158,7 @@ function Forehead({ view, left, color, send }: { view: CzolkoView; left: number;
           {countdown > 0 ? "" : seconds}
         </span>
         {send && countdown === 0 && (
-          <button type="button" className={`-my-0.5 flex min-h-12 items-center gap-2 px-4 font-sans text-base font-bold disabled:opacity-50 ${flash === null ? "" : "invisible"}`} disabled={!ready || marks.length === 0} {...press(() => send({ type: "undo", index: marks.length - 1 }))}>
+          <button type="button" className={`-my-0.5 flex min-h-12 items-center gap-2 px-4 font-sans text-base font-bold disabled:opacity-50 ${flash === null ? "" : "invisible"}`} disabled={!ready || marks.length === 0} {...press(ready && marks.length > 0, () => send({ type: "undo", index: marks.length - 1 }))}>
             <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
             Cofnij
           </button>
@@ -194,10 +195,10 @@ function Forehead({ view, left, color, send }: { view: CzolkoView; left: number;
       {/* Boki zostają puste: tam zgadujący trzyma telefon. Tło bywa w akcencie, więc przyciski są jasny i ciemny. */}
       {send && countdown === 0 && (
         <div className={`relative flex shrink-0 gap-3 px-10 ${flash === null ? "" : "invisible"}`}>
-          <button type="button" className="btn min-h-18 flex-1 bg-bg text-xl text-fg" disabled={!ready} {...press(() => mark(false))}>
+          <button type="button" className="btn min-h-18 flex-1 bg-bg text-xl text-fg" disabled={!ready} {...press(ready, () => mark(false))}>
             Pomiń
           </button>
-          <button type="button" className="btn btn-player min-h-18 flex-1 bg-fg text-xl" disabled={!ready} {...press(() => mark(true))}>
+          <button type="button" className="btn btn-player min-h-18 flex-1 bg-fg text-xl" disabled={!ready} {...press(ready, () => mark(true))}>
             Zgadnięte
           </button>
         </div>
@@ -351,11 +352,11 @@ function Clues({ view, left, color, guesserColor, seated, me, players, send }: {
       >
         {countdown > 0 ? <p className="grid h-full place-items-center font-mono text-7xl font-bold tabular-nums">{countdown}</p> : word && <BigWord word={word} />}
       </Stage>
-      {seated && (
-        <StickyBar className="mt-auto">
+      {/* Obserwator też ma tacę: bez niej popiersie urywało się nad dołem ekranu. */}
+      <StickyBar className="mt-auto">
           {!mine ? (
             <TrayNote>
-              Klika <b>{players.find((p) => p.id === view.clicker)?.nick ?? "Gracz"}</b>, ty podpowiadasz
+              Klika <b>{players.find((p) => p.id === view.clicker)?.nick ?? "Gracz"}</b>, {seated ? "ty podpowiadasz" : "oglądasz"}
             </TrayNote>
           ) : (
             <div className="flex w-full flex-col gap-1">
@@ -374,8 +375,7 @@ function Clues({ view, left, color, guesserColor, seated, me, players, send }: {
             </button>
             </div>
           )}
-        </StickyBar>
-      )}
+      </StickyBar>
     </>
   );
 }

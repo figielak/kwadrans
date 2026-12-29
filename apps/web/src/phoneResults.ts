@@ -1,11 +1,11 @@
 import type { LocalRow } from "@kwadrans/games";
 import { useEffect, useRef, useState } from "react";
-import { type LocalResult, localResults, queueLocal, sendLocal } from "./net.ts";
+import { type LocalOut, localResults, queueLocal, sendLocal } from "./net.ts";
 import type { SavedParty } from "./party.ts";
 
 const RETRY_MS = 5000;
 
-/** Wyniki z jednego telefonu: wysyła czekające od razu, po powrocie internetu i co 5 s. Serwer liczy każdy raz, więc powtórka jest bezpieczna. */
+/** Wyniki i przerwania z jednego telefonu: wysyła czekające od razu, po powrocie internetu i co 5 s. Serwer liczy każdy raz, więc powtórka jest bezpieczna. */
 export function usePhoneResults(party: SavedParty, onSent: () => void) {
   const [results, setResults] = useState<Record<string, LocalRow[] | "refused">>({});
   const busy = useRef(false);
@@ -15,7 +15,7 @@ export function usePhoneResults(party: SavedParty, onSent: () => void) {
     for (const result of localResults(party)) {
       const answer = await sendLocal(party, result);
       if (!answer) break;
-      setResults((all) => ({ ...all, [result.id]: answer }));
+      if (answer !== "stopped") setResults((all) => ({ ...all, [result.id]: answer }));
       onSent();
     }
     busy.current = false;
@@ -34,7 +34,7 @@ export function usePhoneResults(party: SavedParty, onSent: () => void) {
   }, []);
   return {
     results,
-    post(result: LocalResult) {
+    post(result: LocalOut) {
       queueLocal(result);
       void flush();
     },

@@ -208,11 +208,13 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     if (!party || !memberOf(req, res, party)) return;
     if (party.ended) return void res.sendStatus(410);
     const { people } = parsed.data;
+    const mine = parsed.data.id && locals.get(parsed.data.id);
+    if (mine) return void (mine.party === party.id ? res.json({ id: parsed.data.id }) : res.sendStatus(400));
     const nicks = people.map((id) => impreza.members(party.id).find((p) => p.id === id)?.nick);
     if (nicks.includes(undefined)) return void res.status(409).json({ refusal: "unknown" });
     const at = now();
     if (running(party, at).some((table) => table.phase === "playing" && nicks.some((nick) => sits(table, nick!)))) return void res.status(409).json({ refusal: "playing" });
-    const id = randomBytes(12).toString("hex");
+    const id = parsed.data.id ?? randomBytes(12).toString("hex");
     locals.set(id, { party: party.id, people, at, table: `telefon-${++localCount}` });
     res.json({ id });
   });
