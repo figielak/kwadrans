@@ -10,7 +10,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 ## 1. Założenia
 
 - **Do 6 graczy naraz** w pokoju, kilka pokoi równolegle; większą grupę łączy Impreza (sekcja 2.7), której stoły to dalej pokoje. Limit miejsc zależy od gry
-  (Kampus Tour, Chińczyk, Labirynt i Kropki i kreski 2-4, Gomoku i Statki 2, Podróbka 3-6, nie wystartują z mniejszą liczbą); reszta ogląda.
+  (Kampus Tour, Chińczyk, Labirynt i Kropki i kreski 2-4, Gomoku i Statki 2, Podróbka i Czółko 3-6, nie wystartują z mniejszą liczbą); reszta ogląda.
 - **Mobile-first**: telefon w pionie, bez instalacji (PWA z ikoną na ekranie głównym).
 - **Bez kont** (wyjątkiem od pamięci po nicku jest „Na ryby”: jej postęp należy do urządzenia, a na inne przenosi go 6-znakowy kod, sekcja 2.6): gracz wpisuje nick i kod pokoju. Token sesji w `localStorage` pozwala wrócić do gry po odświeżeniu strony.
   Nick jest zapamiętany po pierwszym wpisaniu (ekran główny pokazuje kółko z inicjałem w nagłówku, jego dotknięcie otwiera profil gracza, a w nim zmianę nicku), tak samo trzy ostatnie pokoje z ostatniej doby do szybkiego powrotu
@@ -57,7 +57,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi; stoły imprezy widzą jej uczestnicy oraz każdy, kto zna jej kod (ekran TV).
 - **Odporność na słabe Wi-Fi**: automatyczne ponowne łączenie, stan gry zawsze po stronie serwera.
 - **Odporność na restart serwera**: pokoje są zapisywane w SQLite i wracają po deployu, restarcie i awarii; gracze sami wracają na swoje miejsca (sekcja 3, „Zapis pokoi”).
-- **Tryb cichy**: domyślnie bez dźwięku (jedyny wyjątek to klik metronomu w Rytmie), ciemny motyw, wibracje zamiast powiadomień, limit czasu na turę.
+- **Tryb cichy**: domyślnie bez dźwięku (wyjątki: klik metronomu w Rytmie i sygnały w Czółku na telefonie zgadującego, który nie widzi ekranu; w Czółku można je wyłączyć), ciemny motyw, wibracje zamiast powiadomień, limit czasu na turę.
 
 ## 2. Gry
 
@@ -97,6 +97,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Labirynt | `labirynt` | 2-4 | Quoridor: krok albo ścianka, tryby 9×9 i 7×7 |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | zamykanie kwadratów, kto zamknie, rusza jeszcze raz; tryby 3×3, 5×5 i 7×7 kwadratów |
 | Podróbka | `podrobka` | 3-6 | prywatne pytania, jedna tajna osoba z innym, podobnym; tajne głosowanie i odsłona, 6 rund, punkty 2/3 |
+| Czółko | `czolko` | 3-6 | telefon przy czole, reszta podpowiada na głos albo gestami; przechylenie zalicza hasło, trzy talie, punkty także za najlepsze podpowiedzi |
 | Licytacja na ślepo | `licytacja` | 2-6 | odkryta nagroda, wszyscy naraz kładą zakrytą kartę 1-15, równe karty się znoszą, pula przechodzi dalej, 15 rund |
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |
 | Minigolf | `minigolf` | 2-6 | wszyscy naraz ten sam dołek własną piłką i we własnym tempie, piłki rywali widać na żywo; 9 dołków z 12, wygrywa najmniej uderzeń |

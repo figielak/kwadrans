@@ -16,6 +16,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
+| Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
@@ -2133,3 +2134,59 @@ Przykład: Ala, Ola i Kuba grają trzy razy w Kapsle i za każdym razem wygrywa 
 
 Po co najmniej dwóch partiach: najwięcej wygranych, najwięcej partii, najwięcej różnych rywali, nierozłączna para (najwięcej wspólnych partii, co najmniej dwie) i gra imprezy (najczęściej grana).
 Remis rozstrzyga kolejność tabeli, a przy grze ta, w którą zagrano wcześniej. Tytuł bez żadnej wygranej się nie pojawia.
+
+## 21. Czółko (`czolko`)
+
+Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a reszta podpowiada na głos. Gra toczy się przy stole, telefon tylko pokazuje hasła i liczy.
+
+- 3-6 graczy (`minPlayers` 3, bo przy dwóch osobach nie ma z kogo wybrać najlepszej podpowiedzi). Zgaduje się po kolei, od `players[0]`.
+  Przy 3-5 osobach każdy zgaduje dwa razy, przy 6 i więcej raz, więc partia ma 6-10 tur. `setup` przyjmuje do `LOCAL_MAX = 10` osób, z myślą o grze na jednym telefonie.
+- Stałe w `czolko.ts` (w `index.ts` z przedrostkiem `CZOLKO_`): `READY_SECONDS = 45`, `COUNTDOWN_SECONDS = 3`, `PLAY_SECONDS = 60`, `CHECK_SECONDS = 30`, `MAX_WORDS = 60`.
+- Talie to tryby (`MODES`), listy są w `czolko-dane.ts`:
+
+  | Tryb | Hasła | Podpowiadanie |
+  |---|---|---|
+  | `ogolne` (domyślny) | 600 | słowami, bez wypowiadania hasła ani jego części |
+  | `pokaz` | 250 | tylko gestami, bez mówienia |
+  | `dorosli` | 250 | słowami; hasła imprezowe i z podtekstem |
+
+  Głosowanie „Inna gra” startuje w trybie domyślnym, więc nigdy nie włącza talii dla dorosłych.
+- Losowość: `setup` tasuje talię. W partii hasło nie wraca, także spasowane. Gdy talia się skończy, tasuje się od nowa, bez haseł z bieżącej tury.
+
+### Tura
+
+Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie `nonce` i numer tury (`turn`), więc spóźniony ruch nie trafi do następnej tury.
+
+- **Przygotowanie (`ready`, 45 s)**: zgadujący wysyła `start { tilt }`. `tilt: true` oznacza przechylanie, `tilt: false` przyciski u podpowiadających
+  (telefon bez czujnika, brak zgody albo wybór gracza). Po limicie tura przepada z zerem.
+- **Zgadywanie (`play`, 63 s)**: 3 s odliczania na ekranie i 60 s gry. `mark { index, hit }` zalicza (`hit: true`) albo pomija hasło; `index` to numer hasła w turze,
+  więc powtórzony lub równoczesny ruch niczego nie zmienia. Przy `tilt: true` oznacza tylko zgadujący, przy `tilt: false` tylko podpowiadający i liczy się pierwsze dotknięcie.
+  Pominięcie kosztuje tylko czas. W turze jest najwyżej `MAX_WORDS` haseł. Turę kończy wyłącznie zegar (`end`, tylko z kontekstem timeoutu).
+- **Poprawki (`check`, 30 s)**: wszyscy widzą hasła tury. Hasło przerwane przez czas jest na liście jako niezgadnięte. Zgadujący może zmienić każde z nich
+  (`fix { index, hit }`), a potem wskazuje osobę, która najlepiej podpowiadała (`best { player }`, nie siebie). Bez zgadniętego hasła wysyła `next`.
+  Po limicie hasła zostają tak, jak są, i nikt nie dostaje premii (`next` z kontekstem timeoutu).
+
+Przechylenie: ekran do podłogi to zgadnięte, ekran do sufitu to pominięcie. Liczy się `cos(beta) · cos(gamma)`: powyżej 0,64 (około 40°) ruch się liczy, a następny dopiero po powrocie poniżej 0,35
+i co najmniej 700 ms po poprzednim. Mierzy to klient, bo tylko on ma czujnik; pomyłki poprawia się w `check` na oczach wszystkich.
+
+### Punkty
+
+- Zgadujący: 1 pkt za każde zgadnięte hasło. Najlepiej podpowiadający: połowa zgadniętych haseł tej tury, w górę.
+- Przykład: Ola zgadła 7 haseł i wskazała Bartka. Ola dostaje 7 pkt, Bartek 4 pkt.
+- Wygrywa największa suma. Remis na szczycie nie ma zwycięzcy, równe sumy to wspólne miejsca.
+
+### Widoki
+
+| Faza | Zgadujący | Podpowiadający i obserwator |
+|---|---|---|
+| `ready` | bez haseł | bez haseł |
+| `play` | hasło bieżące i następne | hasła tej tury do bieżącego włącznie |
+| `check`, `over` | wszystkie hasła tury | to samo |
+
+Wcześniejsze tury są jawne. Talii nie widzi nikt.
+
+**Świadome wyjątki od reguł wspólnych**
+- Telefon zgadującego dostaje hasło, którego ta osoba nie powinna znać, bo to on pokazuje je innym. Następne hasło dostaje od razu, żeby wolna sieć nie opóźniała zmiany.
+- Dźwięk: krótkie sygnały (zgadnięte, pominięte, ostatnie 5 s, koniec) tylko na telefonie zgadującego, z wyłącznikiem. Zgadujący nie widzi ekranu, a przeglądarki na iPhonie nie wibrują.
+
+`waitingFor`: we wszystkich fazach zgadujący, po końcu nikt. Klucz limitu: `nonce:tura:faza`. Najdłuższa partia: 10 × (45 + 63 + 30) s = 23 min.
