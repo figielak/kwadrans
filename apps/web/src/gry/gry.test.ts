@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { GAMES } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
 import { HOW_TO_PLAY } from "../screens/howToPlay.ts";
-import { PAGES } from "./pages.ts";
+import { LIST, PAGES } from "./pages.ts";
 import { PATHS, renderList, renderPage, renderSitemap } from "./render.tsx";
 
 // 39-02: publiczne strony gier. Statyczny HTML: cała treść stoi bez JavaScriptu, a zasady i liczby pochodzą z tych samych danych co w aplikacji.
@@ -80,8 +80,14 @@ test("lista gier prowadzi do każdej strony i ma własny opis", () => {
   for (const id of Object.keys(PAGES)) expect(html).toContain(`href="/gry/${id}"`);
   expect(html).not.toContain("<script");
   expect(html).toContain('<link rel="canonical" href="https://games.figielak.dev/gry" />');
+  expect(LIST.title.length).toBeLessThanOrEqual(60);
   expect(meta(html, "description")!.length).toBeLessThanOrEqual(160);
   expect(PATHS).toEqual(["/gry", ...Object.keys(PAGES).map((id) => `/gry/${id}`)]);
+});
+
+test("strona główna podaje Google nazwę Kwadrans", () => {
+  const data = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(template)![1];
+  expect(JSON.parse(data)).toMatchObject({ "@type": "WebSite", name: "Kwadrans", url: "https://games.figielak.dev/" });
 });
 
 test("zmieniony szablon strony głównej przerywa budowanie zamiast dać zły opis", () => {
