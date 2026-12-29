@@ -1,5 +1,5 @@
 import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
-import { CaretDown, CaretRight, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
+import { CaretDown, CaretRight, DeviceRotate, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallGroups, hallLine, hallRows, newAtTables, personStatus, seatKey, tableState } from "./hall.ts";
@@ -14,13 +14,15 @@ import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
  * Sala imprezy (DESIGN §3.9): kod, stoły, wolne osoby, podium i zwinięta lista wszystkich. Widok przychodzi co 3 s, więc kolejność osób i stołów
  * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmView`). Kolor ma tylko krzesło przy stole; na liście osób jest ich więcej niż kolorów.
  */
-export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onLeave }: {
+export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onAdmin, onLeave }: {
   code: string;
   view: PartyView | null;
   silent: boolean;
   notice?: string;
   /** Siada przy stole, a bez kodu zakłada nowy; odrzuca z komunikatem dla gracza. */
   onTable: (code?: string, invite?: MemberId) => Promise<void>;
+  /** Czółko na tym jednym telefonie. */
+  onPhone: () => void;
   onAdmin: (action: PartyAdminAction) => Promise<void>;
   onLeave: () => void;
 }) {
@@ -125,6 +127,17 @@ export function Hall({ code, view: latest, silent, notice, onTable, onAdmin, onL
               ...taken.map(tile),
             ]}
           </section>
+
+          {!alone && (
+            <button type="button" data-glide="phone" data-spot="telefon" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => settled() && onPhone()}>
+              <DeviceRotate size={22} className="shrink-0 text-fg-muted" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="text-sm font-bold">Na jednym telefonie</span>
+                <span className="text-xs text-fg-muted">Czółko dla 3-10 osób, telefon krąży</span>
+              </span>
+              <CaretRight size={14} className="shrink-0 text-fg-muted" aria-hidden />
+            </button>
+          )}
 
           {free.length > 0 && (
             <section className="flex flex-col gap-2" aria-labelledby="hall-people">

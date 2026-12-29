@@ -1,6 +1,6 @@
 import { ArrowCounterClockwise, ChatCircle, Check, DeviceRotate, SkipForward, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import { CZOLKO_COUNTDOWN_SECONDS, CZOLKO_PLAY_SECONDS, type CzolkoMove, type CzolkoTurn, type CzolkoView, type LobbyPlayer } from "@kwadrans/games";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import { StickyBar, TrayNote } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -28,6 +28,8 @@ interface Props {
   /** Limit fazy z serwera; nowy obiekt przy każdej wiadomości, termin liczony od jego przyjścia. */
   turn: { msLeft: number | null };
   onMove: (move: CzolkoMove) => void;
+  /** Cała partia na tym telefonie: przyciski są na ekranie przy czole, a tura nie ma limitu przygotowania. */
+  onePhone?: { onSkip: () => void };
 }
 
 /** Jak podpowiadać w tej talii. */
@@ -85,8 +87,30 @@ export function clockOf(left: number) {
 
 const wordsText = (n: number) => plural(n, "hasło", "hasła", "haseł");
 
-/** Telefon przy czole: samo hasło, czas i licznik. Hasła oznacza ktoś inny, tu widać i słychać skutek. */
-function Forehead({ view, left }: { view: CzolkoView; left: number }) {
+/** Oznaczanie hasła `index`. Po zmianie hasła przyciski chwilę stoją, żeby podwójne dotknięcie nie zaliczyło następnego. */
+function useMarking(index: number, live: boolean, send: Send) {
+  const [tapped, setTapped] = useState(-1);
+  const [open, setOpen] = useState(index);
+  useEffect(() => {
+    const id = setTimeout(() => setOpen(index), LOCK_MS);
+    return () => clearTimeout(id);
+  }, [index]);
+  return {
+    ready: live && tapped !== index && open === index,
+    mark(hit: boolean) {
+      setTapped(index);
+      // Zgubiony ruch (zerwane połączenie) nie blokuje przycisków na stałe.
+      setTimeout(() => setTapped((at) => (at === index ? -1 : at)), RETRY_MS);
+      send({ type: "mark", index, hit });
+    },
+  };
+}
+
+/** Dotknięcie liczy się od razu: palec zgadującego leży na brzegu ekranu, a przy dwóch palcach przeglądarka nie wysyła kliknięcia. Klawiatura ma `detail` 0. */
+const press = (act: () => void) => ({ onPointerDown: act, onClick: (e: MouseEvent) => e.detail === 0 && act() });
+
+/** Telefon przy czole: samo hasło, czas i licznik. Hasła oznacza ktoś inny, tu widać i słychać skutek; z `send` robi to na tym ekranie. */
+function Forehead({ view, left, send }: { view: CzolkoView; left: number; send?: Send }) {
   const [flash, setFlash] = useState<boolean | null>(null);
   const { marks } = view;
   const { countdown, seconds } = clockOf(left);
@@ -137,12 +161,19 @@ function Forehead({ view, left }: { view: CzolkoView; left: number }) {
   }, []);
 
   const count = marks.filter(Boolean).length;
+  const { ready, mark } = useMarking(marks.length, live && !!word, send ?? (() => {}));
   return (
-    <div className={`landscape z-50 flex flex-col p-4 ${flash === null ? "bg-bg text-fg" : flash ? "bg-success text-bg" : "bg-line-2 text-fg"}`} data-czolko={flash === null ? "word" : flash ? "hit" : "pass"}>
+    <div className={`landscape z-50 flex touch-none select-none flex-col p-4 ${flash === null ? "bg-bg text-fg" : flash ? "bg-success text-bg" : "bg-line-2 text-fg"}`} data-czolko={flash === null ? "word" : flash ? "hit" : "pass"}>
       <div className="flex items-center justify-between font-mono font-bold tabular-nums">
         <span className={countdown === 0 && seconds <= TICKS ? "text-5xl" : "text-2xl"} role="timer">
           {countdown > 0 ? "" : seconds}
         </span>
+        {send && countdown === 0 && (
+          <button type="button" className={`-my-2 flex min-h-12 items-center gap-2 px-4 font-sans text-base font-semibold disabled:opacity-40 ${flash === null ? "" : "invisible"}`} disabled={!ready || marks.length === 0} {...press(() => send({ type: "undo", index: marks.length - 1 }))}>
+            <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
+            Cofnij
+          </button>
+        )}
         <span role="img" className="flex items-center gap-2 text-2xl" aria-label={`Zgadnięte: ${count}`}>
           <Check size={24} weight="bold" aria-hidden />
           {count}
@@ -170,6 +201,17 @@ function Forehead({ view, left }: { view: CzolkoView; left: number }) {
           word && <BigWord key={marks.length} word={word} />
         )}
       </div>
+      {/* Boki zostają puste: tam zgadujący trzyma telefon. */}
+      {send && countdown === 0 && (
+        <div className={`flex gap-3 px-16 ${flash === null ? "" : "invisible"}`}>
+          <button type="button" className="btn btn-ghost min-h-18 flex-1 text-xl" disabled={!ready} {...press(() => mark(false))}>
+            Pomiń
+          </button>
+          <button type="button" className="btn btn-primary min-h-18 flex-1 text-xl" disabled={!ready} {...press(() => mark(true))}>
+            Zgadnięte
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -229,18 +271,18 @@ function SoundSwitch() {
   );
 }
 
-const steps = (clicker: string) => [
+const steps = (clicker: string, onePhone: boolean) => [
   { icon: DeviceRotate, text: "Obróć telefon w poziom i przyłóż do czoła, ekranem do innych." },
-  { icon: ChatCircle, text: `Zgaduj na głos. ${clicker} klika „Zgadnięte”.` },
+  { icon: ChatCircle, text: onePhone ? `Zgaduj na głos. ${clicker} dotyka przycisków na twoim ekranie.` : `Zgaduj na głos. ${clicker} klika „Zgadnięte”.` },
   { icon: SkipForward, text: "Nie wiesz? Powiedz „dalej”." },
 ];
 
 /** Zgadujący przed startem. Przeglądarka odblokowuje dźwięk tylko z dotknięcia, więc robi to „Zaczynam”. */
-function Ready({ color, clicker, send }: { color: string; clicker: string; send: Send }) {
+function Ready({ color, clicker, send, onSkip }: { color: string; clicker: string; send: Send; onSkip?: () => void }) {
   return (
     <>
       <ol className="flex flex-col gap-2">
-        {steps(clicker).map(({ icon: Icon, text }) => (
+        {steps(clicker, !!onSkip).map(({ icon: Icon, text }) => (
           <li key={text} className="tile flex items-center gap-3 p-2">
             <span className="grid size-12 shrink-0 place-items-center rounded-chip bg-raised" style={{ color }}>
               <Icon size={28} weight="bold" aria-hidden />
@@ -250,9 +292,14 @@ function Ready({ color, clicker, send }: { color: string; clicker: string; send:
         ))}
       </ol>
       <StickyBar className="mt-auto">
+        {onSkip && (
+          <button type="button" className="btn btn-ghost shrink-0" onClick={onSkip}>
+            Pomiń turę
+          </button>
+        )}
         <button
           type="button"
-          className="btn btn-player w-full"
+          className="btn btn-player min-w-0 flex-1"
           style={{ backgroundColor: color }}
           onClick={() => {
             unlockSound();
@@ -280,20 +327,7 @@ function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoV
   useEffect(() => {
     if (takeOver) send({ type: "take" });
   }, [takeOver]);
-  // Po zmianie hasła przyciski chwilę stoją, żeby podwójne dotknięcie nie zaliczyło następnego.
-  const [tapped, setTapped] = useState(-1);
-  const [open, setOpen] = useState(index);
-  useEffect(() => {
-    const id = setTimeout(() => setOpen(index), LOCK_MS);
-    return () => clearTimeout(id);
-  }, [index]);
-  const ready = countdown === 0 && left > 0 && !!word && tapped !== index && open === index;
-  const mark = (hit: boolean) => {
-    setTapped(index);
-    // Zgubiony ruch (zerwane połączenie) nie blokuje przycisków na stałe.
-    setTimeout(() => setTapped((at) => (at === index ? -1 : at)), RETRY_MS);
-    send({ type: "mark", index, hit });
-  };
+  const { ready, mark } = useMarking(index, countdown === 0 && left > 0 && !!word, send);
   return (
     <>
       <div className="tile relative h-44 p-3">
@@ -339,7 +373,7 @@ function Clues({ view, left, color, seated, me, players, send }: { view: CzolkoV
 }
 
 /** Zgadujący po turze: poprawia hasła i wskazuje najlepszą podpowiedź. */
-function CheckMine({ view, me, players, color, send }: { view: CzolkoView; me: string; players: LobbyPlayer[]; color: string; send: Send }) {
+function CheckMine({ view, me, players, color, plain, send }: { view: CzolkoView; me: string; players: LobbyPlayer[]; color: string; plain: boolean; send: Send }) {
   const [pick, setPick] = useState<string | null>(null);
   const count = view.marks.filter(Boolean).length;
   const others = view.players.filter((id) => id !== me);
@@ -367,7 +401,7 @@ function CheckMine({ view, me, players, color, send }: { view: CzolkoView; me: s
                       aria-pressed={pick === id}
                       onClick={() => setPick(id)}
                     >
-                      {pick === id ? <Check size={16} weight="bold" className="shrink-0" style={{ color: p?.color }} aria-hidden /> : <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p?.color }} aria-hidden />}
+                      {pick === id ? <Check size={16} weight="bold" className="shrink-0" style={{ color: p?.color }} aria-hidden /> : !plain && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p?.color }} aria-hidden />}
                       <span className="min-w-0 truncate">{p?.nick ?? "Gracz"}</span>
                     </button>
                   );
@@ -391,7 +425,7 @@ function CheckMine({ view, me, players, color, send }: { view: CzolkoView; me: s
 }
 
 /** Koniec partii: tury po kolei, hasła do rozwinięcia. Sumy stoją w wierszach wyniku. */
-function Turns({ view, nick }: { view: CzolkoView; nick: (id: string) => string }) {
+export function Turns({ view, nick }: { view: CzolkoView; nick: (id: string) => string }) {
   return (
     <div className="flex flex-col gap-2">
       {view.history.map((turn, i) => (
@@ -406,7 +440,7 @@ function Turns({ view, nick }: { view: CzolkoView; nick: (id: string) => string 
   );
 }
 
-export function Czolko({ view, me, players, turn, onMove }: Props) {
+export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
   const send: Send = (move) => onMove({ nonce: view.nonce, turn: view.turn, ...move } as CzolkoMove);
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
   const color = players.find((p) => p.id === me)?.color ?? "var(--color-fg-muted)";
@@ -440,9 +474,10 @@ export function Czolko({ view, me, players, turn, onMove }: Props) {
       </div>
       {view.phase === "ready" && (
         <>
-          {last && !mine && <p className="tile p-3 text-sm">{turnText(last, nick)}</p>}
+          {onePhone && <h1 className="screen-title wrap-anywhere">Podaj telefon: {nick(view.guesser)}</h1>}
+          {last && (!mine || onePhone) && <p className="tile p-3 text-sm">{turnText(last, nick)}</p>}
           {mine ? (
-            <Ready key={view.turn} color={color} clicker={nick(view.players[(view.turn + 1) % view.players.length])} send={send} />
+            <Ready key={view.turn} color={color} clicker={nick(view.players[(view.turn + 1) % view.players.length])} send={send} onSkip={onePhone?.onSkip} />
           ) : (
             <div className="tile flex flex-col gap-2 p-4">
               <p className="text-xl font-bold wrap-anywhere">Teraz zgaduje {nick(view.guesser)}</p>
@@ -453,10 +488,10 @@ export function Czolko({ view, me, players, turn, onMove }: Props) {
         </>
       )}
       {view.phase === "play" &&
-        (mine ? <Forehead key={view.turn} view={view} left={left} /> : <Clues key={view.turn} view={view} left={left} color={color} seated={seated} me={me} players={players} send={send} />)}
+        (mine ? <Forehead key={view.turn} view={view} left={left} send={onePhone && send} /> : <Clues key={view.turn} view={view} left={left} color={color} seated={seated} me={me} players={players} send={send} />)}
       {view.phase === "check" &&
         (mine ? (
-          <CheckMine key={view.turn} view={view} me={me} players={players} color={color} send={send} />
+          <CheckMine key={view.turn} view={view} me={me} players={players} color={color} plain={!!onePhone} send={send} />
         ) : (
           <>
             <p className="px-1 text-xl font-bold">
