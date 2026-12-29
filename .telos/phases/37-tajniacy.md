@@ -42,7 +42,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Tests first in `packages/games/src/core.test.ts`, then extend `GameResult` in `core.ts` with optional `winners?: PlayerId[]` and a shared winner-list helper for both result forms. Require distinct seated winners matching first place on a decided team result. Preserve ranking-only draws and old snapshots.
   Check the phase 40 result filter if present. Dropping a leaver must preserve team wins for the remaining winners and never promote a loser to winner on a draw.
   Accept: tests distinguish a team win, an individual win, a shared lead in an existing game, an all-player tie, a walkover and an aborted game.
-- [ ] **37-04 Prepare the word pool**
+- [x] **37-04 Prepare the word pool**
   `packages/games/src/tajniacy-dane.ts` with a tested original pool of at least 300 common Polish nouns, one word of 2-9 letters each. Mix objects, animals, places and ideas. Exclude proper names, close spelling variants and near-duplicate stems. Review a sample of ten seeded boards for plausible connections.
   Accept: the pool passes length, character and normalized uniqueness tests. Every sampled board contains 25 unique words.
 - [ ] **37-05 Implement team selection and private views**
