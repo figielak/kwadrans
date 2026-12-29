@@ -404,16 +404,14 @@ export const localUsed = (party: SavedParty): string[] => {
 };
 export const saveLocalUsed = (party: SavedParty, words: string[]) => write(LOCAL_USED_KEY, JSON.stringify({ party: party.key, words }));
 
-export async function startLocal(party: SavedParty, people: number[]): Promise<string> {
-  const answer = await askParty(`/${party.code}/local`, party.key, { game: "czolko", people });
+/** Numer partii nadaje telefon, żeby mógł ją odwołać także wtedy, gdy odpowiedź na start nie dotrze. */
+export const localId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+export async function startLocal(party: SavedParty, id: string, people: number[]): Promise<void> {
+  const answer = await askParty(`/${party.code}/local`, party.key, { game: "czolko", id, people });
   if (answer.status === 409 && answer.json?.refusal === "playing") throw new Error("Ktoś z wybranych osób już gra.");
   if (answer.status === 410) throw new PartyRefusal("ended");
   if (answer.status !== 200) throw partyError(answer);
-  return answer.json.id;
 }
-/** Przerwana partia znika z sali; bez internetu zniknie sama po godzinie. */
-export const stopLocal = (party: SavedParty, id: string) => askParty(`/${party.code}/local/${id}`, party.key, { stop: true });
-
 /** Wynik czekający na wysłanie; zostaje w telefonie, dopóki serwer nie odpowie. */
 export interface LocalResult {
   party: string;
@@ -421,13 +419,17 @@ export interface LocalResult {
   turns: LocalTurn[];
   seconds: number;
 }
-export const localResults = (party: SavedParty) => stored<LocalResult[]>(LOCAL_OUT_KEY, []).filter((r) => r.party === party.key);
-export const queueLocal = (result: LocalResult) => write(LOCAL_OUT_KEY, JSON.stringify([...stored<LocalResult[]>(LOCAL_OUT_KEY, []).filter((r) => r.id !== result.id), result]));
-/** Punkty z serwera, `refused` po odmowie albo null, gdy trzeba spróbować jeszcze raz. */
-export async function sendLocal(party: SavedParty, { id, turns, seconds }: LocalResult): Promise<LocalRow[] | "refused" | null> {
-  const { status, json } = await askParty(`/${party.code}/local/${id}`, party.key, { turns, seconds });
-  if (status !== 200 && ![400, 401, 404, 409, 410].includes(status)) return null;
-  write(LOCAL_OUT_KEY, JSON.stringify(stored<LocalResult[]>(LOCAL_OUT_KEY, []).filter((r) => r.id !== id)));
+/** Przerwana partia: znika z sali, a jej gracze mogą zacząć następną. */
+export type LocalOut = LocalResult | { party: string; id: string; stop: true };
+export const localResults = (party: SavedParty) => stored<LocalOut[]>(LOCAL_OUT_KEY, []).filter((r) => r.party === party.key);
+export const queueLocal = (result: LocalOut) => write(LOCAL_OUT_KEY, JSON.stringify([...stored<LocalOut[]>(LOCAL_OUT_KEY, []).filter((r) => r.id !== result.id), result]));
+/** Punkty z serwera, `refused` po odmowie, `stopped` po przerwaniu albo null, gdy trzeba spróbować jeszcze raz. */
+export async function sendLocal(party: SavedParty, out: LocalOut): Promise<LocalRow[] | "refused" | "stopped" | null> {
+  const { id } = out;
+  const { status, json } = await askParty(`/${party.code}/local/${id}`, party.key, "stop" in out ? { stop: true } : { turns: out.turns, seconds: out.seconds });
+  if (![200, 204].includes(status) && ![400, 401, 404, 409, 410].includes(status)) return null;
+  write(LOCAL_OUT_KEY, JSON.stringify(stored<LocalOut[]>(LOCAL_OUT_KEY, []).filter((r) => r.id !== id)));
+  if ("stop" in out) return "stopped";
   return status === 200 && json ? json.rows : "refused";
 }
 

@@ -1,7 +1,7 @@
 import { CZOLKO_LOCAL_MAX, type CzolkoView, czolko, LOCAL_MIN, type LocalRow, type MemberId, type PartyPerson, type PartyView } from "@kwadrans/games";
 import { ArrowLeft, Check, X } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { localUsed, type LocalResult, saveLocal, saveLocalUsed, savedLocal, startLocal, stopLocal } from "../net.ts";
+import { localId, type LocalOut, localUsed, saveLocal, saveLocalUsed, savedLocal, startLocal } from "../net.ts";
 import type { SavedParty } from "../party.ts";
 import { plural } from "../screens/format.ts";
 import { personStatus } from "../screens/hall.ts";
@@ -18,7 +18,8 @@ interface Props {
   silent: boolean;
   /** Odpowiedzi serwera na wysłane wyniki, po numerze partii. */
   results: Record<string, LocalRow[] | "refused">;
-  onResult: (result: LocalResult) => void;
+  /** Wynik albo przerwanie; czeka w telefonie, dopóki serwer nie odpowie. */
+  onResult: (result: LocalOut) => void;
   onDone: () => void;
 }
 
@@ -43,8 +44,14 @@ export function CzolkoLocal({ party, view, silent, results, onResult, onDone }: 
   };
 
   useEffect(() => {
-    if (match?.deadline == null) return;
-    const id = setTimeout(() => update((m) => tickLocal(m, Date.now())), Math.max(0, match.deadline - Date.now()));
+    const deadline = match?.deadline;
+    if (deadline == null) return;
+    // Zegar telefonu może się cofnąć, a minutnik odezwać o milisekundę za wcześnie: wtedy czeka dalej, zamiast zostawić turę na 0 s.
+    let id: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      id = setTimeout(() => (Date.now() < deadline ? wait() : update((m) => tickLocal(m, Date.now()))), Math.min(1000, Math.max(0, deadline - Date.now())));
+    };
+    wait();
     return () => clearTimeout(id);
   }, [match?.deadline]);
   const over = match?.state.phase === "over";
@@ -56,10 +63,13 @@ export function CzolkoLocal({ party, view, silent, results, onResult, onDone }: 
   const start = async (people: LocalMatch["people"], deck: string) => {
     if (busy) return;
     setBusy(true);
+    const id = localId();
     try {
-      const id = await startLocal(party, people.map((p) => p.id));
+      await startLocal(party, id, people.map((p) => p.id));
       keep(newLocal({ party: party.key, id, people }, deck, localUsed(party), crypto.getRandomValues(new Uint32Array(1))[0], Date.now()));
     } catch (error) {
+      // Mogła zginąć sama odpowiedź: bez tego wybrane osoby „grałyby” na sali przez godzinę.
+      onResult({ party: party.key, id, stop: true });
       showToast((error as Error).message);
     }
     setBusy(false);
@@ -72,7 +82,7 @@ export function CzolkoLocal({ party, view, silent, results, onResult, onDone }: 
   if (!match) return <Pick view={view} silent={silent} busy={busy} toast={toast} onStart={start} onBack={onDone} />;
   if (over) return <Result match={match} answer={results[match.id]} busy={busy} toast={toast} onAgain={() => start(rotate(match.people), match.state.deck)} onDone={leave} />;
   const stop = () => {
-    void stopLocal(party, match.id);
+    onResult({ party: party.key, id: match.id, stop: true });
     leave();
   };
   return <Play match={match} update={update} onStop={stop} />;

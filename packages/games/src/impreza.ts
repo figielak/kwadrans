@@ -257,6 +257,8 @@ export const PARTY_ACTIONS = {
   invite: z.object({ member, table: z.string() }),
   local: z.object({
     game: z.literal("czolko"),
+    /** Numer nadany przez telefon; starsza strona go nie wysyła. */
+    id: z.string().regex(/^[0-9a-f]{24}$/).optional(),
     people: z.array(member).min(LOCAL_MIN).max(LOCAL_MAX).refine((ids) => new Set(ids).size === ids.length),
   }),
   localResult: z.union([

@@ -346,6 +346,17 @@ describe("jeden telefon", () => {
     expect((await begin(code, ala, [3, 4, 5])).status).toBe(200);
     expect(stats.impreza.matches(id)).toBe(0);
   });
+  it("numer nadany przez telefon: powtórzony start to ta sama partia, a przerwać ją można bez odpowiedzi serwera", async () => {
+    const { code, ala } = await party("Ola", "Kuba");
+    const id = "ab".repeat(12);
+    const start = () => ala.post(`/${code}/local`, { game: "czolko", id, people });
+    expect(await start()).toMatchObject({ status: 200, json: { id } });
+    expect(await start()).toMatchObject({ status: 200, json: { id } });
+    expect((await ala.get(`/${code}/hall`)).json.tables).toHaveLength(1);
+    expect((await ala.post(`/${code}/local`, { game: "czolko", id: "x", people })).status).toBe(400);
+    expect((await ala.post(`/${code}/local/${id}`, { stop: true })).status).toBe(204);
+    expect((await begin(code, ala)).status).toBe(200);
+  });
   it("po końcu imprezy nie ma startu ani wyniku", async () => {
     const { code, ala, id } = await party("Ola", "Kuba");
     const { json } = await begin(code, ala);
