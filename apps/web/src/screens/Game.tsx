@@ -28,7 +28,7 @@ import { fetchRecords, watchLive, watchReact } from "../net.ts";
 import { decisionKey, harmedNow, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordPanel } from "./Records.tsx";
 import { eveningLine, heroResult, kampusByWealth, kampusReason, reducedMotion, resultModel, seriesHero, seriesLine, seriesTitle, shouldReveal, partyLine } from "./results.ts";
-import { myPhaseTitle, waitingTitle } from "./header.ts";
+import { myPhaseTitle, teamWaitingTitle, waitingTitle } from "./header.ts";
 import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionLayer, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
@@ -553,7 +553,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 >
                   {/* Zawody mieszczą się na 360×640 co do piksela, więc w Igrzyskach numer gry stoi nad tytułem w tym samym wierszu, co ikony. */}
                   {t?.cup && compact && <span className="label block text-xs leading-none">Igrzyska · {t.extra && gameNo === t.games.length ? "dogrywka" : `gra ${gameNo}/${t.games.length}`}</span>}
-                  {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0 ? waitingTitle(game.waitingFor.length) : status}
+                  {compact && !open && !myTurn && (simultaneous || !turnOf) && game.waitingFor.length > 0
+                    ? ((def.id === "tajniacy" && teamWaitingTitle((game.view as TajniacyView).phase)) || waitingTitle(game.waitingFor.length))
+                    : status}
                 </h1>
               )}
               {(reactable || view.phase === "playing") && (
