@@ -38,7 +38,7 @@ Tajniacy (`tajniacy`), a two-team word game for 4-6 people in an ordinary room a
   Cover 4, 5, 6, 7, 9 and 10 seats, conflicting captain claims, changing sides, confirmations, both starts, identical word order, exact 9/8/7/1 counts and serialized views including `""`. Check uncovered and covered clue matches, number bounds and every timeout.
   Verify first-guess pass refusal, voluntary stop after a hit, the extra guess, automatic turn change, each card type, both teams winning by each route, two agents confirming simultaneously, no secret after rematch, and termination under clock-only play.
   Accept: the targeted test fails only on the absent module. Keep these expectations fixed while implementing.
-- [ ] **37-03 Define team wins**
+- [x] **37-03 Define team wins**
   Tests first in `packages/games/src/core.test.ts`, then extend `GameResult` in `core.ts` with optional `winners?: PlayerId[]` and a shared winner-list helper for both result forms. Require distinct seated winners matching first place on a decided team result. Preserve ranking-only draws and old snapshots.
   Check the phase 40 result filter if present. Dropping a leaver must preserve team wins for the remaining winners and never promote a loser to winner on a draw.
   Accept: tests distinguish a team win, an individual win, a shared lead in an existing game, an all-player tie, a walkover and an aborted game.

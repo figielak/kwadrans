@@ -6,7 +6,21 @@ export type PlayerId = string;
 export type Rng = () => number;
 
 /** `places` (opcjonalne): miejsca z remisami, gdy `ranking` ma równe dalsze miejsca; bez pola miejsce to pozycja w `ranking`. */
-export type GameResult = { winner?: PlayerId; ranking?: PlayerId[]; places?: Record<PlayerId, number> };
+export type GameResult = {
+  winner?: PlayerId;
+  /** Wygrana drużynowa. Samo wspólne pierwsze miejsce może oznaczać remis. */
+  winners?: PlayerId[];
+  /** Przerwanie bez wyniku, gdy zabrakło decyzji graczy. */
+  stopped?: true;
+  ranking?: PlayerId[];
+  places?: Record<PlayerId, number>;
+};
+
+export function resultWinners(result: GameResult | null): PlayerId[] {
+  if (result?.winner) return [result.winner];
+  if (!result?.winners) return [];
+  return [...new Set(result.winners)].filter(id => result.places?.[id] === 1 && result.ranking?.includes(id));
+}
 
 /** Zaufane źródło z miejsca wywołania w serwerze, nigdy z treści ruchu klienta. */
 export type MoveContext = { source: "client" | "timeout" };
@@ -42,6 +56,8 @@ export interface GameDefinition<State, Move> {
    * Taka gra trzyma też miejsce rozłączonego do końca partii. Brak pola: wyjście kończy partię wszystkim.
    */
   leave?(state: State, player: PlayerId, rng: Rng): State;
+  /** Powrót po wyjściu, z zachowaniem wcześniejszej roli. */
+  rejoin?(state: State, player: PlayerId): State;
   /** Na kogo czekamy (ruch po kolei: jedna osoba; faza równoczesna: kilka); [] po końcu gry. */
   waitingFor(state: State): PlayerId[];
   /** Limit czasu tury; po nim platforma wykonuje timeoutMove za gracza. */
