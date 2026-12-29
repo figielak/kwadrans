@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.9.0",
+    title: "Bez filtra",
+    date: "2026-12-29",
+    changes: [
+      "Nowa gra dla 3-6 osób z czarnym humorem. Do pytania dobierasz najlepszą odpowiedź ze swoich sześciu kart",
+      "Sędzia odkrywa odpowiedzi po jednej i czyta je na głos. Tylko on widzi teksty, reszta słucha, więc grajcie w jednym pokoju albo na rozmowie głosowej",
+      "Po werdykcie wszyscy widzą zwycięską odpowiedź, a po chwili jej autora. Jego telefon zalewa jego kolor",
+      "Sędzią jest każdy po dwa razy. W Bez filtra zagracie też przy stole na Imprezie",
+    ],
+  },
+  {
     version: "2.8.0",
     title: "Tajniacy",
     date: "2026-12-29",
