@@ -20,7 +20,7 @@ export const MAX_WORDS = 60;
 export const LOCAL_MAX = 10;
 
 export type Move =
-  | { type: "start"; nonce: number; turn: number; tilt: boolean }
+  | { type: "start"; nonce: number; turn: number }
   | { type: "mark"; nonce: number; turn: number; index: number; hit: boolean }
   | { type: "undo"; nonce: number; turn: number; index: number }
   | { type: "take"; nonce: number; turn: number }
@@ -39,12 +39,11 @@ export interface State {
   turns: number;
   turn: number;
   phase: Phase;
-  tilt: boolean;
-  /** Kto ma przyciski w turze bez przechylania; null poza nią. */
+  /** Kto oznacza hasła w tej turze; null poza zgadywaniem i poprawkami. */
   clicker: PlayerId | null;
   /** Zakryta talia, następne hasło na początku; nigdy w widoku. */
   pile: string[];
-  /** Hasła tury: oznaczone, bieżące i następne, a od `check` tylko pokazane. */
+  /** Hasła tury do bieżącego; po cofnięciu także te, które już się pokazały. */
   words: string[];
   /** Zgadnięte (true) albo nie, po jednym na oznaczone hasło. */
   marks: boolean[];
@@ -69,11 +68,11 @@ export function scoreTurns(players: PlayerId[], turns: { guesser: PlayerId; coun
   return totals;
 }
 
-/** Dobiera do hasła bieżącego i następnego; pustą talię tasuje od nowa bez haseł tury. */
+/** Dobiera hasło bieżące; pustą talię tasuje od nowa bez haseł tury. */
 function deal(s: State, rng: Rng): State {
   const words = [...s.words];
   let pile = s.pile;
-  while (words.length < Math.min(s.marks.length + 2, MAX_WORDS)) {
+  while (words.length < Math.min(s.marks.length + 1, MAX_WORDS)) {
     if (pile.length === 0) pile = shuffle(DECKS[s.deck].filter((word) => !words.includes(word)), rng);
     words.push(pile[0]);
     pile = pile.slice(1);
@@ -92,13 +91,13 @@ function close(s: State, best: PlayerId | null): State {
     bonus: best === null ? 0 : bonusFor(count),
   };
   const last = s.turn === s.turns - 1;
-  return { ...s, history: [...s.history, record], turn: last ? s.turn : s.turn + 1, phase: last ? "over" : "ready", tilt: false, clicker: null, words: [], marks: [] };
+  return { ...s, history: [...s.history, record], turn: last ? s.turn : s.turn + 1, phase: last ? "over" : "ready", clicker: null, words: [], marks: [] };
 }
 
 const stamp = { nonce: z.number().int().min(0), turn: z.number().int().min(0) };
 const index = z.number().int().min(0).max(MAX_WORDS - 1);
 const moveSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("start"), ...stamp, tilt: z.boolean() }),
+  z.object({ type: z.literal("start"), ...stamp }),
   z.object({ type: z.literal("mark"), ...stamp, index, hit: z.boolean() }),
   z.object({ type: z.literal("undo"), ...stamp, index }),
   z.object({ type: z.literal("take"), ...stamp }),
@@ -125,7 +124,6 @@ export const czolko: GameDefinition<State, Move> = {
       turns: players.length * (players.length <= 5 ? 2 : 1),
       turn: 0,
       phase: "ready",
-      tilt: false,
       clicker: null,
       pile: shuffle(DECKS[deck], rng),
       words: [],
@@ -143,11 +141,11 @@ export const czolko: GameDefinition<State, Move> = {
       case "start":
         return s.phase === "ready" && mine;
       case "mark":
-        return s.phase === "play" && (s.tilt ? mine : player === s.clicker) && move.index === s.marks.length;
+        return s.phase === "play" && player === s.clicker && move.index === s.marks.length;
       case "undo":
         return s.phase === "play" && player === s.clicker && s.marks.length > 0 && move.index === s.marks.length - 1;
       case "take":
-        return s.phase === "play" && !s.tilt && !mine && player !== s.clicker;
+        return s.phase === "play" && !mine && player !== s.clicker;
       case "end":
         return fromClock && mine && (s.phase === "ready" || s.phase === "play");
       case "fix":
@@ -162,7 +160,7 @@ export const czolko: GameDefinition<State, Move> = {
   applyMove: (s, player, move, rng) => {
     switch (move.type) {
       case "start":
-        return deal({ ...s, phase: "play", tilt: move.tilt, clicker: move.tilt ? null : nextOf(s) }, rng);
+        return deal({ ...s, phase: "play", clicker: nextOf(s) }, rng);
       case "mark":
         return deal({ ...s, marks: [...s.marks, move.hit] }, rng);
       // Hasła odkryte po cofniętym zostają w `words`, więc wrócą w tej samej kolejności.
@@ -172,9 +170,9 @@ export const czolko: GameDefinition<State, Move> = {
         return { ...s, clicker: player };
       case "end": {
         if (s.phase === "ready") return close(s, null);
-        // Hasło przerwane przez czas zostaje jako niezgadnięte, a niepokazane następne wraca na wierzch talii.
-        const shown = Math.min(s.marks.length + 1, s.words.length);
-        return { ...s, phase: "check", words: s.words.slice(0, shown), pile: [...s.words.slice(shown), ...s.pile], marks: Array.from({ length: shown }, (_, i) => s.marks[i] ?? false) };
+        // Hasło przerwane przez czas zostaje jako niezgadnięte. Schowane przez cofnięcie przepada, bo stół już je widział.
+        const words = s.words.slice(0, s.marks.length + 1);
+        return { ...s, phase: "check", words, marks: words.map((_, i) => s.marks[i] ?? false) };
       }
       case "fix":
         return { ...s, marks: s.marks.map((hit, i) => (i === move.index ? move.hit : hit)) };
@@ -185,10 +183,10 @@ export const czolko: GameDefinition<State, Move> = {
     }
   },
 
-  // Hasło bieżące zna też zgadujący, bo to jego telefon je pokazuje (świadomy wyjątek, ZASADY-GIER §21); następne tylko on.
-  playerView: (s, player): View => {
+  // Hasło bieżące zna też zgadujący, bo to jego telefon je pokazuje (świadomy wyjątek, ZASADY-GIER §21).
+  playerView: (s): View => {
     const { pile, ...open } = s;
-    const words = s.phase === "play" && player !== guesserOf(s) ? s.words.slice(0, s.marks.length + 1) : s.words;
+    const words = s.phase === "play" ? s.words.slice(0, s.marks.length + 1) : s.words;
     return { ...open, words, guesser: guesserOf(s), totals: scoreTurns(s.players, s.history) };
   },
 

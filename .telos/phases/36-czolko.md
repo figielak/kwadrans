@@ -6,14 +6,13 @@ Czółko (`czolko`): one person holds the phone to their forehead and guesses th
 ## Done when
 - Rules and tests pass; tile and „Jak grać” card are in the lobby; every screen fits 360×640.
 - A match finishes in an ordinary room with 3 and 6 people, and on one phone at a party with 3 and 10; both party ways add points once.
-- The user has accepted the tilt on their own phone.
+- The user has accepted the game on real phones.
 
 ## Decisions
 - **Turn**: `ready` → `play` → `check`, then the next guesser. 3-5 people guess twice each, 6-10 once, so a match has 6-10 turns and lasts about 9-15 minutes.
 - **Points**: 1 per guessed word for the guesser. In `check` the guesser names the best clue giver, who gets half of the turn's words, rounded up. Reason: with points only for the guesser, bad clues would pay off. Highest total wins; a tie is shared and has no winner.
 - **Passing** costs nothing but time, and a passed word does not come back.
-- **Tilt**: screen towards the floor = guessed, towards the ceiling = pass. Measured as the vertical part of the screen's normal, `cos(beta)·cos(gamma)`: over 0.64 (about 40°) counts, back under 0.35 (about 20°) arms the next one, at least 700 ms between marks. It works the same for both ways of holding the phone.
-- **No sensor or no permission** (`start { tilt: false }`): two large buttons on the clue givers' phones, first tap wins; on one phone the same buttons lie on its screen.
+- **Marking** (user, 2026-12-29): no tilt. The next guesser marks every word (`clicker`), can undo the last one, and another clue giver takes over (`take`) when they disconnect. Tilt was built and removed: it needs HTTPS and permission, and one person with undo replaces it. Tasks below that mention tilt or a sensor no longer apply.
 - **Mistakes are fixed in `check`**, visible to everybody: the guesser can switch any word shown in this turn, also the last one that time cut off. This replaces any argument with the sensor.
 - **Limits**: `ready` 45 s (timeout: the turn is skipped with 0), `play` 63 s (3 s countdown on the client + 60 s), `check` 30 s (timeout: words stay as marked, nobody gets the bonus).
 - **Secrecy, a deliberate exception**: during `play` the guesser's phone must receive the word, because it shows it to the others. It also gets the next one, so a slow network never delays a change. Nobody else gets the next word, and nobody gets any word in `ready`.
