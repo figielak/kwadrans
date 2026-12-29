@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 37-tajniacy
-Task: 37-16
-Next: 37-16 Verify privacy and recovery over the network
+Task: 37-17
+Next: 37-17: user plays Tajniacy first, then fix remarks and close the phase
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->

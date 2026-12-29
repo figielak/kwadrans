@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.8.0",
+    title: "Tajniacy",
+    date: "2026-12-29",
+    changes: [
+      "Podzielcie się na dwie drużyny i wybierzcie szefów wywiadu. Na wspólnej planszy czeka 25 haseł, a klucz znają tylko szefowie",
+      "W pokoju zagrają 4-6 osób. Na Imprezie otworzycie też duży stół do Tajniaków dla maksymalnie 10 osób",
+      "Wygrana liczy się każdemu w zwycięskiej drużynie, także szefowi",
+      "Na sali imprezy pierwsze dotknięcie po czyimś przyjściu już nie przepada",
+    ],
+  },
+  {
     version: "2.7.0",
     title: "Czółko",
     date: "2026-12-29",
