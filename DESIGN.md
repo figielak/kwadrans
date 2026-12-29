@@ -199,7 +199,7 @@ Siła efektu rośnie z kartą: ocena tylko uderza w stos, karta z efektem daje p
 Moje zagrania z rzędu bez dobierania liczy pigułka „Seria” (od 3).
 Nad ręką jedna linia mówi, co zrobi uniesiona karta, a wybór przedmiotu i osoby zastępuje rząd przycisków w tym samym miejscu, z krokiem wstecz.
 
-Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko, Tajniacy); plansze i gry na czas zostają płaskie.
+Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, Memory, Poprawka, Czółko, Tajniacy, Bez filtra); plansze i gry na czas zostają płaskie.
 
 ### 3.4a Czółko: karta na czole
 
@@ -218,6 +218,11 @@ Nad planszą dwie karty drużyn: ta z turą jest w pełnym kolorze, druga na `su
 Składy to dwie teczki: nagłówek z postacią, puste miejsce szefa z przerywanym obrysem, pod nim agenci. Potwierdzenie leży w tacy.
 Siła ruchu rośnie z wagą zdarzenia: wybór karty tylko ją unosi, trafienie odsuwa sąsiednie karty, agent rywala trzęsie planszą, a koniec partii ma własną odsłonę (hasło, karta agenta, zalanie kolorem, tytuł; około 1,1 s, taca działa od początku).
 Wynik zaczyna karta w kolorze zwycięskiej drużyny z postacią, powodem i hasłem, które rozstrzygnęło; pod nią dwa składy, szef z koroną pierwszy.
+
+### 3.4c Bez filtra: anonimowe pary
+
+Pytanie zostaje pod ręką podczas przewijania. Ręka ma dwie kolumny papierowych kart z pełnym tekstem, po wyborze odpowiedź widać przy przycisku w tacy. Po zagraniu swoją kartę nadal widzi jej autor, a stół widzi licznik.
+Sędzia wybiera spośród jednakowych, ponumerowanych papierowych kart. Pierścień wybranej odpowiedzi ma kolor tuszu. Przy odsłonie zostaje wygrana para z autorem i punktem albo informacja o braku werdyktu.
 
 ### 3.5 Wynik po partii
 

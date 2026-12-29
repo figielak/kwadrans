@@ -391,6 +391,17 @@ html {
       0 0 30px color-mix(in srgb, var(--pc) 55%, transparent);
   }
 
+  /* Bez filtra: na karcie w ręce obrys gracza, na anonimowej odpowiedzi neutralny tusz. */
+  .bez-filtra-selected {
+    outline: 2px solid var(--pc, var(--color-paper-ink));
+    outline-offset: -3px;
+  }
+
+  /* Punkt w Bez filtra wpada po werdykcie; sama odpowiedź jest czytelna od razu. */
+  .bez-filtra-point {
+    animation: row-in 0.22s var(--ease-settle);
+  }
+
   /* Tajniacy: karta agenta na odkrytym haśle, kolor daje `--spy`; ta sama grubość co papier pod nią. */
   .spy-cover {
     border-radius: var(--radius-card);

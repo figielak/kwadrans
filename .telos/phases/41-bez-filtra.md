@@ -34,29 +34,29 @@ Bez filtra, an original Polish dark-humour card game for 3-6 players in rooms an
   In packages/games/src/bez-filtra-deck.ts write 40 original prompts and 120 answers with stable IDs. Include short and long punchlines and local references understandable outside the group.
   Accept: read a seeded six-seat deal aloud, review every prompt with unrelated answers and replace duplicates, forced grammar and repetitive jokes.
 
-- [ ] **41-05 Implement dealing and submission**
+- [x] **41-05 Implement dealing and submission**
   In packages/games/src/bez-filtra.ts define state, constants, moveSchema, setup, validateMove and simultaneous play. Use core.ts helpers and the supplied rng. Persist card IDs and the shuffled ballot.
   Accept: setup, submission and validation cases pass, and the last submission alone opens judging.
 
-- [ ] **41-06 Implement verdicts and private views**
+- [x] **41-06 Implement verdicts and private views**
   Complete applyMove, turn, timeoutMove, waitingFor, playerView and isOver in the same module. Filter by allowlist. Handle exits per 41-01 and keep other hands hidden even after results.
   Accept: the focused suite passes unchanged, including a full timeout game and a JSON round trip during judging.
 
-- [ ] **41-07 Register the game and check room delivery**
+- [x] **41-07 Register the game and check room delivery**
   Add exports, GAMES and PARTY_GAME_IDS in packages/games/src/index.ts and update registry tests. Update KONCEPT.md §§2.2 and 2.7. Keep existing seat limits.
   Test apps/server/src/LobbyRoom.ts viewFor and restore through room tests, including public waiting data and party TV. Check the actual messages for card IDs, submission order and owner hints.
   Accept: pnpm test covers room and party eligibility, private hands, stable ballot order after restart and no private data on TV.
 
-- [ ] **41-08 Build the hand and waiting screen**
+- [x] **41-08 Build the hand and waiting screen**
   In apps/web/src/games/BezFiltra.tsx keep the prompt visible, preview a selected pair and confirm once in StickyBar. Show the locked answer to its owner and progress to the table.
   Accept: longest texts are readable at 360×640 with 48 px targets. Refresh restores a submitted card. Judge and spectator have no hand controls.
 
-- [ ] **41-09 Build judging and reveal**
+- [x] **41-09 Build judging and reveal**
   In BezFiltra.tsx display the same neutral numbered answers to everyone, with confirmation only for the judge. Show the winning pair, author and score change or a missed verdict.
   Use apps/web/src/index.css and shared vibration patterns per DESIGN.md and ZASADY.md §§4-5.
   Accept: no colour, motion or ordering hints at authorship. Reduced motion and refresh preserve the outcome.
 
-- [ ] **41-10 Connect lobby and results**
+- [x] **41-10 Connect lobby and results**
   In apps/web/src/screens/ wire Game.tsx including phase timers, scores and ResultDetails, Lobby.tsx icon and description, scenes.tsx and howToPlay.ts. Explain scoring, timeouts and tone in Polish.
   Accept: pnpm typecheck and pnpm test pass. Lobby, help, results, shared places and rematch agree with the rules.
 
