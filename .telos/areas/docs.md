@@ -1,4 +1,4 @@
-<!-- telos-area: commit 2bd0bf149ff67ec3556109719520835888b99758 · 2026-12-29 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
+<!-- telos-area: commit 07b75c9ea80751c5575d8b362ede2837b2593825 · 2026-12-29 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -11,7 +11,6 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `DESIGN.md` — visual style; `README.md` — dev and deploy
 - `POMYSLY-NA-GRY.md` — game ideas; a finished one becomes a short „Zrobione” link. `.agents/skills/` and `skills-lock.json` — installed agent skills
 - `design/przebudowa/` — interface rebuild (31): audits, `lista.md` (accepted changes), `spis.md` (screen states), `skrypt/` (screenshots and behaviour checks); `zrzuty/` is not in git
-- `.claude/memory/` — hosting, Kampus Tour economy, dev-server habit
 
 ## Invariants
 - On conflict the sources win over `.telos/` and over each other in this order: KONCEPT, ZASADY-GIER, ZASADY, DESIGN (ZASADY wins over DESIGN).
@@ -22,14 +21,14 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `DESIGN.md` is style G "Ciepłe drewno" (20-14, replaced the mockup folder `design/`, removed): §2 is the only token and radius catalogue, §6 lists exceptions (dense boards, content colours in `games/colors.ts`, off-scale radii, Statki, Kampus 2.5D, wide report) and layouts to keep.
 - `ZASADY.md` §4-5 speak of the tray (`StickyBar`), Bricolage Grotesque and Martian Mono; tests read `DESIGN.md` and `ZASADY.md` strings, so a rewrite keeps the tested phrases.
 - Phase 21 wrote the result screen, Home order, reward and mini-game tray into KONCEPT §1/§3, DESIGN §3.1/§3.2/§3.5 and ZASADY §4-5; `FORMAT` now lives in `apps/web/src/screens/format.ts` (21-09).
-- Phase files 18-22, the checklists of phases 20 and 22 and the plans of dropped games live in git at `9107dc5`; the screenshots were deleted.
-- Audit M1 (phases 01-05) lives in git at `fb0f5d2`; the post-audit digests (audit summary, proposals, games digest, lessons) were archived in git when telos moved to areas.
+- Old phase files and plans: git `9107dc5` (18-22), audit M1 `fb0f5d2`.
+- Czółko (36) is `ZASADY-GIER.md` §21 and Tajniacy (37) §22; paper outside card games is allowed only for Czółko (`DESIGN.md` §3.4a).
 - Texts of public pages are plain: what you do in the game, no slogans
 
+
 ## Rejected
-- Game drafts in `plany/` — rules live only in `ZASADY-GIER.md`.
+- Game drafts in `plany/`; rules live in `ZASADY-GIER.md`.
 
 ## Pitfalls
 - Na ryby is described in `ZASADY-GIER.md` §19 and `KONCEPT.md` §2.6 (a game without a room); its look in `DESIGN.md` §2.
 - `design/przebudowa/skrypt/*.mjs` test the built client, so run `pnpm --filter web build` first; two scripts at once need different `PORT0`. Screenshots show only the state after animations.
-- Old code maps and drafts can be outdated; the documents win.

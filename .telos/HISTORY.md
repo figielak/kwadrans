@@ -26,6 +26,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-29 phase 36: closed 36-czolko: build, types, tests pass; a 3-person room match and a 10-person one-phone match finished, points reached the party table, tile and card in lobby, screens fit 360x640; real-phone acceptance not confirmed
 - 2026-12-29 remove 36: Czółko: tilting the phone removed on the user's decision; it needs HTTPS and permission and one marking person with undo replaces it; last code: 4dc2470
 - 2026-12-29 phase 39: closed 39-promocja: /gry and 8 static pages, sitemap live in production, rude nicks refused and hiding command, 80 rooms after a test on the Pi, visits and matches per page in the report; build, types and tests pass
 - 2026-12-27 phase 35: closed 35-impreza: 30 people at 6 tables with 36 matches and a restart agree with an independent sum (impreza.load.test.ts); a whole evening in the browser with the TV, a restart and the admin gone passes; peak 128 MB; ordinary room and solo unchanged; version 2.5.1
@@ -55,4 +56,3 @@
 - 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md
 - 2026-12-21 remove 09: Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md
 - 2026-12-19 phase 22: closed 22-uklad-gier-glownych: 13 gier głównych ze zrzutami 360×640 przed i po (2 i 4-6 osób), 138 zrzutów po przyjętych przez użytkownika, trzy drobiazgi poprawione, pnpm typecheck, test i build bez błędów, wersja 1.8.0 na gałęzi
-- 2026-12-17 phase 21: closed 21-uklad-platformy: zrzuty 360×640 Home (nowy, stały gracz), lista mini-gier, wynik solo/pokój/nowy rekord/pierwszy wynik/obserwator przyjęte przez użytkownika; każda liczba wyniku raz w jednostce FORMAT; typecheck, test i build bez błędów

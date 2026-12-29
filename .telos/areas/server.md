@@ -2,17 +2,17 @@
 # server
 
 ## Purpose
-Colyseus room, SQLite stats, records, match history and Na ryby, HTTP API.
+Colyseus room, SQLite, HTTP API.
 
 ## Entry points
-- `apps/server/src/index.ts` — boot: `restoreRooms` before listening, then stale parties, `maxPayload` 32 KB, routes
-- `apps/server/src/LobbyRoom.ts:150` `saveRooms`, `:156` `restoreRooms`, `:190` `partyTables`, `:194` `closePartyTables`
-- `apps/server/src/LobbyRoom.ts:295` — `onCreate` and message handlers
-- `apps/server/src/LobbyRoom.ts:538` `openParty`, `:593` `snapshot`, `:630` `restore`, `:738` `partyAuth`, `:779` `takeOver`
-- `apps/server/src/LobbyRoom.ts:1047` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1171` `finish`, `:1233` `score` (party points)
-- `apps/server/src/LobbyRoom.ts:1266` `measure`, `:1310` `countEntry`, `:1344` `viewFor` (per-player view)
-- Impreza: `apps/server/src/impreza.ts` `openImpreza`, `imprezaApi.ts` `imprezaRouter`; `http.ts` `limiter`, `ipOf`
-- Tests: `roomHarness.ts` (sockets), `impreza.load.test.ts` (whole party)
+- `apps/server/src/index.ts` — boot: `restoreRooms` before listening, routes
+- `apps/server/src/LobbyRoom.ts:153` `saveRooms`, `:159` `restoreRooms`, `:193` `partyTables`, `:197` `closePartyTables`
+- `apps/server/src/LobbyRoom.ts:301` — `onCreate` and message handlers
+- `apps/server/src/LobbyRoom.ts:553` `openParty`, `:609` `snapshot`, `:646` `restore`, `:755` `partyAuth`, `:805` `takeOver`
+- `apps/server/src/LobbyRoom.ts:1109` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1236` `finish`, `:1305` `score` (party points)
+- `apps/server/src/LobbyRoom.ts:1338` `measure`, `:1382` `countEntry`, `:1416` `viewFor` (per-player view)
+- Impreza: `apps/server/src/impreza.ts` `openImpreza`, `imprezaApi.ts` `imprezaRouter`
+- Tests: `roomHarness.ts`, `impreza.load.test.ts`
 - `apps/server/src/stats.ts` — `openStats`: wins, records, record matches, `rooms` table
 - `apps/server/src/ryby.ts` `openRyby`, `rybyApi.ts` `rybyRouter`; `rybyZawody.ts` `openContest`
 - `apps/server/src/history.ts` — `openHistory`: history, profile, report, daily ranking, duels, `entry` (table `page_entries`)
@@ -25,18 +25,20 @@ Colyseus room, SQLite stats, records, match history and Na ryby, HTTP API.
 - A room closed by the server records no match; a history write error never changes the end of a match.
 
 ## Decisions
-- Daily challenge (19): only the first started attempt from the tile gets the shared layout and `matches.daily = 1`.
 - Igrzyska (29) are a tournament with `cup` and the pool `ZAWODY_IDS`.
-- New history columns are added by `PRAGMA table_info`, not `user_version`.
-
-- Contest (28): fish of a cast come from `sha256` of the secret of the week, never from a public seed; answers carry `me`, not profile ids.
+- New history columns are added by `PRAGMA table_info`.
+- Contest (28): fish come from `sha256` of a weekly secret; answers carry `me`, not profile ids.
 - Impreza (35): a party is data above ordinary rooms, a table is a `LobbyRoom` with `party`; hall and TV poll over HTTP. A finished match is saved at once (`saveNow`), so it counts once.
+- One-phone Czółko (36): matches live only in memory (`locals` in `imprezaApi.ts`); the phone numbers them and resends result or stop, and the result is accepted after a restart.
 - Entry source (39) is the public page; matches count in the first room opened after it.
 
+
 ## Rejected
-- Direct `zod` dependency in `apps/server` — second `@colyseus/core` copy, "seat reservation expired".
+- `user_version` migrations
 
 ## Pitfalls
+- A direct `zod` dependency here loads a second `@colyseus/core`.
+- A held seat is decided when the 10 minutes expire, not at the disconnect: the match may start after the phone dropped (36-13).
 - Restored seats never pass through Colyseus `_onLeave`: `restore` must lower the head count and call `unlock` itself, or a nearly full room stays locked (35-14).
 - Colyseus answers every origin with credentials allowed, so `rybyRouter` strips those headers and refuses other sites (27-07).
 - The Na ryby code works as a password: never in logs or URLs; the database holds only hashes of device keys.

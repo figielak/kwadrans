@@ -1,4 +1,4 @@
-<!-- telos-area: commit 2bd0bf149ff67ec3556109719520835888b99758 · 2026-12-29 · paths: apps/web/src/gry/, apps/web/vite.gry.ts -->
+<!-- telos-area: commit 07b75c9ea80751c5575d8b362ede2837b2593825 · 2026-12-29 · paths: apps/web/src/gry/, apps/web/vite.gry.ts -->
 # web-pages
 
 ## Purpose

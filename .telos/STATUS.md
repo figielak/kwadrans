@@ -2,8 +2,8 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 37-tajniacy
-Task: 37-11
-Next: 37-11 Build team selection
+Task: 37-16
+Next: 37-16 Verify privacy and recovery over the network
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 36 closed: Czółko in rooms, at party tables and on one phone, with card-on-forehead screens
 - 39 closed: public game pages, server limits and entry counter
 - 39-06 done: visits and matches of each game page in /statystyki
-- 39-03 done: sitemap.xml, robots.txt and the link to /gry in the Home header
