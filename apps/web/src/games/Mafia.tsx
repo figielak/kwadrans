@@ -1,12 +1,15 @@
 import { type LobbyPlayer, MAFIA_ACTIONS, type MafiaRole, type MafiaView as View, mafiaBestNose, mafiaCardCount, mafiaCount, mafiaPlayed } from "@kwadrans/games";
-import { Barricade, Cards, Check, FirstAidKit, Fingerprint, House as HouseIcon, type Icon, Knife, MagnifyingGlass, MoonStars, NumberCircleTwo, Scales, ShieldCheck, SpeakerSlash, Sun, X } from "@phosphor-icons/react";
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { Barricade, Bell, BellSlash, Cards, Check, FirstAidKit, Fingerprint, House as HouseIcon, type Icon, Knife, MagnifyingGlass, NumberCircleTwo, ShieldCheck, SpeakerSlash, Sun, X } from "@phosphor-icons/react";
+import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
+import { useAwake } from "../screens/awake.ts";
 import { calm } from "../screens/motion.ts";
-import { Sheet, StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
+import { Sheet, StickyBar, TrayNote } from "../screens/ui.tsx";
 import { useHarm, VIBRATE } from "../vibrate.ts";
 import { MAFIA_SKY as sky } from "./colors.ts";
 import { announce, KARTY, resultText } from "./mafiaKarty.ts";
+import { play, setSound, soundOn, unlockSound } from "./mafiaSound.ts";
+import { hourOf, nameSize, Sky, Town } from "./MafiaTown.tsx";
 
 const ROLES: Record<MafiaRole, { name: string; many: string; icon: Icon; task: string }> = {
   mafia: { name: "Mafia", many: "Mafia", icon: Knife, task: "Nocą wskaż, kto ma odpaść. W dzień udawaj miasto." },
@@ -23,6 +26,10 @@ interface Props {
   players: LobbyPlayer[];
   canMove: boolean;
   onMove: (move: object) => void;
+  /** Trwa odsłona i nikt jeszcze nie wie, kto odpadł: wibracja czeka razem z imieniem. */
+  hush?: boolean;
+  /** Czas z ostatniej wiadomości serwera; w rozmowie jest największą rzeczą na ekranie. */
+  clock: { msLeft: number | null };
 }
 
 /** Karta odkryta tylko pod palcem: puszczenie, wyjście z aplikacji i zmiana karty przeglądarki od razu ją zakrywają. */
@@ -77,7 +84,7 @@ function usePeek() {
   };
 }
 
-export function Mafia({ view: v, me, players, canMove, onMove }: Props) {
+export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clock }: Props) {
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
   const mine = players.find((p) => p.id === me)?.color;
   const send = (type: string, extra = {}) => onMove({ type, ...extra, nonce: v.nonce, rev: v.rev });
@@ -92,7 +99,7 @@ export function Mafia({ view: v, me, players, canMove, onMove }: Props) {
   }, [peek.open]);
   const seated = !!v.role;
   const alive = v.alive.includes(me);
-  useHarm(seated && !alive ? "out" : null);
+  useHarm(seated && !alive && !(hush && v.log.at(-1)?.out === me) ? "out" : null);
   // Karta zagrana na mnie: raz, u poszkodowanej osoby, a cały stół i tak widzi ogłoszenie.
   const hit = v.plays.findLast((p) => (p.card === "steal" || p.card === "silence") && p.targets.includes(me));
   useHarm(hit ? `${hit.day}:${hit.card}` : null);
@@ -100,24 +107,32 @@ export function Mafia({ view: v, me, players, canMove, onMove }: Props) {
   useEffect(() => {
     if (v.phase !== "day" || !alive) cardSheet.current?.close();
   }, [v.phase, alive]);
-  const fresh = useFresh(v.players.filter((id) => !v.alive.includes(id)));
+  useAwake(v.phase !== "over");
+  const heard = useRef(v.rev);
+  useEffect(() => {
+    if (heard.current === v.rev) return;
+    heard.current = v.rev;
+    if (v.phase === "night") play("night");
+  }, [v.rev]);
 
   if (v.phase === "over") return <History v={v} nick={nick} />;
 
   if (v.phase === "deal") {
     return (
       <>
-        <Banner v={v} nick={nick} />
+        <Sky hour="night" />
+        <Heading v={v} nick={nick} />
         {seated ? (
-          <button type="button" className="relative mx-auto mt-2 min-h-72 w-64 touch-none select-none" aria-label="Przytrzymaj, żeby zobaczyć swoją kartę" {...peek.props}>
-            {peek.open ? <Face v={v} nick={nick} /> : <Back label="Przytrzymaj, żeby zobaczyć" />}
+          <button type="button" className="relative mx-auto mt-auto h-72 w-64 touch-none rounded-tile border-2 border-line-2 bg-raised select-none" aria-label="Przytrzymaj, żeby zobaczyć swoją kartę" {...peek.props}>
+            {peek.open ? <Role v={v} nick={nick} className="absolute inset-x-0 top-0 p-4" /> : <span className="absolute inset-x-0 top-10 px-6 text-lg leading-snug font-bold">Osłoń kartę dłonią i przytrzymaj</span>}
+            <Fingerprint size={64} className="absolute inset-x-0 bottom-5 mx-auto text-fg-muted" aria-hidden />
           </button>
-        ) : <p className="py-8 text-center text-fg-muted">Gracze sprawdzają swoje karty.</p>}
-        <StickyBar className="mt-auto">
+        ) : <p className="py-8 text-center">Gracze sprawdzają swoje karty.</p>}
+        <StickyBar>
           {canMove && seen ? (
             <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Znam swoją rolę</button>
           ) : (
-            <TrayNote>{!seated ? "Oglądasz. Ról nie widać" : canMove ? "Najpierw zajrzyj do karty, tak by nikt nie widział" : "Czekamy, aż wszyscy zajrzą"}</TrayNote>
+            <TrayNote>{!seated ? "Oglądasz. Ról nie widać" : canMove ? "Najpierw zajrzyj do karty" : "Czekamy, aż wszyscy zajrzą"}</TrayNote>
           )}
         </StickyBar>
       </>
@@ -129,7 +144,6 @@ export function Mafia({ view: v, me, players, canMove, onMove }: Props) {
   const tally = v.phase === "verdict" && last?.type === "vote" ? last.tally : null;
   // Niedozwolony cel mówi o sobie dopiero po dotknięciu: przygaszone pole zdradzałoby wspólnika sąsiadowi.
   const blocked = chosen !== null && (v.phase === "night" ? (v.role === "doctor" ? chosen === v.guarded : chosen === me || !!v.partners?.includes(chosen)) : chosen === me);
-  const big = v.players.length <= 9;
   const voting = v.phase === "vote" || v.phase === "runoff";
   const today = (card: "silence" | "immunity" | "double" | "barricade", day = v.day) => mafiaPlayed(v, card, day);
   const muted = voting && !!today("silence")?.targets.includes(me);
@@ -147,58 +161,35 @@ export function Mafia({ view: v, me, players, canMove, onMove }: Props) {
   };
   return (
     <>
-      <Banner v={v} nick={nick} />
-      <div className="relative">
-        <ul className="grid grid-cols-3 gap-1.5" aria-label="Osoby w grze">
-          {v.players.map((id) => {
-            const living = v.alive.includes(id);
-            const color = players.find((p) => p.id === id)?.color ?? "var(--color-line-2)";
-            const open = picking && living && (v.phase !== "runoff" || v.tied.includes(id)) && !(voting && id === immune);
-            const dim = !living || (voting && id === immune) || (v.phase === "runoff" && !v.tied.includes(id));
-            const votes = tally?.[id];
-            const done = v.phase !== "night" && v.done.includes(id);
-            const body = (
-              <>
-                <Home color={color} lit={living} className={big ? "w-9" : "w-7"} />
-                <span className={`min-w-0 leading-tight font-semibold wrap-anywhere ${big ? "line-clamp-1 text-sm" : "line-clamp-2 flex-1 text-xs"} ${living ? "" : "line-through"}`}>{nick(id)}{id === me && " (ty)"}</span>
-                {!living && <span className={`text-[11px] text-fg-muted ${big ? "" : "sr-only"} ${fresh.isNew(id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>poza grą</span>}
-                {effects(id).length > 0 && (
-                  <span className="absolute top-1 left-1 flex flex-col gap-0.5">
-                    {effects(id).map(([Mark, label]) => <Mark key={label} size={16} weight="fill" className="rounded-full bg-bg p-px text-fg" aria-label={label} />)}
-                  </span>
-                )}
-                {votes !== undefined && (
-                  <span role="img" aria-label={plural(votes, "głos", "głosy", "głosów")} className="absolute -top-1 -right-1 grid h-6 min-w-6 animate-[stone-pop_0.35s_ease-out] place-items-center rounded-full bg-fg px-1.5 font-mono text-xs font-bold text-bg tabular-nums">{votes}</span>
-                )}
-                {!tally && done && living && <Check size={14} weight="bold" className="absolute top-1 right-1 text-success" aria-label="gotowe" />}
-              </>
-            );
-            const box = `relative flex h-full w-full items-center rounded-chip ${big ? "min-h-20 flex-col justify-center gap-1 px-1 py-1.5 text-center" : "min-h-13 gap-1.5 px-1.5 text-left"} ${living ? "bg-surface" : ""} ${dim ? "opacity-55" : ""}`;
-            return (
-              <li key={id} className="min-w-0">
-                {open ? (
-                  <button type="button" className={`${box} press`} aria-pressed={chosen === id} style={chosen === id ? { boxShadow: `0 0 0 3px ${mine}` } : undefined}
-                    onClick={() => {
-                      navigator.vibrate?.(VIBRATE.place);
-                      setChoice(chosen === id ? null : { rev: v.rev, id });
-                    }}>
-                    {body}
-                  </button>
-                ) : <div className={box}>{body}</div>}
-              </li>
-            );
-          })}
-        </ul>
-        {peek.open && (
-          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
-            <div className="w-64"><Face v={v} nick={nick} /></div>
-          </div>
-        )}
-      </div>
+      <Sky hour={hourOf(v.phase)} mute={seated && !alive} />
+      <Heading v={v} nick={nick} />
+      {v.phase === "day" && <Clock clock={clock} />}
+      <Town v={v} me={me} players={players} hour={hourOf(v.phase)} tally={tally} className={`${v.phase === "day" ? "mx-auto w-full max-w-80" : ""} ${seated && !alive ? "brightness-75 grayscale" : ""}`}
+        dim={(id) => (voting && id === immune) || (v.phase === "runoff" && !v.tied.includes(id))}
+        pick={picking ? {
+          open: (id) => v.alive.includes(id) && (v.phase !== "runoff" || v.tied.includes(id)) && !(voting && id === immune),
+          chosen,
+          onPick: (id) => {
+            navigator.vibrate?.(VIBRATE.place);
+            setChoice(chosen === id ? null : { rev: v.rev, id });
+          },
+        } : undefined}
+        marks={(id) => (
+          <>
+            {effects(id).length > 0 && (
+              <span className="absolute top-0 left-0 flex flex-col gap-0.5">
+                {effects(id).map(([Mark, label]) => <Mark key={label} size={18} weight="fill" className="rounded-full bg-bg p-0.5 text-fg" aria-label={label} />)}
+              </span>
+            )}
+            {!tally && v.phase !== "night" && v.done.includes(id) && v.alive.includes(id) && <Check size={18} weight="bold" className="absolute top-0 right-0 rounded-full bg-bg p-0.5 text-success" aria-label="gotowe" />}
+          </>
+        )} />
       <StickyBar className="mt-auto">
+        {/* Rola uchyla się tuż nad kciukiem, ciemna i drobna: drugą dłonią da się ją osłonić, a z boku nie świeci. */}
+        {peek.open && <Role v={v} nick={nick} className="pointer-events-none absolute bottom-full left-4 z-20 mb-2 w-60 rounded-tile border border-line-2 bg-bg p-4" />}
         {seated && (
-          <button type="button" className="relative h-13.5 w-13.5 shrink-0 touch-none select-none" aria-label="Przytrzymaj, żeby zobaczyć swoją kartę" {...peek.props}>
-            <Back small />
+          <button type="button" className="grid h-13.5 w-13.5 shrink-0 touch-none place-items-center rounded-btn border-2 border-line-2 bg-raised select-none" aria-label="Przytrzymaj, żeby zobaczyć swoją kartę" {...peek.props}>
+            <Fingerprint size={28} className="text-fg-muted" aria-hidden />
           </button>
         )}
         {/* Ten przycisk ma w rozmowie każdy żywy, także bez karty, więc nie zdradza, kto ją dostał. */}
@@ -209,14 +200,14 @@ export function Mafia({ view: v, me, players, canMove, onMove }: Props) {
         )}
         <div className="min-w-0 flex-1">
           {!seated ? <TrayNote>Oglądasz. Ról nie widać</TrayNote>
-            : !alive ? <TrayNote>Jesteś poza grą. Patrz w ciszy i nie zdradzaj roli</TrayNote>
+            : !alive ? <TrayNote>Poza grą. Nie zdradzaj roli</TrayNote>
             : muted ? <TrayNote>Uciszenie: dziś nie głosujesz</TrayNote>
             : !canMove ? <TrayNote>{v.phase === "day" ? "Czekamy, aż reszta będzie gotowa" : v.phase === "verdict" ? "Zaraz zapadnie noc" : "Wybór oddany"}</TrayNote>
             : v.phase === "day" ? <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Możemy głosować</button>
             : v.phase === "verdict" ? <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Dalej</button>
             : chosen === null ? <TrayNote>Wskaż jedną osobę</TrayNote>
             : blocked ? <TrayNote>Tej osoby teraz nie możesz wskazać</TrayNote>
-            : <button type="button" className="btn w-full" style={primary} onClick={() => send("pick", { target: chosen })}><span className="truncate">{v.phase === "night" ? "Wskazuję" : "Głosuję"}: {nick(chosen)}</span></button>}
+            : <button type="button" className="btn w-full" style={primary} aria-label={`Potwierdź: ${nick(chosen)}`} onClick={() => send("pick", { target: chosen })}>Potwierdź</button>}
         </div>
       </StickyBar>
       <Sheet dialogRef={cardSheet} label="Karta akcji">
@@ -278,74 +269,86 @@ function ActionCard({ v, me, nick, primary, onPlay, onClose }: { v: View; me: st
   );
 }
 
-/** Pora dnia i to, co się właśnie stało. Ten sam tekst u wszystkich, więc nie zdradza roli. */
-function Banner({ v, nick }: { v: View; nick: (id: string) => string }) {
+/** Dzwon miasteczka: domyślnie milczy. Na stole wystarczy jeden telefon z dźwiękiem. */
+function SoundBell() {
+  const [on, setOn] = useState(soundOn);
+  // Po odświeżeniu przeglądarka znowu czeka na dotknięcie, zanim wpuści dźwięk.
+  useEffect(() => {
+    if (!on) return;
+    addEventListener("click", unlockSound, { once: true });
+    return () => removeEventListener("click", unlockSound);
+  }, [on]);
+  const Mark = on ? Bell : BellSlash;
+  return (
+    <button type="button" className="tap -mt-1 -mr-2 grid size-12 shrink-0 place-items-center" aria-label="Dźwięk" aria-pressed={on}
+      onClick={() => {
+        if (!on) unlockSound();
+        setSound(!on);
+        setOn(!on);
+      }}>
+      <Mark size={22} weight={on ? "fill" : "regular"} aria-hidden />
+    </button>
+  );
+}
+
+/** Co się właśnie stało i co teraz robić. Ten sam tekst u wszystkich, więc nie zdradza roli. */
+function Heading({ v, nick }: { v: View; nick: (id: string) => string }) {
   const last = v.log.at(-1);
-  const out = last?.out ? `Odpada ${nick(last.out)}` : null;
+  const out = last?.out ? nick(last.out) : null;
   const n = v.players.length;
   const today = v.plays.filter((p) => p.day === v.day);
   const amnesty = v.phase === "night" ? mafiaPlayed(v, "amnesty", v.day - 1) : undefined;
-  const [title, text] = {
-    deal: ["Kto jest kim?", `W grze: ${mafiaCount(n)} z mafii, detektyw, lekarz i ${plural(n - mafiaCount(n) - 2, "mieszkaniec", "mieszkańców", "mieszkańców")}. Kart akcji: ${mafiaCardCount(n)}.`],
-    night: [`Noc ${v.day}`, amnesty ? `${announce(amnesty, nick)}, głosowania nie było. Każdy wskazuje jedną osobę.` : "Cisza. Każdy wskazuje jedną osobę, a co to znaczy, mówi jego karta."],
-    day: [out ?? "Nikt nie odpadł", today.length ? today.slice(-3).map((p) => announce(p, nick)).join(" · ") : `Dzień ${v.day}. Rozmawiajcie na głos. Kto sprawdzał w nocy, ma wynik na karcie.`],
-    vote: ["Kto jest w mafii?", "Głosowanie jest tajne, zobaczycie tylko liczby głosów."],
-    runoff: ["Remis", `Jeszcze raz, tylko: ${v.tied.map(nick).join(", ")}`],
-    verdict: [out ?? "Nikt nie odpada", out ? "Rola zostaje tajemnicą do końca." : "Głosy się nie rozstrzygnęły."],
-    over: ["", ""],
+  const event = v.phase === "day" || v.phase === "verdict";
+  const [small, title, text] = {
+    deal: ["", "Kto jest kim?", `W grze: ${mafiaCount(n)} z mafii, detektyw, lekarz i ${plural(n - mafiaCount(n) - 2, "mieszkaniec", "mieszkańców", "mieszkańców")}. Kart akcji: ${mafiaCardCount(n)}.`],
+    night: ["", `Noc ${v.day}`, amnesty ? `${announce(amnesty, nick)}, bez głosowania. Każdy wskazuje jedną osobę.` : "Cisza. Każdy wskazuje jedną osobę. Po co, mówi twoja karta."],
+    day: [out ? "Tej nocy odpada" : `Noc ${v.day}`, out ?? "Wszyscy przeżyli", today.length ? today.slice(-3).map((p) => announce(p, nick)).join(" · ") : "Rozmawiajcie na głos."],
+    vote: ["", "Kto jest w mafii?", "Głosujecie tajnie, zobaczycie tylko liczby głosów."],
+    runoff: ["", "Remis", `Jeszcze raz, tylko: ${v.tied.map(nick).join(", ")}`],
+    verdict: [out ? "Miasto usuwa" : `Dzień ${v.day}`, out ?? "Nikt nie odpada", out ? "Rola zostaje tajemnicą do końca." : "Głosy się nie rozstrzygnęły."],
+    over: ["", "", ""],
   }[v.phase];
-  const Mark = v.phase === "deal" ? Fingerprint : v.phase === "night" ? MoonStars : v.phase === "day" ? Sun : Scales;
   return (
-    <section role="status" className="-mt-2 flex min-h-20 items-center gap-3 rounded-tile px-4 py-2.5 transition-colors duration-180" style={{ backgroundColor: v.phase === "night" || v.phase === "deal" ? sky.night : sky.day }}>
-      <div key={v.rev} className="min-w-0 flex-1 animate-[row-in_0.22s_var(--ease-settle)]">
-        <h2 className="text-xl leading-tight font-extrabold tracking-[-0.02em] wrap-anywhere">{title}</h2>
-        <p className="mt-0.5 text-sm leading-snug wrap-anywhere">{text}</p>
+    <section className="flex items-start gap-2">
+      <div role="status" key={v.rev} className="min-w-0 flex-1 animate-[row-in_0.22s_var(--ease-settle)]">
+        {small && <p className="font-semibold">{small}</p>}
+        <h2 className={`leading-none font-extrabold tracking-[-0.03em] wrap-anywhere ${event && out ? nameSize(out) : "text-[32px]"}`}>{title}</h2>
+        <p className="mt-1.5 text-sm leading-snug wrap-anywhere">{text}</p>
       </div>
-      <Mark size={36} weight="fill" className="shrink-0 text-paper" aria-hidden />
+      <SoundBell />
     </section>
   );
 }
 
-/** Dom gracza w jego kolorze: w oknie pali się światło, dopóki ta osoba gra. */
-function Home({ color, lit, className }: { color: string; lit: boolean; className: string }) {
+/** Zegar rozmowy: czytelny z drugiego końca stołu. */
+function Clock({ clock }: { clock: { msLeft: number | null } }) {
+  const deadline = useMemo(() => (clock.msLeft === null ? null : Date.now() + clock.msLeft), [clock]);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+  if (deadline === null) return null;
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
   return (
-    <svg viewBox="0 0 32 28" className={`shrink-0 ${className}`} aria-hidden>
-      <path d="M16 1 L31 13 H27 V27 H5 V13 H1 Z" fill={lit ? color : "none"} stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
-      <rect x="11" y="14" width="10" height="8" rx="1" className={lit ? "fill-paper" : "fill-bg"} />
-      <path d="M16 14 V22 M11 18 H21" className="stroke-bg" strokeWidth="1.2" />
-    </svg>
+    <p role="timer" aria-label={`Do głosowania ${left} s`} className={`text-center font-mono text-[72px] leading-none font-bold tracking-[-0.06em] tabular-nums ${left <= 10 ? "text-warning-text" : ""}`}>
+      {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+    </p>
   );
 }
 
-function Back({ label, small = false }: { label?: string; small?: boolean }) {
-  return (
-    <span className={`absolute inset-0 flex flex-col items-center justify-center gap-3 border-2 border-line-2 bg-raised ${small ? "rounded-btn" : "rounded-tile"}`}>
-      <Fingerprint size={small ? 28 : 72} className="text-fg-muted" aria-hidden />
-      {label && <span className="px-4 text-sm font-semibold">{label}</span>}
-    </span>
-  );
-}
-
-/** Przód karty. Papier i układ są takie same w każdej roli: z daleka nie widać, kto co dostał. */
-function Face({ v, nick }: { v: View; nick: (id: string) => string }) {
+/** Treść karty. Drobna i przygaszona w każdej roli: czyta ją tylko osoba, która trzyma telefon. */
+function Role({ v, nick, className }: { v: View; nick: (id: string) => string; className: string }) {
   const role = ROLES[v.role!];
   return (
-    <span role="status" className="paper-card flex min-h-72 w-full flex-col items-center justify-center gap-2 p-4 text-center">
-      <role.icon size={36} aria-hidden />
-      <strong className="text-xl leading-none font-extrabold">{role.name}</strong>
-      <span className="text-sm leading-snug">{role.task}</span>
-      {v.partners && <span className="text-sm leading-snug font-bold wrap-anywhere">Z tobą: {v.partners.map(nick).join(", ")}</span>}
-      {v.guarded && <span className="text-sm leading-snug font-bold wrap-anywhere">Ostatnio: {nick(v.guarded)}</span>}
-      {v.checks?.slice(-3).map((c) => (
-        <span key={c.day} className="text-sm leading-tight font-bold wrap-anywhere">{nick(c.target)}: {c.mafia ? "mafia" : "nie mafia"}</span>
-      ))}
-      {v.known?.slice(-2).map((k) => <span key={`${k.day}${k.card}`} className="text-sm leading-tight font-bold wrap-anywhere">{resultText(k, nick)}</span>)}
-      {v.card && (
-        <span className="mt-1 w-full border-t border-paper-edge pt-2 text-sm leading-snug">
-          <b>Karta akcji: {KARTY[v.card].name}</b>
-          <span className="block text-xs leading-snug">{KARTY[v.card].text} Zagrasz ją raz, w dzień.</span>
-        </span>
-      )}
+    <span role="status" className={`flex flex-col gap-1.5 text-left text-[13px] leading-snug text-fg-muted ${className}`}>
+      <span className="flex items-center gap-2 text-base leading-none font-bold"><role.icon size={18} aria-hidden />{role.name}</span>
+      <span>{role.task}</span>
+      {v.partners && <b className="wrap-anywhere">Z tobą: {v.partners.map(nick).join(", ")}</b>}
+      {v.guarded && <b className="wrap-anywhere">Ostatnio: {nick(v.guarded)}</b>}
+      {v.checks?.slice(-3).map((c) => <b key={c.day} className="wrap-anywhere">{nick(c.target)}: {c.mafia ? "mafia" : "nie mafia"}</b>)}
+      {v.known?.slice(-2).map((k) => <b key={`${k.day}${k.card}`} className="wrap-anywhere">{resultText(k, nick)}</b>)}
+      {v.card && <span className="border-t border-line-2 pt-1.5"><b>{KARTY[v.card].name}.</b> {KARTY[v.card].text} Zagrasz raz, w dzień.</span>}
     </span>
   );
 }
@@ -375,19 +378,20 @@ function History({ v, nick }: { v: View; nick: (id: string) => string }) {
   );
 }
 
-/** Wynik: która strona wygrała i dopiero teraz, kto kim był. `live`: koniec na moich oczach, role odsłaniają się grupami, razem około 1,2 s. */
+/** Wynik: która strona wygrała i dopiero teraz, kto kim był. `live`: koniec na moich oczach, role odsłaniają się grupami, mafia ostatnia, razem około 2,4 s. */
 export function MafiaSummary({ view: v, me, nick, color, live, onDone }: { view: View; me: string; nick: (id: string) => string; color: (id: string) => string | undefined; live: boolean; onDone: () => void }) {
   const [show] = useState(() => live && !calm());
   useEffect(() => {
-    const done = setTimeout(onDone, show ? 1200 : 0);
+    const done = setTimeout(onDone, show ? 2400 : 0);
+    if (live) play("end");
     return () => clearTimeout(done);
   }, []);
   const town = v.won === "town";
   const won = !!v.role && (v.role === "mafia") !== town;
-  const groups = v.roles && (["mafia", "detective", "doctor", "citizen"] as const).map((role) => ({ role, ids: v.players.filter((id) => v.roles![id] === role) }));
+  const groups = v.roles && (["citizen", "doctor", "detective", "mafia"] as const).map((role) => ({ role, ids: v.players.filter((id) => v.roles![id] === role) }));
   const nose = v.guesses && mafiaBestNose(v.guesses, v.gone);
   const enter = show ? "animate-[row-in_0.22s_var(--ease-settle)_both]" : "";
-  const after = (i: number): CSSProperties | undefined => (show ? { animationDelay: `${300 + i * 200}ms` } : undefined);
+  const after = (i: number): CSSProperties | undefined => (show ? { animationDelay: `${i < 3 ? 500 + i * 300 : 2000}ms` } : undefined);
   return (
     <section className="flex flex-col gap-2" aria-label="Wynik partii">
       <div className="flex items-center gap-3 rounded-tile px-4 py-4" style={{ backgroundColor: town ? sky.day : sky.night }}>
@@ -406,7 +410,7 @@ export function MafiaSummary({ view: v, me, nick, color, live, onDone }: { view:
                 <Mark size={22} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xs text-fg-muted">{many}</h2>
-                  <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
+                  <p className={`flex flex-wrap gap-x-3 gap-y-0.5 ${role === "mafia" ? "text-lg font-extrabold" : "text-sm"}`}>
                     {ids.map((id) => (
                       <span key={id} className={`flex min-w-0 items-center gap-1.5 ${id === me ? "font-bold" : ""}`}>
                         <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color(id) ?? "var(--color-fg-subtle)" }} aria-hidden />

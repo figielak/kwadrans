@@ -2336,4 +2336,6 @@ Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z naz
 - Rozłączony zachowuje miejsce, a zegar idzie dalej. Po celowym wyjściu osoba dalej żyje w grze: można ją wskazać i liczy się do przewagi, więc wyjściem nie da się wymusić wygranej. Jej potwierdzony wybór zostaje, a do kolejnych nikt na nią nie czeka.
   Do końca partii może wrócić na swoje miejsce z tą samą rolą. Kto nie wrócił, nie dostaje miejsca ani punktów. Gdy któraś strona nie ma już przy stole nikogo, partia kończy się bez punktów.
 - `playerView`: własna rola; mafia także wspólnicy, detektyw swoje sprawdzenia, lekarz osobę chronioną ostatniej nocy. Każdy widzi swoją kartę akcji i wyniki kart, które sam zagrał. Poza Śladem wskazań z nocy nie dostaje nikt, a pojedynczych głosów nigdy. Widz (`""`) widzi tylko żywych, historię odpadnięć, liczby głosów i zagrane karty.
-- Telefon pokazuje rolę tylko podczas przytrzymania karty. Poza nią ekrany wszystkich ról wyglądają tak samo, a wibracje są wspólne.
+- Telefon pokazuje rolę tylko podczas przytrzymania karty. Poza nią ekrany wszystkich ról wyglądają tak samo, a wibracje są wspólne. Ekran nie gaśnie do końca partii, jeśli przeglądarka to umie.
+- Skutek nocy i głosowania każdy telefon odsłania przez około 4 s, w czasie najbliższej fazy: imię pada u wszystkich naraz. Gdy to odpadnięcie kończy partię, zwycięską stronę i role widać dopiero po nim.
+- Dźwięk (dzwon o zmroku i świcie, stuk głosu, imię, koniec) jest domyślnie wyłączony i włącza się osobno na każdym telefonie. Jest taki sam w każdej roli.

@@ -1486,6 +1486,14 @@ html {
   }
 }
 
+/* Mafia: imię osoby, która odpadła, uderza w ciemny ekran po pauzie. */
+@keyframes mafia-name {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
 /* Tajniacy: karta agenta spada na odkryte hasło i osiada. */
 @keyframes spy-cover {
   from { transform: translateY(-18px) scale(1.35) rotate(-9deg); opacity: 0; }

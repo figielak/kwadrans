@@ -11,6 +11,8 @@ import { PanstwaMiasta } from "../games/PanstwaMiasta.tsx";
 import { KropkiIKreski } from "../games/KropkiIKreski.tsx";
 import { Labirynt } from "../games/Labirynt.tsx";
 import { Mafia, MafiaSummary } from "../games/Mafia.tsx";
+import { useMafiaShow } from "../games/mafiaShow.ts";
+import { MafiaShow } from "../games/MafiaTown.tsx";
 import { Tajniacy, TajniacySummary } from "../games/Tajniacy.tsx";
 import { Czolko } from "../games/Czolko.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
@@ -85,6 +87,10 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const teamResult = (view.gameId === "tajniacy" || view.gameId === "mafia") && !!game.result?.winners;
   const def = GAMES[view.gameId!];
   const mafia = def.id === "mafia";
+  // Mafia: świt i werdykt mają odsłonę na cały ekran; do imienia milczą też wibracje, bo zdradzałyby, kto odpadł.
+  const mafiaShow = useMafiaShow(mafia ? game.view as MafiaView : null);
+  const hush = !!mafiaShow && !mafiaShow.named;
+  const talk = mafia && view.phase === "playing" && (game.view as MafiaView).phase === "day";
   const bezFiltra = def.id === "bez-filtra" ? game.view as BezFiltraView : null;
   const nick = (id: string | undefined) => view.players.find((p) => p.id === id)?.nick ?? "Gracz";
   const seated = view.seats.includes(me);
@@ -143,7 +149,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const waitingNicks = game.waitingFor.filter((id) => id !== me).map(nick).join(" i ");
 
   // Tryb cichy: krótka wibracja zamiast dźwięku, gdy czeka na mnie nowa decyzja (tura albo nowa faza).
-  const decision = view.phase === "playing" ? decisionKey(def.id, game.view, me, game.waitingFor) : null;
+  const decision = view.phase === "playing" && !hush ? decisionKey(def.id, game.view, me, game.waitingFor) : null;
   useEffect(() => {
     // Szkoda, która przyszła razem z turą (Kolokwium), jest ważniejsza niż sama tura.
     if (decision !== null && !harmedNow()) navigator.vibrate?.(VIBRATE.turn);
@@ -550,6 +556,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     <IntroContext.Provider value={intro}>
     <LiveContext.Provider value={liveChannel}>
       <Screen name="game" dropped={dropped} glow={turnColor} myTurn={myFrame}>
+        {mafiaShow && <MafiaShow key={mafiaShow.key} show={mafiaShow} me={me} players={view.players} />}
         <Moment store={momentStore} color={(id) => view.players.find((p) => p.id === id)?.color} />
         <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
@@ -589,9 +596,10 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                 </div>
               )}
             </div>
-            <div className={compact ? "flex min-h-12 flex-wrap items-center gap-x-2" : "contents"}>
+            <div className={compact && !talk ? "flex min-h-12 flex-wrap items-center gap-x-2" : "contents"}>
               {compact && dots && <LiveGameDots compact {...liveProps} reactions={reactionStore} dots={dots} square={!!table} open={open} onToggle={() => setOpen(!open)} />}
-              {timer && (
+              {/* W rozmowie Mafii czas stoi wielki na środku ekranu. */}
+              {timer && !talk && (
                 // Przy 5-6 kropkach na 360 px pasek nie mieści się obok nich: z min. szerokością przechodzi do własnego wiersza zamiast kurczyć się do kropki.
                 // Pasek nie jest do dotykania, więc może leżeć na dolnym zapasie pola kropek.
                 <div className={compact ? "pointer-events-none min-w-32 flex-1" : "min-w-0 flex-1"}>
@@ -702,7 +710,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
         )}
 
-        {teamResult && mafia && <MafiaSummary view={game.view as MafiaView} me={me} nick={nick} color={colorOf} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
+        {teamResult && mafia && !mafiaShow && <MafiaSummary view={game.view as MafiaView} me={me} nick={nick} color={colorOf} live={reveal || (reducedMotion && prevPhase.current === "playing")} onDone={() => setRevealing(false)} />}
         {teamResult && !mafia && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
         {hero && !teamResult && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
         {/* Między grami serii: co ta gra zmieniła w tabeli (L-37). Wieczór ma swoją linię w swojej karcie. */}
@@ -795,7 +803,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               me={me} canMove={myTurn} onMove={move => send("move", move)} />
           )}
           {mafia && (
-            <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={view.players} me={me} canMove={myTurn} onMove={(move) => send("move", move)} />
+            <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={view.players} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
           )}
           {def.id === "czolko" && (
             <Czolko

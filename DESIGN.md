@@ -228,6 +228,14 @@ Do werdyktu teksty widzi tylko sędzia. Reszta ma w wielkim napisie, co robi sę
 Zakryte karty na stole to małe papierowe karty z trzema paskami: przerywany obrys czeka na zgłoszenie, czytana wystaje, przeczytane ciemnieją.
 Werdykt idzie w dwóch krokach: najpierw odpowiedź, po 1,3 s nick autora. Do tej chwili kropki trzymają punkty sprzed werdyktu. Telefon autora zalewa jego kolor.
 
+### 3.4d Mafia: miasteczko
+
+Telefon leży na stole, więc ekran ma dwie odległości. Z daleka widać porę dnia (całe tło: granatowa noc, amber dnia, ciemna czerwień głosowania, `MAFIA_SKY`), imię osoby, która odpadła (do 56 px), i w rozmowie zegar 72 px.
+Z bliska, tylko dla mnie: wskazana osoba ma kreskę i kropkę przy nicku, bez koloru i obwódki, a przycisk mówi samo „Potwierdź”. Rola to drobny, przygaszony tekst na ciemnej karcie tuż nad kciukiem, którą da się osłonić drugą dłonią.
+Każda osoba to kamienica w swoim kolorze (`MafiaTown.tsx`, trzy kształty dachu), do 8 osób po cztery w rzędzie, wyżej po pięć. Światło w oknach znaczy „gra”; po odpadnięciu okna są ciemne, drzwi zabite deskami, a nick przekreślony. Nocą fasady ciemnieją w stronę nieba.
+Kto odpadł, ma całe miasteczko w szarości. Świt i werdykt mają odsłonę na cały ekran: ciemne okna, pauza, imię. W wyniku role wchodzą grupami, mafia ostatnia i największa.
+Dzwonek przy tytule włącza dźwięk (domyślnie wyłączony); na stole wystarczy jeden telefon.
+
 ### 3.5 Wynik po partii
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px

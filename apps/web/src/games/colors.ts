@@ -127,7 +127,7 @@ export const NOZYCZKI_PAPER = ["#4a736c", "#8a4d5d", "#846a35", "#63528a", "#446
 
 /** Kolory klucza Tajniaków. Drużyny rozróżnia też kształt, a gracz zachowuje własny kolor. */
 export const TAJNIACY_TEAMS = { red: "#ff8780", blue: "#75c2ff" } as const;
-/** Mafia: pora dnia nad listą osób, noc i dzień. Tekst `fg` ma na obu co najmniej 4,5:1. */
-export const MAFIA_SKY = { night: "#232a4d", day: "#6b4423" } as const;
+/** Mafia: niebo nad miasteczkiem o każdej porze. Tekst `fg` ma na każdym co najmniej 4,5:1. */
+export const MAFIA_SKY = { night: "#1b2347", dawn: "#46566f", day: "#6b4423", vote: "#4a2320" } as const;
 /** Tajniacy: karty agentów, którymi przykrywa się hasła. Tekst `fg` ma na każdej co najmniej 4,5:1. */
 export const TAJNIACY_COVERS = { red: "#b5403a", blue: "#2c6ca6", neutral: "#75614a", assassin: "#0f0b09" } as const;

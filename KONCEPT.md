@@ -57,7 +57,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Dostęp**: strona publiczna, ale do gry trzeba znać kod pokoju. Brak publicznej listy pokoi; stoły imprezy widzą jej uczestnicy oraz każdy, kto zna jej kod (ekran TV).
 - **Odporność na słabe Wi-Fi**: automatyczne ponowne łączenie, stan gry zawsze po stronie serwera.
 - **Odporność na restart serwera**: pokoje są zapisywane w SQLite i wracają po deployu, restarcie i awarii; gracze sami wracają na swoje miejsca (sekcja 3, „Zapis pokoi”).
-- **Tryb cichy**: domyślnie bez dźwięku (wyjątki: klik metronomu w Rytmie i sygnały w Czółku na telefonie zgadującego, który nie widzi ekranu; w Czółku można je wyłączyć), ciemny motyw, wibracje zamiast powiadomień, limit czasu na turę.
+- **Tryb cichy**: domyślnie bez dźwięku (wyjątki: klik metronomu w Rytmie i sygnały w Czółku na telefonie zgadującego, który nie widzi ekranu; w Czółku można je wyłączyć; Mafia ma dzwon miasteczka, domyślnie wyłączony i włączany ikoną dzwonka na jednym telefonie), ciemny motyw, wibracje zamiast powiadomień, limit czasu na turę.
 
 ## 2. Gry
 

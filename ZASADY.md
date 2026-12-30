@@ -297,6 +297,7 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
+  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; odświeżenie jej nie powtarza | `0.5s` |
   | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu. W wyniku tak samo na hasło, które rozstrzygnęło, po 0,45 s ciszy | `0.4s` |
   | `spy-flood` | Tajniacy, wynik na moich oczach: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła, po jej uderzeniu; po odświeżeniu i przy `prefers-reduced-motion` stoi od razu | `0.45s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
@@ -444,6 +445,9 @@ animacja tylko go dogania na ekranie.
   i błysk trafiłby w przypadkowy przycisk. W Dziesiątkach reszta planszy zostaje, więc reakcja jest na polach pary, a nowe liczby są czytelne od pierwszej klatki. Poza tym błysk dotyczy miejsca dokonanej odpowiedzi; błysk pomyłki zostaje na dotkniętym przycisku, bo pytanie stoi przez blokadę.
 - **Czółko, telefon przy czole**: po oznaczeniu cały ekran przyjmuje kolor `success` (pieczątka „Dobrze!” na karcie wpada krótkim `winner-in` 200 ms, całość 350 ms) albo `line-2` (karta pokazuje rewers bez słowa, bo mignięcie napisu wyglądało jak kolejne hasło, 200 ms, bez ruchu), potem następne hasło stoi od razu. Błysków jest najwyżej jeden na 700 ms.
   To telefon, którego gracz nie widzi, więc dostaje też krótkie sygnały dźwiękowe (wyjątek od trybu cichego, z wyłącznikiem; `czolkoSound.ts`).
+- **Mafia, odsłona świtu i werdyktu** (`mafiaShow.ts`, czasy na górze pliku, 4,4 s): zakrywa cały ekran, bo stan pod spodem zna już wynik, a dotknięcie jej nie pomija, żeby cały stół dowiedział się naraz.
+  Okna zapalają się po kolei, do końca ciemne są zawsze trzy domy, więc spokojna noc nie wskazuje uratowanej osoby; głosy dochodzą po jednym. Wibracja tury i `harm` czekają na imię. Przy `prefers-reduced-motion` odsłony nie ma.
+  Dzwon (`mafiaSound.ts`, wspólna fabryka `sound.ts`) jest domyślnie wyłączony i gra to samo niezależnie od roli.
 - **Wibracje zamiast dźwięku**, zawsze `navigator.vibrate?.(...)`:
 
   | Zdarzenie | Wzór |
