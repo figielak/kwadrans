@@ -129,6 +129,7 @@ describe("kod zwykłego pokoju", () => {
 
 describe("sala", () => {
   it.each([
+    ["mafia", 7, { roles: { Ala: "mafia" }, picks: { Ala: "Ola" }, cards: { Ola: "peek" }, partners: ["Kuba"] }],
     ["tajniacy", 8, { key: ["assassin"], words: ["sekret"], history: [] }],
     ["bez-filtra", 4, { hands: { Ala: ["a001"] }, submitted: { Ala: "a002" }, ballot: [{ player: "Ala", cardId: "a002" }] }],
   ] as const)("sala i telewizor pokazują tylko publiczne dane stołu: %s", async (gameId, free, secrets) => {
