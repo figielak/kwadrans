@@ -41,7 +41,8 @@ import {
   NEXT_SECONDS,
   nickKey,
   PARTY_ENDED_CLOSE_CODE,
-  PARTY_GAME_IDS,
+  canPick,
+  FIXED_GAME_IDS,
   PARTY_MAX_TABLES,
   type PartyMine,
   type PartyRoom,
@@ -201,7 +202,7 @@ export function closePartyTables(party: number) {
 }
 /** Zabiera osobie miejsce przy każdym stole imprezy: usunięta z imprezy albo jej nick zwolniono. */
 export function unseatMember(party: number, member: MemberId) {
-  for (const room of tablesOf(party)) room.unseat(member);
+  for (const room of tablesOf(party)) room.unseat(member, true);
 }
 
 const newRng = () => createRng(crypto.getRandomValues(new Uint32Array(1))[0]);
@@ -211,7 +212,7 @@ const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find(
 interface MatchLog {
   /** Tylko gry z rejoin. Kolejność na starcie nie zmienia się po kilku wyjściach. */
   order?: string[];
-  left?: { id: string; key: string; member?: MemberId; color: string }[];
+  left?: { id: string; key: string; member?: MemberId; nick?: string; color: string }[];
   /** Stan przy starcie: onLeave zmienia `seats` jeszcze przed `finish`, a pomiar liczy osoby od początku partii. */
   players: number;
   nicks: string[];
@@ -320,7 +321,7 @@ export class LobbyRoom extends Room {
       // Po ostatnim await: dwa stoły zakładane naraz nie przejdą razem przez limit.
       if (options?.party !== undefined) this.party = this.openParty(options.party, options.partyKey);
       if (options?.fixedGame !== undefined) {
-        if (!this.party || options.fixedGame !== "tajniacy") throw new ServerError(400, "Nie można otworzyć tego stołu.");
+        if (!this.party || typeof options.fixedGame !== "string" || !FIXED_GAME_IDS.includes(options.fixedGame)) throw new ServerError(400, "Nie można otworzyć tego stołu.");
         this.gameId = this.party.fixedGame = options.fixedGame;
         this.maxClients = GAMES[this.gameId].maxPlayers;
       }
@@ -562,8 +563,7 @@ export class LobbyRoom extends Room {
 
   /** Przy stole imprezy gra się tylko w krótkie gry dla kilku osób. */
   private allows(gameId: string) {
-    if (this.party?.fixedGame) return this.party.fixedGame === gameId;
-    return !this.party || PARTY_GAME_IDS.includes(gameId);
+    return canPick(gameId, this.party);
   }
 
   get partyId() {
@@ -585,7 +585,13 @@ export class LobbyRoom extends Room {
     return [...this.players.values()].some((p) => p.connected && this.members.get(p.id) === member);
   }
 
-  unseat(member: MemberId) {
+  /** `forget`: administrator zwolnił nick albo usunął osobę. Następny telefon z tym nickiem nie może wrócić na miejsce z cudzą rolą. */
+  unseat(member: MemberId, forget = false) {
+    this.release(member);
+    if (forget && this.match?.left) this.match.left = this.match.left.map((p) => (p.member === member ? { ...p, member: undefined } : p));
+  }
+
+  private release(member: MemberId) {
     const seats = [...this.members].filter(([, at]) => at === member);
     // Stół bez tej osoby zostaje nietknięty: `update` odnawia zegar bezczynności.
     if (!seats.length) return;
@@ -885,7 +891,7 @@ export class LobbyRoom extends Room {
   private removePlayer(id: string) {
     const player = this.players.get(id);
     if (player && this.phase === "playing" && this.match?.def.rejoin && this.seats.includes(id)) {
-      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), color: player.color });
+      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), nick: player.nick, color: player.color });
     }
     this.players.delete(id);
     this.members.delete(id);
@@ -1448,6 +1454,7 @@ export class LobbyRoom extends Room {
         began: [...this.began],
         live: this.liveValues,
         result: match.result,
+        ...(match.left?.length && { left: match.left.map(({ id, nick, color }) => ({ id, nick: nick ?? "Gracz", color })) }),
         places: match.result?.ranking ? (match.result.places ?? match.def.places?.(match.state) ?? null) : null,
       },
     };

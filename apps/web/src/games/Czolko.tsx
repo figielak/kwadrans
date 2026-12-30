@@ -6,6 +6,7 @@ import { StickyBar, TrayNote } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { BigWord, Bubble, DeckBack, DeckCard, Pile, Stage } from "./CzolkoPostac.tsx";
 import { wordDelay } from "./czolkoLokalna.ts";
+import { useAwake } from "../screens/awake.ts";
 import { play, setSound, soundOn, unlockSound } from "./czolkoSound.ts";
 
 /** Błysk po oznaczeniu; następne hasło stoi od razu, gdy kolor zgaśnie. */
@@ -126,22 +127,8 @@ function Forehead({ view, left, color, send }: { view: CzolkoView; left: number;
     if (live && seconds <= TICKS) play("tick");
   }, [live, seconds]);
 
-  // Ekran nie gaśnie, dopóki telefon jest przy czole; po powrocie na kartę blokadę trzeba wziąć od nowa.
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined;
-    let gone = false;
-    const take = () => {
-      if (document.visibilityState !== "visible") return;
-      navigator.wakeLock?.request("screen").then((l) => (gone ? void l.release() : (lock = l)), () => {});
-    };
-    take();
-    document.addEventListener("visibilitychange", take);
-    return () => {
-      gone = true;
-      document.removeEventListener("visibilitychange", take);
-      void lock?.release();
-    };
-  }, []);
+  // Ekran nie gaśnie, dopóki telefon jest przy czole.
+  useAwake();
 
   const count = marks.filter(Boolean).length;
   const { ready, mark } = useMarking(marks.length, live && !!word, send ?? (() => {}));

@@ -40,6 +40,14 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     return [{ type: "ready", nonce, rev }, { type: "captain", nonce, rev }, { type: "clue", nonce, rev, count: 2 },
       { type: "guess", nonce, rev, index: revealed.indexOf(null) }];
   },
+  // Sam zegar nikogo nie wskaże. Kolejność osób jest losowa, żeby partie dochodziły do dogrywki.
+  mafia: (rng, state) => {
+    const { nonce, rev, players, cards } = state as { nonce: number; rev: number; players: string[]; cards: Record<string, string> };
+    const from = Math.floor(rng() * players.length);
+    const order = [...players.slice(from), ...players.slice(0, from)];
+    const plays = Object.values(cards).flatMap((card) => [[], ...order.map((id) => [id]), order.slice(0, 2)].map((targets) => ({ type: "play", nonce, rev, card, targets })));
+    return [...(rng() < 0.5 ? plays : []), { type: "ready", nonce, rev }, ...order.map((target) => ({ type: "pick", nonce, rev, target }))];
+  },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
   czolko: (_, state) => {
     const { nonce, turn } = state as { nonce: number; turn: number };
@@ -88,7 +96,7 @@ describe.each(CASES)("$name: stan przeżywa zapis", ({ game, mode }) => {
         savedRng();
         const teams = game.id === "tajniacy" && live.phase === "teams";
         const player = teams ? waiting.find(p => !live.captains[live.teams[p]]) ?? waiting[0] : waiting[Math.floor(pick * waiting.length)];
-        const eager = rng() < 0.7 || teams;
+        const eager = rng() < 0.7 || teams || (game.id === "mafia" && live.phase === "deal");
         savedRng();
         const choose = (state: unknown, random: () => number) =>
           (eager ? EAGER[game.id]?.(random, state).find((m) => game.validateMove(state, player, m)) : undefined) ?? game.timeoutMove!(state, player, random);

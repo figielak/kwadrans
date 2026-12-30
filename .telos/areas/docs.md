@@ -1,4 +1,4 @@
-<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
+<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -22,7 +22,7 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `ZASADY.md` §4-5 speak of the tray (`StickyBar`), Bricolage Grotesque and Martian Mono; tests read `DESIGN.md` and `ZASADY.md` strings, so a rewrite keeps the tested phrases.
 - Phase 21 wrote the result screen, Home order, reward and mini-game tray into KONCEPT §1/§3, DESIGN §3.1/§3.2/§3.5 and ZASADY §4-5; `FORMAT` now lives in `apps/web/src/screens/format.ts` (21-09).
 - Old phase files and plans: git `9107dc5` (18-22), audit M1 `fb0f5d2`.
-- Czółko (36) is `ZASADY-GIER.md` §21, Tajniacy (37) §22, Bez filtra (41) §23; paper outside card games is allowed only for Czółko and Tajniacy, because their words are cards from a deck (`DESIGN.md` §3.4a, §3.4b); Bez filtra is a card game (§3.4c).
+- Czółko (36) is `ZASADY-GIER.md` §21, Tajniacy (37) §22, Bez filtra (41) §23, Mafia (38) §24 (look §3.4d); paper outside card games is allowed only for Czółko and Tajniacy, because their words are cards from a deck (`DESIGN.md` §3.4a, §3.4b); Bez filtra is a card game (§3.4c).
 - Texts of public pages are plain: what you do in the game, no slogans
 
 

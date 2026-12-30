@@ -11,7 +11,9 @@ export const PLAYER_COLORS = ["#3b9eff", "#ffc53d", "#46a758", "#8e7cff", "#0ac5
 export const MAX_PLAYERS = PLAYER_COLORS.length;
 /** Dodatkowe kolory są dostępne wyłącznie przy dużym stole. */
 export const TABLE_COLORS = [...PLAYER_COLORS, "#e690ff", "#97d444", "#5ed7ff", "#e7d6a5"] as const;
-export const roomColors = (fixedGame?: string) => fixedGame ? TABLE_COLORS : PLAYER_COLORS;
+/** Stół Mafii: piętnaście miejsc. */
+export const MAFIA_COLORS = [...TABLE_COLORS, "#ff9650", "#b9bec9", "#a5f2cf", "#b3a52f", "#ffb5a8"] as const;
+export const roomColors = (fixedGame?: string): readonly string[] => fixedGame === "mafia" ? MAFIA_COLORS : fixedGame ? TABLE_COLORS : PLAYER_COLORS;
 export const NICK_MAX = 16;
 /** Limit instrukcji mini-gry przy 2+ grających; jedna osoba czeka na Start bez odliczania. */
 export const INTRO_SECONDS = 15;
@@ -74,6 +76,8 @@ export interface RoomView {
     /** Ostatnie dekoracyjne wartości z kanału live, do odtworzenia podglądu po reconnect. */
     live: Record<PlayerId, number>;
     result: GameResult | null;
+    /** Kto wyszedł z partii, która toczy się dalej: gra wciąż o nim mówi, a na liście pokoju już go nie ma. */
+    left?: { id: PlayerId; nick: string; color: string }[];
     /** Miejsca z remisami po partii: result.places, potem def.places; null bez rankingu lub bez definicji miejsc. */
     places: Record<PlayerId, number> | null;
   } | null;
@@ -114,7 +118,7 @@ export const ROOM_MESSAGES = {
   pickMode: z.object({ mode: z.string() }),
   toggleSeat: z.object({ id: z.string() }),
   kick: z.object({ id: z.string() }),
-  pickColor: z.object({ color: z.enum(TABLE_COLORS) }),
+  pickColor: z.object({ color: z.enum(MAFIA_COLORS) }),
   ready: z.object({ ready: z.boolean() }),
   start: z.unknown(),
   // „Start” na ekranie instrukcji mini-gry.

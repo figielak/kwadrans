@@ -1,4 +1,4 @@
-<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: apps/web/src/games/ -->
+<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: apps/web/src/games/ -->
 # web-games
 
 ## Purpose
@@ -20,15 +20,13 @@ Per-game UI.
 - A mini-game end screen draws from state only: the record match has `me=""`.
 
 ## Decisions
-- Style G (20): a board is a `surface` tile with `raised` fields; paper (`.paper-card`) only in card games, Czółko and Tajniacy.
-- Layout (22, details in DESIGN §6): no "X is thinking" line; Kropki/Licytacja score on header dots; Statki thumbnail of the other fleet, no view transition.
 - The end screen explains the mistake and shows the record score once, in its `FORMAT` unit (2.3.0).
 
 - Czółko (36): `Czolko.tsx`, `CzolkoPostac.tsx` (guesser with a card, piles, bubbles, `fitWord`), `CzolkoLocal.tsx` with `czolkoLokalna.ts` (one phone), `czolkoSound.ts`.
-- Tajniacy (37): `Tajniacy.tsx` (teams, board, result `TajniacySummary`), `TajniacyArt.tsx` (figures, `CoverCard`). The summary reveals the deciding word and calls `onDone`.
 - Bez filtra (41): `BezFiltra.tsx`, one component per phase. Listeners see no texts, even their own. The author appears `AUTHOR_MS` after the answer; until then `onSecret` holds the old scores. The winner's phone floods with their colour (user likes it).
-- Poprawka: the hand stays in the tray; `poprawkaShow.ts` derives the show from the public event.
 - Wyścig kurczaków (`wyscigShow.ts` pure, `wyscigDraw.ts` canvas): ticks follow the wall clock from `sessionStorage` `wyscig:<me>`; rivals come from `live` about 0.7 s late, places only from the server.
+- Mafia (38): `Mafia.tsx`, `MafiaTown.tsx` (`Sky`, `Town`, `MafiaShow`), `mafiaShow.ts` (reveal timing). The phone lies on the table: a private pick never moves a house or names a nick; three houses stay dark to the end also on a quiet night, so nobody is hinted as saved.
+- Sound (38): `sound.ts` `createSound`; Czółko on, Mafia off by default.
 
 ## Rejected
 - SVG figures for Kampus Tour characters: unreadable at 25 px.
@@ -39,4 +37,4 @@ Per-game UI.
 - Na ryby: clear `mg.ryby.pending` (unconfirmed haul) on a profile change, because haul numbers repeat.
 - Action during an animation: the first tap ends the show without sending a move; a new server state replaces the show.
 - A test importing a screen that pulls `net.ts` fails with `location is not defined`.
-
+- An SVG with `flex-1` keeps its intrinsic height and stretches the page; put it `absolute inset-0` in a `flex-1` box (`House`).

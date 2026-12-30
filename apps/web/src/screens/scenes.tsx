@@ -1,7 +1,7 @@
 import { Bird, Boat, PersonSimple } from "@phosphor-icons/react";
 import { PLAYER_COLORS } from "@kwadrans/games";
 import type { ReactNode } from "react";
-import { KAMPUS_GROUPS, TAJNIACY_COVERS } from "../games/colors.ts";
+import { KAMPUS_GROUPS, MAFIA_SKY, TAJNIACY_COVERS } from "../games/colors.ts";
 import { GamePreview } from "../games/previews.tsx";
 
 /** Scenka gry głównej (80×50): jeden kadr z partii w kolorach graczy, ten sam na ekranie gry i na kaflu w lobby. Nieruchoma. */
@@ -172,6 +172,19 @@ export const SCENES: Record<string, ReactNode> = {
           )}
         </g>
       ))}
+    </>
+  ),
+  mafia: (
+    <>
+      <rect width="80" height="50" rx="8" fill={MAFIA_SKY.night} />
+      <path d="M62 6 a8 8 0 1 0 8 11 a7 7 0 0 1 -8 -11 Z" className="fill-paper" />
+      {[BLUE, YELLOW, GREEN, VIOLET].map((color, i) => (
+        <g key={color} transform={`translate(${5 + i * 18} ${i % 2 ? 22 : 26})`}>
+          <path d="M8 0 L16 7 V28 H0 V7 Z" fill={i === 2 ? "none" : color} stroke={color} strokeWidth="1.2" />
+          <rect x="5" y="9" width="6" height="6" rx="1" className={i === 2 ? "fill-bg" : "fill-paper"} />
+        </g>
+      ))}
+      <rect y="48" width="80" height="2" className="fill-bg" />
     </>
   ),
   czolko: (

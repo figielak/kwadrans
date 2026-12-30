@@ -32,6 +32,7 @@ import { schulte } from "./schulte.ts";
 import { sudoku } from "./sudoku.ts";
 import { simon } from "./simon.ts";
 import { kubki } from "./kubki.ts";
+import { mafia } from "./mafia.ts";
 import { tajniacy } from "./tajniacy.ts";
 import { czolko } from "./czolko.ts";
 import { podrobka } from "./podrobka.ts";
@@ -65,6 +66,12 @@ export {
   SIDE as TAJNIACY_SIDE,
   TEAM_SECONDS as TAJNIACY_TEAM_SECONDS, CLUE_SECONDS as TAJNIACY_CLUE_SECONDS, GUESS_SECONDS as TAJNIACY_GUESS_SECONDS,
 } from "./tajniacy.ts";
+export {
+  ACTIONS as MAFIA_ACTIONS, type Action as MafiaAction, type Known as MafiaKnown, type Play as MafiaPlay, cardCount as mafiaCardCount, played as mafiaPlayed,
+  mafia, mafiaCount, bestNose as mafiaBestNose, type View as MafiaView, type Role as MafiaRole, type Side as MafiaSide, type Entry as MafiaEntry,
+  DEAL_SECONDS as MAFIA_DEAL_SECONDS, NIGHT_SECONDS as MAFIA_NIGHT_SECONDS, TALK_SECONDS as MAFIA_TALK_SECONDS, TALK_PLAYER_SECONDS as MAFIA_TALK_PLAYER_SECONDS,
+  VOTE_SECONDS as MAFIA_VOTE_SECONDS, RUNOFF_SECONDS as MAFIA_RUNOFF_SECONDS,
+} from "./mafia.ts";
 export * from "./nick.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
@@ -448,6 +455,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [podrobka.id]: podrobka,
   [czolko.id]: czolko,
   [tajniacy.id]: tajniacy,
+  [mafia.id]: mafia,
   [bezFiltra.id]: bezFiltra,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
@@ -466,6 +474,15 @@ export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id]
 
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
 export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+
+/** Gry z własnym stołem na imprezie: otwiera się go z sali, a gry nie da się przy nim zmienić. */
+export const FIXED_GAME_IDS: string[] = [tajniacy.id, mafia.id];
+
+/** Czy grę można wybrać w tym pokoju. Mafia ma tylko własny stół, bo sama liczba osób nie zatrzymałaby wyboru w lobby. */
+export function canPick(gameId: string, party: { fixedGame?: string } | null): boolean {
+  if (party?.fixedGame) return party.fixedGame === gameId;
+  return Object.hasOwn(GAMES, gameId) && gameId !== mafia.id && (!party || PARTY_GAME_IDS.includes(gameId));
+}
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */
 export const partyGameKey = (id: string) => (MINI_GAME_IDS.includes(id) ? "mini" : id);

@@ -8,7 +8,7 @@ test("znane id gry z adresu", () => {
 });
 
 test("nieznane id, brak gry i nazwy z prototypu obiektu dają zwykły ekran główny", () => {
-  for (const search of ["", "?gra=", "?gra=szachy", "?gra=constructor", "?gra=__proto__"]) expect(gameInLink(search)).toBeNull();
+  for (const search of ["", "?gra=", "?gra=szachy", "?gra=constructor", "?gra=__proto__", "?gra=mafia"]) expect(gameInLink(search)).toBeNull();
 });
 
 test("zaproszenie z kodem wygrywa z grą", () => {

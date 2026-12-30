@@ -1,30 +1,29 @@
-<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: apps/web/src/screens/ -->
+<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: apps/web/src/screens/ -->
 # web-screens
 
 ## Purpose
 Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki`, Evening …) and shared UI.
 
 ## Entry points
-- `apps/web/src/screens/Game.tsx`: `:54` `MAIN_SCORE`, `:80` `SCORE_ON_DOTS`, `:962` `SIMULTANEOUS`, `:1055` `OverActions`, `:1164` `NextActions`
-- `apps/web/src/screens/Lobby.tsx:686` `ICONS`, `:745` `BLURBS`, `:799` `TASKS`
-- `apps/web/src/screens/howToPlay.ts:45` — `HOW_TO_PLAY` cards
+- `apps/web/src/screens/Game.tsx`: `:57` `MAIN_SCORE`, `:83` `SCORE_ON_DOTS`, `:980` `SIMULTANEOUS`, `:1073` `OverActions`, `:1182` `NextActions`
+- `apps/web/src/screens/Lobby.tsx:687` `ICONS`, `:747` `BLURBS`, `:802` `TASKS`
+- `apps/web/src/screens/howToPlay.ts:46` — `HOW_TO_PLAY` cards
 - `apps/web/src/screens/ui.tsx` — `Screen`, `StickyBar`, `Sheet`, `ResultHero`, `Intro`
 - `apps/web/src/screens/MiniGames.tsx:68` `MiniTile`, `:113` `MiniGameGrid`, `:192` `ForYou`; `apps/web/src/screens/forYou.ts:24` `forYouNow`
 - `apps/web/src/screens/results.ts:190` `resultModel`, `:98` `seriesHero`; `apps/web/src/screens/home.ts:20` `homeGoals`, `:53` `rybyTile`; `apps/web/src/screens/format.ts:19` `FORMAT`
-- Shared base (31) in `apps/web/src/screens/`: `trail.ts` `useTrail` (scroll and focus on return), `motion.ts` `useFlight`, `useShow`, `share.tsx` `useShare`, `radios.ts` `onRadioKeys`, `scenes.tsx` `GameScene`
+- Shared base (31) in `apps/web/src/screens/`: `trail.ts` `useTrail` (scroll and focus on return), `motion.ts` `useFlight`, `useShow`, `share.tsx` `useShare`, `radios.ts` `onRadioKeys`, `awake.ts` `useAwake`, `scenes.tsx` `GameScene`
 - `apps/web/src/screens/Vote.tsx:13` `VoteStage` (`VoteCards` only for Kampus Tour); `apps/web/src/screens/records.ts:37` `recordSections`; `apps/web/src/screens/evening.ts:47` `titleBlocks`; `apps/web/src/screens/profile.ts:64` `highlight`
 - `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`, also the version number
-- Impreza: `apps/web/src/screens/Hall.tsx`, `PartySheet.tsx` (create, return row), `Invite.tsx` `useInvite`, `ImprezaSummary.tsx`, `ImprezaTv.tsx` with `tv.ts` (`showsAfter`, `tvLayout`), shared `Podium.tsx` and `partySummary.ts`
+- Impreza: `apps/web/src/screens/Hall.tsx`, `PartySheet.tsx` (create, return row), `Invite.tsx` `useInvite`, `ImprezaSummary.tsx`, `ImprezaTv.tsx` with `tv.ts` (`showsAfter`, `holdMs`, `tvLayout`), shared `Podium.tsx` and `partySummary.ts`
 
 ## Invariants
 - A new main game (`isMainGame`) is wired in `Game.tsx` (score, simultaneous phases, mount), `Lobby.tsx` (`ICONS`, `BLURBS`) and `howToPlay.ts` (`ZASADY.md` §6).
 
 ## Decisions
-- `OverActions` replaces „Rewanż” with a note when fewer are present than `minPlayers` (a match may end smaller than it started, 36-13).
-- Rebuild (31): a pick goes to the server on tap; wishes stand in the host tray.
+- `OverActions` replaces „Rewanż” with a note when fewer are present than `minPlayers`.
 
 - Bez filtra (41): header dots draw `dotView`, so a point never names the author.
-- Tajniacy (37): the header says what the team does (`teamWaitingTitle`): any one agent may guess.
+- Mafia (38): `Game.tsx` owns the reveal (`useMafiaShow`): an overlay hides header and tray, `hush` holds the vibration. The TV waits (`holdMs`), the hall does not.
 
 ## Rejected
 - Colour per game category for tile identity — colour means a player; shape and preview carry the game (19).

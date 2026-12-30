@@ -1,4 +1,4 @@
-<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/phoneResults.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/party.ts, apps/web/src/party.test.ts, apps/web/src/partyTable.ts, apps/web/src/chunk.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/src/link.ts, apps/web/src/link.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
+<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: apps/web/src/App.tsx, apps/web/src/main.tsx, apps/web/src/Dev.tsx, apps/web/src/net.ts, apps/web/src/phoneResults.ts, apps/web/src/resume.ts, apps/web/src/resume.test.ts, apps/web/src/party.ts, apps/web/src/party.test.ts, apps/web/src/partyTable.ts, apps/web/src/chunk.ts, apps/web/src/live.ts, apps/web/src/live.test.ts, apps/web/src/moments.ts, apps/web/src/moments.test.ts, apps/web/src/clock.ts, apps/web/src/clock.test.ts, apps/web/src/stimulus.ts, apps/web/src/stimulus.test.ts, apps/web/src/vibrate.ts, apps/web/src/vibrate.test.ts, apps/web/src/link.ts, apps/web/src/link.test.ts, apps/web/index.html, apps/web/package.json, apps/web/tsconfig.json, apps/web/vite.config.ts, apps/web/public/ -->
 # web-shell
 
 ## Purpose
@@ -11,7 +11,7 @@ Client bootstrap and connection.
 - `apps/web/src/resume.ts:18` — `resume` after a reload (`RESUME_TRIES`, `RESUME_WAIT_MS`)
 - `apps/web/src/Dev.tsx:7` — `/dev?n=4`: frames `/?dev=N`, each with its own token and nick
 - `apps/web/src/live.ts`, `apps/web/src/moments.ts` — `live` throttle; moments and reactions
-- `apps/web/src/vibrate.ts:4` `VIBRATE`, `:67` `decisionKey`, `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
+- `apps/web/src/vibrate.ts:4` `VIBRATE`, `:70` `decisionKey`, `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
 - `apps/web/src/party.ts` — saved party, `:42` `pickScreen`, `:54` `watchHall` (3 s, only while visible); `apps/web/src/partyTable.ts` `PartyTableContext`; `apps/web/src/chunk.ts` `lazyScreen`
 - `apps/web/src/phoneResults.ts` — `usePhoneResults`: queue of one-phone results and stops, sent until the server answers; storage in `net.ts`
 - `apps/web/src/link.ts` — `gameInLink`, `pageBefore`
@@ -21,7 +21,7 @@ Client bootstrap and connection.
 - `live` is a decorative client number; it never touches rules, results or records.
 
 ## Decisions
-- `harmedNow` (`apps/web/src/vibrate.ts:93`): harm arriving with my turn wins, because a new `vibrate` cuts the old pattern (14).
+- `harmedNow` (`apps/web/src/vibrate.ts:98`): harm arriving with my turn wins, because a new `vibrate` cuts the old pattern (14).
 - The game page a player came from is read from `document.referrer`, not a link parameter (39).
 
 

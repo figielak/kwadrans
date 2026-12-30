@@ -1,4 +1,4 @@
-import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
+import { FIXED_GAME_IDS, GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
 import { CaretDown, CaretRight, DeviceRotate, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
@@ -129,15 +129,17 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
             ]}
           </section>
 
-          <button type="button" data-glide="large" data-spot="duzy-stol" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press"
-            disabled={busy || crowded} onClick={() => settled() && sit(undefined, undefined, "tajniacy")}>
-            <GameScene id="tajniacy" className="w-12" />
-            <span className="min-w-0 flex-1">
-              <strong className="block text-sm">Duży stół · Tajniacy</strong>
-              <span className="block text-xs text-fg-muted">4-10 osób, każdy na swoim telefonie</span>
-            </span>
-            <Plus size={18} aria-hidden />
-          </button>
+          {FIXED_GAME_IDS.map((id) => (
+            <button key={id} type="button" data-glide={`large-${id}`} data-spot={`duzy-stol-${id}`} className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press"
+              disabled={busy || crowded} onClick={() => settled() && sit(undefined, undefined, id)}>
+              <GameScene id={id} className="w-12" />
+              <span className="min-w-0 flex-1">
+                <strong className="block text-sm">Duży stół · {GAMES[id].name}</strong>
+                <span className="block text-xs text-fg-muted">{GAMES[id].minPlayers}-{GAMES[id].maxPlayers} osób, każdy na swoim telefonie</span>
+              </span>
+              <Plus size={18} aria-hidden />
+            </button>
+          ))}
 
           {!alone && (
             <button type="button" data-glide="phone" data-spot="telefon" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => settled() && onPhone()}>
@@ -459,23 +461,24 @@ function EmptyTable({ disabled, onSit }: { disabled: boolean; onSit: () => void 
 }
 
 const Chairs = ({ side, players, seats, isNew }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number; isNew?: (nick: string) => boolean }) => (
-  <span className={`grid ${seats > 6 ? "grid-cols-5 gap-1" : "grid-cols-3 gap-2"} px-4`}>
-    {(seats > 6 ? (side === "top" ? [6, 2, 0, 4, 8] : [9, 5, 1, 3, 7]) : CHAIRS[side]).map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
+  <span className={`grid ${seats > 10 ? "grid-cols-8 gap-1" : seats > 6 ? "grid-cols-5 gap-1" : "grid-cols-3 gap-2"} px-4`}>
+    {/* Stół Mafii ma 15 krzeseł: nick się na nich nie zmieści, więc zostają inicjały. */}
+    {(seats > 10 ? (side === "top" ? [12, 8, 4, 0, 2, 6, 10, 14] : [13, 9, 5, 1, 3, 7, 11]) : seats > 6 ? (side === "top" ? [6, 2, 0, 4, 8] : [9, 5, 1, 3, 7]) : CHAIRS[side]).map((seat) => <Chair key={seat} side={side} player={players[seat]} label={seats > 10 ? initials(players.map((p) => p.nick))[seat] : undefined} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
   </span>
 );
 
 /** Krzesło z oparciem od zewnątrz: zajęte ma nick i kolor gracza z pokoju, wolne przerywany obrys; rozłączona osoba trzyma miejsce samym obrysem. Kto właśnie usiadł, dosuwa się od zewnątrz. */
-function Chair({ side, player, there, arrived }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean; arrived: boolean }) {
+function Chair({ side, player, label, there, arrived }: { side: keyof typeof CHAIRS; label?: string; player?: PartyRoom["players"][number]; there: boolean; arrived: boolean }) {
   if (!there) return <span />;
   const back = side === "top" ? "rounded-t-chip rounded-b-pip" : "rounded-t-pip rounded-b-chip";
   if (!player) return <span data-seat="free" className={`h-7 border-[1.5px] border-dashed border-line-2 ${back}`} />;
   return (
     <span
       data-seat="taken"
-      className={`h-7 truncate border-[1.5px] px-2 text-center text-xs leading-[25px] ${back} ${arrived ? `animate-[chair-in_0.22s_var(--ease-settle)] ${side === "top" ? "[--from:-8px]" : "[--from:8px]"}` : ""} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
+      className={`h-7 truncate border-[1.5px] ${label ? "px-0" : "px-2"} text-center text-xs leading-[25px] ${back} ${arrived ? `animate-[chair-in_0.22s_var(--ease-settle)] ${side === "top" ? "[--from:-8px]" : "[--from:8px]"}` : ""} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
       style={player.connected ? { borderColor: player.color, backgroundColor: player.color } : { borderColor: player.color }}
     >
-      {player.nick}
+      {label ?? player.nick}
     </span>
   );
 }

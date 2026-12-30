@@ -1,4 +1,5 @@
 import { PARTY_PLAY_POINTS, PARTY_WIN_BONUS, type PartyRoom, type PartySummary, type PartyTvRow, type PartyTvView } from "@kwadrans/games";
+import { useAwake } from "./awake.ts";
 import { ArrowUp, GameController, Trophy, WifiSlash } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { askTv, fetchTvSummary } from "../net.ts";
@@ -12,7 +13,7 @@ import { Podium, Titles, useSummary } from "./Podium.tsx";
 import { qrMatrix } from "./qr.ts";
 import { GameScene } from "./scenes.tsx";
 import { partyLink } from "./share.tsx";
-import { ago, nextShow, shortStatus, takeView, TV_START, type TvLayout, tvLayout, tvPages, type TvShow } from "./tv.ts";
+import { ago, holdMs, nextShow, shortStatus, takeView, TV_START, type TvLayout, tvLayout, tvPages, type TvShow } from "./tv.ts";
 import { Glow } from "./ui.tsx";
 
 const SHOW_MS = 4500;
@@ -36,7 +37,8 @@ const COLS = { 1: "", 2: "grid-cols-2", 3: "grid-cols-3" };
 export function ImprezaTv({ code }: { code: string }) {
   const [ended, setEnded] = useState(false);
   const [missing, setMissing] = useState(false);
-  const { view, silent } = usePoll<PartyTvView>(code, () => askTv(code), (why) => (why === "ended" ? setEnded(true) : setMissing(true)));
+  const { view: latest, silent } = usePoll<PartyTvView>(code, () => askTv(code), (why) => (why === "ended" ? setEnded(true) : setMissing(true)));
+  const view = useHeld(latest);
   const { show, leaving, board } = useShows(view);
   useAwake();
   useEffect(() => {
@@ -51,6 +53,19 @@ export function ImprezaTv({ code }: { code: string }) {
   return <TvScreen view={view} board={board ?? view} silent={silent} show={show} leaving={leaving} />;
 }
 
+/** Ostatni widok, który wolno już pokazać (`holdMs`); do tego czasu stoi poprzedni. */
+function useHeld(latest: PartyTvView | null) {
+  const [shown, setShown] = useState<PartyTvView | null>(null);
+  const wait = latest && latest !== shown ? holdMs(shown, latest) : 0;
+  if (latest && latest !== shown && !wait) setShown(latest);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setShown(latest), wait);
+    return () => clearTimeout(timer);
+  }, [latest, wait]);
+  return shown;
+}
+
 /** Ogłoszenia po kolei, każde przez `SHOW_MS`. Stan zmienia się jeszcze w renderze, żeby tablica nie mignęła nowym wynikiem przed ogłoszeniem. */
 function useShows(view: PartyTvView | null) {
   const [state, setState] = useState(TV_START);
@@ -63,23 +78,6 @@ function useShows(view: PartyTvView | null) {
     return () => clearTimeout(timer);
   }, [show, leaving]);
   return { show, leaving, board };
-}
-
-/** Ekran nie gaśnie, gdy przeglądarka to umie; blokada przepada po ukryciu strony, więc bierzemy ją od nowa. */
-function useAwake() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined;
-    const take = async () => {
-      if (document.visibilityState !== "visible") return;
-      lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
-    };
-    void take();
-    document.addEventListener("visibilitychange", take);
-    return () => {
-      document.removeEventListener("visibilitychange", take);
-      void lock?.release();
-    };
-  }, []);
 }
 
 const Frame = ({ children }: { children: ReactNode }) => (

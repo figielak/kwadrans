@@ -39,6 +39,7 @@ import {
   MapTrifold,
   Medal,
   Metronome,
+  MoonStars,
   NumberCircleZero,
   NumberSquareOne,
   OrangeSlice,
@@ -59,7 +60,7 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, PARTY_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
+import { canPick, DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDuelScores } from "./Duels.tsx";
 import { useInvite } from "./Invite.tsx";
@@ -122,7 +123,7 @@ function OpenLobby({ view, me, dropped, send, onLeave, onMini }: Props & { view:
   // Gość nie wybiera gry, tylko wskazuje, w co chce grać; drugie dotknięcie zdejmuje życzenie.
   const wish = (id: string) => send("wish", { id: myWish === id ? null : id });
   const count = view.players.length;
-  const main = Object.values(GAMES).filter((g) => isMainGame(g.id) && (!view.party || PARTY_GAME_IDS.includes(g.id)));
+  const main = Object.values(GAMES).filter((g) => isMainGame(g.id) && canPick(g.id, view.party));
   // Gry, do których brakuje osób, dalej można wybrać, więc stoją na końcu swojej grupy.
   const fitting = main.filter((g) => count <= g.maxPlayers).sort((a, b) => Number(count < a.minPlayers) - Number(count < b.minPlayers));
   const groups = [
@@ -696,6 +697,7 @@ export const ICONS: Record<string, Icon> = {
   podrobka: Detective,
   "bez-filtra": CardsThree,
   tajniacy: Fingerprint,
+  mafia: MoonStars,
   czolko: DeviceRotate,
   licytacja: Gavel,
   poprawka: CardsThree,
@@ -762,6 +764,7 @@ export const BLURBS: Record<string, string> = {
   "bez-filtra": "Czarny humor czytany na głos: sędzia odkrywa wasze anonimowe odpowiedzi, reszta słucha.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   tajniacy: "Po wskazówkach szefa odkryjcie swoich agentów i omińcie zabójcę.",
+  mafia: "Mafia nocą usuwa jedną osobę, a miasto w dzień szuka jej w rozmowie i głosuje.",
   czolko: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średnia z 11 najlepszych, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą i szybszą sekwencję 4 kolorów. Liczy się najdłuższa seria.",
@@ -829,8 +832,8 @@ export const TASKS: Record<string, string> = {
   wieza: "Układaj klocki równo",
 };
 
-/** Nazwy kolorów z PLAYER_COLORS (ta sama kolejność), dla czytników ekranu. */
-const COLOR_NAMES = ["niebieski", "żółty", "zielony", "fioletowy", "morski", "różowy", "liliowy", "limonkowy", "błękitny", "piaskowy"];
+/** Nazwy kolorów z MAFIA_COLORS (ta sama kolejność), dla czytników ekranu. */
+const COLOR_NAMES = ["niebieski", "żółty", "zielony", "fioletowy", "morski", "różowy", "liliowy", "limonkowy", "błękitny", "piaskowy", "pomarańczowy", "srebrny", "miętowy", "oliwkowy", "łososiowy"];
 
 /** Wybór własnego koloru: zajęte przez innych są przygaszone, nieaktywne i podpisane inicjałem właściciela. */
 function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string; send: Send; onPicked?: () => void }) {

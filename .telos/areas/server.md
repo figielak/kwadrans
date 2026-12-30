@@ -1,4 +1,4 @@
-<!-- telos-area: commit 6c883b7db7c66e2d898f5fe4a939327ef3e89edb · 2026-12-29 · paths: apps/server/ -->
+<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: apps/server/ -->
 # server
 
 ## Purpose
@@ -6,11 +6,11 @@ Room, SQLite, HTTP API.
 
 ## Entry points
 - `apps/server/src/index.ts` — boot: `restoreRooms` before listening, routes
-- `apps/server/src/LobbyRoom.ts:155` `saveRooms`, `:161` `restoreRooms`, `:195` `partyTables`, `:199` `closePartyTables`
-- `apps/server/src/LobbyRoom.ts:303` — `onCreate` and message handlers
-- `apps/server/src/LobbyRoom.ts:555` `openParty`, `:611` `snapshot`, `:648` `restore`, `:757` `partyAuth`, `:807` `takeOver`
-- `apps/server/src/LobbyRoom.ts:1111` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1238` `finish`, `:1307` `score` (party points)
-- `apps/server/src/LobbyRoom.ts:1340` `measure`, `:1384` `countEntry`, `:1418` `viewFor` (per-player view)
+- `apps/server/src/LobbyRoom.ts:156` `saveRooms`, `:162` `restoreRooms`, `:196` `partyTables`, `:200` `closePartyTables`
+- `apps/server/src/LobbyRoom.ts:304` — `onCreate` and message handlers
+- `apps/server/src/LobbyRoom.ts:556` `openParty`, `:617` `snapshot`, `:654` `restore`, `:763` `partyAuth`, `:813` `takeOver`
+- `apps/server/src/LobbyRoom.ts:1117` `startMatch`, then deadlines (`arm`, `expire`) and `play`, `:1244` `finish`, `:1313` `score` (party points)
+- `apps/server/src/LobbyRoom.ts:1346` `measure`, `:1390` `countEntry`, `:1424` `viewFor` (per-player view)
 - `impreza.ts` `openImpreza`, `imprezaApi.ts` `imprezaRouter`; tests: `roomHarness.ts`, `impreza.load.test.ts`
 - `apps/server/src/stats.ts` — `openStats`: wins, records, record matches, `rooms` table
 - `apps/server/src/ryby.ts` `openRyby`, `rybyApi.ts` `rybyRouter`; `rybyZawody.ts` `openContest`
@@ -24,14 +24,13 @@ Room, SQLite, HTTP API.
 - A room closed by the server records no match; a history write error never changes the end of a match.
 
 ## Decisions
-- Igrzyska (29) are a tournament with `cup` and the pool `ZAWODY_IDS`.
 - Contest (28): fish come from `sha256` of a weekly secret; answers carry `me`, not profile ids.
 - Impreza (35): a party is data above ordinary rooms, a table is a `LobbyRoom` with `party`; hall and TV poll over HTTP. A finished match is saved at once (`saveNow`), so it counts once.
 - One-phone Czółko (36): matches live only in memory (`locals` in `imprezaApi.ts`); the result is accepted also after a restart.
-- Entry source (39) is the public page; matches count in the first room opened after it.
-- Tajniacy (37): table capacity comes from `party.fixedGame`, not a client number.
+- Table capacity (37) comes from `party.fixedGame`, not a client number.
 - Bez filtra (41): `viewFor` cuts `waitingFor` to the viewer in `submit`; the list shows who played.
 - Hall and TV get only the fields listed in `imprezaApi.ts` `visible` (37-16).
+- Mafia (38): `match.left` names leavers (`RoomView.game.left`); an admin release (`unseatMember`) clears only `member`, so nobody claims the seat.
 
 ## Rejected
 - `user_version` migrations

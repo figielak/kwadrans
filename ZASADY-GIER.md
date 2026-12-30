@@ -18,6 +18,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
+| Mafia | `mafia` | 7-15, tylko stół Mafii na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
 | Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
@@ -2264,3 +2265,77 @@ Każdy ruch zawiera bieżący numer rundy `round` od 1. Klucz zegara zmienia si�
 - Obserwator i TV dostają wyłącznie widok publiczny. Gracz widzi też swoją rękę, sędzia nie ma przycisków zagrywania kart. Powrót po rozłączeniu zachowuje rękę, wybór i kolejność odpowiedzi. Zegar biegnie dalej. Bez obsługi `leave` obowiązuje §3 KONCEPT.md. Wyjście lub brak powrotu przez 10 minut kończy partię bez zwycięzcy, przy jednym pozostałym graczu walkowerem. Przy dwóch osobach sędzia miałby tylko jedną odpowiedź.
 - Dopiero po ostatniej odsłonie gra się kończy. Nikt już nie czeka na ruch. Wyniki pokazują ostatnią odsłonę i pełną tabelę punktów malejąco, bez ujawniania rąk rywali. Miejsce to 1 plus liczba osób z lepszym wynikiem. Remis na szczycie nie daje wygranej.
 - Przykład dla kolejności Ala, Bartek, Celina. Sędziują kolejno A, B, C, A, B, C. Punkty zdobywają B, A, B, C, A, a w szóstej rundzie mija czas wyboru. Po odsłonie Ala i Bartek mają po 2 punkty i pierwsze miejsce, Celina 1 punkt i trzecie miejsce.
+
+## 24. Mafia (`mafia`)
+
+Ukryte role dla 7-15 osób, każda na swoim telefonie. Telefon zastępuje prowadzącego: rozdaje karty, prowadzi noc i liczy głosy, a rozmowa toczy się na głos.
+Gra się wyłącznie przy osobnym stole Mafii na Imprezie. Nie ma jej w zwykłym pokoju, przy zwykłym stole, w głosowaniu, linku `/?gra=` ani w seriach. Oglądający też zajmują miejsca z 15.
+
+### Role
+
+| Osoby | Mafia | Detektyw | Lekarz | Mieszkańcy |
+|---|---|---|---|---|
+| 7-9 | 2 | 1 | 1 | reszta |
+| 10-12 | 3 | 1 | 1 | reszta |
+| 13-15 | 4 | 1 | 1 | reszta |
+
+- Role losuje serwer w `setup`. Detektyw, lekarz i mieszkańcy to miasto. Liczby ról z początku partii są jawne.
+- Mafia zna swoich wspólników. Poza tym każdy zna tylko własną rolę. Po czyimś odpadnięciu rola zostaje tajna, a przed końcem partii cudze poznają tylko detektyw i osoby grające kartami akcji.
+
+### Przebieg
+
+1. **Karty (`deal`, 30 s)**: każdy zagląda do swojej karty i potwierdza (`ready`). Po komplecie zaczyna się pierwsza noc. Gdy ktoś nie potwierdzi na czas albo wyjdzie, partia kończy się bez punktów. Do karty można zajrzeć później w każdej chwili.
+2. **Noc (`night`, 30 s)**: wszyscy żywi naraz wskazują jedną osobę i raz potwierdzają (`pick`). Każdy wykonuje ten sam gest, więc nie widać, kto ma rolę.
+   - Mafia wskazuje cel spoza mafii. Liczy się najwięcej wskazań, a przy remisie losuje serwer. Wspólnicy nie widzą swoich wskazań.
+   - Lekarz chroni jedną osobę, może siebie, ale nigdy tej samej dwie noce z rzędu.
+   - Detektyw sprawdza, czy inna osoba jest w mafii. Wynik trafia na jego kartę, jeśli przeżył noc.
+   - Mieszkaniec typuje, kto jest w mafii. Typ nie wpływa na noc, a czy był trafny, wiadomo dopiero po partii.
+   - Wszystko rozstrzyga się razem, gdy wybiorą wszyscy albo minie czas. Kto nie zdążył, nic nie robi.
+3. **Rozmowa (`day`, 60 s + 10 s na każdą żywą osobę)**: telefon mówi, kto odpadł w nocy, albo że nikt, bez powodu. Każdy żywy może zgłosić, że chce już głosować (`ready`); gdy chcą wszyscy, głosowanie zaczyna się od razu.
+4. **Głosowanie (`vote`, 30 s)**: każdy żywy tajnie wskazuje inną żywą osobę. Koniec czasu to wstrzymanie się. Jawne są tylko liczby głosów. Odpada osoba, która ma ich najwięcej.
+5. **Dogrywka (`runoff`, 20 s)**: przy remisie na szczycie głosują ci sami, tylko na remisujących i nie na siebie. Kolejny remis albo brak głosów: nikt nie odpada.
+6. **Werdykt (`verdict`, 10 s)**: wynik głosowania. „Dalej” od wszystkich żywych skraca go. Potem kolejna noc.
+
+Kto odpadł, zostaje na miejscu, ogląda w ciszy i nic już nie robi.
+
+Przykłady: mafia wskazuje Olę i lekarz chroni Olę, więc rano „Nikt nie odpadł”. Ola i Kuba mają po 5 głosów z 15, więc jest dogrywka między nimi, a przy ponownym remisie oboje zostają. Zostały 2 osoby z mafii i 2 z miasta: wygrywa mafia.
+
+### Karty akcji
+
+Około połowy osób dostaje przy rozdaniu po jednej losowej karcie akcji, niezależnie od roli: 4 karty przy 7-9 osobach, 6 przy 10-12 i 8 przy 13-15 (`cardCount`). Każda z dziesięciu jest w partii najwyżej raz.
+Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z nazwą karty i osobami), za życia i będąc przy stole, także po zgłoszeniu gotowości do głosowania. Wszyscy widzą, kto, co i na kogo zagrał, a wynik zna tylko grający.
+
+| Karta | `id` | Kogo dotyczy | Działanie |
+|---|---|---|---|
+| Wskrzeszenie | `revive` | osoba poza grą, obecna przy stole | wraca z tą samą rolą i od razu bierze udział w rozmowie |
+| Podgląd | `peek` | inna żywa | jej dokładna rola |
+| Ślad | `trace` | dowolna inna, także poza grą | kogo wskazała ostatniej nocy, albo że nikogo |
+| Porównanie | `compare` | dwie inne żywe | czy są po tej samej stronie |
+| Kradzież | `steal` | inna żywa | jej niezagrana karta przechodzi do grającego, który może ją zagrać; bez karty przepada tylko Kradzież. Udanej kradzieży nikt inny nie widzi, poza okradzioną osobą |
+| Immunitet | `immunity` | grający | dziś nie można na niego głosować |
+| Podwójny głos | `double` | grający | jego dzisiejszy głos, także w dogrywce, liczy się za dwa |
+| Uciszenie | `silence` | inna żywa | dziś nie głosuje, także w dogrywce |
+| Barykada | `barricade` | dowolna żywa, także grający | najbliższej nocy mafia jej nie usunie |
+| Amnestia | `amnesty` | wszyscy | dziś nie ma głosowania, od razu zaczyna się noc |
+
+- Kto odpada z niezagraną kartą, nie może jej zagrać, chyba że zostanie wskrzeszony.
+- Zagranie karty liczy się jako wybór, więc zeruje licznik bezczynności.
+
+### Koniec i punkty
+
+- Sprawdzany po każdej nocy, każdym głosowaniu i wskrzeszeniu (powrót osoby z mafii może dać jej przewagę). Miasto wygrywa, gdy nie żyje nikt z mafii, a mafia, gdy jest jej co najmniej tylu co reszty żywych.
+- Cała zwycięska strona, także osoby, które odpadły, zajmuje pierwsze miejsce, reszta miejsce po wszystkich zwycięzcach. Na Imprezie to 4 i 1 punkt, od trzeciej partii w tym samym składzie po 1 (§20).
+- „Najlepszy nos” to mieszkaniec z największą liczbą nocnych trafień w mafię, przy równych ten, kto typował mniej razy; dalszy remis dzielą. Bez trafień i dla osób, które wyszły, tytułu nie ma. Nie daje punktów.
+- Po zwykłym końcu uczestnicy widzą role wszystkich i trafienia mieszkańców. Oglądający, sala i TV ról nie dostają.
+- Dwie kolejne doby, w których nikt niczego nie wybrał (`IDLE_DAYS`), przerywają partię bez punktów. Uratowana osoba i remis w głosowaniu nigdy jej nie przerywają.
+
+### Limity, wyjście i widoki
+
+- Stałe w `mafia.ts` (w `index.ts` z przedrostkiem `MAFIA_`): `DEAL_SECONDS = 30`, `NIGHT_SECONDS = 30`, `TALK_SECONDS = 60`, `TALK_PLAYER_SECONDS = 10`, `VOTE_SECONDS = 30`, `RUNOFF_SECONDS = 20`, `VERDICT_SECONDS = 10`, `IDLE_DAYS = 2`.
+- `waitingFor` to żywi i obecni, którzy jeszcze nie potwierdzili, w nocy razem z mieszkańcami, więc lista nie zdradza ról. Ruch niesie `nonce` partii i numer fazy `rev`; spóźniony nie trafi do następnej fazy. `timeout`, tylko od zegara, rozstrzyga całą fazę naraz.
+- Rozłączony zachowuje miejsce, a zegar idzie dalej. Po celowym wyjściu osoba dalej żyje w grze: można ją wskazać i liczy się do przewagi, więc wyjściem nie da się wymusić wygranej. Dom zachowuje nick i kolor oraz dostaje znak „poza stołem”. Jej potwierdzony wybór zostaje, a do kolejnych nikt na nią nie czeka.
+  Do końca partii może wrócić na swoje miejsce z tą samą rolą. Kto nie wrócił, nie dostaje miejsca ani punktów. Gdy któraś strona nie ma już przy stole nikogo, partia kończy się bez punktów.
+- `playerView`: własna rola; mafia także wspólnicy, detektyw swoje sprawdzenia, lekarz osobę chronioną ostatniej nocy. Każdy widzi swoją kartę akcji i wyniki kart, które sam zagrał. Poza Śladem wskazań z nocy nie dostaje nikt, a pojedynczych głosów nigdy. Widz (`""`) widzi tylko żywych, historię odpadnięć, liczby głosów i zagrane karty.
+- Telefon pokazuje rolę tylko podczas przytrzymania karty. Poza nią ekrany wszystkich ról wyglądają tak samo, a wibracje są wspólne. Ekran nie gaśnie do końca partii, jeśli przeglądarka to umie.
+- Skutek nocy i głosowania każdy telefon odsłania przez około 4 s, w czasie najbliższej fazy: imię pada u wszystkich naraz. Gdy to odpadnięcie kończy partię, zwycięską stronę i role widać dopiero po nim.
+- Dźwięk (dzwon o zmroku i świcie, stuk głosu, imię, koniec) jest domyślnie wyłączony i włącza się osobno na każdym telefonie. Jest taki sam w każdej roli.
