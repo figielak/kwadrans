@@ -1,9 +1,10 @@
 import type { PartySummary, PartyTvView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { END_MS } from "../games/mafiaShow.ts";
 import { championLine, podium, shareParty, titleView, totals } from "./partySummary.ts";
 import { qrMatrix } from "./qr.ts";
-import { ago, nextShow, showsAfter, takeView, TV_START, tvCode, tvLayout, tvPages } from "./tv.ts";
+import { ago, holdMs, nextShow, showsAfter, takeView, TV_START, tvCode, tvLayout, tvPages } from "./tv.ts";
 
 // 35-12 i 35-13: ekran TV i podsumowanie imprezy. TV pokazuje tylko to, co się zmieniło na jego oczach.
 vi.hoisted(() => {
@@ -131,4 +132,18 @@ describe("TV", () => {
     for (const s of ["Jak zagrać", "Zeskanuj", "ABCD"]) expect(alone).toContain(s);
     expect(text(renderToStaticMarkup(<TvScreen view={tv()} silent show={null} />))).toContain("Łączenie");
   });
+});
+
+test("TV czeka ze świeżym wynikiem Mafii do końca odsłony na telefonach, z innymi nie", () => {
+  const result = (id: number, gameId: string, agoMs: number) => ({ id, gameId, agoMs, players: played("Ola", "Kuba") });
+  const before = tv({ last: [result(1, "kapsle", 60_000)] });
+  const wait = holdMs(before, tv({ last: [result(2, "mafia", 1000), result(1, "kapsle", 61_000)] }));
+  expect(wait).toBeGreaterThanOrEqual(END_MS - 1000);
+  expect(wait).toBeLessThan(5000);
+  expect(holdMs(before, tv({ last: [result(2, "kapsle", 0)] }))).toBe(0);
+  expect(holdMs(before, tv({ last: [result(2, "mafia", 6000)] }))).toBe(0);
+  // Pokazany już wynik nie wstrzymuje następnych widoków, a TV włączony w trakcie odsłony też czeka.
+  const shown = tv({ last: [result(2, "mafia", 0)] });
+  expect(holdMs(shown, shown)).toBe(0);
+  expect(holdMs(null, shown)).toBeGreaterThan(0);
 });

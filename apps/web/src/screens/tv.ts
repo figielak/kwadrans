@@ -1,4 +1,5 @@
 import type { PartyRoom, PartyTvView } from "@kwadrans/games";
+import { END_MS } from "../games/mafiaShow.ts";
 import { plural } from "./format.ts";
 import { hoursMinutes } from "./report.ts";
 import { joinNicks, playedName } from "./partySummary.ts";
@@ -35,6 +36,14 @@ export function showsAfter(before: PartyTvView | null, now: PartyTvView): TvShow
   // Kilka wyników naraz: nie wiadomo, który zmienił prowadzenie, więc mówi o tym ostatni.
   if (leader && leader !== leaderOf(before) && shows.length) shows[shows.length - 1].leader = leader;
   return shows;
+}
+
+/** Zapas na drogę wyniku do telefonów. */
+const LAG_MS = 400;
+/** Ile ms nowy widok ma jeszcze poczekać: telefony przy stole Mafii dopiero odsłaniają ostatnie imię, a wynik zdradzałyby też historia, punkty i stół. */
+export function holdMs(shown: PartyTvView | null, next: PartyTvView): number {
+  const seen = Math.max(0, ...(shown?.last ?? []).map((result) => result.id));
+  return Math.max(0, ...next.last.filter((result) => result.id > seen && result.gameId === "mafia").map((result) => END_MS + LAG_MS - result.agoMs));
 }
 
 /** Ogłoszenia czekające w kolejce i tablica: widok, z którego idą punkty, historia i pary. */
