@@ -2,7 +2,7 @@
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
 Phase: 38-mafia
-Task: 38-01
+Task: 38-17
 Next: /telos:do
 Blockers: none
 Awaiting user: none
