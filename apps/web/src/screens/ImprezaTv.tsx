@@ -1,4 +1,5 @@
 import { PARTY_PLAY_POINTS, PARTY_WIN_BONUS, type PartyRoom, type PartySummary, type PartyTvRow, type PartyTvView } from "@kwadrans/games";
+import { useAwake } from "./awake.ts";
 import { ArrowUp, GameController, Trophy, WifiSlash } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { askTv, fetchTvSummary } from "../net.ts";
@@ -63,23 +64,6 @@ function useShows(view: PartyTvView | null) {
     return () => clearTimeout(timer);
   }, [show, leaving]);
   return { show, leaving, board };
-}
-
-/** Ekran nie gaśnie, gdy przeglądarka to umie; blokada przepada po ukryciu strony, więc bierzemy ją od nowa. */
-function useAwake() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined;
-    const take = async () => {
-      if (document.visibilityState !== "visible") return;
-      lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
-    };
-    void take();
-    document.addEventListener("visibilitychange", take);
-    return () => {
-      document.removeEventListener("visibilitychange", take);
-      void lock?.release();
-    };
-  }, []);
 }
 
 const Frame = ({ children }: { children: ReactNode }) => (
