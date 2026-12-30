@@ -39,16 +39,16 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
   Complete the same rules test file with simultaneous submissions in different orders, last action versus timeout, tied attacks, saves, repeated protection, a killed detective, vote ties, runoff, inactivity, both win conditions, ranking and post-game rejection.
   Cover departure before and after confirmation, missing special roles, return after elimination, id replacement, and bounded clock-only play. Keep 02-03 together in a separate red test commit when authorised, before 04.
   Accept: the tests specify every transition and still fail on the absent module. Keep these expectations fixed.
-- [ ] **38-04 Deal roles and filter views**
+- [x] **38-04 Deal roles and filter views**
   In `packages/games/src/mafia.ts` implement setup, JSON state, private view, acknowledgment, move schema and validation with a match nonce and phase revision. Use `core.ts` helpers. Keep public player order independent of the shuffled deal.
   Accept: deal and visibility tests pass at every size. Refreshing a card cannot reshuffle roles.
-- [ ] **38-05 Resolve night actions**
+- [x] **38-05 Resolve night actions**
   Implement the night in `mafia.ts`. Validate targets on the server. Resolve outstanding choices together using stable seat order for tie candidates. Apply protection, detection and elimination once. Keep resident actions out of the attack tally.
   Accept: reversing arrival order with the same RNG gives the same outcome. Public dawn and private checks match 38-02/03.
-- [ ] **38-06 Resolve days and team results**
+- [x] **38-06 Resolve days and team results**
   Implement discussion, voting, runoff, verdict, end checks and scoring in `mafia.ts`. Use a public `turn()` key per decision. Advance it only on a phase change. Use `timeoutMove` with server context. Ensure every unfinished phase has a clock even if nobody can respond.
   Accept: both sides win via the tested routes. A tied runoff goes to night, idle play terminates, and no move changes a finished match.
-- [ ] **38-07 Handle departures and returns**
+- [x] **38-07 Handle departures and returns**
   Finish `leave` and `rejoin` in `mafia.ts`. Reuse the Tajniacy hooks. Skip absent voters, preserve locked decisions, stop an incomplete deal on departure and handle zero available actors without looping. Check `renameId` for targets, ballots, partners and private reports.
   Accept: all of `mafia.test.ts` passes. A return cannot revive a dead player, repeat a vote or reset the clock.
 - [ ] **38-08 Test access and capacity**
