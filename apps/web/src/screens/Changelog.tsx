@@ -4,6 +4,19 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.10.0",
+    title: "Mafia",
+    date: "2026-12-30",
+    changes: [
+      "Nowa gra dla 7-15 osób, każda na swoim telefonie. Na sali imprezy wybierz „Duży stół · Mafia”",
+      "Telefon zastępuje prowadzącego: rozdaje role, prowadzi noc i liczy głosy. Wy rozmawiacie na głos i szukacie mafii",
+      "Świt i wynik głosowania cały stół poznaje w tej samej chwili, a role dopiero po partii",
+      "Około połowy osób dostaje kartę akcji do zagrania raz, w dzień: Podgląd, Kradzież, Wskrzeszenie i siedem innych",
+      "Telefon może leżeć na stole: rolę widać tylko, gdy przytrzymasz kartę, a wybór potwierdzasz bez pokazywania imienia",
+      "Dzwonek obok tytułu włącza dźwięki. Wystarczy jeden telefon na stole",
+    ],
+  },
+  {
     version: "2.9.0",
     title: "Bez filtra",
     date: "2026-12-29",
