@@ -1,4 +1,5 @@
 import { KUBKI_ROUNDS, SLEDZENIE_ROUNDS, W_PAMIECI_ROUNDS, WIEZA_LEVELS } from "@kwadrans/games";
+import { announce } from "./games/mafiaKarty.ts";
 
 export type MomentData = { text: string; playerId: string };
 type Nick = (id: string) => string;
@@ -68,6 +69,11 @@ export function momentFrom(gameId: string, prev: unknown, next: unknown, me: str
   if (gameId === "statki") return statki(prev, next, me, nick);
   if (gameId === "chinczyk") return chinczyk(prev, next, me, nick);
   if (gameId === "kampus-tour") return kampus(prev, next, me, nick);
+  if (gameId === "mafia") {
+    const [was, now] = [prev, next] as { nonce: number; plays: Parameters<typeof announce>[0][] }[];
+    const play = was.nonce === now.nonce && now.plays.length > was.plays.length ? now.plays.at(-1)! : null;
+    return play && { text: announce(play, nick), playerId: play.by };
+  }
   const completed = SURVIVAL[gameId];
   return completed ? survival(completed, prev, next, me, nick) : null;
 }

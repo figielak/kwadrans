@@ -116,7 +116,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     if (view.phase !== "playing" || def.id === "kampus-tour") return;
     const moment = momentFrom(def.id, prev, game.view, me, nick);
     if (moment) momentStore.show(moment);
-    if (moment || funnyFrom(def.id, prev, game.view)) suggest();
+    // Mafia: kart w rozmowie bywa kilka pod rząd, a podsunięte emotki zasłaniałyby czas.
+    if ((moment && !mafia) || funnyFrom(def.id, prev, game.view)) suggest();
   }, [game.view, def.id]);
   // Zmiana prowadzenia: odniesieniem jest ostatni stan z liderem, żeby remis po drodze nie gubił zmiany. Bez stanu Reacta, więc gra się nie renderuje.
   const leadBase = useRef<LiveValues>({});

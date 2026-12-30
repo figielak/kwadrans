@@ -144,7 +144,8 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     flow: [
       "Przytrzymaj kartę, żeby poznać rolę. Mafia zna wspólników. Karta zakrywa się po puszczeniu.",
       `Noc, ${MAFIA_NIGHT_SECONDS} s: każdy wskazuje jedną osobę. Mafia wybiera ofiarę, lekarz chroni, detektyw sprawdza, a mieszkaniec typuje, kto jest w mafii.`,
-      `Dzień: rozmawiacie na głos, ${MAFIA_TALK_SECONDS} s i po ${MAFIA_TALK_PLAYER_SECONDS} s na osobę. Potem ${MAFIA_VOTE_SECONDS} s na tajny głos. Przy remisie jest jedna dogrywka.`,
+      `Dzień: rozmawiacie na głos, ${MAFIA_TALK_SECONDS} s i po ${MAFIA_TALK_PLAYER_SECONDS} s na osobę. Potem ${MAFIA_VOTE_SECONDS} s na tajny głos i dogrywka przy remisie.`,
+      "Około połowy osób ma jednorazową kartę akcji. Gra się ją w dzień, jawnie, a wynik zna tylko grający. Opisy są pod ikoną kart.",
     ],
     scoring: ["Wygrywa cała strona, także ci, którzy odpadli.", "Mieszkaniec z najlepszymi typami dostaje tytuł „Najlepszy nos”, bez punktów."],
     watch: [
