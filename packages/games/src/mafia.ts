@@ -29,6 +29,8 @@ export type Move = z.infer<typeof moveSchema>;
 export type Entry =
   | { type: "night"; day: number; out: string | null }
   | { type: "vote"; day: number; out: string | null; tally: Record<string, number>; runoff: boolean };
+/** Nocne typy mieszkańca: ile razy wskazał kogoś z mafii. */
+export type Guess = { hits: number; total: number };
 export type Check = { day: number; target: string; mafia: boolean };
 
 interface PublicState {
@@ -53,11 +55,21 @@ export type State = PublicState & {
   /** Kogo lekarz chronił ostatniej nocy. */
   guarded: string | null;
   checks: Check[];
+  /** Tajne do końca partii: trafienie w trakcie zdradzałoby rolę. */
+  guesses: Record<string, Guess>;
   /** Czy w tej dobie ktokolwiek coś wybrał. */
   acted: boolean;
   idle: number;
 };
-export type View = PublicState & { role?: Role; partners?: string[]; guarded?: string | null; checks?: Check[]; roles?: Record<string, Role> };
+export type View = PublicState & { role?: Role; partners?: string[]; guarded?: string | null; checks?: Check[]; roles?: Record<string, Role>; guesses?: Record<string, Guess> };
+
+/** Mieszkańcy z największą liczbą trafień, przy równych z mniejszą liczbą typów; bez trafień nikt. */
+export function bestNose(guesses: Record<string, Guess>, gone: string[]) {
+  const rows = Object.entries(guesses).filter(([id, g]) => g.hits > 0 && !gone.includes(id)).sort(([, a], [, b]) => b.hits - a.hits || a.total - b.total);
+  if (!rows.length) return null;
+  const [, { hits, total }] = rows[0];
+  return { ids: rows.filter(([, g]) => g.hits === hits && g.total === total).map(([id]) => id), hits, total };
+}
 
 const isMafia = (s: State, id: string) => s.roles[id] === "mafia";
 const living = (s: State, role: Role) => s.alive.filter((id) => s.roles[id] === role);
@@ -103,7 +115,14 @@ function endNight(s: State, rng: Rng): State {
   const cop = living(s, "detective")[0];
   const seen = cop !== out && s.picks[cop];
   const checks = seen ? [...s.checks, { day: s.day, target: seen, mafia: isMafia(s, seen) }] : s.checks;
-  return resolve(s, { type: "night", day: s.day, out }, "day", { guarded, checks });
+  const guesses = { ...s.guesses };
+  for (const id of living(s, "citizen")) {
+    const guess = s.picks[id];
+    if (!guess) continue;
+    const { hits, total } = guesses[id] ?? { hits: 0, total: 0 };
+    guesses[id] = { hits: hits + Number(isMafia(s, guess)), total: total + 1 };
+  }
+  return resolve(s, { type: "night", day: s.day, out }, "day", { guarded, checks, guesses });
 }
 
 function endVote(s: State): State {
@@ -155,7 +174,7 @@ function turn(s: PublicState) {
 }
 
 export const mafia = {
-  id: "mafia", name: "Mafia", minPlayers: 7, maxPlayers: 15,
+  id: "mafia", name: "Mafia", minPlayers: 7, maxPlayers: 15, stateVersion: 1,
   moveSchema, turn, isOver, waitingFor,
   setup(players, rng): State {
     const deck: Role[] = players.map((_, i) => (i < mafiaCount(players.length) ? "mafia" : "citizen"));
@@ -166,7 +185,7 @@ export const mafia = {
       nonce: Math.floor(rng() * 2 ** 31), rev: 0, phase: "deal", day: 0,
       players: [...players], alive: [...players], gone: [], done: [], tied: [], log: [], won: null,
       roles: Object.fromEntries(players.map((id, i) => [id, dealt[i]])),
-      picks: {}, guarded: null, checks: [], acted: false, idle: 0,
+      picks: {}, guarded: null, checks: [], guesses: {}, acted: false, idle: 0,
     };
   },
   validateMove(s, p, m, context = { source: "client" }) {
@@ -182,7 +201,7 @@ export const mafia = {
     return pending(t).length ? t : advance(t, rng);
   },
   playerView(s, p): View {
-    const { roles, picks: _, guarded, checks, acted: __, idle: ___, ...view } = s;
+    const { roles, picks: _, guarded, checks, guesses, acted: __, idle: ___, ...view } = s;
     if (!s.players.includes(p) || s.gone.includes(p)) return view;
     const role = roles[p];
     return {
@@ -190,7 +209,7 @@ export const mafia = {
       ...(role === "mafia" && { partners: s.players.filter((id) => id !== p && isMafia(s, id)) }),
       ...(role === "doctor" && { guarded }),
       ...(role === "detective" && { checks }),
-      ...(s.phase === "over" && s.won && { roles }),
+      ...(s.phase === "over" && s.won && { roles, guesses }),
     };
   },
   leave(s, p, rng): State {

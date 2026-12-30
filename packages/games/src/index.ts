@@ -67,7 +67,7 @@ export {
   TEAM_SECONDS as TAJNIACY_TEAM_SECONDS, CLUE_SECONDS as TAJNIACY_CLUE_SECONDS, GUESS_SECONDS as TAJNIACY_GUESS_SECONDS,
 } from "./tajniacy.ts";
 export {
-  mafia, mafiaCount, type View as MafiaView, type Role as MafiaRole, type Side as MafiaSide, type Entry as MafiaEntry,
+  mafia, mafiaCount, bestNose as mafiaBestNose, type View as MafiaView, type Role as MafiaRole, type Side as MafiaSide, type Entry as MafiaEntry,
   DEAL_SECONDS as MAFIA_DEAL_SECONDS, NIGHT_SECONDS as MAFIA_NIGHT_SECONDS, TALK_SECONDS as MAFIA_TALK_SECONDS, TALK_PLAYER_SECONDS as MAFIA_TALK_PLAYER_SECONDS,
   VOTE_SECONDS as MAFIA_VOTE_SECONDS, RUNOFF_SECONDS as MAFIA_RUNOFF_SECONDS,
 } from "./mafia.ts";

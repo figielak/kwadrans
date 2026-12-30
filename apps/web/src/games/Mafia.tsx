@@ -1,4 +1,4 @@
-import { type LobbyPlayer, type MafiaEntry, type MafiaRole, type MafiaView as View, mafiaCount } from "@kwadrans/games";
+import { type LobbyPlayer, type MafiaEntry, type MafiaRole, type MafiaView as View, mafiaBestNose, mafiaCount } from "@kwadrans/games";
 import { Check, FirstAidKit, Fingerprint, House as HouseIcon, type Icon, Knife, MagnifyingGlass, MoonStars, Scales, Sun } from "@phosphor-icons/react";
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
@@ -11,7 +11,7 @@ const ROLES: Record<MafiaRole, { name: string; many: string; icon: Icon; task: s
   mafia: { name: "Mafia", many: "Mafia", icon: Knife, task: "Nocą wskaż, kto ma odpaść. W dzień udawaj miasto." },
   detective: { name: "Detektyw", many: "Detektyw", icon: MagnifyingGlass, task: "Nocą wskaż, kogo sprawdzasz. Rano wynik będzie tutaj." },
   doctor: { name: "Lekarz", many: "Lekarz", icon: FirstAidKit, task: "Nocą wskaż, kogo chronisz. Możesz siebie, ale nikogo dwa razy z rzędu." },
-  citizen: { name: "Mieszkaniec", many: "Mieszkańcy", icon: HouseIcon, task: "Nocą wskaż kogokolwiek dla niepoznaki. W dzień szukaj mafii." },
+  citizen: { name: "Mieszkaniec", many: "Mieszkańcy", icon: HouseIcon, task: "Nocą typuj, kto jest w mafii. Trafienia poznasz po partii." },
 };
 /** Tyle karta stoi odkryta po dotknięciu z czytnika ekranu, który nie umie przytrzymać. */
 const PEEK_MS = 5000;
@@ -278,6 +278,7 @@ export function MafiaSummary({ view: v, me, nick, color, live, onDone }: { view:
   const town = v.won === "town";
   const won = !!v.role && (v.role === "mafia") !== town;
   const groups = v.roles && (["mafia", "detective", "doctor", "citizen"] as const).map((role) => ({ role, ids: v.players.filter((id) => v.roles![id] === role) }));
+  const nose = v.guesses && mafiaBestNose(v.guesses, v.gone);
   const enter = show ? "animate-[row-in_0.22s_var(--ease-settle)_both]" : "";
   const after = (i: number): CSSProperties | undefined => (show ? { animationDelay: `${300 + i * 200}ms` } : undefined);
   return (
@@ -310,6 +311,12 @@ export function MafiaSummary({ view: v, me, nick, color, live, onDone }: { view:
               </li>
             );
           })}
+          {nose && (
+            <li className={`py-2.5 text-sm ${enter}`} style={after(3)}>
+              Najlepszy nos: <b className="wrap-anywhere">{nose.ids.map(nick).join(", ")}</b>
+              <span className="text-fg-muted"> · {plural(nose.hits, "trafienie", "trafienia", "trafień")} w {plural(nose.total, "typie", "typach", "typach")}</span>
+            </li>
+          )}
         </ul>
       ) : <p className="px-1 text-sm text-fg-muted">Role poznają tylko grający.</p>}
     </section>
