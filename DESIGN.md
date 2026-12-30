@@ -234,6 +234,7 @@ Telefon leży na stole, więc ekran ma dwie odległości. Z daleka widać porę 
 Z bliska, tylko dla mnie: wskazana osoba ma kreskę i kropkę przy nicku, bez koloru i obwódki, a przycisk mówi samo „Potwierdź”. Rola to drobny, przygaszony tekst na ciemnej karcie tuż nad kciukiem, którą da się osłonić drugą dłonią.
 Każda osoba to kamienica w swoim kolorze (`MafiaTown.tsx`, trzy kształty dachu), do 8 osób po cztery w rzędzie, wyżej po pięć. Światło w oknach znaczy „gra”; po odpadnięciu okna są ciemne, drzwi zabite deskami, a nick przekreślony. Nocą fasady ciemnieją w stronę nieba.
 Kto odpadł, ma całe miasteczko w szarości. Świt i werdykt mają odsłonę na cały ekran: ciemne okna, pauza, imię. W wyniku role wchodzą grupami, mafia ostatnia i największa.
+Dom reaguje tylko na to, co widzi cały stół (światło, głos, gotowość, karta); mój wybór go nie rusza. Potwierdzenie to ptaszek `success` w tacy.
 Dzwonek przy tytule włącza dźwięk (domyślnie wyłączony); na stole wystarczy jeden telefon.
 
 ### 3.5 Wynik po partii

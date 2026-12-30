@@ -53,6 +53,9 @@ export const VIBRATE = {
   guessed: 40,
   passed: 15,
   timeUp: 400,
+  /** Mafia, na wszystkich telefonach naraz: dwa uderzenia serca przed imieniem i imię w werdykcie. */
+  heart: [18, 130, 30],
+  fall: 40,
   /** Moja karta z efektem trafia w rywala (Poprawka). */
   strike: 25,
   /** Wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to ReactionLayer). */

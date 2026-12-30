@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { ballots, END_MS, lights, NAME_MS, newEntry } from "./mafiaShow.ts";
+import { ballots, END_MS, HEART_MS, lights, NAME_MS, newEntry } from "./mafiaShow.ts";
+import { VIBRATE } from "../vibrate.ts";
 import { setSound, soundOn } from "./mafiaSound.ts";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -32,9 +33,17 @@ test("głosy sumują się do wyniku, a rozstrzygający pada na końcu", () => {
   expect(list.at(-1)!.id).toBe("b");
   expect(list.map((v) => v.at)).toEqual(list.map((v) => v.at).toSorted((x, y) => x - y));
   expect(list.at(-1)!.at).toBeLessThan(NAME_MS);
+  const gaps = list.slice(1).map((v, i) => v.at - list[i].at);
+  expect(Math.max(...gaps), "na ostatni głos czeka się najdłużej").toBe(gaps.at(-1));
   expect(ballots({ a: 2, b: 2 }, null, "1:4")).toHaveLength(4);
   expect(ballots({}, null, "1:4")).toEqual([]);
   expect(END_MS).toBeLessThan(5000);
+});
+
+test("serce bije w ciszy po ostatnim oknie i głosie, a wzór kończy się przed imieniem", () => {
+  const quiet = Math.max(...Object.values(lights(ids, "c", "1:3")), ...ballots({ a: 1, b: 2 }, "b", "1:3").map((v) => v.at));
+  expect(HEART_MS).toBeGreaterThan(quiet);
+  expect(HEART_MS + VIBRATE.heart.reduce((a, b) => a + b)).toBeLessThan(NAME_MS);
 });
 
 test("dźwięk jest domyślnie wyłączony, także przy zablokowanym localStorage", () => {

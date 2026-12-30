@@ -7,7 +7,9 @@ import { play } from "./mafiaSound.ts";
 export const NAME_MS = 3100;
 export const END_MS = 4400;
 const FIRST_MS = 500;
-const LAST_MS = 2400;
+const LAST_MS = 2300;
+/** Cisza przed imieniem: na stole słychać wtedy tylko dwa uderzenia serca. Takie same, gdy ktoś odpadł i gdy nie. */
+export const HEART_MS = 2620;
 
 export type Entry = View["log"][number];
 type Seen = Pick<View, "nonce" | "log">;
@@ -46,8 +48,26 @@ export function lights(before: string[], out: string | null, seed: string): Reco
 export function ballots(tally: Record<string, number>, out: string | null, seed: string): { id: string; at: number }[] {
   const votes = mix(Object.entries(tally).flatMap(([id, n]) => Array<string>(id === out ? n - 1 : n).fill(id)), seed);
   if (out) votes.push(out);
-  const times = spread(votes.length);
+  // Przedostatnie głosy sypią się szybciej, a na rozstrzygający trzeba poczekać.
+  const times = votes.length > 1 ? [...spread(votes.length - 1, 1700), LAST_MS] : spread(votes.length);
   return votes.map((id, i) => ({ id, at: times[i] }));
+}
+
+/** Ruch kamienicy w miejscu, od bruku: podskok, gdy coś ją spotkało, i osunięcie, gdy gaśnie. Kończy się zawsze w spoczynku. */
+export function budge(house: Element | null, kind: "hop" | "slump", power = 1, delay = 0) {
+  if (!house || calm() || document.hidden) return;
+  const p = Math.min(power, 1.8);
+  const frames = kind === "hop"
+    ? [{ transform: "none" }, { transform: `scale(${1 + 0.09 * p}, ${1 - 0.1 * p})`, offset: 0.25 }, { transform: `translateY(${-5 * p}px) scale(${1 - 0.04 * p}, ${1 + 0.07 * p})`, offset: 0.55 }, { transform: "none" }]
+    : [{ transform: "none" }, { transform: "scale(1.1, 0.8)", offset: 0.3 }, { transform: "scale(0.98, 1.03)", offset: 0.65 }, { transform: "none" }];
+  house.animate(frames, { duration: kind === "hop" ? 260 : 420, delay, easing: "ease-out" });
+}
+
+/** Drgnięcie całej sceny, gdy pada imię: jedno, gasnące, 0,36 s. */
+export function quake(scene: Element | null) {
+  if (!scene || calm() || document.hidden) return;
+  const steps = [0, 7, -6, 4, -3, 1.5, 0];
+  scene.animate(steps.map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? x * 0.5 : x * -0.4}px)` })), { duration: 360, easing: "ease-out" });
 }
 
 export interface Show {

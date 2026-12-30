@@ -87,7 +87,10 @@ function usePeek() {
 export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clock }: Props) {
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
   const mine = players.find((p) => p.id === me)?.color;
-  const send = (type: string, extra = {}) => onMove({ type, ...extra, nonce: v.nonce, rev: v.rev });
+  const send = (type: string, extra = {}) => {
+    navigator.vibrate?.(VIBRATE.ready);
+    onMove({ type, ...extra, nonce: v.nonce, rev: v.rev });
+  };
   const primary = { backgroundColor: mine, color: "var(--color-bg)" };
   // Wybór dotyczy jednej fazy; po potwierdzeniu znika z ekranu, żeby sąsiad nic nie zobaczył.
   const [choice, setChoice] = useState<{ rev: number; id: string } | null>(null);
@@ -114,6 +117,11 @@ export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clo
     heard.current = v.rev;
     if (v.phase === "night") play("night");
   }, [v.rev]);
+  const cards = useRef(v.plays.length);
+  useEffect(() => {
+    if (v.plays.length > cards.current) play("card");
+    cards.current = v.plays.length;
+  }, [v.plays.length]);
 
   if (v.phase === "over") return <History v={v} nick={nick} />;
 
@@ -132,7 +140,7 @@ export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clo
           {canMove && seen ? (
             <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Znam swoją rolę</button>
           ) : (
-            <TrayNote>{!seated ? "Oglądasz. Ról nie widać" : canMove ? "Najpierw zajrzyj do karty" : "Czekamy, aż wszyscy zajrzą"}</TrayNote>
+            seated && !canMove ? <Sealed>Czekamy, aż wszyscy zajrzą</Sealed> : <TrayNote>{seated ? "Najpierw zajrzyj do karty" : "Oglądasz. Ról nie widać"}</TrayNote>
           )}
         </StickyBar>
       </>
@@ -166,6 +174,7 @@ export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clo
       {v.phase === "day" && <Clock clock={clock} />}
       <Town v={v} me={me} players={players} hour={hourOf(v.phase)} tally={tally} className={`${v.phase === "day" ? "mx-auto w-full max-w-80" : ""} ${seated && !alive ? "brightness-75 grayscale" : ""}`}
         dim={(id) => (voting && id === immune) || (v.phase === "runoff" && !v.tied.includes(id))}
+        signal={(id) => `${v.phase !== "night" && v.done.includes(id)}|${v.plays.filter((p) => p.by === id || p.targets.includes(id)).length}`}
         pick={picking ? {
           open: (id) => v.alive.includes(id) && (v.phase !== "runoff" || v.tied.includes(id)) && !(voting && id === immune),
           chosen,
@@ -178,10 +187,10 @@ export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clo
           <>
             {effects(id).length > 0 && (
               <span className="absolute top-0 left-0 flex flex-col gap-0.5">
-                {effects(id).map(([Mark, label]) => <Mark key={label} size={18} weight="fill" className="rounded-full bg-bg p-0.5 text-fg" aria-label={label} />)}
+                {effects(id).map(([Mark, label]) => <Mark key={label} size={18} weight="fill" className="animate-[stone-pop_0.35s_ease-out] rounded-full bg-bg p-0.5 text-fg" aria-label={label} />)}
               </span>
             )}
-            {!tally && v.phase !== "night" && v.done.includes(id) && v.alive.includes(id) && <Check size={18} weight="bold" className="absolute top-0 right-0 rounded-full bg-bg p-0.5 text-success" aria-label="gotowe" />}
+            {!tally && v.phase !== "night" && v.done.includes(id) && v.alive.includes(id) && <Check size={18} weight="bold" className="animate-[stone-pop_0.35s_ease-out] absolute top-0 right-0 rounded-full bg-bg p-0.5 text-success" aria-label="gotowe" />}
           </>
         )} />
       <StickyBar className="mt-auto">
@@ -202,7 +211,7 @@ export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clo
           {!seated ? <TrayNote>Oglądasz. Ról nie widać</TrayNote>
             : !alive ? <TrayNote>Poza grą. Nie zdradzaj roli</TrayNote>
             : muted ? <TrayNote>Uciszenie: dziś nie głosujesz</TrayNote>
-            : !canMove ? <TrayNote>{v.phase === "day" ? "Czekamy, aż reszta będzie gotowa" : v.phase === "verdict" ? "Zaraz zapadnie noc" : "Wybór oddany"}</TrayNote>
+            : !canMove ? <Sealed>{v.phase === "day" ? "Czekamy, aż reszta będzie gotowa" : v.phase === "verdict" ? "Zaraz zapadnie noc" : "Wybór oddany"}</Sealed>
             : v.phase === "day" ? <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Możemy głosować</button>
             : v.phase === "verdict" ? <button type="button" className="btn w-full" style={primary} onClick={() => send("ready")}>Dalej</button>
             : chosen === null ? <TrayNote>Wskaż jedną osobę</TrayNote>
@@ -328,11 +337,27 @@ function Clock({ clock }: { clock: { msLeft: number | null } }) {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
-  if (deadline === null) return null;
-  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const left = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
+  // Ostatnie pięć sekund rozmowy odbija się w blacie na każdym telefonie.
+  useEffect(() => {
+    if (left === null || left < 1 || left > 5) return;
+    play("tick");
+    navigator.vibrate?.(VIBRATE.count);
+  }, [left]);
+  if (left === null) return null;
   return (
-    <p role="timer" aria-label={`Do głosowania ${left} s`} className={`text-center font-mono text-[72px] leading-none font-bold tracking-[-0.06em] tabular-nums ${left <= 10 ? "text-warning-text" : ""}`}>
+    <p key={left <= 10 ? left : "calm"} role="timer" aria-label={`Do głosowania ${left} s`} className={`${left <= 10 ? "animate-[mafia-tick_0.3s_ease-out]" : ""} text-center font-mono text-[72px] leading-none font-bold tracking-[-0.06em] tabular-nums ${left <= 10 ? "text-warning-text" : ""}`}>
       {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+    </p>
+  );
+}
+
+/** Potwierdzenie, że serwer przyjął mój wybór: ptaszek wskakuje, a na resztę czeka już tylko tekst. */
+function Sealed({ children }: { children: string }) {
+  return (
+    <p className="flex min-h-13.5 w-full items-center justify-center gap-2 rounded-btn bg-raised px-3.5 text-center text-sm text-fg-muted" role="status">
+      <Check size={20} weight="bold" className="shrink-0 animate-[stone-pop_0.35s_ease-out] text-success" aria-hidden />
+      <span className="min-w-0">{children}</span>
     </p>
   );
 }
@@ -341,7 +366,7 @@ function Clock({ clock }: { clock: { msLeft: number | null } }) {
 function Role({ v, nick, className }: { v: View; nick: (id: string) => string; className: string }) {
   const role = ROLES[v.role!];
   return (
-    <span role="status" className={`flex flex-col gap-1.5 text-left text-[13px] leading-snug text-fg-muted ${className}`}>
+    <span role="status" className={`flex flex-col gap-1.5 text-left text-[13px] leading-snug text-fg-muted animate-[mafia-peek_0.16s_var(--ease-settle)] ${className}`}>
       <span className="flex items-center gap-2 text-base leading-none font-bold"><role.icon size={18} aria-hidden />{role.name}</span>
       <span>{role.task}</span>
       {v.partners && <b className="wrap-anywhere">Z tobą: {v.partners.map(nick).join(", ")}</b>}
@@ -396,7 +421,7 @@ export function MafiaSummary({ view: v, me, nick, color, live, onDone }: { view:
     <section className="flex flex-col gap-2" aria-label="Wynik partii">
       <div className="flex items-center gap-3 rounded-tile px-4 py-4" style={{ backgroundColor: town ? sky.day : sky.night }}>
         <div className="min-w-0 flex-1">
-          <h1 className="text-[28px] leading-none font-extrabold tracking-[-0.03em]">{won ? "Wygrywacie!" : town ? "Wygrywa miasto" : "Wygrywa mafia"}</h1>
+          <h1 className={`origin-left text-[28px] leading-none font-extrabold tracking-[-0.03em] ${show ? "animate-[mafia-name_0.5s_var(--ease-settle)]" : ""}`}>{won ? "Wygrywacie!" : town ? "Wygrywa miasto" : "Wygrywa mafia"}</h1>
           <p className="mt-1.5 text-sm font-semibold">{town ? "Miasto pozbyło się całej mafii." : "Mafii jest już co najmniej tylu, co reszty."}</p>
         </div>
         {town ? <Sun size={44} weight="fill" className="shrink-0 text-paper" aria-hidden /> : <Knife size={44} weight="fill" className="shrink-0 text-paper" aria-hidden />}
@@ -406,7 +431,7 @@ export function MafiaSummary({ view: v, me, nick, color, live, onDone }: { view:
           {groups.map(({ role, ids }, i) => {
             const { icon: Mark, many } = ROLES[role];
             return (
-              <li key={role} className={`flex gap-3 py-2.5 ${enter}`} style={after(i)}>
+              <li key={role} className={`flex origin-left gap-3 py-2.5 ${show && role === "mafia" ? "animate-[mafia-name_0.5s_var(--ease-settle)_both]" : enter}`} style={after(i)}>
                 <Mark size={22} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xs text-fg-muted">{many}</h2>

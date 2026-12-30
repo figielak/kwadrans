@@ -297,7 +297,10 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
-  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; odświeżenie jej nie powtarza | `0.5s` |
+  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; w wyniku zwycięska strona i na końcu mafia; odświeżenie jej nie powtarza | `0.5s` |
+  | `mafia-smoke` | Mafia: dym z komina domu, w którym na oczach stołu zgasło światło; trzy obłoki co 130 ms, zastany pusty dom nie dymi | `1.2s` |
+  | `mafia-tick` | Mafia: ostatnie 10 s rozmowy, każda sekunda uderza na wielkim zegarze | `0.3s` |
+  | `mafia-peek` | Mafia: karta z rolą wysuwa się spod kciuka, w każdej roli tak samo | `0.16s` |
   | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu. W wyniku tak samo na hasło, które rozstrzygnęło, po 0,45 s ciszy | `0.4s` |
   | `spy-flood` | Tajniacy, wynik na moich oczach: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła, po jej uderzeniu; po odświeżeniu i przy `prefers-reduced-motion` stoi od razu | `0.45s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
@@ -447,6 +450,8 @@ animacja tylko go dogania na ekranie.
   To telefon, którego gracz nie widzi, więc dostaje też krótkie sygnały dźwiękowe (wyjątek od trybu cichego, z wyłącznikiem; `czolkoSound.ts`).
 - **Mafia, odsłona świtu i werdyktu** (`mafiaShow.ts`, czasy na górze pliku, 4,4 s): zakrywa cały ekran, bo stan pod spodem zna już wynik, a dotknięcie jej nie pomija, żeby cały stół dowiedział się naraz.
   Okna zapalają się po kolei, do końca ciemne są zawsze trzy domy, więc spokojna noc nie wskazuje uratowanej osoby; głosy dochodzą po jednym. Wibracja tury i `harm` czekają na imię. Przy `prefers-reduced-motion` odsłony nie ma.
+  Kamienice ruszają się przez `element.animate` (`budge`, `quake`): dom podskakuje, gdy zapala się w nim światło, dostaje głos (mocniej z każdym), zgłasza gotowość albo dotyczy go zagrana karta, osuwa się, gdy gaśnie, a po spokojnej nocy przez miasto idzie fala.
+  Imię raz trzęsie sceną (7 px, 0,36 s). Mój wybór nigdy nie rusza domem, bo zobaczyłby to sąsiad. Bez tych ruchów przy `prefers-reduced-motion`.
   Dzwon (`mafiaSound.ts`, wspólna fabryka `sound.ts`) jest domyślnie wyłączony i gra to samo niezależnie od roli.
 - **Wibracje zamiast dźwięku**, zawsze `navigator.vibrate?.(...)`:
 
@@ -481,6 +486,8 @@ animacja tylko go dogania na ekranie.
   | Bez filtra: wybrana karta, odkryta albo wybrana odpowiedź u sędziego; u autora, gdy z jego nicku schodzi cenzura | 8; [30, 40, 60] |
   | Tajniacy: wybrane hasło albo liczba; agent mojej drużyny odkryty, gdy sam nie mam ruchu (głównie szef) | 8; 25 |
   | Tajniacy, przegrana: karta agenta albo zabójcy uderza w hasło, które rozstrzygnęło (wygrani mają nagrodę po odsłonie) | [60, 40, 60] |
+  | Mafia, wszystkie telefony naraz: każdy głos i ostatnie 5 s rozmowy; dwa uderzenia serca przed imieniem, także gdy nikt nie odpadł; imię w werdykcie | 10; [18, 130, 30]; 40 |
+  | Mafia: mój potwierdzony wybór, gotowość i zagrana karta, w każdej roli tak samo | 20 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |

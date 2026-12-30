@@ -1,8 +1,9 @@
 import type { LobbyPlayer, MafiaView as View } from "@kwadrans/games";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
+import { VIBRATE } from "../vibrate.ts";
 import { MAFIA_SKY as SKY } from "./colors.ts";
-import { ballots, lights, type Show } from "./mafiaShow.ts";
+import { ballots, budge, HEART_MS, lights, quake, type Show } from "./mafiaShow.ts";
 import { play } from "./mafiaSound.ts";
 
 export type Hour = keyof typeof SKY;
@@ -20,7 +21,8 @@ export function Sky({ hour, mute = false, high = false, className = "fixed -z-1"
         <g className={`fill-paper transition-opacity duration-1000 ${hour === "night" ? "" : "opacity-0"}`}>
           {STARS.map(([x, y], i) => <circle key={x} cx={x} cy={y} r={i % 3 ? 0.9 : 1.5} opacity={i % 2 ? 0.45 : 0.8} />)}
           {/* Na zwykłym ekranie księżyc stoi obok tytułu, w odsłonie wyżej, bo tytuł jest tam szerszy. */}
-          <path d="M0 0 a22 22 0 1 0 19 32 a18 18 0 0 1 -19 -32 Z" transform={high ? "translate(292 44)" : "translate(268 126)"} opacity="0.9" />
+          {/* Wschodzi o zmroku i zachodzi o świcie razem ze światłem. */}
+          <path className={`transition-[translate] duration-1000 ease-settle ${hour === "night" ? "" : "translate-y-16"}`} d="M0 0 a22 22 0 1 0 19 32 a18 18 0 0 1 -19 -32 Z" transform={high ? "translate(292 44)" : "translate(268 126)"} opacity="0.9" />
         </g>
       </svg>
       {/* Uśpione miasto za domami graczy i mgła przy bruku. */}
@@ -35,10 +37,21 @@ export function Sky({ hour, mute = false, high = false, className = "fixed -z-1"
 const GABLES = ["M4 64 V21 L22 4 L40 21 V64 Z", "M4 64 V25 H10 V17 H16 V9 H28 V17 H34 V25 H40 V64 Z", "M4 64 V20 L10 9 H27 V3 H32 V9 H34 L40 20 V64 Z"];
 
 /** Kamienica gracza: w oknach pali się światło, dopóki ta osoba gra. Opuszczona ma ciemne okna i deski na drzwiach. */
-function House({ shape, color, hour, lit, gone }: { shape: number; color: string; hour: Hour; lit: boolean; gone: boolean }) {
+function House({ shape, color, hour, lit, gone, signal, power, wave }: { shape: number; color: string; hour: Hour; lit: boolean; gone: boolean; signal: string; power: number; wave: number | null }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const seen = useRef({ gone, signal, wave });
+  // Zastany stan stoi; rusza się tylko dom, któremu coś się właśnie stało na oczach całego stołu.
+  const [before] = useState(gone);
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { gone, signal, wave };
+    if (was.gone !== gone) budge(box.current, gone ? "slump" : "hop");
+    else if (!gone && was.wave !== wave && wave !== null) budge(box.current, "hop", 1.3, wave);
+    else if (!gone && was.signal !== signal) budge(box.current, "hop", power);
+  }, [gone, signal, wave]);
   const wall = gone ? `color-mix(in srgb, ${color} 14%, var(--color-bg))` : `color-mix(in srgb, ${color} ${lit ? PAINT[hour] : 26}%, ${SKY[hour]})`;
   return (
-    <span className="relative block min-h-0 w-full flex-1">
+    <span ref={box} className="relative block min-h-0 w-full origin-bottom flex-1">
       <svg viewBox="0 0 44 65" preserveAspectRatio="xMidYMax meet" className="absolute inset-0 size-full" aria-hidden>
         <path d={GABLES[shape % 3]} style={{ fill: wall }} className="transition-[fill] duration-500" stroke={gone ? color : "none"} strokeOpacity="0.45" strokeLinejoin="round" />
         <g className={`transition-[fill] duration-300 ${lit && !gone ? "fill-paper" : "fill-bg"}`}>
@@ -47,7 +60,10 @@ function House({ shape, color, hour, lit, gone }: { shape: number; color: string
         </g>
         <path d="M14 26 V35 M30 26 V35 M14 40 V49 M30 40 V49" style={{ stroke: wall }} strokeWidth="1.2" />
         <path d="M18 64 V56 a4 4 0 0 1 8 0 V64 Z" className="fill-bg" />
-        {gone && <path d="M14 53 L30 62 M30 53 L14 62" stroke={color} strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />}
+        {gone && (
+          <path d="M14 53 L30 62 M30 53 L14 62" stroke={color} strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" className={`origin-center [transform-box:fill-box] ${before ? "" : "animate-[stone-pop_0.35s_ease-out]"}`} />
+        )}
+        {gone && !before && [15, 22, 28].map((x, i) => <circle key={x} cx={x} cy={12} r={2.4 + i * 0.5} className="animate-[mafia-smoke_1.2s_ease-out_both] fill-fg-muted" style={{ animationDelay: `${i * 130}ms` }} />)}
       </svg>
     </span>
   );
@@ -63,13 +79,17 @@ interface TownProps {
   tally?: Record<string, number> | null;
   dim?: (id: string) => boolean;
   marks?: (id: string) => ReactNode;
+  /** Jawne zdarzenie przy domu (gotowość, karta): po zmianie dom podskakuje. Mój niejawny wybór nigdy tu nie trafia. */
+  signal?: (id: string) => string;
+  /** Fala radości po spokojnej nocy. */
+  cheer?: boolean;
   /** Osoby do wskazania. Zaznaczenie widać tylko z bliska: kreska i kropka przy nicku, bez koloru i obwódki. */
   pick?: { open: (id: string) => boolean; chosen: string | null; onPick: (id: string) => void };
   className?: string;
 }
 
 /** Miasteczko: po jednej kamienicy na osobę, zawsze w tym samym miejscu. */
-export function Town({ v, me, players, hour, lit, tally, dim, marks, pick, className = "" }: TownProps) {
+export function Town({ v, me, players, hour, lit, tally, dim, marks, signal, cheer = false, pick, className = "" }: TownProps) {
   const wide = v.players.length <= 8;
   return (
     <ul className={`grid min-h-0 flex-1 auto-rows-fr gap-x-1 gap-y-1.5 ${wide ? "max-h-88 grid-cols-4" : "max-h-108 grid-cols-5"} ${className}`} aria-label="Osoby w grze">
@@ -81,7 +101,8 @@ export function Town({ v, me, players, hour, lit, tally, dim, marks, pick, class
         const votes = tally?.[id];
         const body = (
           <>
-            <House shape={i} color={p?.color ?? "var(--color-line-2)"} hour={hour} lit={living && (lit?.(id) ?? true)} gone={!living} />
+            <House shape={i} color={p?.color ?? "var(--color-line-2)"} hour={hour} lit={living && (lit?.(id) ?? true)} gone={!living}
+              signal={`${lit?.(id) ?? true}|${votes ?? 0}|${signal?.(id) ?? ""}`} power={votes ? 0.8 + votes * 0.15 : 0.8} wave={cheer ? i * 45 : null} />
             <span className={`block w-full shrink-0 text-center leading-tight font-semibold wrap-anywhere ${wide ? "text-[13px]" : "text-[11px]"} ${living ? (chosen ? "underline decoration-2 underline-offset-3" : "") : "line-through opacity-75"}`}>
               {nick}{id === me && " (ty)"}
             </span>
@@ -132,11 +153,26 @@ export function MafiaShow({ show: { view: v, entry, named }, me, players }: { sh
   useEffect(() => {
     if (dawn) play("dawn");
   }, []);
+  // Każdy telefon na stole stuka w tej samej chwili: głosy, serce i imię czuć w blacie.
   useEffect(() => {
-    if (!dawn && ms >= 0) play("vote");
+    if (dawn || ms < 0) return;
+    play("vote");
+    navigator.vibrate?.(VIBRATE.count);
   }, [ms]);
   useEffect(() => {
-    if (named) play(out ? "out" : "safe");
+    const heart = setTimeout(() => {
+      play("heart");
+      navigator.vibrate?.(VIBRATE.heart);
+    }, HEART_MS);
+    return () => clearTimeout(heart);
+  }, []);
+  const scene = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!named) return;
+    play(out ? "out" : "safe");
+    if (out) quake(scene.current);
+    // O świcie wibruje już nowa faza (`Game.tsx`), a u osoby, która odpadła, `harm`.
+    if (out && !dawn && out !== me) navigator.vibrate?.(VIBRATE.fall);
   }, [named]);
   const tally: Record<string, number> = {};
   for (const b of votes) if (b.at <= ms) tally[b.id] = (tally[b.id] ?? 0) + 1;
@@ -149,14 +185,14 @@ export function MafiaShow({ show: { view: v, entry, named }, me, players }: { sh
     <div className="fixed inset-0 z-50 overflow-hidden bg-bg">
       <Sky high hour={dawn ? (named ? "dawn" : "night") : "vote"} className="absolute" />
       <div className={`absolute inset-0 bg-bg transition-opacity duration-700 ${mine ? "opacity-85" : "opacity-0"}`} aria-hidden />
-      <div className="relative mx-auto flex h-full max-w-md flex-col gap-6 px-4 pt-[calc(var(--top)+2rem)] pb-10">
+      <div ref={scene} className="relative mx-auto flex h-full max-w-md flex-col gap-6 px-4 pt-[calc(var(--top)+2rem)] pb-10">
         <div className="flex h-28 shrink-0 flex-col justify-end" role="status">
           <div key={String(named)} className={named ? "origin-left animate-[mafia-name_0.5s_var(--ease-settle)]" : ""}>
             {small && <p className="text-lg font-semibold">{small}</p>}
             <p className={`leading-none font-extrabold tracking-[-0.03em] wrap-anywhere ${named && out ? nameSize(nick) : "text-[34px]"}`}>{big}</p>
           </div>
         </div>
-        <Town v={{ players: v.players, alive: named ? v.alive : before }} me={me} players={players} hour={dawn ? "night" : "vote"} lit={(id) => !dawn || named || at[id] <= ms} tally={dawn ? null : tally} />
+        <Town v={{ players: v.players, alive: named ? v.alive : before }} me={me} players={players} hour={dawn ? "night" : "vote"} lit={(id) => !dawn || named || at[id] <= ms} tally={dawn ? null : tally} cheer={named && dawn && !out} />
       </div>
     </div>
   );
