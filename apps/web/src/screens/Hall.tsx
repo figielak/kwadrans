@@ -461,23 +461,24 @@ function EmptyTable({ disabled, onSit }: { disabled: boolean; onSit: () => void 
 }
 
 const Chairs = ({ side, players, seats, isNew }: { side: keyof typeof CHAIRS; players: PartyRoom["players"]; seats: number; isNew?: (nick: string) => boolean }) => (
-  <span className={`grid ${seats > 6 ? "grid-cols-5 gap-1" : "grid-cols-3 gap-2"} px-4`}>
-    {(seats > 6 ? (side === "top" ? [6, 2, 0, 4, 8] : [9, 5, 1, 3, 7]) : CHAIRS[side]).map((seat) => <Chair key={seat} side={side} player={players[seat]} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
+  <span className={`grid ${seats > 10 ? "grid-cols-8 gap-1" : seats > 6 ? "grid-cols-5 gap-1" : "grid-cols-3 gap-2"} px-4`}>
+    {/* Stół Mafii ma 15 krzeseł: nick się na nich nie zmieści, więc zostają inicjały. */}
+    {(seats > 10 ? (side === "top" ? [12, 8, 4, 0, 2, 6, 10, 14] : [13, 9, 5, 1, 3, 7, 11]) : seats > 6 ? (side === "top" ? [6, 2, 0, 4, 8] : [9, 5, 1, 3, 7]) : CHAIRS[side]).map((seat) => <Chair key={seat} side={side} player={players[seat]} label={seats > 10 ? initials(players.map((p) => p.nick))[seat] : undefined} there={seat < seats} arrived={!!players[seat] && !!isNew?.(players[seat].nick)} />)}
   </span>
 );
 
 /** Krzesło z oparciem od zewnątrz: zajęte ma nick i kolor gracza z pokoju, wolne przerywany obrys; rozłączona osoba trzyma miejsce samym obrysem. Kto właśnie usiadł, dosuwa się od zewnątrz. */
-function Chair({ side, player, there, arrived }: { side: keyof typeof CHAIRS; player?: PartyRoom["players"][number]; there: boolean; arrived: boolean }) {
+function Chair({ side, player, label, there, arrived }: { side: keyof typeof CHAIRS; label?: string; player?: PartyRoom["players"][number]; there: boolean; arrived: boolean }) {
   if (!there) return <span />;
   const back = side === "top" ? "rounded-t-chip rounded-b-pip" : "rounded-t-pip rounded-b-chip";
   if (!player) return <span data-seat="free" className={`h-7 border-[1.5px] border-dashed border-line-2 ${back}`} />;
   return (
     <span
       data-seat="taken"
-      className={`h-7 truncate border-[1.5px] px-2 text-center text-xs leading-[25px] ${back} ${arrived ? `animate-[chair-in_0.22s_var(--ease-settle)] ${side === "top" ? "[--from:-8px]" : "[--from:8px]"}` : ""} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
+      className={`h-7 truncate border-[1.5px] ${label ? "px-0" : "px-2"} text-center text-xs leading-[25px] ${back} ${arrived ? `animate-[chair-in_0.22s_var(--ease-settle)] ${side === "top" ? "[--from:-8px]" : "[--from:8px]"}` : ""} ${player.connected ? "font-bold text-bg" : "text-fg-muted"}`}
       style={player.connected ? { borderColor: player.color, backgroundColor: player.color } : { borderColor: player.color }}
     >
-      {player.nick}
+      {label ?? player.nick}
     </span>
   );
 }

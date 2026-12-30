@@ -81,7 +81,7 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
   In `apps/web/src/games/Mafia.tsx` add a concealed role card, private peek with an accessible alternative, role instructions, local target preview and explicit confirmation. Hide secrets on blur, backgrounding and reconnect. Clear selection on phase change or rematch.
   Mount in `screens/Game.tsx`. Use `screens/header.ts`, shared CSS and `vibrate.ts` for uniform prompts. No role-specific sound, colour, motion or vibration visible to neighbours.
   Accept: a resident and a detective perform comparable gestures. The card starts hidden on reload. An observer or eliminated player has no action controls.
-- [ ] **38-16 Build the day and results**
+- [x] **38-16 Build the day and results**
   In `Mafia.tsx` show dawn, private inspection, discussion, ballot, runoff and verdict. Distinguish living, absent and eliminated players by text and symbols. Allow all 15 names to be inspected with 48 px targets and a reachable action tray.
   Adapt `screens/Game.tsx`, `results.ts` and team result components for the winning side, reason, eligible final roles, party points, rematch below seven and return to setup. Verify long winner lists in `ImprezaTv.tsx` and `tv.ts`.
   Accept: a team win never reads „Remis”. Every participant can find their outcome. Observers and TV see no role list. Reduced motion retains the verdict.
