@@ -507,7 +507,7 @@ Po zmianie w `packages/games` serwer deweloperski restartuje się sam (`node --w
 Gra jest gotowa, gdy w `/dev` (`/dev?n=...` dla większej liczby graczy) przeszło wszystko poniżej:
 - [ ] `pnpm test` i `pnpm typecheck` bez błędów,
 - [ ] pełna partia przy minimalnej i maksymalnej liczbie graczy, plus jeden obserwator,
-  (limit zwykłego pokoju to 6 osób, dużego stołu Tajniaków 10. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
+  (limit zwykłego pokoju to 6 osób, dużego stołu Tajniaków 10, stołu Mafii 15. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
 - [ ] odświeżenie strony w każdej fazie,
 - [ ] dobiegnięcie limitu tury w każdej fazie,
 - [ ] wyjście gracza w trakcie (walkower albo dalsza gra bez niego, gdy gra ma `leave`),
