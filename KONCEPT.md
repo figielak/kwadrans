@@ -99,7 +99,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Podróbka | `podrobka` | 3-6 | prywatne pytania, jedna tajna osoba z innym, podobnym; tajne głosowanie i odsłona, 6 rund, punkty 2/3 |
 | Bez filtra | `bez-filtra` | 3-6 | czarny humor na głos: sędzia odkrywa i czyta anonimowe odpowiedzi, które widzi tylko on, i wybiera najlepszą; reszta słucha |
 | Tajniacy | `tajniacy` | 4-6, do 10 na dużym stole | dwie drużyny, szefowie znają klucz do 25 słów, agenci odgadują swoje hasła i unikają zabójcy |
-| Mafia | `mafia` | 7-15, tylko na Imprezie | ukryte role: mafia w nocy wybiera ofiarę, miasto w dzień rozmawia i głosuje; telefon zastępuje prowadzącego |
+| Mafia | `mafia` | 7-15, tylko na Imprezie | ukryte role: mafia w nocy wybiera ofiarę, miasto w dzień rozmawia i głosuje, a część osób ma jednorazową kartę akcji; telefon zastępuje prowadzącego |
 | Czółko | `czolko` | 3-6 | telefon przy czole, reszta podpowiada na głos albo gestami; hasła zalicza jedna klikająca osoba, trzy talie, punkty także za najlepsze podpowiedzi |
 | Licytacja na ślepo | `licytacja` | 2-6 | odkryta nagroda, wszyscy naraz kładą zakrytą kartę 1-15, równe karty się znoszą, pula przechodzi dalej, 15 rund |
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |

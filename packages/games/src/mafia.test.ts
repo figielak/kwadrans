@@ -1,7 +1,7 @@
 // Role i tajność, równoczesna noc, ochrona i sprawdzenie, głosowanie z dogrywką, oba zakończenia, bezczynność, wyjścia i powroty.
 import { describe, expect, test } from "vitest";
 import { createRng, type GameResult, renameId } from "./core.ts";
-import { bestNose, mafia as game, mafiaCount, type Move, type Role, type State } from "./mafia.ts";
+import { type Action, ACTIONS, bestNose, cardCount, mafia as game, mafiaCount, type Move, type Role, type State } from "./mafia.ts";
 
 const NICKS = ["Ala", "Bartek", "Celina", "Daniel", "Ewa", "Filip", "Gosia", "Hubert", "Iga", "Jan", "Kasia", "Leon", "Magda", "Norbert", "Ola"];
 const start = (n = 7, seed = 1) => game.setup(NICKS.slice(0, n), createRng(seed));
@@ -391,6 +391,172 @@ describe("typowanie mafii przez mieszkańców", () => {
   });
 });
 
+describe("karty akcji", () => {
+  /** Rano pierwszego dnia; wskazane osoby mają wskazane karty, reszta żadnej. */
+  const morning = (cards: (s: State) => Record<string, Action>, plan: Parameters<typeof night>[1] = { kill: null }, n = 9) => {
+    const s = deal(n);
+    return night({ ...s, cards: cards(s) }, plan);
+  };
+  const play = (card: Action, ...targets: string[]) => ({ type: "play", card, targets });
+  const known = (s: State, p: string) => game.playerView(s, p).known!.at(-1);
+
+  test("4, 6 albo 8 różnych kart, po jednej, u losowych osób z obu stron", () => {
+    expect(ACTIONS).toHaveLength(10);
+    const sides = new Set<boolean>();
+    const kinds = new Set<string>();
+    for (let n = 7; n <= 15; n++) for (let seed = 1; seed < 20; seed++) {
+      const s = start(n, seed);
+      const dealt = Object.values(s.cards);
+      expect(cardCount(n)).toBe(n < 10 ? 4 : n < 13 ? 6 : 8);
+      expect(dealt).toHaveLength(cardCount(n));
+      expect(new Set(dealt).size).toBe(dealt.length);
+      for (const [p, card] of Object.entries(s.cards)) {
+        sides.add(s.roles[p] === "mafia");
+        kinds.add(card);
+        expect(game.playerView(s, p).card).toBe(card);
+      }
+    }
+    expect([sides.size, kinds.size]).toEqual([2, 10]);
+  });
+  test("gra się raz, swoją kartą, tylko w rozmowie i za życia", () => {
+    const d = morning((s) => ({ [boss(s)]: "peek", [folk(s)]: "double" }), { kill: null });
+    const [p, q] = [boss(d), folk(d)];
+    expect(valid(d, medic(d), play("peek", q))).toBe(false);
+    expect(valid(d, p, play("double"))).toBe(false);
+    const v = allReady(d);
+    expect(valid(v, p, play("peek", q))).toBe(false);
+    const ok = send(send(d, p, ready), p, play("peek", q));
+    expect(ok.rev).toBe(d.rev);
+    expect(valid(ok, p, play("peek", q))).toBe(false);
+    expect(ok.plays).toEqual([{ day: 1, by: p, card: "peek", targets: [q] }]);
+    expect(valid(game.leave!(d, p, createRng(1)), p, play("peek", q))).toBe(false);
+    const dead = morning((s) => ({ [folk(s)]: "double" }), { kill: folk(deal(9)) });
+    expect(valid(dead, dead.log[0].out!, play("double"))).toBe(false);
+  });
+  test("złe cele odpadają", () => {
+    for (const card of ACTIONS) {
+      const d = morning((s) => ({ [boss(s)]: card }), { kill: folk(deal(9)) });
+      const p = boss(d);
+      const [a, b, c] = d.alive.filter((q) => q !== p);
+      const none = card === "immunity" || card === "double" || card === "amnesty";
+      expect(valid(d, p, play(card)), card).toBe(none);
+      expect(valid(d, p, play(card, a)), card).toBe(!none && card !== "compare" && card !== "revive");
+      expect(valid(d, p, play(card, p)), card).toBe(card === "barricade");
+      expect(valid(d, p, play(card, a, b)), card).toBe(card === "compare");
+      expect(valid(d, p, play(card, a, a)), card).toBe(false);
+      expect(valid(d, p, play(card, a, p)), card).toBe(false);
+      expect(valid(d, p, play(card, a, b, c)), card).toBe(false);
+      expect(valid(d, p, play(card, d.log[0].out!)), card).toBe(card === "revive" || card === "trace");
+      expect(valid(d, p, play(card, "obcy")), card).toBe(false);
+    }
+    expect(game.moveSchema.safeParse({ nonce: 1, rev: 1, type: "play", card: "bomb", targets: [] }).success).toBe(false);
+    expect(game.moveSchema.safeParse({ nonce: 1, rev: 1, type: "play", card: "peek" }).success).toBe(false);
+  });
+  test("Wskrzeszenie przywraca osobę z rolą i kartą, ale nie nieobecną", () => {
+    const out = folk(deal(9));
+    const d = morning((s) => ({ [medic(s)]: "revive", [out]: "double" }), { kill: out });
+    expect(valid(game.leave!(d, out, createRng(1)), medic(d), play("revive", out))).toBe(false);
+    const back = send(d, medic(d), play("revive", out));
+    expect(back.alive).toEqual(back.players);
+    expect(back.phase).toBe("day");
+    expect(game.waitingFor(back)).toContain(out);
+    expect(valid(back, out, play("double"))).toBe(true);
+    expect(game.playerView(back, out).role).toBe("citizen");
+  });
+  test("wskrzeszenie kogoś z mafii może od razu dać jej wygraną", () => {
+    let s = deal(7);
+    s = { ...s, cards: { [medic(s)]: "revive" } };
+    s = allReady(lynch(night(s, { kill: folk(s) }), boss(s)));
+    s = allReady(lynch(night(s, { kill: folk(s) }), folk(s, 1)));
+    s = night(s, { kill: null });
+    expect(s.alive).toHaveLength(3);
+    s = send(s, medic(s), play("revive", boss(s)));
+    expect([s.phase, s.won]).toEqual(["over", "mafia"]);
+  });
+  test("Podgląd, Porównanie i Ślad dają wynik tylko grającemu", () => {
+    const s = deal(9);
+    const p = folk(s);
+    const cases: [Action, string[], object][] = [
+      ["peek", [cop(s)], { role: "detective" }],
+      ["compare", who(s, "mafia"), { same: true }],
+      ["compare", [boss(s), medic(s)], { same: false }],
+      ["trace", [cop(s)], { pointed: boss(s) }],
+      ["trace", [medic(s)], { pointed: null }],
+    ];
+    for (const [card, targets, result] of cases) {
+      const d = morning(() => ({ [p]: card }), { kill: folk(s, 1), guard: null, check: boss(s) });
+      const t = send(d, p, play(card, ...targets));
+      expect(known(t, p)).toEqual({ card, day: 1, targets, ...result });
+      for (const q of t.players.filter((x) => x !== p)) expect(game.playerView(t, q).known).toEqual([]);
+      expect(game.playerView(t, "")).not.toHaveProperty("known");
+    }
+  });
+  test("Kradzież zabiera niezagraną kartę, a jej wynik zna tylko złodziej", () => {
+    const d = morning((s) => ({ [boss(s)]: "steal", [folk(s)]: "double" }));
+    const [p, q] = [boss(d), folk(d)];
+    const t = send(d, p, play("steal", q));
+    expect([game.playerView(t, p).card, game.playerView(t, q).card]).toEqual(["double", null]);
+    expect(known(t, p)).toEqual({ card: "steal", day: 1, targets: [q], got: "double" });
+    expect(valid(t, p, play("double"))).toBe(true);
+    const miss = send(d, p, play("steal", medic(d)));
+    expect(known(miss, p)).toMatchObject({ got: null });
+    expect(game.playerView(miss, p).card).toBeNull();
+    expect(game.playerView(miss, "").plays).toEqual(game.playerView({ ...miss, known: {} }, "").plays);
+  });
+  test("Immunitet chroni przed głosami tylko tego dnia", () => {
+    const d = morning((s) => ({ [boss(s)]: "immunity" }));
+    const v = allReady(send(d, boss(d), play("immunity")));
+    for (const p of v.alive) expect(valid(v, p, pick(boss(v)))).toBe(false);
+    const next = allReady(night(allReady(ballot(v, {})), { kill: null }));
+    expect(valid(next, medic(next), pick(boss(next)))).toBe(true);
+  });
+  test("Podwójny głos liczy się za dwa, także w dogrywce, ale nie w nocy ani jutro", () => {
+    const d = morning((s) => ({ [boss(s)]: "double" }));
+    const p = boss(d);
+    const [a, b, c] = d.alive.filter((q) => q !== p);
+    const v = allReady(send(d, p, play("double")));
+    expect(ballot(v, { [p]: a, [c]: b }).log.at(-1)).toMatchObject({ out: a, tally: { [a]: 2, [b]: 1 } });
+    const r = ballot(v, { [p]: a, [c]: b, [a]: b });
+    expect(r.phase).toBe("runoff");
+    expect(ballot(r, { [p]: a, [c]: b }).log.at(-1)).toMatchObject({ out: a, runoff: true });
+    const next = allReady(night(allReady(ballot(v, {})), { kill: null }));
+    expect(ballot(next, { [p]: a, [c]: b }).phase).toBe("runoff");
+  });
+  test("Uciszony nie głosuje i nikt na niego nie czeka, ale można na niego głosować", () => {
+    const d = morning((s) => ({ [boss(s)]: "silence" }));
+    const q = folk(d);
+    const v = allReady(send(d, boss(d), play("silence", q)));
+    expect(game.waitingFor(v)).not.toContain(q);
+    expect(valid(v, q, pick(boss(v)))).toBe(false);
+    expect(valid(v, boss(v), pick(q))).toBe(true);
+    let t = v;
+    for (const p of game.waitingFor(v)) t = send(t, p, pick(p === medic(v) ? boss(v) : medic(v)));
+    expect(t.phase).toBe("verdict");
+    expect(game.waitingFor(t)).toContain(q);
+  });
+  test("Barykada zatrzymuje mafię tylko najbliższej nocy", () => {
+    const d = morning((s) => ({ [boss(s)]: "barricade" }));
+    const q = folk(d);
+    const n = allReady(ballot(allReady(send(d, boss(d), play("barricade", q))), {}));
+    const safe = night(n, { kill: q });
+    expect(safe.log.at(-1)!.out).toBeNull();
+    expect(night(allReady(ballot(allReady(safe), {})), { kill: q }).log.at(-1)!.out).toBe(q);
+  });
+  test("Amnestia od razu zaczyna noc bez głosowania", () => {
+    const d = morning((s) => ({ [boss(s)]: "amnesty" }));
+    const n = send(d, boss(d), play("amnesty"));
+    expect([n.phase, n.day, n.rev]).toEqual(["night", 2, d.rev + 1]);
+    expect(n.log).toEqual(d.log);
+    expect(game.waitingFor(n)).toEqual(n.alive);
+  });
+  test("zagrana karta zeruje licznik bezczynności", () => {
+    let s = deal(9);
+    s = expire(expire(expire(expire({ ...s, cards: { [boss(s)]: "double" } }))));
+    s = send(expire(s), boss(s), play("double"));
+    expect(game.isOver(expire(expire(s)))).toBeNull();
+  });
+});
+
 describe("tajność", () => {
   /** Kilka partii przez wszystkie fazy, każdy stan po drodze. */
   function states(seed: number) {
@@ -406,7 +572,7 @@ describe("tajność", () => {
     }
     return all;
   }
-  const PUBLIC = ["alive", "day", "done", "gone", "log", "nonce", "phase", "players", "rev", "tied", "won"];
+  const PUBLIC = ["alive", "day", "done", "gone", "log", "nonce", "phase", "players", "plays", "rev", "tied", "won"];
 
   test("widz i osoba, która wyszła, dostają tylko pola jawne, a gracz oprócz nich własną rolę", () => {
     for (const seed of [1, 2, 3]) {
@@ -417,7 +583,7 @@ describe("tajność", () => {
           const role = s.roles[p];
           const own = { mafia: ["partners"], detective: ["checks"], doctor: ["guarded"], citizen: [] }[role];
           expect(v.role).toBe(role);
-          expect(Object.keys(v).sort(), role).toEqual([...PUBLIC, "role", ...own, ...(s.phase === "over" && s.won ? ["guesses", "roles"] : [])].sort());
+          expect(Object.keys(v).sort(), role).toEqual([...PUBLIC, "card", "known", "role", ...own, ...(s.phase === "over" && s.won ? ["guesses", "roles"] : [])].sort());
           if (role === "mafia") expect(v.partners).toEqual(who(s, "mafia").filter((q) => q !== p));
         }
       }
@@ -430,6 +596,7 @@ describe("tajność", () => {
       const swapped: State = {
         ...s, roles: Object.fromEntries(s.players.map((p) => [p, p === me ? s.roles[me] : s.roles[others[(others.indexOf(p) + 1) % others.length]]])) as State["roles"],
         picks: Object.fromEntries(Object.keys(s.picks).map((p) => [p, others[0]])), guarded: others[1], checks: [{ day: 1, target: others[2], mafia: true }],
+        cards: { [others[0]]: "peek", [me]: s.cards[me] }, trail: { [others[0]]: others[1] }, known: { ...s.known, [others[0]]: [{ card: "peek", day: 1, targets: [others[1]], role: "mafia" }] },
       };
       for (const id of [me, ""]) expect(game.playerView(swapped, id)).toEqual(game.playerView(s, id));
       expect(game.waitingFor(swapped)).toEqual(game.waitingFor(s));

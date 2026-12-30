@@ -42,9 +42,11 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
   },
   // Sam zegar nikogo nie wskaże. Kolejność osób jest losowa, żeby partie dochodziły do dogrywki.
   mafia: (rng, state) => {
-    const { nonce, rev, players } = state as { nonce: number; rev: number; players: string[] };
+    const { nonce, rev, players, cards } = state as { nonce: number; rev: number; players: string[]; cards: Record<string, string> };
     const from = Math.floor(rng() * players.length);
-    return [{ type: "ready", nonce, rev }, ...[...players.slice(from), ...players.slice(0, from)].map((target) => ({ type: "pick", nonce, rev, target }))];
+    const order = [...players.slice(from), ...players.slice(0, from)];
+    const plays = Object.values(cards).flatMap((card) => [[], ...order.map((id) => [id]), order.slice(0, 2)].map((targets) => ({ type: "play", nonce, rev, card, targets })));
+    return [...(rng() < 0.5 ? plays : []), { type: "ready", nonce, rev }, ...order.map((target) => ({ type: "pick", nonce, rev, target }))];
   },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
   czolko: (_, state) => {

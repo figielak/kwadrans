@@ -105,7 +105,7 @@ test("Mafii nie da się wybrać ani życzyć w zwykłym pokoju, przy zwykłym st
   await expect(createRoom({ nick: "Sam", solo: fixedGame }).then((s) => view(s).solo)).resolves.toBe(false);
 });
 
-const PUBLIC = ["alive", "day", "done", "gone", "log", "nonce", "phase", "players", "rev", "tied", "won"];
+const PUBLIC = ["alive", "day", "done", "gone", "log", "nonce", "phase", "players", "plays", "rev", "tied", "won"];
 
 test("każdy telefon dostaje tylko własną rolę, widz żadnej, a cudze role niczego u niego nie zmieniają", async () => {
   const { seats, host, join, room, tables } = await open(9);
@@ -145,7 +145,7 @@ test("każdy telefon dostaje tylko własną rolę, widz żadnej, a cudze role ni
       const seen = game.view as MafiaView;
       expect(seen.role).toBe(roles[seat.sessionId]);
       if (seen.phase !== "over") expect(seen).not.toHaveProperty("roles");
-      if (seen.role === "citizen" && seen.phase !== "over") expect(Object.keys(seen).sort()).toEqual([...PUBLIC, "role"].sort());
+      if (seen.role === "citizen" && seen.phase !== "over") expect(Object.keys(seen).sort()).toEqual([...PUBLIC, "card", "known", "role"].sort());
     }
     expect(state(seat).roles).toEqual(roles);
   }
