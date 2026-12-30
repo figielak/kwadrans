@@ -64,14 +64,14 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
   Extend `packages/games/src/lobby.ts` with a Mafia palette, `roomColors` and the colour schema. Keep the existing six and ten colours intact. Check `maxClients`, seating, free places and reconnect in `LobbyRoom.ts` against the fixed game.
   Add colour names in `screens/Lobby.tsx`, contrast checks in `apps/web/src/tokens.test.ts` and the palette and roster layout in `DESIGN.md`.
   Accept: 38-08 passes. All 15 seats have distinct colours after restore. A freed seat can be taken once. Old limits stay at 1/6/10.
-- [ ] **38-11 Protect private seats on return**
+- [x] **38-11 Protect private seats on return**
   Tests first in `apps/server/src/LobbyRoom.leave.test.ts` and `imprezaApi.test.ts`. Verify party identity in `LobbyRoom.ts` on takeover, rejoin and restore. Invalidate access to a private seat when admin release/removal replaces its owner, including a player already in `match.left`. Distinguish that path in `imprezaApi.ts` from voluntary departure.
   Accept: the same participant recovers their private state after refresh or restart. Reclaiming a released nick on another device grants no former card, even when the member id is reused.
-- [ ] **38-12 Verify network privacy and recovery**
+- [x] **38-12 Verify network privacy and recovery**
   New `apps/server/src/LobbyRoom.mafia.test.ts` following `LobbyRoom.tajniacy.test.ts`. Check actual messages per recipient, including `waitingFor`, timer, result, observer, host changes, and a rematch with changed roles. Compare hall, TV and summary payloads in `imprezaApi.test.ts`.
   Restore a half-complete night and a runoff using the pattern in `impreza.load.test.ts`. Check pending actions, saved time and an expiry racing the last submission.
   Accept: only authorised fields cross the wire. One expiry settles one phase. No old private state appears on a new deal.
-- [ ] **38-13 Verify team scoring**
+- [x] **38-13 Verify team scoring**
   Extend `LobbyRoom.mafia.test.ts` and `LobbyRoom.history.test.ts` for both factions. Exercise the existing `LobbyRoom.finish`, history, profile, ranking and party points. Test an eliminated winner, explicit leaver, repeated lineup, stopped game and restart after scoring.
   Accept: one finished match creates one history entry, one row per starting player and one win per eligible winning seat. Party gains are 4/1, then 1 each on match three. Restart adds nothing.
 - [x] **38-14 Open the table from the hall**
@@ -86,7 +86,7 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
   In `Mafia.tsx` show dawn, private inspection, discussion, ballot, runoff and verdict. Distinguish living, absent and eliminated players by text and symbols. Allow all 15 names to be inspected with 48 px targets and a reachable action tray.
   Adapt `screens/Game.tsx`, `results.ts` and team result components for the winning side, reason, eligible final roles, party points, rematch below seven and return to setup. Verify long winner lists in `ImprezaTv.tsx` and `tv.ts`.
   Accept: a team win never reads „Remis”. Every participant can find their outcome. Observers and TV see no role list. Reduced motion retains the verdict.
-- [ ] **38-17 Play through and verify release**
+- [x] **38-17 Play through and verify release**
   Run `ZASADY.md` §6 with `/dev?n=8&impreza` (7 seated plus observer) and `/dev?n=15&impreza` (full table, observer via `viewFor`). Use 360×640 viewports. Check both wins, runoff, inactivity, reload per phase, host exit, restore, fresh rematch and a Tajniacy table alongside.
   Capture setup, concealed card, night, vote, eliminated view, result and TV with synthetic players. Play at a real table to check conspicuous gestures, pacing and time spent eliminated. Before publishing, add one minor-version entry in `apps/web/src/screens/Changelog.tsx`.
   Accept: record playtest findings and resolve blocking issues. All Done when checks pass.
