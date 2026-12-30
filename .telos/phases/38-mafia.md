@@ -31,11 +31,11 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
   After approval, add the row and next free section in `ZASADY-GIER.md` per `ZASADY.md` §1. Specify actions, limits, allowed disclosures, removal, missed turns, endings and examples of a save, a tied vote and parity.
   Update `KONCEPT.md` §§1, 2.2, 2.7 and 3 for the catalogue, dedicated table, direct links and private returns. Extend the full-table observer check in `ZASADY.md` §6.
   Accept: the rules resolve a seven-player night and a fifteen-player runoff without a narrator or undocumented choices.
-- [ ] **38-02 Test roles and secrecy**
+- [x] **38-02 Test roles and secrecy**
   Start `packages/games/src/mafia.test.ts` before any implementation. Follow `ZASADY.md` §2 with Polish test names. Check every roster size, seeded deals, immutable JSON, wrong roles, malformed messages, forged timeout, repeated, stale and foreign moves.
   Compare serialized views for each role, eliminated seats and `""` through all phases. Permute secrets outside the viewer's knowledge and compare public fields and waiting lists.
   Accept: `pnpm --filter @kwadrans/games exec vitest run src/mafia.test.ts` fails on the missing module.
-- [ ] **38-03 Test the entire match**
+- [x] **38-03 Test the entire match**
   Complete the same rules test file with simultaneous submissions in different orders, last action versus timeout, tied attacks, saves, repeated protection, a killed detective, vote ties, runoff, inactivity, both win conditions, ranking and post-game rejection.
   Cover departure before and after confirmation, missing special roles, return after elimination, id replacement, and bounded clock-only play. Keep 02-03 together in a separate red test commit when authorised, before 04.
   Accept: the tests specify every transition and still fail on the absent module. Keep these expectations fixed.
