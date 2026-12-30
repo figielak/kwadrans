@@ -1,7 +1,7 @@
 // Role i tajność, równoczesna noc, ochrona i sprawdzenie, głosowanie z dogrywką, oba zakończenia, bezczynność, wyjścia i powroty.
 import { describe, expect, test } from "vitest";
 import { createRng, type GameResult, renameId } from "./core.ts";
-import { mafia as game, mafiaCount, type Move, type Role, type State } from "./mafia.ts";
+import { bestNose, mafia as game, mafiaCount, type Move, type Role, type State } from "./mafia.ts";
 
 const NICKS = ["Ala", "Bartek", "Celina", "Daniel", "Ewa", "Filip", "Gosia", "Hubert", "Iga", "Jan", "Kasia", "Leon", "Magda", "Norbert", "Ola"];
 const start = (n = 7, seed = 1) => game.setup(NICKS.slice(0, n), createRng(seed));
@@ -345,6 +345,52 @@ describe("koniec", () => {
   });
 });
 
+describe("typowanie mafii przez mieszkańców", () => {
+  /** Mieszkaniec `sharp` trafia w mafię, reszta mieszkańców typuje lekarza; w nocy nikt nie odpada. */
+  const guessing = (s: State, sharp: string[]) => {
+    let t = s;
+    for (const p of s.alive) {
+      const role = s.roles[p];
+      if (role === "citizen") t = send(t, p, pick(sharp.includes(p) ? alive(s, "mafia")[0] : medic(s)));
+    }
+    return expire(t);
+  };
+  const finish = (s: State) => {
+    let t = lynch(s, alive(s, "mafia")[0]);
+    while (!game.isOver(t)) t = lynch(guessing(allReady(t), []), alive(t, "mafia")[0]);
+    return t;
+  };
+  test("liczą się typy mieszkańców, także przy końcu nocy po czasie, a innych ról nie", () => {
+    const s = deal(9);
+    const d = guessing(s, [folk(s)]);
+    expect(d.guesses[folk(s)]).toEqual({ hits: 1, total: 1 });
+    expect(d.guesses[folk(s, 1)]).toEqual({ hits: 0, total: 1 });
+    expect(Object.keys(night(s, { kill: null }).guesses).sort()).toEqual(who(s, "citizen").sort());
+    expect(expire(s).guesses).toEqual({});
+  });
+  test("głosy w dzień nie są typami", () => {
+    const d = guessing(deal(9), []);
+    expect(lynch(d, boss(d)).guesses).toEqual(d.guesses);
+  });
+  test("trafień nie widzi nikt aż do końca partii, widz nigdy", () => {
+    const s = deal(9);
+    const d = guessing(s, [folk(s)]);
+    for (const p of [...s.players, ""]) expect(game.playerView(d, p)).not.toHaveProperty("guesses");
+    const end = finish(d);
+    expect(game.playerView(end, folk(s)).guesses).toEqual(end.guesses);
+    expect(game.playerView(end, "")).not.toHaveProperty("guesses");
+  });
+  test("najlepszy nos: najwięcej trafień, potem mniej typów, a dalszy remis jest wspólny", () => {
+    const g = (hits: number, total: number) => ({ hits, total });
+    expect(bestNose({ Ala: g(2, 3), Ola: g(1, 1) }, [])).toEqual({ ids: ["Ala"], hits: 2, total: 3 });
+    expect(bestNose({ Ala: g(2, 3), Ola: g(2, 2) }, [])).toEqual({ ids: ["Ola"], hits: 2, total: 2 });
+    expect(bestNose({ Ala: g(1, 2), Ola: g(1, 2) }, [])).toEqual({ ids: ["Ala", "Ola"], hits: 1, total: 2 });
+    expect(bestNose({ Ala: g(2, 2), Ola: g(1, 2) }, ["Ala"])!.ids).toEqual(["Ola"]);
+    expect(bestNose({ Ala: g(0, 2) }, [])).toBeNull();
+    expect(bestNose({}, [])).toBeNull();
+  });
+});
+
 describe("tajność", () => {
   /** Kilka partii przez wszystkie fazy, każdy stan po drodze. */
   function states(seed: number) {
@@ -371,7 +417,7 @@ describe("tajność", () => {
           const role = s.roles[p];
           const own = { mafia: ["partners"], detective: ["checks"], doctor: ["guarded"], citizen: [] }[role];
           expect(v.role).toBe(role);
-          expect(Object.keys(v).sort(), role).toEqual([...PUBLIC, "role", ...own, ...(s.phase === "over" && s.won ? ["roles"] : [])].sort());
+          expect(Object.keys(v).sort(), role).toEqual([...PUBLIC, "role", ...own, ...(s.phase === "over" && s.won ? ["guesses", "roles"] : [])].sort());
           if (role === "mafia") expect(v.partners).toEqual(who(s, "mafia").filter((q) => q !== p));
         }
       }

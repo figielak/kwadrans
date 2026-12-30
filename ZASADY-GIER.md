@@ -2289,7 +2289,7 @@ Gra się wyłącznie przy osobnym stole Mafii na Imprezie. Nie ma jej w zwykłym
    - Mafia wskazuje cel spoza mafii. Liczy się najwięcej wskazań, a przy remisie losuje serwer. Wspólnicy nie widzą swoich wskazań.
    - Lekarz chroni jedną osobę, może siebie, ale nigdy tej samej dwie noce z rzędu.
    - Detektyw sprawdza, czy inna osoba jest w mafii. Wynik trafia na jego kartę, jeśli przeżył noc.
-   - Mieszkaniec wskazuje kogoś innego dla niepoznaki, bez skutku.
+   - Mieszkaniec typuje, kto jest w mafii. Typ nie wpływa na noc, a czy był trafny, wiadomo dopiero po partii.
    - Wszystko rozstrzyga się razem, gdy wybiorą wszyscy albo minie czas. Kto nie zdążył, nic nie robi.
 3. **Rozmowa (`day`, 60 s + 10 s na każdą żywą osobę)**: telefon mówi, kto odpadł w nocy, albo że nikt, bez powodu. Każdy żywy może zgłosić, że chce już głosować (`ready`); gdy chcą wszyscy, głosowanie zaczyna się od razu.
 4. **Głosowanie (`vote`, 30 s)**: każdy żywy tajnie wskazuje inną żywą osobę. Koniec czasu to wstrzymanie się. Jawne są tylko liczby głosów. Odpada osoba, która ma ich najwięcej.
@@ -2304,7 +2304,8 @@ Przykłady: mafia wskazuje Olę i lekarz chroni Olę, więc rano „Nikt nie odp
 
 - Sprawdzany po każdej nocy i każdym głosowaniu. Miasto wygrywa, gdy nie żyje nikt z mafii, a mafia, gdy jest jej co najmniej tylu co reszty żywych.
 - Cała zwycięska strona, także osoby, które odpadły, zajmuje pierwsze miejsce, reszta miejsce po wszystkich zwycięzcach. Na Imprezie to 4 i 1 punkt, od trzeciej partii w tym samym składzie po 1 (§20).
-- Po zwykłym końcu uczestnicy widzą role wszystkich. Oglądający, sala i TV ról nie dostają.
+- „Najlepszy nos” to mieszkaniec z największą liczbą nocnych trafień w mafię, przy równych ten, kto typował mniej razy; dalszy remis dzielą. Bez trafień i dla osób, które wyszły, tytułu nie ma. Nie daje punktów.
+- Po zwykłym końcu uczestnicy widzą role wszystkich i trafienia mieszkańców. Oglądający, sala i TV ról nie dostają.
 - Dwie kolejne doby, w których nikt niczego nie wybrał (`IDLE_DAYS`), przerywają partię bez punktów. Uratowana osoba i remis w głosowaniu nigdy jej nie przerywają.
 
 ### Limity, wyjście i widoki
