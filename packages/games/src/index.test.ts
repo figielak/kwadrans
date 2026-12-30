@@ -6,6 +6,9 @@ import {
   MINI_GAME_IDS,
   PARTY_GAME_IDS,
   bezFiltra,
+  canPick,
+  FIXED_GAME_IDS,
+  isMainGame,
   PODROBKA_ANSWER_MAX,
   PODROBKA_ROUNDS,
   POPRAWKA_CARDS,
@@ -50,6 +53,12 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     return [{ type: "ready", nonce, rev }, { type: "captain", nonce, rev }, { type: "clue", nonce, rev, count: 2 },
       { type: "guess", nonce, rev, index: revealed.indexOf(null) }];
   },
+  // Sam zegar nikogo nie wskaże. Kolejność osób jest losowa, żeby partie dochodziły do dogrywki.
+  mafia: (rng, state) => {
+    const { nonce, rev, players } = state as { nonce: number; rev: number; players: string[] };
+    const from = Math.floor(rng() * players.length);
+    return [{ type: "ready", nonce, rev }, ...[...players.slice(from), ...players.slice(0, from)].map((target) => ({ type: "pick", nonce, rev, target }))];
+  },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
   czolko: (_, state) => {
     const { nonce, turn } = state as { nonce: number; turn: number };
@@ -66,7 +75,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(50);
+  expect(Object.keys(GAMES)).toHaveLength(51);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -75,6 +84,16 @@ test("Bez filtra jest grą główną dla 3-6 osób dostępną na Imprezie", () =
   expect(bezFiltra).toMatchObject({ minPlayers: 3, maxPlayers: 6 });
   expect(PARTY_GAME_IDS).toContain(bezFiltra.id);
   expect(MINI_GAME_IDS).not.toContain(bezFiltra.id);
+});
+
+test("Mafia jest grą główną tylko przy własnym stole imprezy", () => {
+  expect(isMainGame("mafia")).toBe(true);
+  expect(PARTY_GAME_IDS).not.toContain("mafia");
+  expect(FIXED_GAME_IDS).toEqual(["tajniacy", "mafia"]);
+  for (const party of [null, {}, { fixedGame: "tajniacy" }]) expect(canPick("mafia", party)).toBe(false);
+  expect(canPick("mafia", { fixedGame: "mafia" })).toBe(true);
+  expect(canPick("tajniacy", { fixedGame: "mafia" })).toBe(false);
+  expect([canPick("tajniacy", null), canPick("kampus-tour", null), canPick("kampus-tour", {}), canPick("nie-ma", null)]).toEqual([true, true, false, false]);
 });
 
 test("mini-gry mają zasady narzucone z góry: tryby tylko w grach głównych", () => {
@@ -186,7 +205,7 @@ describe.each(CASES)("$name: kontrakt", ({ game, mode }) => {
         }
         const teams = game.id === "tajniacy" && s.phase === "teams";
         const player = teams ? waiting.find(p => !s.captains[s.teams[p]]) ?? waiting[0] : waiting[Math.floor(rng() * waiting.length)];
-        const eager = teams || rng() < 0.7 ? EAGER[game.id]?.(rng, s).find((m) => game.validateMove(s, player, m)) : undefined;
+        const eager = teams || (game.id === "mafia" && s.phase === "deal") || rng() < 0.7 ? EAGER[game.id]?.(rng, s).find((m) => game.validateMove(s, player, m)) : undefined;
         const move = eager ?? game.timeoutMove!(s, player, rng);
         const context = { source: eager === undefined ? "timeout" : "client" } as const;
         phases.add((s as { phase?: string }).phase ?? "");
@@ -270,6 +289,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     kalambury: ["choose", "draw", "reveal"],
     podrobka: ["write", "vote", "summary"],
     tajniacy: ["teams", "clue", "guess"],
+    mafia: ["deal", "night", "day", "vote", "runoff", "verdict"],
     "bez-filtra": ["submit", "read", "pick", "reveal"],
     czolko: ["ready", "play", "check"],
     licytacja: ["choose", "reveal"],
