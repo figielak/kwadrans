@@ -89,10 +89,12 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const mafia = def.id === "mafia";
   // Mafia: świt i werdykt mają odsłonę na cały ekran; do imienia milczą też wibracje, bo zdradzałyby, kto odpadł.
   const mafiaShow = useMafiaShow(mafia ? game.view as MafiaView : null);
+  // Kto wyszedł, dalej mieszka w miasteczku: można go wskazać, więc zachowuje nick i kolor.
+  const townsfolk = mafia && game.left ? [...view.players, ...game.left.map((p) => ({ ...p, connected: false, ready: false }))] : view.players;
   const hush = !!mafiaShow && !mafiaShow.named;
   const talk = mafia && view.phase === "playing" && (game.view as MafiaView).phase === "day";
   const bezFiltra = def.id === "bez-filtra" ? game.view as BezFiltraView : null;
-  const nick = (id: string | undefined) => view.players.find((p) => p.id === id)?.nick ?? "Gracz";
+  const nick = (id: string | undefined) => (view.players.find((p) => p.id === id) ?? game.left?.find((p) => p.id === id))?.nick ?? "Gracz";
   const seated = view.seats.includes(me);
   // Wartości na żywo: magazyn poza stanem Reacta, kropki czytają go same.
   const [liveStore] = useState(createLiveStore);
@@ -556,7 +558,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     <IntroContext.Provider value={intro}>
     <LiveContext.Provider value={liveChannel}>
       <Screen name="game" dropped={dropped} glow={turnColor} myTurn={myFrame}>
-        {mafiaShow && <MafiaShow key={mafiaShow.key} show={mafiaShow} me={me} players={view.players} />}
+        {mafiaShow && <MafiaShow key={mafiaShow.key} show={mafiaShow} me={me} players={townsfolk} />}
         <Moment store={momentStore} color={(id) => view.players.find((p) => p.id === id)?.color} />
         <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
@@ -803,7 +805,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               me={me} canMove={myTurn} onMove={move => send("move", move)} />
           )}
           {mafia && (
-            <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={view.players} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
+            <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={townsfolk} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
           )}
           {def.id === "czolko" && (
             <Czolko

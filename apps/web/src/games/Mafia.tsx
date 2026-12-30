@@ -1,5 +1,5 @@
 import { type LobbyPlayer, MAFIA_ACTIONS, type MafiaRole, type MafiaView as View, mafiaBestNose, mafiaCardCount, mafiaCount, mafiaPlayed } from "@kwadrans/games";
-import { Barricade, Bell, BellSlash, Cards, Check, FirstAidKit, Fingerprint, House as HouseIcon, type Icon, Knife, MagnifyingGlass, NumberCircleTwo, ShieldCheck, SpeakerSlash, Sun, X } from "@phosphor-icons/react";
+import { Barricade, Bell, BellSlash, Cards, Check, FirstAidKit, Fingerprint, House as HouseIcon, type Icon, Knife, MagnifyingGlass, NumberCircleTwo, ShieldCheck, SignOut, SpeakerSlash, Sun, X } from "@phosphor-icons/react";
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
 import { useAwake } from "../screens/awake.ts";
@@ -159,6 +159,7 @@ export function Mafia({ view: v, me, players, canMove, onMove, hush = false, clo
   /** Jawne skutki kart: dzisiejsze w dzień, a Barykada przez najbliższą noc. */
   const effects = (id: string): [Icon, string][] => {
     const marks: [Icon, string][] = [];
+    if (v.gone.includes(id) && v.alive.includes(id)) marks.push([SignOut, "poza stołem"]);
     if (v.phase === "day" || voting) {
       if (immune === id) marks.push([ShieldCheck, "Immunitet"]);
       if (today("double")?.by === id) marks.push([NumberCircleTwo, "Podwójny głos"]);

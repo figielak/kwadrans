@@ -212,7 +212,7 @@ const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find(
 interface MatchLog {
   /** Tylko gry z rejoin. Kolejność na starcie nie zmienia się po kilku wyjściach. */
   order?: string[];
-  left?: { id: string; key: string; member?: MemberId; color: string }[];
+  left?: { id: string; key: string; member?: MemberId; nick?: string; color: string }[];
   /** Stan przy starcie: onLeave zmienia `seats` jeszcze przed `finish`, a pomiar liczy osoby od początku partii. */
   players: number;
   nicks: string[];
@@ -588,7 +588,7 @@ export class LobbyRoom extends Room {
   /** `forget`: administrator zwolnił nick albo usunął osobę. Następny telefon z tym nickiem nie może wrócić na miejsce z cudzą rolą. */
   unseat(member: MemberId, forget = false) {
     this.release(member);
-    if (forget && this.match?.left) this.match.left = this.match.left.filter((p) => p.member !== member);
+    if (forget && this.match?.left) this.match.left = this.match.left.map((p) => (p.member === member ? { ...p, member: undefined } : p));
   }
 
   private release(member: MemberId) {
@@ -891,7 +891,7 @@ export class LobbyRoom extends Room {
   private removePlayer(id: string) {
     const player = this.players.get(id);
     if (player && this.phase === "playing" && this.match?.def.rejoin && this.seats.includes(id)) {
-      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), color: player.color });
+      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), nick: player.nick, color: player.color });
     }
     this.players.delete(id);
     this.members.delete(id);
@@ -1454,6 +1454,7 @@ export class LobbyRoom extends Room {
         began: [...this.began],
         live: this.liveValues,
         result: match.result,
+        ...(match.left?.length && { left: match.left.map(({ id, nick, color }) => ({ id, nick: nick ?? "Gracz", color })) }),
         places: match.result?.ranking ? (match.result.places ?? match.def.places?.(match.state) ?? null) : null,
       },
     };

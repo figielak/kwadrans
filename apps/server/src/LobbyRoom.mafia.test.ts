@@ -217,8 +217,11 @@ test("po wyjściu wraca się do tej samej roli, ale nie z telefonu, który przej
   seats[3].socket.drop(CloseCode.CONSENTED);
   await tick();
   expect(state(seats[0]).gone).toEqual([seats[3].sessionId]);
+  // Dalej można ją wskazać, więc reszta stołu zna jej nick i kolor, i nic więcej.
+  expect(view(seats[0]).game!.left).toEqual([{ id: seats[3].sessionId, nick: nick(3), color: expect.any(String) }]);
   const back = await join(3);
   expect(state(back)).toMatchObject({ role, gone: [] });
+  expect(view(seats[0]).game!.left).toBeUndefined();
 
   const api = server.stats.impreza;
   const member = api.members(party).find((m) => m.nick === nick(3))!.id;
@@ -231,6 +234,129 @@ test("po wyjściu wraca się do tej samej roli, ale nie z telefonu, który przej
   expect(view(thief).seats).not.toContain(thief.sessionId);
   expect(Object.keys(state(thief)).sort()).toEqual(PUBLIC);
   expect(room()["match"]!.state).toMatchObject({ alive: expect.any(Array) });
+});
+
+test("kto wyszedł, a potem stracił nick, nie oddaje swojej karty następnemu telefonowi, także po restarcie", async () => {
+  const { seats, join, nick, party, options } = await open(8);
+  start(seats);
+  everyone(seats, ready);
+  const role = state(seats[3]).role;
+  seats[3].socket.drop(CloseCode.CONSENTED);
+  await tick();
+  // Restart w trakcie nieobecności: miejsce dalej należy do tej samej osoby.
+  const stay = await restart(seats.filter((_, i) => i !== 3));
+  const back = await join(3);
+  expect(state(back)).toMatchObject({ role, gone: [] });
+  back.socket.drop(CloseCode.CONSENTED);
+  await tick();
+
+  const api = server.stats.impreza;
+  const id = (i: number) => api.members(party).find((m) => m.nick === nick(i))!.id;
+  const member = id(3);
+  expect(api.admin(party, id(0), { type: "release", member }, Date.now())).toBeFalsy();
+  server.unseatMember(party, member);
+  await tick();
+  expect(view(stay[0]).game!.left).toMatchObject([{ nick: nick(3) }]);
+  api.join(party, nick(3), "inny-telefon-xxxx");
+  expect(id(3)).toBe(member);
+  const thief = await joinRoom(stay[0].roomId, { ...options(3), partyKey: "inny-telefon-xxxx" });
+  expect(view(thief).seats).not.toContain(thief.sessionId);
+  expect(Object.keys(state(thief)).sort()).toEqual(PUBLIC);
+});
+
+test("restart w dogrywce zachowuje głosy i remisujących, a ostatni głos równo z zegarem rozstrzyga ją raz", async () => {
+  const { seats } = await open(8);
+  start(seats);
+  everyone(seats, ready);
+  await tick(30_100);
+  everyone(seats, ready);
+  const [a, b] = seats.map((s) => s.sessionId);
+  // Po cztery głosy: na siebie głosować nie wolno, więc pary głosują na krzyż.
+  seats.forEach((s, i) => move(s, { type: "pick", target: s.sessionId === a ? b : s.sessionId === b ? a : i % 2 ? a : b }));
+  expect(state(seats[0])).toMatchObject({ phase: "runoff", tied: [a, b] });
+  await tick(1100);
+  for (const s of seats.slice(2, 7)) move(s, { type: "pick", target: a });
+  const back = await restart(seats);
+  expect(state(back[0])).toMatchObject({ phase: "runoff", tied: [a, b] });
+  expect(view(back[0]).game!.waitingFor).toEqual([a, b, back[7].sessionId]);
+  const left = view(back[0]).game!.msLeft!;
+  await tick(left - 1);
+  const late = { ...state(back[7]) };
+  move(back[7], { type: "pick", target: a });
+  await tick(5);
+  move(back[0], { type: "pick", target: b, nonce: late.nonce, rev: late.rev });
+  expect(state(back[1])).toMatchObject({ day: 1, rev: late.rev + 1, log: [{ type: "night" }, { type: "vote", out: a, runoff: true, tally: { [a]: 6 } }] });
+});
+
+/** Noc, w której mafia usuwa wskazaną osobę, a lekarz chroni kogoś innego. */
+function killingNight(seats: TestSeat[], victim: string) {
+  everyone(seats, (s) => {
+    const { alive, role, guarded } = state(s);
+    return { type: "pick", target: role === "mafia" ? victim : alive.find((id) => (role === "doctor" || id !== s.sessionId) && id !== victim && id !== guarded)! };
+  });
+}
+
+test("wygrana mafii liczy się też odpadniętemu wspólnikowi, a kto wyszedł, nie dostaje nic", async () => {
+  const { seats, host, nick } = await open(8);
+  const record = vi.spyOn(server.stats, "recordMatch");
+  start(seats);
+  everyone(seats, ready);
+  const mob = by(seats, "mafia");
+  const leaver = by(seats, "citizen").find((s) => s !== host)!;
+  const town = seats.filter((s) => !mob.includes(s) && s !== leaver);
+  killingNight(seats, town[0].sessionId);
+  leaver.socket.drop(CloseCode.CONSENTED);
+  await tick(1100);
+  const here = seats.filter((s) => s !== leaver);
+  // Wskazana osoba się wstrzymuje, więc nawet ostatnie dwie nie remisują.
+  const vote = async (target: string) => {
+    everyone(here, ready);
+    for (const s of waiting(here)) if (s.sessionId !== target) move(s, { type: "pick", target });
+    await tick(30_100);
+  };
+  await vote(mob[0].sessionId);
+  for (const victim of town.slice(1)) {
+    if (view(host).phase === "over") break;
+    if (state(host).phase === "verdict") { everyone(here, ready); await tick(1100); }
+    if (state(host).phase === "night") killingNight(here, victim.sessionId);
+    else await vote(victim.sessionId);
+    await tick(1100);
+  }
+  expect(view(host).phase).toBe("over");
+  expect(state(host).won).toBe("mafia");
+  expect(state(host).alive).not.toContain(mob[0].sessionId);
+  expect([...view(host).game!.result!.winners!].sort()).toEqual(mob.map((s) => s.sessionId).sort());
+  expect(record).toHaveBeenCalledTimes(1);
+  expect(record.mock.calls[0][0].players).toHaveLength(8);
+  for (const s of here) expect(view(s).party?.mine?.gained).toBe(mob.includes(s) ? 4 : 1);
+  const gone = server.stats.history(nick(seats.indexOf(leaver)).toLowerCase())[0];
+  expect(gone.won).toBe(false);
+  expect(gone.place).toBeNull();
+});
+
+test("trzecia partia w tym samym składzie daje po 1 punkcie, a przerwana żadnego", async () => {
+  const { seats, host, standings } = await open(7);
+  start(seats);
+  for (let round = 1; round <= 3; round++) {
+    everyone(seats, ready);
+    const mob = by(seats, "mafia");
+    for (const boss of mob) {
+      await tick(30_100);
+      lynch(seats, boss.sessionId);
+      await tick(1100);
+      if (view(host).phase === "playing") everyone(seats, ready);
+    }
+    expect(view(host).phase).toBe("over");
+    for (const s of seats) expect(view(s).party?.mine?.gained, `partia ${round}`).toBe(round < 3 && !mob.includes(s) ? 4 : 1);
+    await tick(1100);
+    for (const s of seats) send(s, "rematch");
+  }
+  // Czwarte rozdanie: nikt nie zajrzał do karty.
+  const before = standings();
+  expect(state(host).phase).toBe("deal");
+  await tick(30_100);
+  expect(view(host).phase).toBe("lobby");
+  expect(standings()).toEqual(before);
 });
 
 test("limity są z zasad gry", () => expect([mafia.minPlayers, mafia.maxPlayers]).toEqual([7, 15]));
