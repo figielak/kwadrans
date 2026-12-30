@@ -51,15 +51,15 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
 - [x] **38-07 Handle departures and returns**
   Finish `leave` and `rejoin` in `mafia.ts`. Reuse the Tajniacy hooks. Skip absent voters, preserve locked decisions, stop an incomplete deal on departure and handle zero available actors without looping. Check `renameId` for targets, ballots, partners and private reports.
   Accept: all of `mafia.test.ts` passes. A return cannot revive a dead player, repeat a vote or reset the clock.
-- [ ] **38-08 Test access and capacity**
+- [x] **38-08 Test access and capacity**
   Add cases in `apps/server/src/LobbyRoom.impreza.test.ts` and `LobbyRoom.restore.test.ts` with `roomHarness.ts`. Check authenticated creation, spoofed options, 6/7/15 players, simultaneous joins for seat 15, observer capacity, colour choice, invites and restore.
   Exercise pick, wish, vote, rematch, switching, solo, series and unknown fixed games. Test `?gra=mafia` and code precedence in `apps/web/src/link.test.ts`.
   Accept: tests distinguish ordinary rooms, normal party tables and both fixed tables. Only new behaviours should fail before wiring.
-- [ ] **38-09 Register Mafia and restrict entry**
+- [x] **38-09 Register Mafia and restrict entry**
   In `packages/games/src/index.ts` export the view and prefixed constants, register the game and define shared eligibility. Adapt the count and eager moves in `index.test.ts` and `zapis.test.ts`. Preserve the regular table list in `impreza.test.ts`.
   Use eligibility in `apps/server/src/LobbyRoom.ts` (`onCreate`, `allows`, start, restore), `apps/web/src/screens/Lobby.tsx` and `apps/web/src/link.ts`. Keep old snapshots valid. Never accept a client capacity.
   Accept: registry and JSON tests play through each phase. All disallowed entry paths in 38-08 fail closed, including crafted requests.
-- [ ] **38-10 Support fifteen seats**
+- [x] **38-10 Support fifteen seats**
   Extend `packages/games/src/lobby.ts` with a Mafia palette, `roomColors` and the colour schema. Keep the existing six and ten colours intact. Check `maxClients`, seating, free places and reconnect in `LobbyRoom.ts` against the fixed game.
   Add colour names in `screens/Lobby.tsx`, contrast checks in `apps/web/src/tokens.test.ts` and the palette and roster layout in `DESIGN.md`.
   Accept: 38-08 passes. All 15 seats have distinct colours after restore. A freed seat can be taken once. Old limits stay at 1/6/10.
@@ -73,11 +73,11 @@ Mafia (`mafia`), a hidden-role game for 7-15 people at one Impreza table. Each p
 - [ ] **38-13 Verify team scoring**
   Extend `LobbyRoom.mafia.test.ts` and `LobbyRoom.history.test.ts` for both factions. Exercise the existing `LobbyRoom.finish`, history, profile, ranking and party points. Test an eliminated winner, explicit leaver, repeated lineup, stopped game and restart after scoring.
   Accept: one finished match creates one history entry, one row per starting player and one win per eligible winning seat. Party gains are 4/1, then 1 each on match three. Restart adds nothing.
-- [ ] **38-14 Open the table from the hall**
+- [x] **38-14 Open the table from the hall**
   In `apps/web/src/screens/Hall.tsx` reuse `onTable` through `App.tsx` and `net.ts`. Add the Mafia scene, icon and description in `screens/scenes.tsx` and `Lobby.tsx`. Adapt `Setup.tsx`, invite and colour controls for three rows of five. Keep the existing duels API limit.
   Add the Polish „Jak grać” card in `howToPlay.ts` with exported constants. Update `howToPlay.test.ts` and `lists.test.ts` to distinguish a main game from a selectable room game.
   Accept: the hall opens Mafia, the fifteenth invite works, six see how many are missing, setup fits at 360×640 and „Na salę” works. No Mafia tile in a regular lobby.
-- [ ] **38-15 Build the private card and night**
+- [x] **38-15 Build the private card and night**
   In `apps/web/src/games/Mafia.tsx` add a concealed role card, private peek with an accessible alternative, role instructions, local target preview and explicit confirmation. Hide secrets on blur, backgrounding and reconnect. Clear selection on phase change or rematch.
   Mount in `screens/Game.tsx`. Use `screens/header.ts`, shared CSS and `vibrate.ts` for uniform prompts. No role-specific sound, colour, motion or vibration visible to neighbours.
   Accept: a resident and a detective perform comparable gestures. The card starts hidden on reload. An observer or eliminated player has no action controls.

@@ -5,6 +5,7 @@ import {
   BEZ_FILTRA_ROTATIONS,
   BEZ_FILTRA_SUBMIT_SECONDS,
   CZOLKO_PLAY_SECONDS,
+  MAFIA_NIGHT_SECONDS, MAFIA_TALK_SECONDS, MAFIA_TALK_PLAYER_SECONDS, MAFIA_VOTE_SECONDS,
   TAJNIACY_GUESS_SECONDS, TAJNIACY_CLUE_SECONDS,
   SLOIK_MAX_TICKS,
   SLOIK_QUEUE_LENGTH,
@@ -136,6 +137,20 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Zabójca oznacza natychmiastową przegraną.",
       "Podpowiadaj znaczeniem, bez liter, gestów i słów z nieodkrytych kart. Koniec czasu oddaje turę.",
+    ],
+  },
+  mafia: {
+    goal: "Miasto szuka mafii, a mafia chce, żeby zostało jej tylu, co reszty.",
+    flow: [
+      "Przytrzymaj kartę, żeby poznać rolę. Mafia zna wspólników. Karta zakrywa się po puszczeniu.",
+      `Noc, ${MAFIA_NIGHT_SECONDS} s: każdy wskazuje jedną osobę. Mafia wybiera ofiarę, lekarz chroni, detektyw sprawdza, a mieszkaniec dotyka dla niepoznaki.`,
+      `Dzień: rozmawiacie na głos, ${MAFIA_TALK_SECONDS} s i po ${MAFIA_TALK_PLAYER_SECONDS} s na osobę. Potem ${MAFIA_VOTE_SECONDS} s na tajny głos. Przy remisie jest jedna dogrywka.`,
+    ],
+    scoring: ["Wygrywa cała strona, także ci, którzy odpadli."],
+    watch: [
+      "Nie pokazuj karty. Role wychodzą na jaw dopiero po partii.",
+      "Kto odpadł, ogląda w ciszy.",
+      "Lekarz nie ochroni tej samej osoby dwie noce z rzędu.",
     ],
   },
   czolko: {

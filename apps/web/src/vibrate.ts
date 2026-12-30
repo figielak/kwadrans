@@ -72,6 +72,8 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
   }
   if (!waitingFor.includes(me)) return null;
   if (gameId === "tajniacy") return `${v.nonce}:${v.phase}:${v.phase === "teams" ? 0 : (view as { rev: number }).rev}`;
+  // Mafia: każda faza to nowa decyzja u wszystkich żywych naraz, więc wibracja nie zdradza roli; werdykt tylko się czyta.
+  if (gameId === "mafia") return v.phase === "verdict" ? null : `${v.nonce}:${(view as { rev: number }).rev}`;
   // Podróbka: każda faza i runda to nowa decyzja; cudze zatwierdzenie i szkic klucza nie zmieniają, a po moim zatwierdzeniu go nie ma.
   // Wykrycie i nietrafiony głos są wynikiem rundy, nie szkodą od rywala: nie wibrują.
   if (gameId === "bez-filtra") return `${v.round}:${v.phase}`;

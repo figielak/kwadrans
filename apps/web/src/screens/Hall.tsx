@@ -1,4 +1,4 @@
-import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
+import { FIXED_GAME_IDS, GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
 import { CaretDown, CaretRight, DeviceRotate, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
@@ -129,15 +129,17 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
             ]}
           </section>
 
-          <button type="button" data-glide="large" data-spot="duzy-stol" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press"
-            disabled={busy || crowded} onClick={() => settled() && sit(undefined, undefined, "tajniacy")}>
-            <GameScene id="tajniacy" className="w-12" />
-            <span className="min-w-0 flex-1">
-              <strong className="block text-sm">Duży stół · Tajniacy</strong>
-              <span className="block text-xs text-fg-muted">4-10 osób, każdy na swoim telefonie</span>
-            </span>
-            <Plus size={18} aria-hidden />
-          </button>
+          {FIXED_GAME_IDS.map((id) => (
+            <button key={id} type="button" data-glide={`large-${id}`} data-spot={`duzy-stol-${id}`} className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press"
+              disabled={busy || crowded} onClick={() => settled() && sit(undefined, undefined, id)}>
+              <GameScene id={id} className="w-12" />
+              <span className="min-w-0 flex-1">
+                <strong className="block text-sm">Duży stół · {GAMES[id].name}</strong>
+                <span className="block text-xs text-fg-muted">{GAMES[id].minPlayers}-{GAMES[id].maxPlayers} osób, każdy na swoim telefonie</span>
+              </span>
+              <Plus size={18} aria-hidden />
+            </button>
+          ))}
 
           {!alone && (
             <button type="button" data-glide="phone" data-spot="telefon" className="flex min-h-12 items-center gap-3 rounded-btn bg-surface px-3 py-2 text-left press" onClick={() => settled() && onPhone()}>
