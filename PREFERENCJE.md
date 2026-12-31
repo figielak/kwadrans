@@ -35,7 +35,7 @@ Odpowiedzi na pytania z gotowymi opcjami, a po obejrzeniu ocena.
 - Miejsca: gry imprezowe, sala, profil, a także lobby i TV. Po obejrzeniu użytkownik poprosił też o kółko na ekranie głównym.
 - Wniosek: kształty mogą być bogate, ale kolor dalej mówi, kto jest kim.
 - Ocena pierwszej wersji: za grzeczna, „brakuje mi takich bardziej przesadzonych i komicznych rzeczy, włosy Einsteina i jakieś śmieszne akcesoria”. Do każdej części doszło po kilka przesadzonych wariantów.
-- Ocena pierwszego edytora: „wygląda bardzo prosto i jest mało czytelny”. Zmiana: lustro w garderobie, zbliżenia zamiast całych sylwetek, jedna część naraz i nazwa wariantu. Nowy wygląd czeka na ocenę.
+- Ocena pierwszego edytora: „wygląda bardzo prosto i jest mało czytelny”. Zmiana: lustro w garderobie, zbliżenia zamiast całych sylwetek, jedna część naraz i nazwa wariantu. Ocena nowego: lustro z żarówkami i przewijany pasek części są w porządku („Jest okej”).
 - Wniosek: przy wyborze pokazywać z bliska to, co się zmienia, a nie małą całość.
 - Postać w lobby na przygaszonym tle jest czytelna, a szara poza pokojem zostaje.
 - Wniosek: w grach imprezowych iść w przesadę i żart, a wersje zwykłe zostawiać jako domyślne.
