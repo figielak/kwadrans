@@ -94,7 +94,7 @@ export function BigTableTile({ table, people, arrived, isNew, disabled, onSit }:
   const looks = new Map(people.map((p) => [p.nick, p.look]));
   const seated = table?.players ?? [];
   const title = state?.title ?? "Duży stół";
-  const note = state?.note ?? `4-${LARGE_SEATS} osób`;
+  const note = state?.note ?? `3-${LARGE_SEATS} osób`;
   const action = state?.action ?? "Zajmij miejsce";
   const open = !state || state.open;
   return (

@@ -23,9 +23,10 @@ test("gra mówi, ilu osób brakuje albo ile będzie oglądać", () => {
   expect(fits(spies, 12)).toEqual({ note: "10 gra, 2 oglądają", short: false });
 });
 
-test("trzy gry w kolejności, gospodarz zaprasza, a gość wskazuje życzenie", () => {
+test("cztery gry w kolejności, gospodarz zaprasza, a gość wskazuje życzenie", () => {
   const host = render(room(5, { p1: "mafia" }), "p0");
-  expect([...host.matchAll(/data-spot="(tajniacy|mafia|pod-przykrywka)"/g)].map((m) => m[1])).toEqual(["tajniacy", "mafia", "pod-przykrywka"]);
+  expect([...host.matchAll(/data-spot="(tajniacy|mafia|pod-przykrywka|czolko)"/g)].map((m) => m[1])).toEqual(["tajniacy", "mafia", "pod-przykrywka", "czolko"]);
+  expect(text(host)).toContain("Czółko: Kim jestem?");
   expect(text(host)).toContain("Zaproś do stołu");
   expect(host).not.toContain("aria-pressed");
   const guest = render(room(5, { p1: "mafia" }), "p1");

@@ -137,7 +137,8 @@ export const czolko: GameDefinition<State, Move> = {
   id: "czolko",
   name: "Czółko",
   minPlayers: 3,
-  maxPlayers: 6,
+  // Tyle mieści duży stół (tylko „Kim jestem?”); zwykły pokój sam ogranicza skład do 6 osób.
+  maxPlayers: 15,
   modes: MODES,
   moveSchema,
 

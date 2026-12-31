@@ -8,6 +8,7 @@ import {
   bezFiltra,
   canPick,
   LARGE_GAME_IDS,
+  modesOf,
   isMainGame,
   PODROBKA_ANSWER_MAX,
   PODROBKA_ROUNDS,
@@ -99,12 +100,21 @@ test("Bez filtra jest grą główną dla 3-6 osób dostępną na Imprezie", () =
 test.each(["mafia", "pod-przykrywka"])("%s jest grą główną tylko przy dużym stole imprezy", (id) => {
   expect(isMainGame(id)).toBe(true);
   expect(PARTY_GAME_IDS).not.toContain(id);
-  expect(LARGE_GAME_IDS).toEqual(["tajniacy", "mafia", "pod-przykrywka"]);
+  expect(LARGE_GAME_IDS).toEqual(["tajniacy", "mafia", "pod-przykrywka", "czolko"]);
   for (const party of [null, {}]) expect(canPick(id, party)).toBe(false);
   expect(canPick(id, { large: true })).toBe(true);
   expect(roomColors(true)).toHaveLength(GAMES[id].maxPlayers);
   expect(["tajniacy", "kapsle", "stoper", "nie-ma"].map((game) => canPick(game, { large: true }))).toEqual([true, false, false, false]);
   expect([canPick("tajniacy", null), canPick("kampus-tour", null), canPick("kampus-tour", {}), canPick("nie-ma", null)]).toEqual([true, true, false, false]);
+});
+
+test("Czółko przy dużym stole ma tylko „Kim jestem?”, gdzie indziej wszystkie tryby", () => {
+  const ids = (party: { large?: true } | null) => modesOf("czolko", party)?.map((m) => m.id);
+  expect(ids({ large: true })).toEqual(["kim"]);
+  for (const party of [null, {}]) expect(ids(party)).toEqual(["ogolne", "pokaz", "dorosli", "kim"]);
+  expect(modesOf("pod-przykrywka", { large: true })).toBe(GAMES["pod-przykrywka"].modes);
+  expect(modesOf("mafia", { large: true })).toBeUndefined();
+  expect([canPick("czolko", null), canPick("czolko", {}), canPick("czolko", { large: true })]).toEqual([true, true, true]);
 });
 
 test("mini-gry mają zasady narzucone z góry: tryby tylko w grach głównych", () => {

@@ -149,7 +149,7 @@ describe("ekran", () => {
     expect(render(view(1)).match(/data-seat="free"/g)).toHaveLength(6);
     const html = render(view(4));
     expect(html.match(/data-spot="duzy-stol"/g)).toHaveLength(1);
-    for (const s of ["Duży stół", "4-15 osób", "Zajmij miejsce"]) expect(text(html)).toContain(s);
+    for (const s of ["Duży stół", "3-15 osób", "Zajmij miejsce"]) expect(text(html)).toContain(s);
   });
   test("do zbierającego się dużego stołu się dosiadasz, a drugi można otworzyć dopiero, gdy pierwszy gra", () => {
     const large = table({ code: "DUZY", large: true, gameId: null, free: 13, players: ["Osoba 1", "Osoba 2"].map((nick) => ({ nick, color: "#3b9eff", connected: true })) });

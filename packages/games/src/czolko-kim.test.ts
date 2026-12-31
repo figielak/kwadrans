@@ -48,6 +48,25 @@ describe("start", () => {
   });
 });
 
+test("piętnaście osób: każdy ma inne hasło, widzi czternaście cudzych i nie widzi swojego", () => {
+  const people = Array.from({ length: 15 }, (_, i) => `osoba${i}`);
+  let s = game.setup(people, createRng(3), KIM);
+  for (const p of people) {
+    const { words } = view(s, p).kim!;
+    expect(words[p]).toBeNull();
+    expect(new Set(Object.values(words).filter(Boolean)).size).toBe(14);
+  }
+  const order = from(s, asker(s));
+  for (const p of order) {
+    expect(asker(s)).toBe(p);
+    s = pass(s);
+  }
+  expect(asker(s)).toBe(order[0]);
+  for (let i = 0; i < 15; i++) s = hit(s);
+  expect(game.isOver(s)?.winner).toBe(order[0]);
+  expect(order.map((p) => view(s).totals[p])).toEqual(Array.from({ length: 15 }, (_, i) => 15 - i));
+});
+
 describe("kolejka", () => {
   test("po „Dalej” i po czasie pyta następna osoba", () => {
     let s = start();

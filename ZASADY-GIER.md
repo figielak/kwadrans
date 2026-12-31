@@ -26,7 +26,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Tajna misja | `tajna-misja` | 5-30, sala Imprezy | przez cały wieczór | sekretne zadania i demaskowanie |
 | Kto z nas? | `kto-z-nas` | 4-30, sala Imprezy | 8 pytań po 30 s, po każdym 10 s wyniku | anonimowe głosowanie i typowanie |
 | Pod przykrywką | `pod-przykrywka` | 4-15, tylko duży stół na Imprezie | 30 s słowo, 30 s na każde skojarzenie, 60 s + 5 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 45 s strzał, 10 s werdykt | ukryte słowa i role |
-| Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki; „Kim jestem?” 60 s na kolejkę | po kolei, ukryty stan |
+| Czółko | `czolko` | 3-6, na dużym stole 3-15 („Kim jestem?”) | 45 s start, 63 s zgadywanie, 30 s poprawki; „Kim jestem?” 60 s na kolejkę | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
@@ -2201,7 +2201,7 @@ Remis rozstrzyga kolejność tabeli, a przy grze ta, w którą zagrano wcześnie
 
 Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a reszta podpowiada na głos. Gra toczy się przy stole, telefon tylko pokazuje hasła i liczy.
 
-- 3-6 graczy (`minPlayers` 3, bo przy dwóch osobach nie ma z kogo wybrać najlepszej podpowiedzi). Zgaduje się po kolei, od `players[0]`.
+- 3-6 graczy, a przy dużym stole Imprezy 3-15, ale tam tylko w trybie „Kim jestem?” (`modesOf`): telefon przy czole nie ma sensu, gdy większość stołu tylko patrzy (`minPlayers` 3, bo przy dwóch osobach nie ma z kogo wybrać najlepszej podpowiedzi). Zgaduje się po kolei, od `players[0]`.
   Przy 3-5 osobach każdy zgaduje dwa razy, przy 6 i więcej raz, więc partia ma 6-10 tur. `setup` przyjmuje do `LOCAL_MAX = 10` osób, z myślą o grze na jednym telefonie.
 - Stałe w `czolko.ts` (w `index.ts` z przedrostkiem `CZOLKO_`): `READY_SECONDS = 45`, `COUNTDOWN_SECONDS = 3`, `PLAY_SECONDS = 60`, `CHECK_SECONDS = 30`, `MAX_WORDS = 60`.
 - Talie to tryby (`MODES`), listy są w `czolko-dane.ts`:
@@ -2271,7 +2271,7 @@ Każdy gra na swoim telefonie i ma własne hasło, którego sam nie widzi. Pytac
 - `turn` rośnie przy każdej zmianie kolejki, także przy cofnięciu, więc spóźniony ruch odpada, a limit liczy się od nowa.
 - Wyjście: osoba znika z kolejek i z wyników, a gdy pytała, pyta następna. Po powrocie ma to samo hasło i punkty.
 - Widoki: hasła innych widzi każdy gracz. Własne dopiero po poddaniu się, po końcu partii albo po zgadnięciu, gdy nie da się go już cofnąć; do tego czasu widok ma `null`. Obserwator nie widzi haseł osób, które jeszcze zgadują, bo mógłby nim być gracz na drugim urządzeniu.
-- Tylko w pokoju i przy stole imprezy. Na jednym telefonie trybu nie ma, bo każdy zobaczyłby swoje hasło.
+- W pokoju, przy stole imprezy (3-6 osób) i przy dużym stole (3-15 osób), gdzie to jedyny tryb Czółka. Na jednym telefonie trybu nie ma, bo każdy zobaczyłby swoje hasło.
 
 `waitingFor`: pytający. Klucz limitu jak w pozostałych trybach.
 

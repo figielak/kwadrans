@@ -38,7 +38,7 @@ import { kubki } from "./kubki.ts";
 import { mafia } from "./mafia.ts";
 import { podPrzykrywka } from "./pod-przykrywka.ts";
 import { tajniacy } from "./tajniacy.ts";
-import { czolko } from "./czolko.ts";
+import { czolko, KIM } from "./czolko.ts";
 import { podrobka } from "./podrobka.ts";
 import { poprawka } from "./poprawka.ts";
 import { sledzenie } from "./sledzenie.ts";
@@ -504,7 +504,7 @@ export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id]
 export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, wyznania.id, rankingZnajomych.id, piecSekund.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
 /** Gry dużego stołu imprezy: ludzie siadają raz, a gospodarz wybiera i zmienia grę przy stole. */
-export const LARGE_GAME_IDS: string[] = [tajniacy.id, mafia.id, podPrzykrywka.id];
+export const LARGE_GAME_IDS: string[] = [tajniacy.id, mafia.id, podPrzykrywka.id, czolko.id];
 
 /** Miejsca przy dużym stole. */
 export const LARGE_SEATS = Math.max(...LARGE_GAME_IDS.map((id) => GAMES[id].maxPlayers));
@@ -516,6 +516,18 @@ const LARGE_ONLY: string[] = [mafia.id, podPrzykrywka.id];
 export function canPick(gameId: string, party: { large?: true } | null): boolean {
   if (party?.large) return LARGE_GAME_IDS.includes(gameId);
   return Object.hasOwn(GAMES, gameId) && !LARGE_ONLY.includes(gameId) && (!party || PARTY_GAME_IDS.includes(gameId));
+}
+
+/** Tryby gry do wyboru w tym pokoju. Przy dużym stole Czółko ma tylko „Kim jestem?”: telefon krążący przy czole nie jest dla piętnastu osób. */
+export function modesOf(gameId: string, party: { large?: true } | null) {
+  const { modes } = GAMES[gameId];
+  return party?.large && gameId === czolko.id ? modes?.filter((m) => m.id === KIM) : modes;
+}
+
+/** Nazwa gry przy dużym stole: z trybem, gdy jest tam tylko jeden. */
+export function largeName(gameId: string): string {
+  const modes = modesOf(gameId, { large: true });
+  return modes?.length === 1 ? `${GAMES[gameId].name}: ${modes[0].name}` : GAMES[gameId].name;
 }
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */
