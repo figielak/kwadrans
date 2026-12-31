@@ -26,7 +26,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Tajna misja | `tajna-misja` | 5-30, sala Imprezy | przez cały wieczór | sekretne zadania i demaskowanie |
 | Kto z nas? | `kto-z-nas` | 4-30, sala Imprezy | 8 pytań po 30 s, po każdym 10 s wyniku | anonimowe głosowanie i typowanie |
 | Pod przykrywką | `pod-przykrywka` | 4-15, tylko duży stół na Imprezie | 30 s słowo, 30 s na każde skojarzenie, 60 s + 5 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 45 s strzał, 10 s werdykt | ukryte słowa i role |
-| Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
+| Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki; „Kim jestem?” 60 s na kolejkę | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
 | Minigolf | `minigolf` | 2-6 | 60 s dołek, 20 s odsłona | równoczesna, ukryty stan |
@@ -2213,6 +2213,7 @@ Jedna osoba trzyma telefon przy czole i zgaduje hasło, którego nie widzi, a re
   | `dorosli` | 250 | słowami; ostre hasła: seks, wulgaryzmy, imprezy |
 
   Głosowanie „Inna gra” startuje w trybie domyślnym, więc nigdy nie włącza talii dla dorosłych.
+- Czwarty tryb, `kim` „Kim jestem?”, ma własny przebieg i punkty: podsekcja „Kim jestem?” niżej. Reszta sekcji go nie dotyczy.
 - Losowość: `setup` tasuje talię. W partii hasło nie wraca, także spasowane. Gdy talia się skończy, tasuje się od nowa, bez haseł z bieżącej tury.
 
 ### Tura
@@ -2254,6 +2255,25 @@ Wcześniejsze tury są jawne. Talii nie widzi nikt.
 **Świadome wyjątki od reguł wspólnych**
 - Telefon zgadującego dostaje hasło, którego ta osoba nie powinna znać, bo to on pokazuje je innym.
 - Dźwięk: krótkie sygnały (zgadnięte, pominięte, ostatnie 5 s, koniec) tylko na telefonie zgadującego, z wyłącznikiem. Zgadujący nie widzi ekranu, a przeglądarki na iPhonie nie wibrują.
+
+### Kim jestem? (tryb `kim`)
+
+Każdy gra na swoim telefonie i ma własne hasło, którego sam nie widzi. Pytacie po kolei na głos, a partia trwa, aż wszyscy skończą.
+
+- `setup` losuje każdemu inne hasło z talii `ogolne` i osobę, która zaczyna. Dalej kolejność miejsc.
+- Kolejka: jedno pytanie na głos, na które da się odpowiedzieć „tak” albo „nie”, albo strzał. Limit `KIM_SECONDS = 60`; po nim pyta następna osoba (`end` z kontekstem timeoutu).
+- Kolejkę zamyka klikający, czyli pierwsza obecna osoba po pytającym, także taka, która już zgadła: `pass` („Dalej”) albo `hit` („Zgadnięte”). Gdy straci połączenie, przyciski przejmuje inna osoba (`take`), nigdy pytający.
+- Ostatnie kliknięcie `pass` albo `hit` cofa ten, kto kliknął (`back`), dopóki nie zapadnie następne rozstrzygnięcie, nikt nie wyjdzie ani nie wróci. Kliknięcia, które kończy partię, nie da się cofnąć, więc ekran pyta o nie drugi raz.
+- Poddanie się (`quit`): tylko we własnej kolejce, 0 pkt, bez cofania.
+- Kto zgadł albo się poddał, nie ma już kolejek, ale dalej odpowiada i klika.
+- Koniec: nikt obecny już nie zgaduje albo minęło `KIM_ROUNDS = 30` kolejek na osobę (`turns`). Bez tego limitu partia z uśpionym telefonem nie miałaby końca. Kto nie zgadł, ma 0 pkt.
+- Punkty: pierwsza zgadnięta osoba dostaje tyle, ilu graczy zaczęło partię, każda następna o 1 mniej. Przykład dla 4 osób: 4, 3, 2, 1. Osoby, które się poddały, nie zmieniają tej kolejki. Remis możliwy jest tylko przy 0 pkt.
+- `turn` rośnie przy każdej zmianie kolejki, także przy cofnięciu, więc spóźniony ruch odpada, a limit liczy się od nowa.
+- Wyjście: osoba znika z kolejek i z wyników, a gdy pytała, pyta następna. Po powrocie ma to samo hasło i punkty.
+- Widoki: hasła innych widzi każdy gracz. Własne dopiero po poddaniu się, po końcu partii albo po zgadnięciu, gdy nie da się go już cofnąć; do tego czasu widok ma `null`. Obserwator nie widzi haseł osób, które jeszcze zgadują, bo mógłby nim być gracz na drugim urządzeniu.
+- Tylko w pokoju i przy stole imprezy. Na jednym telefonie trybu nie ma, bo każdy zobaczyłby swoje hasło.
+
+`waitingFor`: pytający. Klucz limitu jak w pozostałych trybach.
 
 ### Na jednym telefonie
 

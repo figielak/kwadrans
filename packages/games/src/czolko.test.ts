@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createRng, type MoveContext, type PlayerId } from "./core.ts";
-import { CHECK_SECONDS, COUNTDOWN_SECONDS, czolko as game, LOCAL_MAX, MAX_WORDS, MODES, type Move, PLAY_SECONDS, READY_SECONDS, scoreTurns, type State, type View } from "./czolko.ts";
+import { CHECK_SECONDS, COUNTDOWN_SECONDS, czolko as game, KIM, LOCAL_MAX, MAX_WORDS, MODES, type Move, PLAY_SECONDS, READY_SECONDS, scoreTurns, type State, type View } from "./czolko.ts";
 import { DECKS } from "./czolko-dane.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady (ZASADY-GIER §21):
@@ -58,11 +58,11 @@ const play = (n: number, count: (turn: number) => number, best: (s: State) => Pl
 };
 
 describe("definicja i start", () => {
-  test("3-6 graczy, trzy talie, domyślna ogólna, bez rekordu", () => {
+  test("3-6 graczy, trzy talie i „Kim jestem?”, domyślna ogólna, bez rekordu", () => {
     expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["czolko", "Czółko", 3, 6]);
-    expect(MODES.map((m) => m.id)).toEqual(["ogolne", "pokaz", "dorosli"]);
+    expect(MODES.map((m) => m.id)).toEqual(["ogolne", "pokaz", "dorosli", "kim"]);
     expect(MODES.filter((m) => m.default).map((m) => m.id)).toEqual(["ogolne"]);
-    expect(Object.keys(DECKS)).toEqual(MODES.map((m) => m.id));
+    expect([...Object.keys(DECKS), KIM]).toEqual(MODES.map((m) => m.id));
     expect(game.record).toBeUndefined();
     expect([READY_SECONDS, COUNTDOWN_SECONDS, PLAY_SECONDS, CHECK_SECONDS, MAX_WORDS, LOCAL_MAX]).toEqual([45, 3, 60, 30, 60, 10]);
   });
