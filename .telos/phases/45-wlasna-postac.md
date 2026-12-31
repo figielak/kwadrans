@@ -105,8 +105,8 @@ a role or an anonymous answer. `pnpm typecheck && pnpm test` pass.
 - Assumed: a duplicate character in one room is allowed, colour and nick tell people apart.
 - Assumed: Mafia (houses), Bez filtra, Kalambury and other games without figures do not change; a figure there is a separate idea.
 - Assumed: characters are free from the start, nothing to unlock or buy.
-- The working tree holds uncommitted work of phases 40, 43 and 44 in the same files (`LobbyRoom.ts`, `impreza.ts`, `Hall.tsx`, games). Commit it before 45-01.
+- When this was planned, the working tree held uncommitted work of other phases in the same files (`LobbyRoom.ts`, `impreza.ts`, `Hall.tsx`, games). Check `git status` and commit it before 45-01.
   `PodPrzykrywkaPostac.tsx` was being edited while this plan was written, so read it again before 45-04.
-- Phase 40 is still open (next there: 40-11 Chińczyk); 43-05 and 44-05 wait for the owner. Status pointed at 40 before this plan.
+- Phase 40 is still open (next there: 40-11 Chińczyk); 44-05 waits for the owner. Status pointed at 40 before this plan.
 - Risk: today the figures of Pod przykrywką differ only by hair. Beards, marks and clothes add variety but say nothing about the side, because the server deals sides later.
 - Risk: 9 parts × small sizes. If a part does not read at 36 px, draw it only from 56 px up instead of making it louder.
