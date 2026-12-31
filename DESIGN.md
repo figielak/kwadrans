@@ -245,7 +245,7 @@ Telefony leżą na stole, więc w skojarzeniach kolejność widać z daleka. Tel
 U następnej osoby kafel „Potem ty” świeci jej kolorem. Taca mówi każdemu, za ile osób mówi.
 Rozmowa ma zegar 72 px (`Clock` z Mafii, bez dźwięku). W rozmowie i głosowaniu wszyscy stoją jak na okazaniu, na ścianie z miarką (`pp-wall`). Wskazana przeze mnie osoba ma tylko neutralny pasek pod imieniem, żeby sąsiad nie poznał głosu; przycisk mówi samo „Potwierdź”.
 Werdykt: duża postać i światło w kolorze osoby, która odpadła; po 0,8 s zsuwają się okulary i pada strona.
-Słowo widać tylko pod palcem na odcisku, na ciemnej karcie. Agent i większość mają na niej ten sam opis, a zakryty ekran jest identyczny u wszystkich.
+Słowo widać tylko pod palcem na odcisku, na ciemnej karcie. Agent i większość mają na niej ten sam opis (w trybie „Agent wie” stoi tam strona, w tym samym układzie i kolorach), a zakryty ekran jest identyczny u wszystkich.
 Wynik zaczynają dwa słowa obok siebie, potem role grupami: agenci na górze i najwięksi, ale odsłaniani na końcu.
 
 ### 3.4f Anonimowe wyznania: okienko z kratką

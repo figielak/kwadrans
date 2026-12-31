@@ -1055,7 +1055,7 @@ const SIMULTANEOUS = new Set([...SOLO_GAME_IDS, "anonimowe-wyznania", "ranking-z
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
   if (gameId === "tajniacy" || gameId === "mafia") return phase !== "over";
-  // Pod przykrywką: skojarzenia mówi jedna osoba, a strzał ma tylko Pusty.
+  // Pod przykrywką: skojarzenia mówi jedna osoba, a strzela tylko osoba, która odpadła.
   if (gameId === "pod-przykrywka") return phase !== "clues" && phase !== "guess" && phase !== "over";
   if (gameId === "bez-filtra") return phase === "submit";
   if (gameId === "minigolf") return phase === "play" || phase === "reveal";

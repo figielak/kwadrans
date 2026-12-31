@@ -21,7 +21,8 @@ export const IDLE_ROUNDS = 2;
 export const GUESS_MAX = 40;
 
 export type Role = "majority" | "agent" | "blank";
-export type Won = "majority" | "minority" | "blank";
+/** `guess`: ktoś z mniejszości po odpadnięciu trafił w słowo większości i wygrywa sam. */
+export type Won = "majority" | "minority" | "guess";
 export type Phase = "deal" | "clues" | "talk" | "vote" | "runoff" | "guess" | "verdict" | "over";
 /** Agenci razem z ewentualnym Pustym, który zastępuje jednego z nich. */
 export const agentCount = (players: number) => (players < 7 ? 1 : players < 11 ? 2 : 3);
@@ -58,24 +59,27 @@ interface PublicState {
   /** Jawny skład z początku partii. */
   agents: number;
   blank: boolean;
+  /** Tryb „Agent wie”: każdy zna swoją stronę, a agent po odpadnięciu zgaduje. */
+  aware: boolean;
   won: Won | null;
 }
 export type State = PublicState & {
   roles: Record<string, Role>;
   words: { majority: string; agent: string };
   picks: Record<string, string>;
-  /** Tajny do końca: agent, który zobaczyłby w chybionym strzale swoje słowo, poznałby swoją stronę. */
-  guess: string | null;
+  /** Strzały osób, które odpadły. Tajne do końca: pudło podpowiadałoby pozostałym, a agent, który zobaczyłby swoje słowo, poznałby swoją stronę. */
+  guesses: Record<string, string>;
   idle: number;
 };
-export type View = PublicState & { word?: string | null; roles?: State["roles"]; words?: State["words"]; guess?: string | null };
+export type View = PublicState & { word?: string | null; role?: Role; roles?: State["roles"]; words?: State["words"]; guesses?: State["guesses"] };
 
 const wordOf = (s: State, id: string) => (s.roles[id] === "blank" ? null : s.words[s.roles[id] as "majority" | "agent"]);
-const blankOf = (s: State) => s.players.find((id) => s.roles[id] === "blank");
+/** Kto odpadł w ostatnim głosowaniu: w fazie strzału strzela, a po trafieniu wygrywa. */
+const lastOut = (s: State) => s.log.at(-1)!.out!;
 
 /** Obecni, na których potwierdzenie albo wybór jeszcze czekamy. */
 function pending(s: State) {
-  const ids = s.phase === "deal" ? s.players : s.phase === "clues" ? s.order.slice(s.at, s.at + 1) : s.phase === "guess" ? [blankOf(s)!] : s.alive;
+  const ids = s.phase === "deal" ? s.players : s.phase === "clues" ? s.order.slice(s.at, s.at + 1) : s.phase === "guess" ? [lastOut(s)] : s.alive;
   return ids.filter((id) => !s.gone.includes(id) && !s.done.includes(id));
 }
 
@@ -101,7 +105,7 @@ function nextRound(s: State): State {
   return speak({ ...s, round: s.round + 1, order }, 0);
 }
 
-/** Po głosowaniu, a gdy odpadł Pusty, po jego strzale: koniec albo werdykt. */
+/** Po głosowaniu, a gdy ktoś ma strzał, po nim: koniec albo werdykt. */
 function settle(s: State): State {
   if (s.idle >= IDLE_ROUNDS) return enter(s, "over");
   const minority = s.alive.filter((id) => s.roles[id] !== "majority").length;
@@ -123,7 +127,7 @@ function endVote(s: State): State {
     // Dogrywka bierze się z głosów, więc runda z nią nie jest bezczynna.
     idle: runoff || most > 0 ? 0 : s.idle + 1,
   };
-  return side === "blank" && !s.gone.includes(out!) ? enter(t, "guess") : settle(t);
+  return out !== null && (side === "blank" || (s.aware && side === "agent")) && !s.gone.includes(out) ? enter(t, "guess") : settle(t);
 }
 
 /** Koniec fazy: z kompletem potwierdzeń albo po czasie, wtedy z tym, co już jest. */
@@ -144,7 +148,7 @@ function isOver(s: State): GameResult | null {
   if (s.phase !== "over") return null;
   if (!s.won) return { stopped: true };
   const here = s.players.filter((id) => !s.gone.includes(id));
-  const winners = here.filter((id) => (s.won === "blank" ? s.roles[id] === "blank" : (s.roles[id] === "majority") === (s.won === "majority")));
+  const winners = here.filter((id) => (s.won === "guess" ? id === lastOut(s) : (s.roles[id] === "majority") === (s.won === "majority")));
   const rest = here.filter((id) => !winners.includes(id));
   if (!winners.length || !rest.length) return { stopped: true };
   return { winners, ranking: [...winners, ...rest], places: Object.fromEntries(here.map((id) => [id, winners.includes(id) ? 1 : winners.length + 1])) };
@@ -159,9 +163,10 @@ function turn(s: PublicState) {
 }
 
 export const podPrzykrywka = {
-  id: "pod-przykrywka", name: "Pod przykrywką", minPlayers: 4, maxPlayers: 15,
+  id: "pod-przykrywka", name: "Pod przykrywką", minPlayers: 4, maxPlayers: 15, stateVersion: 1,
   modes: [
     { id: "klasyczny", name: "Klasyczny", hint: "Większość kontra agenci", default: true },
+    { id: "swiadomy", name: "Agent wie", hint: "Zna swoją rolę, a gdy odpadnie, zgaduje słowo" },
     { id: "pusty", name: "Z Pustym", hint: `Od ${BLANK_FROM} osób: jedna nie dostaje słowa` },
   ],
   moveSchema, turn, isOver, waitingFor,
@@ -176,8 +181,8 @@ export const podPrzykrywka = {
     return {
       nonce: Math.floor(rng() * 2 ** 31), rev: 0, phase: "deal", round: 0,
       players: [...players], alive: [...players], gone: [], done: [], order: [...players.slice(from), ...players.slice(0, from)], at: 0, tied: [], log: [],
-      agents: few - Number(blank), blank, won: null,
-      roles: Object.fromEntries(players.map((id, i) => [id, deck[i]])), words: { majority, agent }, picks: {}, guess: null, idle: 0,
+      agents: few - Number(blank), blank, aware: mode === "swiadomy", won: null,
+      roles: Object.fromEntries(players.map((id, i) => [id, deck[i]])), words: { majority, agent }, picks: {}, guesses: {}, idle: 0,
     };
   },
   validateMove(s, p, m, context = { source: "client" }) {
@@ -191,16 +196,16 @@ export const podPrzykrywka = {
   applyMove(s, p, m, _rng): State {
     if (m.type === "timeout") return advance(s);
     if (m.type === "guess") {
-      const t = { ...s, guess: m.word.trim() };
-      return normalize(m.word) === normalize(s.words.majority) ? enter(t, "over", { won: "blank" }) : settle(t);
+      const t = { ...s, guesses: { ...s.guesses, [p]: m.word.trim() } };
+      return normalize(m.word) === normalize(s.words.majority) ? enter(t, "over", { won: "guess" }) : settle(t);
     }
     const t = { ...s, done: [...s.done, p], ...(m.type === "pick" && { picks: { ...s.picks, [p]: m.target } }) };
     return pending(t).length ? t : advance(t);
   },
   playerView(s, p): View {
-    const { roles, words, picks: _, guess, idle: __, ...view } = s;
+    const { roles, words, picks: _, guesses, idle: __, ...view } = s;
     if (!s.players.includes(p) || s.gone.includes(p)) return view;
-    return { ...view, word: wordOf(s, p), ...(s.phase === "over" && s.won && { roles, words, guess }) };
+    return { ...view, word: wordOf(s, p), ...(s.aware && { role: roles[p] }), ...(s.phase === "over" && s.won && { roles, words, guesses }) };
   },
   leave(s, p, _rng): State {
     if (s.phase === "over" || s.gone.includes(p) || !s.players.includes(p)) return s;
