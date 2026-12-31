@@ -22,9 +22,18 @@ to, co z niej wyciągamy („Wniosek”). Zapisujemy też to, co się nie spodob
 
 Jeszcze niezrobione, do osobnego zaplanowania.
 
-- **Wybór własnej postaci** (2026-12-30): gracz sam wybiera postać i ma ją w każdej grze imprezowej.
+- Teraz nic nie czeka.
 
 ## Wpisy
+
+### 2026-12-31 · Własna postać · decyzje przed projektem
+
+Odpowiedzi na pytania z gotowymi opcjami; gotowy wygląd czeka na ocenę.
+
+- Kolory: tylko kolor gracza. Nie wybrano kolorowych dodatków ani własnego koloru skóry i włosów.
+- Do wyboru: włosy, twarz, zarost i znaki, nakrycia i okulary, ubranie (zaznaczone wszystko).
+- Miejsca: gry imprezowe, sala, profil, a także lobby i TV.
+- Wniosek: kształty mogą być bogate, ale kolor dalej mówi, kto jest kim.
 
 ### 2026-12-31 · Ranking Znajomych · scena z kurtyną
 

@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.13.0",
+    title: "Własna postać",
+    date: "2026-12-31",
+    changes: [
+      "Złóż swoją postać: włosy, twarz, zarost, czapka, okulary i ubranie. Otwórz profil kółkiem u góry i wybierz „Zmień postać” albo dotknij siebie w lobby",
+      "Tę samą postać widać w lobby, na sali Imprezy, na telewizorze i w grach z postaciami, np. w 5 sekund, Rankingu Znajomych i Czółku",
+      "Kolor postaci dalej zależy od koloru wybranego w pokoju",
+      "W Pod przykrywką własna czapka i okulary są schowane, żeby nikogo nie zdradziły",
+    ],
+  },
+  {
     version: "2.11.0",
     title: "Ranking Znajomych i Anonimowe wyznania",
     date: "2026-12-31",

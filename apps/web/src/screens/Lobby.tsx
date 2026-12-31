@@ -46,6 +46,7 @@ import {
   Palette,
   PuzzlePiece,
   PencilSimple,
+  SmileySticker,
   Play,
   Plus,
   ShareNetwork,
@@ -60,13 +61,16 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { canPick, DEFAULT_LENGTH, GAMES, initials, isMainGame, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
+import { canPick, DEFAULT_LENGTH, GAMES, initials, isMainGame, lookOr, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Bust } from "./Bust.tsx";
 import { useDuelScores } from "./Duels.tsx";
 import { useInvite } from "./Invite.tsx";
 import { carry, keepScenes } from "./motion.ts";
 import { GameScene } from "./scenes.tsx";
 import { GuestWish, WishStrip } from "./Wishes.tsx";
+import { saveLook } from "../net.ts";
+import { useLookEditor } from "./LookSheet.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { onRadioKeys } from "./radios.ts";
 import { roomLink, useShare } from "./share.tsx";
@@ -259,7 +263,6 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   const { element, invite } = useInvite(view.code);
   const isHost = view.hostId === me;
   const kickTarget = view.players.find((p) => p.id === kickId);
-  const labels = initials(view.players.map((p) => p.nick));
   const free = view.players.length < MAX_PLAYERS;
   const duels = useDuelScores(view, me);
   const duel = (p: LobbyPlayer) => (p.id === me ? undefined : duels[nickKey(p.nick)]);
@@ -282,12 +285,12 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
             <>
               <span className={avatar}>
                 <span
-                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-[opacity,background-color,box-shadow] duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  className={`block size-full overflow-hidden rounded-btn pt-1 transition-[opacity,background-color,box-shadow] duration-180 ${p.connected ? "" : "opacity-40"} ${(mine && editing) || p.id === kickId ? "outline-2 outline-offset-4 outline-fg" : ""}`}
                   // Własny awatar: pierścień w swoim kolorze, oddzielony od kwadratu paskiem tła.
-                  style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
+                  style={{ backgroundColor: `color-mix(in srgb, ${p.color} 30%, var(--color-bg))`, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
                 >
-                  {labels[i]}
+                  <Bust look={lookOr(p.look, p.nick)} color={p.color} className="size-full" />
                 </span>
                 {host && (
                   <span className={`absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold ${hosts.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
@@ -317,7 +320,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
           return (
             <li key={p.id} className={`min-w-0 ${fresh.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
               {mine ? (
-                <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => { setEditing(!editing); setKickId(null); }}>
+                <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor i postać`} onClick={() => { setEditing(!editing); setKickId(null); }}>
                   {body}
                 </button>
               ) : isHost ? (
@@ -385,8 +388,6 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
   const hosts = useFresh([view.hostId]);
   // Grający najpierw, oglądający przygaszeni na końcu rzędu.
   const order = [...view.players].sort((a, b) => Number(!view.seats.includes(a.id)) - Number(!view.seats.includes(b.id)));
-  const labels = initials(view.players.map((p) => p.nick));
-  const label = (id: string) => labels[view.players.findIndex((p) => p.id === id)];
   const seatedMe = view.seats.includes(me);
   const duel = (p: LobbyPlayer) => {
     const d = duels[nickKey(p.nick)];
@@ -417,11 +418,11 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
             <>
               <span className={`relative grid aspect-square w-full max-w-14 shrink-0 place-items-center rounded-btn ${seated && !host && p.ready && fresh.isNew(p.id) ? "animate-[dot-hop_0.35s_ease-out]" : ""}`}>
                 <span
-                  className={`grid size-full place-items-center rounded-btn text-xl font-extrabold text-bg transition-[opacity,background-color,box-shadow] duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
-                  style={{ backgroundColor: p.color, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
+                  className={`block size-full overflow-hidden rounded-btn pt-1 transition-[opacity,background-color,box-shadow] duration-180 ${p.connected && seated ? "" : "opacity-40"} ${mine && editing ? "outline-2 outline-offset-4 outline-fg" : ""}`}
+                  style={{ backgroundColor: `color-mix(in srgb, ${p.color} 30%, var(--color-bg))`, boxShadow: mine ? `0 0 0 2px var(--color-bg), 0 0 0 4px ${p.color}` : undefined }}
                   aria-hidden
                 >
-                  {label(p.id)}
+                  <Bust look={lookOr(p.look, p.nick)} color={p.color} className="size-full" />
                 </span>
                 {host && (
                   <span className={`absolute -top-2 -right-1 grid size-6 place-items-center rounded-full bg-bg text-gold ${hosts.isNew(p.id) ? "animate-[stone-pop_0.35s_ease-out]" : ""}`}>
@@ -457,7 +458,7 @@ export function Players({ view, me, send, duels = {} }: { view: RoomView; me: st
           return (
             <li key={p.id} className="min-w-0">
               {mine ? (
-                <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor`} onClick={() => setEditing(!editing)}>
+                <button ref={own} type="button" className={cell} aria-expanded={editing} aria-label={`${p.nick} (ty)${host ? ", gospodarz" : ""}, zmień kolor i postać`} onClick={() => setEditing(!editing)}>
                   {body}
                 </button>
               ) : isHost ? (
@@ -843,7 +844,12 @@ const COLOR_NAMES = ["niebieski", "żółty", "zielony", "fioletowy", "morski", 
 
 /** Wybór własnego koloru: zajęte przez innych są przygaszone, nieaktywne i podpisane inicjałem właściciela. */
 function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string; send: Send; onPicked?: () => void }) {
-  const mine = view.players.find((p) => p.id === me)?.color;
+  const self = view.players.find((p) => p.id === me);
+  const mine = self?.color;
+  const [editor, editLook] = useLookEditor(lookOr(self?.look, self?.nick ?? ""), mine ?? "var(--color-fg-muted)", (look) => {
+    saveLook(look);
+    send("pickLook", { look });
+  });
   const colors = roomColors(view.party?.fixedGame);
   const def = picked(view);
   const labels = initials(view.players.map((p) => p.nick));
@@ -884,6 +890,11 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
         })}
       </div>
       {colors.every((c) => c === mine || view.players.some((p) => p.color === c)) && <p className="mt-1 text-center text-sm text-fg-muted">Wszystkie kolory zajęte</p>}
+      <button type="button" className="btn btn-ghost mt-2 w-full" onClick={editLook}>
+        <SmileySticker size={20} aria-hidden />
+        Zmień postać
+      </button>
+      {editor}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { PARTY_PLAY_POINTS, PARTY_WIN_BONUS, type PartyRoom, type PartySummary, type PartyTvRow, type PartyTvView } from "@kwadrans/games";
+import { lookOr, PARTY_PLAY_POINTS, PARTY_WIN_BONUS, type PartyRoom, type PartySummary, type PartyTvRow, type PartyTvView } from "@kwadrans/games";
 import { useAwake } from "./awake.ts";
 import { ArrowUp, GameController, Trophy, WifiSlash } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { plural } from "./format.ts";
 import { tableState } from "./hall.ts";
 import { calm, ease } from "./motion.ts";
 import { championLine, playedName, totals } from "./partySummary.ts";
+import { Bust } from "./Bust.tsx";
 import { Podium, Titles, useSummary } from "./Podium.tsx";
 import { qrMatrix } from "./qr.ts";
 import { GameScene } from "./scenes.tsx";
@@ -368,7 +369,8 @@ function Row({ row, of }: { row: PartyTvRow; of: number }) {
   return (
     <li data-row={row.id} style={{ height: rowHeight(of) }} className={`flex shrink-0 items-center gap-4 ${of <= ROOMY ? "text-4xl" : "text-2xl"} ${row.place === 1 && row.points ? "font-extrabold text-accent" : ""}`}>
       <span className="w-10 shrink-0 font-mono text-xl font-normal text-fg-muted tabular-nums">{row.place}.</span>
-      <span className="min-w-0 flex-1 truncate">{row.nick}</span>
+      {of <= ROOMY && <Bust look={lookOr(row.look, row.nick)} color={row.place === 1 && row.points ? "var(--color-accent)" : "var(--color-fg-muted)"} className="-mx-3 h-[90%] w-auto shrink-0 self-end" />}
+      <span className={`min-w-0 flex-1 truncate ${of <= ROOMY ? "text-3xl" : ""}`}>{row.nick}</span>
       {climb > 0 && (
         <span className="flex shrink-0 items-center gap-1 text-xl font-bold text-success" role="img" aria-label={`awans o ${climb}`}>
           <ArrowUp size="1em" weight="bold" aria-hidden />

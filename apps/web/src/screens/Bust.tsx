@@ -90,10 +90,10 @@ export function BustParts({ look, color, talk, panic, bare, gaze = "own", mouth,
   } else if (gaze === "up") {
     eyes = (
       <>
-        <ellipse cx="48" cy="55" rx="5.5" ry="6" className="fill-fg" />
-        <ellipse cx="72" cy="55" rx="5.5" ry="6" className="fill-fg" />
-        <circle cx="49" cy="52" r="2.8" className="fill-bg" />
-        <circle cx="71" cy="52" r="2.8" className="fill-bg" />
+        <ellipse cx="48" cy="58" rx="5.5" ry="6" className="fill-fg" />
+        <ellipse cx="72" cy="58" rx="5.5" ry="6" className="fill-fg" />
+        <circle cx="49" cy="55.5" r="2.8" className="fill-bg" />
+        <circle cx="71" cy="55.5" r="2.8" className="fill-bg" />
       </>
     );
   } else if (gaze !== "none") eyes = EYES[gaze === "happy" ? 3 : own.eyes];

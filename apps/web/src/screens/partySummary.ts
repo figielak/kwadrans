@@ -19,7 +19,7 @@ export function championLine(standings: PartyTableRow[]): { label: string; names
 
 const HEIGHTS = [100, 72, 52];
 /** Trzy pierwsze wiersze z pierwszym w środku; wysokość słupka (w %) idzie za miejscem, więc remis stoi równo. */
-export function podium(standings: PartyTableRow[]): { row: PartyTableRow; height: number }[] {
+export function podium<T extends PartyTableRow>(standings: T[]): { row: T; height: number }[] {
   const [first, second, third] = standings.map((row) => ({ row, height: HEIGHTS[row.place - 1] ?? HEIGHTS[2] }));
   return [second, first, third].filter((step) => step !== undefined);
 }

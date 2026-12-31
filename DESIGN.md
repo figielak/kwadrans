@@ -115,7 +115,7 @@ Hierarchię robią waga i rozmiar nagłówków; większość ekranu to 13-17 px,
 
 - Promienie: 28 px (taca, okna), 24 px (podgląd na instrukcji), 20 px (kafle, panel rekordu, wiersz zwycięzcy), 18 px (przyciski, pola kodu, duże awatary, małe kafle),
   16 px (przyciski ikon, emotki, toast), 14 px (chipy graczy, statystyki, pola Schultego, ikony w kwadracie), 10 px (karty papierowe, komórki podglądu), 6 px (najmniejsze elementy: miniatura w Statkach), 999 px (seria dni, kropki, plakietki).
-- Awatary to zaokrąglone kwadraty w kolorze gracza z inicjałem (56 px w lobby, 36 px na listach, 22 px w głosowaniu). Koło tylko dla własnego awatara w nagłówku startu i dla kropek.
+- Awatary w lobby to zaokrąglone kwadraty 56 px w kolorze gracza zmieszanym w 30% z `bg`, a na nich jego postać (`Bust`). W głosowaniu zostaje kwadrat 22 px z inicjałem. Koło tylko dla własnego awatara w nagłówku startu i dla kropek.
 - Góra ekranu to `--top`: 24 px, a w aplikacji z ekranu głównego 12 px pod paskiem stanu. Obraz od krawędzi cofa się o `--top`, plansze liczą wysokość od `--view-h`, nie od `100dvh`.
 - Jedna kolumna, margines boczny 16 px, odstęp między blokami 14 px, między kaflami 8 px, wnętrze kafla 12-16 px.
 - Przyciski mają 54 px, każde pole dotykowe co najmniej 48 px; akcje leżą w tacy, w zasięgu kciuka.
@@ -144,7 +144,7 @@ Do skopiowania: jedna wypełniona akcja i zawsze w tacy; kafel tylko dla tego, c
 
 Kod pokoju jest plakatem: mono 46 px na środku nagłówka, nad nim mały podpis, po bokach „Wróć” i „Udostępnij”.
 Gracze to rząd zaokrąglonych kwadratów 56 px (pięć kolumn, ostatnia to przerywane „Zaproś”). Gospodarz ma koronę `gold` w kółku `bg` w rogu awatara.
-Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem próbki wolnych kolorów (48 px, wybrana z pierścieniem `fg`).
+Własny awatar ma pierścień w swoim kolorze; dotknięcie rozwija pod rzędem próbki wolnych kolorów (48 px, wybrana z pierścieniem `fg`) i „Zmień postać”.
 Nowy gracz wskakuje (`stone-pop`). Bilans pojedynku stoi pod awatarem rywala (mono 11 px), pod rzędem podpis „Pojedynki · ty pierwszy”.
 Mini-gry i Turniej to dwa niskie kafle 56 px w jednym rzędzie.
 Gry to siatka kafli `surface` po trzy w rzędzie: scenka (`GameScene`), nazwa i zakres osób mono na dole, bez koloru na grę. Scenka dotkniętego kafla leci na swoje miejsce na ekranie gry.
@@ -204,7 +204,7 @@ Do skopiowania: papier tylko tam, gdzie gra naprawdę dotyczy kart (Licytacja, M
 
 ### 3.4a Czółko: karta na czole
 
-Bohaterem każdego ekranu jest osoba, która zgaduje: popiersie w jej kolorze, z ciemną opaską i oczami patrzącymi w górę na papierową kartę (`Stage` w `CzolkoPostac.tsx`). Mina zależy od fazy: zamyślona przed turą, z otwartymi ustami w trakcie, uśmiechnięta u zwycięzcy.
+Bohaterem każdego ekranu jest osoba, która zgaduje: jej własna postać (`Bust`) bez czapki i okularów, z ciemną opaską i oczami patrzącymi w górę na papierową kartę (`Stage` w `CzolkoPostac.tsx`). Mina zależy od fazy: zamyślona przed turą, z otwartymi ustami w trakcie, uśmiechnięta u zwycięzcy.
 Scena bierze wysokość z wolnego miejsca nad tacą, karta kończy się zawsze tuż nad oczami, a popiersie wychodzi zza kafla albo tacy. Przed turą karta jest przekrzywiona (−2°) i ma „?”, na jednym telefonie imię następnej osoby; w trakcie zajmuje całą szerokość i niesie hasło.
 Talia ma znak w dwóch rogach karty i na rewersie: dymek (Ogólne), dłoń (Pokaż to), płomień (Dla dorosłych). Po bokach postaci rosną dwa stosy z liczbą: ciemny „pominięte” i papierowy „zgadnięte”.
 Telefon przy czole: tło w kolorze zgadującego, opaska `bg` od brzegu do brzegu, na niej karta bez szumu, żeby była jak najjaśniejsza. „Dobrze!” to pieczątka w `paper-chemia`, pominięcie to rewers. Przyciski gry na jednym telefonie są jasny (`fg`) i ciemny (`bg`), bo tło jest w akcencie.
@@ -257,9 +257,9 @@ Do końca odsłony nic nie zdradza wyniku: osoby spod podium, trafienia, punkty,
 
 Zegarem jest wieżyczka ze spiralą i stalowymi kulkami (`PiecSekundWiezyczka.tsx`, plastik i stal w `WIEZYCZKA` w `games/colors.ts`, nakładki w kolorze mówiącego), a obok stoi cyfra 112 px.
 Trzyma ją postać mówiącego (`Holder`). Przed startem kulki leżą na dole. Po „Start” przez 2 s widać zadanie i „Czytaj” w miejscu cyfry, potem wieżyczka się obraca, a ostatnia kulka ląduje równo z końcem czasu.
-W ostatnich 2 s postać mówiącego panikuje (`panic` w `Spy`): wytrzeszcza oczy, krzyczy, poci się i trzęsie.
+W ostatnich 2 s postać mówiącego panikuje (`panic` w `Bust`): wytrzeszcza oczy, krzyczy, poci się i trzęsie.
 Podczas odpowiedzi i oceny reszta stołu zagląda od dołu ekranu. Na świecącym telefonie mówiącego wszystkie postacie są ciemniejszym odcieniem jego koloru.
-Każda postać to wspólny `Spy`, więc wygląd zmienia się w jednym miejscu dla wszystkich gier imprezowych.
+Każda postać to wspólny `Bust`, więc wygląd zmienia się w jednym miejscu dla wszystkich gier imprezowych.
 
 ### 3.5 Wynik po partii
 
@@ -302,7 +302,7 @@ Wygrane partie: te same wiersze, gra zwinięta do lidera i mojego bilansu („ty
 
 ### 3.8 Profil i Co nowego
 
-Profil: awatar 64 px z inicjałem na `raised` (bez koloru, bo kolor należy do pokoju), nick 28 px, „Gra od …” i ołówek 48 px („Zmień nick”) na własnym. Pod nim kafel `raised` z koroną i jedną najmocniejszą rzeczą 22 px, 800:
+Profil: awatar 64 px na `raised`, własny z postacią w szarościach (kolor należy do pokoju) i przyciskiem „Zmień postać”, cudzy z inicjałem, nick 28 px, „Gra od …” i ołówek 48 px („Zmień nick”) na własnym. Pod nim kafel `raised` z koroną i jedną najmocniejszą rzeczą 22 px, 800:
 „Prowadzisz w 7 grach” z nazwami trzech, bez rekordów wygrane wieczory, potem seria. Dopiero dalej trzy liczby („Partie”, „Wygrane wieczory”, „Seria 1. miejsc”) i listy po pięć pozycji z „Pokaż wszystkie” (`ShowAll`, też w Rekordach).
 Wygrane w grach głównych mają pucharek, a nad listą stoi objaśnienie „wygrane z partii”. Pusty własny profil ma „Wróć do wyboru gry”.
 Co nowego: najnowsza wersja rozwinięta w kaflu, z tytułem 22 px nazywającym temat; numer i data to druga linia. Starsze wersje to gęsta lista „Wcześniej”, zwinięta do tytułu, numeru i daty. Historia zaczyna się od 2.0.0; dopóki to jedyny wpis, sekcji „Wcześniej” nie ma.
@@ -331,6 +331,14 @@ Przed pierwszą partią miejsce historii i par zajmuje zaproszenie: duży kod QR
 Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei, a ostatni gaśnie w 200 ms. Punkty, historia i pary czekają pod spodem ze starym stanem i ruszają dopiero wtedy, żeby awans było widać (po pierwszej partii od razu, bo zmienia się cały układ). Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
 Podsumowanie w telefonie: medal, mistrz 34 px, podium trzech pierwszych (pierwszy w środku i w akcencie, bo osoby nie mają kolorów; remis ma równe słupki), „Twój wynik”, tytuły i cała tabela. Impreza bez partii to jedno zdanie. Najpierw rosną słupki, potem wpada medal z nazwiskiem i konfetti; pokaz jest raz na imprezę w danym telefonie.
 Na TV to samo podium na pół ekranu, obok tytuły; nazwisko mistrza wpada z konfetti, gdy podium już stoi.
+
+### Postać gracza
+
+Popiersie `Bust` (`screens/Bust.tsx`, układ 120×120) ma dziewięć wybieranych części, a całe jest w odcieniach jednego koloru: gracza z pokoju, a poza pokojem `fg-muted`. Własnych kolorów części nie mają.
+Najcieńsza kreska ma 3 jednostki, żeby rysunek był czytelny przy 36 px. Czapka przycina włosy na swojej linii, więc każda fryzura pasuje do każdej czapki.
+Edytor (`LookSheet.tsx`) to okno od dołu: duża postać, pięć zakładek, warianty narysowane od razu na własnej postaci (wybrany z obrysem `fg`), „Losuj” i „Gotowe”. Każde zamknięcie zapisuje wybór.
+Na podium osoby stoją na słupkach, pierwsza w akcencie. Na TV postacie są też w tabeli do 6 osób.
+Rekwizyt, który coś znaczy w grze, wygrywa z własnym (`bare`). Gdzie rysunek nie może wskazać osoby (odsłona Anonimowych wyznań), postacie są jednakowe.
 
 ## 4. Stany
 

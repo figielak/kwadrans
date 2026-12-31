@@ -31,7 +31,13 @@ export function Spy({ look, color, side, talk = false, show = false, className =
       // W trakcie pokazu kapelusz dopiero spadnie, więc włosy są jeszcze całe.
       hatLine={side === "agent" && !show ? 34 : 0}
     >
-      {side === "blank" && <text x="60" y="72" textAnchor="middle" fontSize="38" className={`fill-bg font-extrabold ${face}`}>?</text>}
+      {side === "blank" && (
+        <g className={face}>
+          {/* Gładka twarz zakrywa własny zarost i znaki dopiero z odsłoną, nie wcześniej. */}
+          <rect x="34" y="48" width="52" height="38" rx="19" style={{ fill: color }} />
+          <text x="60" y="74" textAnchor="middle" fontSize="38" className="fill-bg font-extrabold">?</text>
+        </g>
+      )}
       {(!side || side === "agent") && glasses}
       {(bare || side === "blank") && show && <g className="animate-[pp-unmask_0.4s_ease-in_0.8s_both]">{glasses}</g>}
       {side === "agent" && (

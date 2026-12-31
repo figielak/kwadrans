@@ -79,7 +79,7 @@ export interface RoomView {
     live: Record<PlayerId, number>;
     result: GameResult | null;
     /** Kto wyszedł z partii, która toczy się dalej: gra wciąż o nim mówi, a na liście pokoju już go nie ma. */
-    left?: { id: PlayerId; nick: string; color: string; look?: string }[];
+    left?: { id: PlayerId; nick: string; color: string }[];
     /** Miejsca z remisami po partii: result.places, potem def.places; null bez rankingu lub bez definicji miejsc. */
     places: Record<PlayerId, number> | null;
   } | null;

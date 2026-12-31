@@ -1,6 +1,7 @@
 import { Client, type Room } from "@colyseus/sdk";
 import type { LocalMatch } from "./games/czolkoLokalna.ts";
 import type { Duel, HistoryRow, Insights, LocalRow, LocalTurn, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import { cleanLook } from "@kwadrans/games";
 import { gameInLink, pageBefore } from "./link.ts";
 
 type SoloSource = (typeof SOLO_SOURCES)[number];
@@ -84,6 +85,7 @@ export const fetchRooms = (codes: string[]): Promise<Record<string, number>> =>
 const slot = import.meta.env.DEV ? (new URLSearchParams(location.search).get("dev") ?? "") : "";
 const TOKEN_KEY = `mg.token${slot}`;
 const NICK_KEY = `mg.nick${slot}`;
+const LOOK_KEY = `mg.look${slot}`;
 
 // localStorage potrafi rzucić (tryb prywatny, zablokowane dane), a bez niego aplikacja dalej ma działać.
 function read(key: string): string | null {
@@ -117,6 +119,10 @@ export const finalSeen = (code: string) => finals().includes(code);
 export const keepFinal = (code: string) => write(FINALS_KEY, [code, ...finals().filter((c) => c !== code)].slice(0, 3).join(" "));
 
 export const saveNick = (nick: string) => write(NICK_KEY, nick);
+
+/** Własna postać z tego telefonu; undefined, gdy gracz jeszcze nie wybrał i serwer nada domyślną. */
+export const savedLook = () => cleanLook(read(LOOK_KEY)) ?? undefined;
+export const saveLook = (look: string) => write(LOOK_KEY, look);
 
 /** Pokoje, w których gracz ostatnio był: szybki powrót z ekranu głównego. Pokój żyje najwyżej godzinę bez ruchu, więc starsze niż doba znikają. */
 export interface RecentRoom {
@@ -200,7 +206,7 @@ function remember(room: Room, nick?: string) {
 
 /** `solo`: id mini-gry, którą pokój od razu startuje dla jednego gracza; `from`: skąd na ekranie głównym (tylko etykieta w historii). */
 export async function createRoom(nick: string, solo?: string, from?: SoloSource) {
-  const room = await client.create("lobby", { nick, solo, from, entry: cameFrom() });
+  const room = await client.create("lobby", { nick, look: savedLook(), solo, from, entry: cameFrom() });
   entryUsed = true;
   return remember(room, nick);
 }
@@ -221,7 +227,7 @@ export async function createRoomWith(nick: string, gameId: string) {
 }
 
 export const joinRoom = async (code: string, nick: string) =>
-  remember(await client.joinById(code, { nick }), nick);
+  remember(await client.joinById(code, { nick, look: savedLook() }), nick);
 
 const PARTIES_KEY = `mg.impreza${slot}`;
 const PARTY_API = "/api/impreza";
@@ -311,7 +317,7 @@ function enterParty(code: string, key: string, name: string, nick: string): Save
 export async function createParty(nick: string, name: string): Promise<SavedParty> {
   // Kod nadaje dopiero serwer, więc klucz czeka pod pustym.
   const key = partyKey("");
-  const answer = await askParty("", key, { nick, name });
+  const answer = await askParty("", key, { nick, name, look: savedLook() });
   if (answer.status !== 200) throw partyError(answer);
   pendingKeys.delete("");
   write(NICK_KEY, nick);
@@ -320,7 +326,7 @@ export async function createParty(nick: string, name: string): Promise<SavedPart
 
 export async function joinParty(code: string, nick: string): Promise<SavedParty> {
   const key = partyKey(code);
-  const answer = await askParty(`/${code}/join`, key, { nick });
+  const answer = await askParty(`/${code}/join`, key, { nick, look: savedLook() });
   if (answer.status !== 200) throw partyError(answer);
   write(NICK_KEY, nick);
   return enterParty(code, key, "", nick);
@@ -329,6 +335,12 @@ export async function joinParty(code: string, nick: string): Promise<SavedParty>
 /** Akcja administratora; odmowa i brak połączenia to wyjątek z tekstem dla gracza. */
 export async function partyAdmin(party: SavedParty, action: PartyAdminAction): Promise<void> {
   const answer = await askParty(`/${party.code}/admin`, party.key, action);
+  if (answer.status !== 204) throw partyError(answer);
+}
+
+/** Zmiana własnej postaci na sali. */
+export async function sendLook(party: SavedParty, look: string): Promise<void> {
+  const answer = await askParty(`/${party.code}/look`, party.key, { look });
   if (answer.status !== 204) throw partyError(answer);
 }
 
@@ -348,6 +360,9 @@ export async function findPlace(code: string) {
 /** Powrót na imprezę z listy telefonu: klucz już mam, więc serwera nie trzeba pytać o zgodę. */
 export function reopenParty(code: string): SavedParty | null {
   const party = parties().find((p) => p.code === code);
+  // Postać mogła się zmienić na ekranie głównym; bez odpowiedzi zostaje poprzednia.
+  const look = savedLook();
+  if (party && look) void sendLook(party, look).catch(() => {});
   return party ? enterParty(code, party.key, party.name, party.nick) : null;
 }
 
