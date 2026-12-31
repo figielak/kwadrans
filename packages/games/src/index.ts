@@ -56,6 +56,7 @@ import { zaslona } from "./zaslona.ts";
 
 export * from "./core.ts";
 export * from "./lobby.ts";
+export * from "./look.ts";
 export {
   bezFiltra, type View as BezFiltraView, type Move as BezFiltraMove,
   HAND_SIZE as BEZ_FILTRA_HAND_SIZE, ROTATIONS as BEZ_FILTRA_ROTATIONS,
