@@ -1,0 +1,74 @@
+# Preferencje: co się podoba w Kwadransie
+
+Zbiór ocen właściciela projektu, materiał na przyszły skill do projektowania gier Kwadransa.
+To nie są reguły: przy sprzeczności wygrywają `ZASADY.md` i `DESIGN.md`.
+
+Jak dopisywać: nowy wpis na górze listy, z datą, grą i ekranem. Osobno to, co padło w ocenie („Ocena”), a osobno
+to, co z niej wyciągamy („Wniosek”). Zapisujemy też to, co się nie spodobało. Reguła, która powtórzy się w kilku wpisach, trafia do skrótu.
+
+## Skrót
+
+| Temat | Preferencja | Gdzie obowiązuje |
+|---|---|---|
+| Postacie | gracze jako narysowani ludzie, a nie lista z inicjałami | gry towarzyskie |
+| Stan na postaci | rysunek sam mówi, co się dzieje (otwarte usta = mówi) | gry towarzyskie |
+| Kolor tła | całe tło zmienia się w kolor osoby, o którą chodzi | **tylko gry imprezowe**; w pozostałych spokój |
+| Odsłona | krótkie napięcie (najpierw imię, po chwili reszta), potem zabawny gest na postaci | gry z ukrytą rolą albo autorem |
+| Czyja kolej | telefon tej osoby świeci i ma ogromny napis, reszta widzi „Potem” i kolejkę | gry imprezowe, w których mówi się lub gra po kolei |
+| Czas rozmowy | duży zegar na środku, czytelny ze stołu | gry imprezowe z rozmową na głos |
+| Spokój | mało animacji, żadnych wielkich błysków, np. z czarnego na biały | gry inne niż imprezowe |
+
+## Życzenia
+
+Jeszcze niezrobione, do osobnego zaplanowania.
+
+- **Wybór własnej postaci** (2026-12-30): gracz sam wybiera postać i ma ją w każdej grze imprezowej.
+
+## Wpisy
+
+### 2026-12-31 · Anonimowe wyznania · wybór odpowiedzi
+
+**Ocena: poprzedni wygląd był za płaski** („taki płaski jest”). W nowym kratka zostaje, a siła tła jest dobra („Jest teraz dobrze”).
+
+- Jak było: pytanie bez oprawy na pustym tle, szare prostokąty „Tak” i „Nie”, pod postaciami osobny rząd cyfr.
+- Co zmieniono: okienko z kratką, tło w kolorze gracza, wypukłe klawisze, wybór liczby na postaciach.
+- Do poprawy było: wybrana odpowiedź w kolorze gracza. Ma być dyskretna, bo sąsiad może ją podejrzeć.
+- Wniosek: tajny wybór zaznaczać neutralnie, a kolor zostawić na to, co jawne.
+- Wniosek: gra imprezowa potrzebuje własnego motywu i głębi, a nie samych kafli w jednym odcieniu.
+
+### 2026-12-30 · Pytania po nowym wyglądzie Pod przykrywką
+
+Odpowiedzi na pytania z gotowymi opcjami; własne słowa są w cudzysłowie.
+
+1. **Okazanie w głosowaniu** (rzędy postaci na tle poziomych linii): fajne, zostaje.
+   - Wniosek: tło może nawiązywać do tematu gry, jeśli jest dyskretne.
+2. **Postacie w grach imprezowych:** do wyboru przez gracza, te same w każdej grze imprezowej. Nie wybrano: zostawić proste jak teraz, dodać więcej różnic, zrobić śmieszniejsze.
+3. **Co przenieść do innych gier imprezowych:** wielkie „Mówisz”, kolejkę z „Potem”, duży zegar i pauzę przed odsłoną. „Wszystkie powyższe, oczywiście w stosownych sytuacjach, w takich co pasują”.
+   - Wniosek: to zestaw do wyboru, a nie obowiązkowy szablon. Najpierw sprawdzić, czy gra ma kolejkę, rozmowę albo odsłonę.
+4. **Spokój w pozostałych grach:** mało animacji i „żeby nie było wielkich błysków na ekranie, np. z czarnego na biały”.
+   - Nie zaznaczono: stałe tło, mocny efekt tylko na końcu, brak postaci.
+   - Wniosek: najbardziej przeszkadza nagła, duża zmiana jasności. Czy spokojna zmiana odcienia tła byłaby w porządku, jeszcze nie wiadomo.
+
+### 2026-12-30 · Pod przykrywką · nowy wygląd partii
+
+**Ocena: podoba się**, całość „zajebista”.
+
+1. **Ludzie zamiast listy.** Gra skojarzona z ludźmi, a gracze to normalne grafiki ludzi.
+   - Jak zrobione: popiersie w kolorze gracza, cztery fryzury, kołnierz i ciemne okulary (`Spy` w `PodPrzykrywkaPostac.tsx`).
+   - Wniosek: szukać postaci, która wynika z tematu gry, i pokazywać nią graczy.
+2. **Widać, kto mówi, a kto nie.** Mówiący ma otwarte usta, reszta zamknięte.
+   - Wniosek: stan gracza pokazywać na samej postaci, a nie tylko ikoną albo napisem.
+3. **Zmieniające się kolory tła.** Do gier imprezowych świetne, w innych grach tego unikamy, bo wolimy spokój.
+   - Jak zrobione: telefon mówiącego świeci cały jego kolorem, pozostałe mają tło zabarwione w 20%.
+   - Wniosek: przed użyciem sprawdzić, czy to gra imprezowa. Jeśli nie, tło zostaje spokojne.
+4. **Spadające okulary na końcu.** Najzabawniejszy moment.
+   - Jak zrobione: imię osoby, która odpadła, 0,8 s pauzy, okulary zsuwają się z twarzy i widać, kim była; agent dostaje kapelusz (`pp-unmask`).
+   - Wniosek: odsłona ma być gestem na postaci z odrobiną humoru, a nie samym napisem.
+
+### 2026-12-29 · Bez filtra · werdykt
+
+**Ocena: podobają się animacje**, najbardziej to, że telefon autora zwycięskiej karty zalewa jego kolor.
+
+- Jak zrobione: najpierw odpowiedź, po 1,3 s nick autora i kolor na jego telefonie (`bf-flood`).
+- Wcześniejsza wersja nie miała charakteru ani momentów odsłony.
+- Wniosek: dać chwilę, którą widać na telefonie konkretnej osoby.
