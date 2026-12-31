@@ -1,4 +1,4 @@
-import { CZOLKO_LOCAL_MAX, type CzolkoView, czolko, LOCAL_MIN, type LocalRow, type MemberId, type PartyPerson, type PartyView } from "@kwadrans/games";
+import { CZOLKO_KIM, CZOLKO_LOCAL_MAX, type CzolkoView, czolko, LOCAL_MIN, type LocalRow, type MemberId, type PartyPerson, type PartyView } from "@kwadrans/games";
 import { ArrowLeft, Check, X } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { localId, type LocalOut, localUsed, saveLocal, saveLocalUsed, savedLocal, startLocal } from "../net.ts";
@@ -137,7 +137,8 @@ function Play({ match, update, onStop }: { match: LocalMatch; update: (change: (
   );
 }
 
-const MODES = czolko.modes!;
+/** Bez „Kim jestem?”: na wspólnym telefonie każdy zobaczyłby swoje hasło. */
+const MODES = czolko.modes!.filter((m) => m.id !== CZOLKO_KIM);
 
 function Pick({ view, silent, busy, toast, onStart, onBack }: { view: PartyView | null; silent: boolean; busy: boolean; toast: string | null; onStart: (people: LocalMatch["people"], deck: string) => void; onBack: () => void }) {
   const [deck, setDeck] = useState(MODES.find((m) => m.default)!.id);

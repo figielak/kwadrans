@@ -1,9 +1,9 @@
-import { ChatCircle, Check, Flame, HandWaving, type Icon } from "@phosphor-icons/react";
+import { ChatCircle, Check, Flame, HandWaving, type Icon, Question } from "@phosphor-icons/react";
 import type { CSSProperties, ReactNode } from "react";
 import { BustParts } from "../screens/Bust.tsx";
 
 /** Znak talii w rogach i na rewersie karty. */
-export const DECK_ICONS: Record<string, Icon> = { ogolne: ChatCircle, pokaz: HandWaving, dorosli: Flame };
+export const DECK_ICONS: Record<string, Icon> = { ogolne: ChatCircle, pokaz: HandWaving, dorosli: Flame, kim: Question };
 
 /** Podział hasła na linie, przy którym litery są największe na ekranie 16:9; rozmiar jako mniejsza z dwóch granic. */
 export function fitWord(word: string): { lines: string[]; size: string } {

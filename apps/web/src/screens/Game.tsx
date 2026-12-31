@@ -19,6 +19,7 @@ import { useMafiaShow } from "../games/mafiaShow.ts";
 import { MafiaShow } from "../games/MafiaTown.tsx";
 import { Tajniacy, TajniacySummary } from "../games/Tajniacy.tsx";
 import { Czolko } from "../games/Czolko.tsx";
+import { CzolkoKim } from "../games/CzolkoKim.tsx";
 import { PodPrzykrywka, PodPrzykrywkaSummary } from "../games/PodPrzykrywka.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
 import { Poprawka } from "../games/Poprawka.tsx";
@@ -115,7 +116,7 @@ export function Game({ room, view, me, dropped, send, onLeave, leaveLabel }: Pro
   const seated = view.seats.includes(me);
   const myTurn = view.phase === "playing" && game.waitingFor.includes(me);
   // Mini-gra przed oddaniem wyniku i telefon przy czole w Czółku: emotka zasłoniłaby pole gry albo hasło.
-  const forehead = def.id === "czolko" && (game.view as CzolkoView).phase === "play";
+  const forehead = def.id === "czolko" && (game.view as CzolkoView).phase === "play" && !(game.view as CzolkoView).kim;
   const measuring = (def.minPlayers === 1 || forehead) && view.phase === "playing" && seated && myTurn;
   // Wartości na żywo: magazyn poza stanem Reacta, kropki czytają go same.
   const [liveStore] = useState(createLiveStore);
@@ -857,7 +858,10 @@ export function Game({ room, view, me, dropped, send, onLeave, leaveLabel }: Pro
             <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={people} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
           )}
           {undercover && <PodPrzykrywka key={undercover.nonce} view={undercover} players={people} me={me} canMove={myTurn} clock={game} onMove={(move) => send("move", move)} />}
-          {def.id === "czolko" && (
+          {def.id === "czolko" && (game.view as CzolkoView).kim && (
+            <CzolkoKim key={(game.view as CzolkoView).nonce} view={game.view as Parameters<typeof CzolkoKim>[0]["view"]} me={me} players={people} onMove={(move) => send("move", move)} />
+          )}
+          {def.id === "czolko" && !(game.view as CzolkoView).kim && (
             <Czolko
               key={(game.view as CzolkoView).nonce}
               view={game.view as CzolkoView}

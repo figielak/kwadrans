@@ -125,7 +125,7 @@ export const PAGES: Record<string, GamePage> = {
   },
   czolko: {
     title: "Czółko na telefon, zgadywanie haseł | Kwadrans",
-    description: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. Trzy talie, dla 3-6 osób. Bez konta i instalacji.",
+    description: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. Też tryb „Kim jestem?”. Dla 3-6 osób, bez konta.",
     heading: "Czółko",
     lead: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. W pokoju gra do 6 osób, a na Imprezie jeden telefon może krążyć nawet między dziesięcioma.",
     play: "Zagraj w Czółko",
