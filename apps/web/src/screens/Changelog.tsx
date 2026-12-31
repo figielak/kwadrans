@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.18.0",
+    title: "Strona ze wszystkimi grami",
+    date: "2026-12-31",
+    changes: [
+      "Strona games.figielak.dev/gry pokazuje teraz wszystkie gry, a nie osiem. Możesz wysłać ją komuś, kto nie zna Kwadransa",
+      "Wybierasz, ile was jest, i zostają tylko gry dla tylu osób",
+      "Każda gra główna ma swoją stronę z zasadami i zrzutami z partii",
+      "Wszystkie mini-gry, planszówki, karty i Statki możesz tam od razu wypróbować, sam albo z botami. Wyniki z prób nie trafiają do rekordów",
+    ],
+  },
+  {
     version: "2.17.0",
     title: "Kto z nas?, Tajna misja i Pod przykrywką",
     date: "2026-12-31",

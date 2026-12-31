@@ -34,7 +34,7 @@ function render(template: string, path: string, head: { title: string; descripti
 
 export const renderPage = (id: string, template: string) =>
   render(template, `/gry/${id}`, { ...PAGES[id], image: `/gry/${id}-og.jpg`, imageAlt: `Zrzut z gry ${GAMES[id].name}` }, <GamePage id={id} />);
-export const renderList = (template: string) => render(template, "/gry", LIST, <ListPage />);
+export const renderList = (template: string) => render(template, "/gry", { ...LIST, image: "/gry/katalog-og.jpg", imageAlt: "Trzy telefony z grami Mafia, Wyścig kurczaków i Kalambury" }, <ListPage />);
 /** Strona spod adresu z `PATHS`. */
 export const renderPath = (path: string, template: string) => (path === "/gry" ? renderList(template) : renderPage(path.slice("/gry/".length), template));
 

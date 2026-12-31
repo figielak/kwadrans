@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
-import { GAMES } from "@kwadrans/games";
+import { canPick, GAMES, isMainGame, MINI_GAME_IDS } from "@kwadrans/games";
 import { describe, expect, test } from "vitest";
 import { HOW_TO_PLAY } from "../screens/howToPlay.ts";
-import { LIST, PAGES } from "./pages.ts";
+import { gameInLink, partyInLink } from "../link.ts";
+import { hasDemo } from "./demo.ts";
+import { HALL_GAMES, LIST, PAGES, RYBY, SECTIONS } from "./pages.ts";
 import { PATHS, renderList, renderPage, renderSitemap } from "./render.tsx";
 
 // 39-02: publiczne strony gier. Statyczny HTML: cała treść stoi bez JavaScriptu, a zasady i liczby pochodzą z tych samych danych co w aplikacji.
@@ -12,8 +14,10 @@ const template = readFileSync(new URL("index.html", web), "utf8");
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const meta = (html: string, name: string) => new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(html)?.[1];
 
-test("osiem gier na początek", () => {
-  expect(Object.keys(PAGES).sort()).toEqual(["chinczyk", "kalambury", "kampus-tour", "kropki-i-kreski", "memory", "panstwa-miasta", "piec-w-rzedzie", "statki"]);
+test("każda gra główna ma stronę i dokładnie jedną kartę w katalogu", () => {
+  const main = Object.keys(GAMES).filter(isMainGame).sort();
+  expect(Object.keys(PAGES).sort()).toEqual(main);
+  expect(SECTIONS.flatMap((s) => s.cards.map((c) => c.id)).sort()).toEqual(main);
 });
 
 describe.each(Object.keys(PAGES))("strona gry: %s", (id) => {
@@ -34,8 +38,16 @@ describe.each(Object.keys(PAGES))("strona gry: %s", (id) => {
     expect(body).toContain(game.minPlayers === game.maxPlayers ? `${game.minPlayers} osoby` : `${game.minPlayers}-${game.maxPlayers} ${game.maxPlayers < 5 ? "osoby" : "osób"}`);
   });
 
-  test("„Zagraj” prowadzi do pokoju z tą grą", () => {
-    expect(html).toContain(`href="/?gra=${id}"`);
+  test("„Zagraj” prowadzi do pokoju z tą grą, a gra tylko na Imprezę do nowej imprezy", () => {
+    const link = canPick(id, null) ? `/?gra=${id}` : "/?nowa=impreza";
+    expect(html).toContain(`href="${link}"`);
+    expect(link.includes("gra=") ? gameInLink(link.slice(1)) === id : partyInLink(link.slice(1))).toBe(true);
+  });
+
+  test("gra z demem ma „Spróbuj”: link na telefonie i ramkę, która czeka na otwarcie", () => {
+    expect(html.includes(`<a href="/demo/${id}"`)).toBe(hasDemo(id));
+    expect(html.includes(`<iframe src="/demo/${id}"`)).toBe(hasDemo(id));
+    if (hasDemo(id)) expect(html).toMatch(/<iframe[^>]*loading="lazy"/);
   });
 
   test("ma własny tytuł, opis, adres kanoniczny i podgląd linku", () => {
@@ -83,6 +95,31 @@ test("lista gier prowadzi do każdej strony i ma własny opis", () => {
   expect(LIST.title.length).toBeLessThanOrEqual(60);
   expect(meta(html, "description")!.length).toBeLessThanOrEqual(160);
   expect(PATHS).toEqual(["/gry", ...Object.keys(PAGES).map((id) => `/gry/${id}`)]);
+});
+
+test("katalog pokazuje wszystkie gry, także mini-gry, Na ryby i gry na sali, i podaje ich liczbę", () => {
+  const html = renderList(template);
+  const body = text(html.slice(html.indexOf("<body")));
+  for (const id of Object.keys(GAMES)) expect(body, id).toContain(GAMES[id].name);
+  for (const id of MINI_GAME_IDS) expect(html).toContain(`href="/demo/${id}"`);
+  for (const { name } of [RYBY, ...HALL_GAMES]) expect(body).toContain(name);
+  expect(body).toContain(`${Object.keys(GAMES).length + 1 + HALL_GAMES.length} gier`);
+  expect(html.slice(html.indexOf("<body"))).not.toContain("—");
+  for (const [, src] of html.matchAll(/<img[^>]*src="([^"]+)"/g)) expect(existsSync(new URL(`public${src}`, web)), src).toBe(true);
+  expect(meta(html, "og:image")).toBe("https://games.figielak.dev/gry/katalog-og.jpg");
+  expect(existsSync(new URL("public/gry/katalog-og.jpg", web))).toBe(true);
+});
+
+test("filtr osób: karta pasuje do liczb, dla których da się w nią zagrać", () => {
+  const html = renderList(template);
+  const sizesOf = (id: string) => new RegExp(`<li data-ile="([^"]*)"[^>]*><a href="/gry/${id}"`).exec(html)?.[1];
+  expect(sizesOf("statki")).toBe("2");
+  expect(sizesOf("mafia")).toBe("7");
+  expect(sizesOf("tajniacy")).toBe("4 5 6 7");
+  expect(sizesOf("kalambury")).toBe("2 3 4 5 6");
+  const css = readFileSync(new URL("src/index.css", web), "utf8");
+  expect(css).toMatch(/data-ile~="7"\]\) \{[^}]*display: none !important/);
+  for (const [, n] of html.matchAll(/id="ile-([1-9])"/g)) expect(css).toContain(`.katalog:has(#ile-${n}:checked) [data-ile]:not([data-ile~="${n}"])`);
 });
 
 test("strona główna podaje Google nazwę Kwadrans", () => {
