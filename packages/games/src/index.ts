@@ -386,6 +386,8 @@ export {
   PLAY_SECONDS as CZOLKO_PLAY_SECONDS,
   READY_SECONDS as CZOLKO_READY_SECONDS,
   LOCAL_MAX as CZOLKO_LOCAL_MAX,
+  KIM as CZOLKO_KIM,
+  KIM_SECONDS as CZOLKO_KIM_SECONDS,
   czolko,
   type State as CzolkoState,
   type Move as CzolkoMove,
