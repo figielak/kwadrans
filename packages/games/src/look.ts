@@ -5,15 +5,15 @@ import { dailySeed, nickKey } from "./core.ts";
  * Numer 0 zarostu, znaków, nakrycia i okularów znaczy „brak”.
  */
 export const LOOK_PARTS = [
-  { id: "hair", name: "Włosy", options: ["Krótkie", "Długie", "Kręcone", "Kok", "Bez włosów", "Irokez", "Bob z grzywką", "Dwa kucyki", "Afro", "Zaczesane na bok"] },
-  { id: "eyes", name: "Oczy", options: ["Zwykłe", "Duże", "Zmrużone", "Wesołe", "Senne"] },
-  { id: "brows", name: "Brwi", options: ["Bez brwi", "Proste", "Uniesione", "Zadziorne"] },
-  { id: "mouth", name: "Usta", options: ["Spokojne", "Uśmiech", "Szeroki uśmiech", "Uśmieszek", "Skrzywione"] },
-  { id: "beard", name: "Zarost", options: ["Bez zarostu", "Wąsy", "Bródka", "Broda", "Wąsy i bródka"] },
-  { id: "marks", name: "Znaki", options: ["Bez znaków", "Piegi", "Rumieńce", "Plaster"] },
-  { id: "hat", name: "Nakrycie", options: ["Bez nakrycia", "Czapka z daszkiem", "Czapka zimowa", "Melonik", "Opaska", "Kocie uszy", "Czapka kucharska"] },
-  { id: "glasses", name: "Okulary", options: ["Bez okularów", "Okrągłe", "Kwadratowe", "Przeciwsłoneczne", "Monokl"] },
-  { id: "outfit", name: "Ubranie", options: ["Kołnierz", "Bluza z kapturem", "Golf", "Koszula z krawatem", "T-shirt"] },
+  { id: "hair", name: "Włosy", options: ["Krótkie", "Długie", "Kręcone", "Kok", "Bez włosów", "Irokez", "Bob z grzywką", "Dwa kucyki", "Afro", "Zaczesane na bok", "Szalony naukowiec", "Wielki irokez", "Kok jak wieża", "Palma", "Czeski piłkarz", "Zaczeska"] },
+  { id: "eyes", name: "Oczy", options: ["Zwykłe", "Duże", "Zmrużone", "Wesołe", "Senne", "Zezowate", "Wyłupiaste", "Serduszka", "Zahipnotyzowane"] },
+  { id: "brows", name: "Brwi", options: ["Bez brwi", "Proste", "Uniesione", "Zadziorne", "Krzaczaste", "Monobrew", "Jedna w kosmosie"] },
+  { id: "mouth", name: "Usta", options: ["Spokojne", "Uśmiech", "Szeroki uśmiech", "Uśmieszek", "Skrzywione", "Język na wierzchu", "Szczerba", "Dziubek", "Kły wampira"] },
+  { id: "beard", name: "Zarost", options: ["Bez zarostu", "Wąsy", "Bródka", "Broda", "Wąsy i bródka", "Zakręcone wąsy", "Broda czarodzieja", "Bokobrody", "Broda wikinga"] },
+  { id: "marks", name: "Znaki", options: ["Bez znaków", "Piegi", "Rumieńce", "Plaster", "Nos klauna", "Podbite oko", "Ślad pocałunku"] },
+  { id: "hat", name: "Nakrycie", options: ["Bez nakrycia", "Czapka z daszkiem", "Czapka zimowa", "Melonik", "Opaska", "Kocie uszy", "Czapka kucharska", "Czapka ze śmigłem", "Hełm wikinga", "Pachołek drogowy", "Kaczka", "Cylinder z królikiem"] },
+  { id: "glasses", name: "Okulary", options: ["Bez okularów", "Okrągłe", "Kwadratowe", "Przeciwsłoneczne", "Monokl", "Okulary z nosem i wąsami", "Gwiazdy", "Maska z rurką", "Opaska pirata"] },
+  { id: "outfit", name: "Ubranie", options: ["Kołnierz", "Bluza z kapturem", "Golf", "Koszula z krawatem", "T-shirt", "Kryza", "Peleryna", "Dmuchane koło", "Złoty łańcuch", "Wielka mucha"] },
 ] as const;
 
 export type LookPart = (typeof LOOK_PARTS)[number]["id"];
@@ -33,11 +33,14 @@ export const cleanLook = (raw: unknown): string | null =>
 export const withPart = (look: string, part: LookPart, index: number) =>
   LOOK_PARTS.map(({ id }, i) => (id === part ? index : at(look, i)).toString(36)).join("");
 
-/** Postać kogoś, kto jeszcze nie wybrał: stała dla nicku. Bez dodatków, bo te mają być wyborem. */
+/** Z ilu pierwszych wariantów losuje postać domyślna. Stałe, żeby dopisanie wariantu nikomu jej nie zmieniło. */
+const PLAIN = { hair: 10, eyes: 5, outfit: 5 };
+
+/** Postać kogoś, kto jeszcze nie wybrał: stała dla nicku. Bez dodatków i przesadzonych wariantów, bo te mają być wyborem. */
 export function defaultLook(nick: string): string {
   const key = nickKey(nick);
   return (["hair", "eyes", "outfit"] as const).reduce(
-    (look, part, i) => withPart(look, part, dailySeed(i, key) % LOOK_PARTS.find((p) => p.id === part)!.options.length),
+    (look, part, i) => withPart(look, part, dailySeed(i, key) % PLAIN[part]),
     "0".repeat(LOOK_PARTS.length),
   );
 }

@@ -13,7 +13,7 @@ describe("rysunek postaci (45-04)", () => {
     for (const svg of drawn) expect(svg).not.toMatch(/undefined|NaN/);
   });
   it("mowa zmienia usta przy każdym wyborze", () => {
-    for (let i = 0; i < 5; i++) expect(draw(withPart(PLAIN, "mouth", i), { talk: true })).toBe(draw(PLAIN, { talk: true }));
+    for (let i = 0; i < 9; i++) expect(draw(withPart(PLAIN, "mouth", i), { talk: true })).toBe(draw(PLAIN, { talk: true }));
   });
   it("`bare` zdejmuje własne nakrycie i okulary, resztę zostawia", () => {
     const dressed = withPart(withPart(withPart(PLAIN, "hat", 3), "glasses", 3), "beard", 2);

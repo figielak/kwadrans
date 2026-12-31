@@ -36,12 +36,12 @@ export function LookEditor({ look, color, onChange, onDone }: { look: string; co
           </button>
         ))}
       </div>
-      {/* Stała wysokość najwyższej zakładki: palec zostaje nad tym samym przyciskiem. */}
-      <div className="flex min-h-46 flex-col gap-2">
+      {/* Stała wysokość: postać i przyciski zostają na miejscu, a przewijają się same warianty. Niepełny rząd na dole mówi, że jest ich więcej. */}
+      <div key={tab} className="-mx-1 flex h-[min(23rem,calc(85dvh-19.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain p-1">
         {TABS[tab].parts.map((id) => {
           const { name, options } = LOOK_PARTS.find((p) => p.id === id)!;
           return (
-            <div key={id} className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={name} onKeyDown={onRadioKeys}>
+            <div key={id} className="grid shrink-0 grid-cols-5 gap-1.5" role="radiogroup" aria-label={name} onKeyDown={onRadioKeys}>
               {options.map((option, i) => (
                 <button key={option} type="button" role="radio" aria-checked={own[id] === i} aria-label={option} tabIndex={own[id] === i ? 0 : -1} className={`flex h-14 items-end justify-center overflow-hidden rounded-icon press ${own[id] === i ? "outline-2 -outline-offset-2 outline-fg" : ""}`} style={back} onClick={() => onChange(withPart(look, id, i))}>
                   <Bust look={withPart(look, id, i)} color={color} className="size-13" />
