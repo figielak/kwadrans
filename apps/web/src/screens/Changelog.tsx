@@ -4,6 +4,18 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.11.0",
+    title: "Ranking Znajomych i Anonimowe wyznania",
+    date: "2026-12-31",
+    changes: [
+      "Dwie nowe gry dla 3-6 osób, w zwykłym pokoju i przy stole na Imprezie. W obu wybieracie pytania Normalne albo 18+",
+      "Ranking Znajomych: na pytanie, np. „Kto najgorzej kłamie?”, każdy w tajemnicy układa podium z trzech osób. Możesz wskazać też siebie",
+      "Z waszych głosów powstaje wspólne podium, odsłaniane na scenie od trzeciego miejsca do pierwszego. Za każde trafione miejsce dostajesz punkt",
+      "Anonimowe wyznania: odpowiadasz „Tak” albo „Nie” na osobiste pytanie i zgadujesz, ile osób przy stole odpowie „Tak”",
+      "Dokładny typ daje 2 punkty, pomyłka o jeden daje 1. Gra pokazuje tylko liczbę odpowiedzi „Tak”, nigdy kto jak odpowiedział",
+    ],
+  },
+  {
     version: "2.10.0",
     title: "Mafia",
     date: "2026-12-30",
