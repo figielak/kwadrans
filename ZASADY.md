@@ -279,7 +279,10 @@ animacja tylko go dogania na ekranie.
   | `rz-curtain` | Ranking Znajomych: kurtyna rozsuwa się tylko na początku odsłony, nie co rundę (męczyła wzrok); „Dalej” działa od razu | `0.6s` |
   | `rz-seek` | Ranking Znajomych: reflektor waha się i szuka zwycięzcy tuż przed pierwszym miejscem; przy wyborze snop przejeżdża na następne wolne miejsce (`transition`, 0,32 s) | `0.7s` |
   | `rz-crown` | Ranking Znajomych: korona spada na głowę każdej osoby z pierwszego miejsca | `0.4s` |
-  | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora) | `0.5s` |
+  | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora); 5 sekund: kolor mówiącego zalewa jego telefon | `0.5s` |
+  | `ps-panic` | 5 sekund: w ostatnich 2 s mówiąca postać trzęsie się, ma wytrzeszczone oczy i krople potu; wieżyczka i cyfra stoją | `0.2s` |
+  | `ps-flip` | 5 sekund: 2 s po „Start”, po przeczytaniu zadania, wieżyczka obraca się do góry dnem, a kulki ruszają w dół; tylko na żywo | `0.45s` |
+  | `ps-droop` | 5 sekund, werdykt na ekranie następnej tury: postać bez punktu opuszcza głowę i wraca, zaliczona podskakuje (`rz-hop`), obie po 0,2 s; podczas odpowiedzi do ostatnich 2 s rusza się tylko zegar (wieżyczka z kulkami, `PiecSekundWiezyczka.tsx`: pętla klatek z czasu serwera, ostatnia kulka ląduje z końcem czasu, przy `prefers-reduced-motion` kulki przeskakują z góry na dół bez toczenia), a cyfra tyka (`mafia-tick`) w ostatnich 3 s; po odświeżeniu stoi od razu | `0.9s` |
   | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, premia za podpowiedzi w Czółku, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `chair-in` | sala imprezy: zajęte krzesło dosuwa się do stołu od zewnątrz, gdy ktoś właśnie usiadł; zastani goście i przesiadka po czyimś wyjściu bez animacji | `0.22s` |
@@ -495,6 +498,7 @@ animacja tylko go dogania na ekranie.
   | Mafia, wszystkie telefony naraz: każdy głos i ostatnie 5 s rozmowy; dwa uderzenia serca przed imieniem, także gdy nikt nie odpadł; imię w werdykcie | 10; [18, 130, 30]; 40 |
   | Anonimowe wyznania, wszystkie telefony naraz: każda podniesiona ręka w odsłonie; liczba drgnięć to pokazana suma | 8 |
   | Ranking Znajomych: wskazanie i zdjęcie osoby z podium; w odsłonie, na wszystkich telefonach naraz, kolejny stopień i na końcu pierwsze miejsce | 8; 8 i 25 |
+  | 5 sekund: start odpowiedzi i ostatnie 3 s, na wszystkich telefonach naraz; koniec czasu u mówiącego; jego werdykt: zaliczone, bez punktu | 40 i 10; 120; 40, 15 |
   | Mafia: mój potwierdzony wybór, gotowość i zagrana karta, w każdej roli tak samo | 20 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |

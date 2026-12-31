@@ -253,6 +253,14 @@ Snop reflektora zawsze mówi, gdzie patrzeć: przy wyborze świeci na miejsce do
 Osoba z pierwszego miejsca ma otwarte usta i koronę `gold`. Kto stoi już na podium, w rzędzie do wyboru zostaje przygaszonym cieniem z numerem miejsca.
 Do końca odsłony nic nie zdradza wyniku: osoby spod podium, trafienia, punkty, konfetti i kolor tła pojawiają się dopiero po wskoczeniu zwycięzcy. Konfetti co rundę to świadomy wyjątek od §3.5, bo odsłona jest tu całą zabawą.
 
+### 3.4h 5 sekund: wieżyczka z kulkami
+
+Zegarem jest wieżyczka ze spiralą i stalowymi kulkami (`PiecSekundWiezyczka.tsx`, plastik i stal w `WIEZYCZKA` w `games/colors.ts`, nakładki w kolorze mówiącego), a obok stoi cyfra 112 px.
+Trzyma ją postać mówiącego (`Holder`). Przed startem kulki leżą na dole. Po „Start” przez 2 s widać zadanie i „Czytaj” w miejscu cyfry, potem wieżyczka się obraca, a ostatnia kulka ląduje równo z końcem czasu.
+W ostatnich 2 s postać mówiącego panikuje (`panic` w `Spy`): wytrzeszcza oczy, krzyczy, poci się i trzęsie.
+Podczas odpowiedzi i oceny reszta stołu zagląda od dołu ekranu. Na świecącym telefonie mówiącego wszystkie postacie są ciemniejszym odcieniem jego koloru.
+Każda postać to wspólny `Spy`, więc wygląd zmienia się w jednym miejscu dla wszystkich gier imprezowych.
+
 ### 3.5 Wynik po partii
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px

@@ -1846,6 +1846,28 @@ html {
     opacity: 1;
   }
 }
+/* 5 sekund: po „Start” wieżyczka obraca się do góry dnem i kulki ruszają w dół. */
+@keyframes ps-flip {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+/* 5 sekund: w ostatnich 2 s odpowiedzi mówiąca postać trzęsie się z paniki. */
+@keyframes ps-panic {
+  25% {
+    transform: translateX(-2%) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(2%) rotate(1.5deg);
+  }
+}
+/* 5 sekund: po ocenie bez punktu postać opuszcza głowę i wraca. Zaliczona podskakuje (`rz-hop`). */
+@keyframes ps-droop {
+  40%,
+  70% {
+    transform: translateY(8%) rotate(-7deg);
+  }
+}
 /* Pod przykrywką: okulary zsuwają się z twarzy osoby, która odpadła. */
 @keyframes pp-unmask {
   to {

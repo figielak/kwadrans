@@ -11,8 +11,9 @@ const HAIR = [
  * Popiersie gracza w jego kolorze. W trakcie partii każdy ma te same ciemne okulary, więc rysunek nie zdradza strony.
  * `side` je zdejmuje: większość ma zwykłe oczy, agent zostaje w okularach i dostaje kapelusz, Pusty nie ma twarzy.
  * `show`: zdjęcie okularów na oczach stołu, po pauzie.
+ * `panic`: wytrzeszczone oczy, krzyk i krople potu, tylko przy odsłoniętej twarzy (`majority`).
  */
-export function Spy({ color, shape, side, talk = false, show = false, className = "" }: { color: string; shape: number; side?: Role; talk?: boolean; show?: boolean; className?: string }) {
+export function Spy({ color, shape, side, talk = false, show = false, panic = false, className = "" }: { color: string; shape: number; side?: Role; talk?: boolean; show?: boolean; panic?: boolean; className?: string }) {
   const shade = (percent: number) => ({ fill: `color-mix(in srgb, ${color} ${percent}%, var(--color-bg))` });
   const face = show ? "animate-[row-in_0.22s_var(--ease-settle)_0.9s_both]" : "";
   const glasses = (
@@ -32,12 +33,20 @@ export function Spy({ color, shape, side, talk = false, show = false, className 
       {side !== "agent" && <path d={HAIR[shape % HAIR.length]} style={shade(44)} />}
       {side === "majority" && (
         <g className={face}>
-          <circle cx="47" cy="54" r="4" className="fill-bg" />
-          <circle cx="73" cy="54" r="4" className="fill-bg" />
+          {panic && (
+            <>
+              <circle cx="47" cy="54" r="9.5" className="fill-fg" />
+              <circle cx="73" cy="54" r="9.5" className="fill-fg" />
+              <path d="M37 41 L50 36 M83 41 L70 36" className="stroke-bg" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M21 34 q-6 9 0 12 q6 -3 0 -12 Z M99 34 q-6 9 0 12 q6 -3 0 -12 Z M107 54 q-5 7 0 10 q5 -3 0 -10 Z" className="fill-fg" />
+            </>
+          )}
+          <circle cx="47" cy="54" r={panic ? 3 : 4} className="fill-bg" />
+          <circle cx="73" cy="54" r={panic ? 3 : 4} className="fill-bg" />
         </g>
       )}
       {side === "blank" && <text x="60" y="72" textAnchor="middle" fontSize="38" className={`fill-bg font-extrabold ${face}`}>?</text>}
-      {side !== "blank" && (talk ? <ellipse cx="60" cy="74" rx="6" ry="5" className="fill-bg" /> : <path d={side === "agent" ? "M51 74 q10 4 17 -3" : "M53 74 h14"} fill="none" className="stroke-bg" strokeWidth="3.5" strokeLinecap="round" />)}
+      {side !== "blank" && (talk ? <ellipse cx="60" cy={panic ? 75 : 74} rx={panic ? 9 : 6} ry={panic ? 8 : 5} className="fill-bg" /> : <path d={side === "agent" ? "M51 74 q10 4 17 -3" : "M53 74 h14"} fill="none" className="stroke-bg" strokeWidth="3.5" strokeLinecap="round" />)}
       {(!side || side === "agent") && glasses}
       {(side === "majority" || side === "blank") && show && <g className="animate-[pp-unmask_0.4s_ease-in_0.8s_both]">{glasses}</g>}
       {side === "agent" && (

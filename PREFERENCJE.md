@@ -34,6 +34,17 @@ Jeszcze niezrobione, do osobnego zaplanowania.
 - Zmiana: rozsuwa się tylko w odsłonie, a fałdy są prawie gładkie. Tempo bez zmian: do zwycięzcy około 2 s, z chwilą szukania reflektorem.
 - Wniosek: duży ruch zostawiać na jedną ważną chwilę, a tło, na które patrzy się całą rundę, robić bez ostrych, powtarzalnych wzorów.
 
+### 2026-12-31 · 5 sekund · zegar i postacie
+
+**Ocena poprzedniego wyglądu: „brakuje mi charakteru w tej grze”.** Użytkownik poprosił o animację znaną z prawdziwej gry (wieżyczka ze spiralą i kulkami) i o postacie ludzi, „bo będą customizowalne”.
+
+- Jak było: okrągły zegar z cyfrą, popiersia małe i obok akcji.
+- Co zmieniono: zegarem jest wieżyczka z kulkami, którą trzyma mówiący, a reszta stołu zagląda od dołu.
+- Ocena nowego: żółta spirala „jest okej”. Po „Start” brakowało chwili na przeczytanie zadania, więc zegar rusza dopiero po 2 s.
+- Do oceny: postać panikująca w ostatnich 2 s („możesz spróbować, ja ocenię”). Co gracz ma móc zmieniać w postaci, jeszcze nie wiadomo.
+- Wniosek: czas na przeczytanie liczyć osobno, przed zegarem na odpowiedź.
+- Wniosek: gdy gra ma znany pierwowzór, szukać jego rekwizytu i zrobić z niego główny element ekranu.
+
 ### 2026-12-31 · Anonimowe wyznania · wybór odpowiedzi
 
 **Ocena: poprzedni wygląd był za płaski** („taki płaski jest”). W nowym kratka zostaje, a siła tła jest dobra („Jest teraz dobrze”).

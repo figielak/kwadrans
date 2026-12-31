@@ -131,3 +131,6 @@ export const TAJNIACY_TEAMS = { red: "#ff8780", blue: "#75c2ff" } as const;
 export const MAFIA_SKY = { night: "#1b2347", dawn: "#46566f", day: "#6b4423", vote: "#4a2320" } as const;
 /** Tajniacy: karty agentów, którymi przykrywa się hasła. Tekst `fg` ma na każdej co najmniej 4,5:1. */
 export const TAJNIACY_COVERS = { red: "#b5403a", blue: "#2c6ca6", neutral: "#75614a", assassin: "#0f0b09" } as const;
+
+/** 5 sekund: zabawkowy plastik i stal wieżyczki z kulkami, z przodu i z tyłu spirali. */
+export const WIEZYCZKA = { front: "#f4a62a", back: "#80511b", steel: "#d9dde0", shade: "#7d848a" };

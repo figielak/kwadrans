@@ -1,5 +1,5 @@
 import {
-  POLL_ROUNDS, POLL_VOTE_SECONDS, POLL_REVEAL_SECONDS,
+  POLL_ROUNDS, POLL_VOTE_SECONDS, POLL_REVEAL_SECONDS, PIEC_SEKUND_ROTATIONS, PIEC_SEKUND_SECONDS,
   BEZ_FILTRA_HAND_SIZE,
   BEZ_FILTRA_PICK_SECONDS,
   BEZ_FILTRA_READ_SECONDS,
@@ -64,6 +64,17 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     ],
     scoring: ["Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt. Pas i brak odpowiedzi dają zero. Wygrywa największa suma, remisy dzielą miejsce."],
     watch: ["Przy mniej niż trzech odpowiedziach wynik zostaje ukryty i nikt nie punktuje.", "Widać tylko sumę, ale przy jednomyślności można odgadnąć odpowiedzi."],
+  },
+  "piec-sekund": {
+    goal: "Wymień na głos trzy różne przykłady, zanim minie czas.",
+    flow: [
+      "Gospodarz wybiera zadania: Normalne albo 18+ (seks, randki, alkohol).",
+      `Każdy gra ${PIEC_SEKUND_ROTATIONS} razy. Dotknij „Start” lub poczekaj ${PIEC_SEKUND_SECONDS.ready} s.`,
+      `Wszyscy zobaczą zadanie. Masz ${PIEC_SEKUND_SECONDS.read} s na przeczytanie i ${PIEC_SEKUND_SECONDS.play} s na odpowiedź.`,
+      `Następna osoba ma ${PIEC_SEKUND_SECONDS.check} s na ocenę. Potem sama odpowiada.`,
+    ],
+    scoring: ["Zaliczona odpowiedź daje 1 pkt. Wygrywa największa suma, remisy dzielą miejsce."],
+    watch: ["Musicie się słyszeć. Telefon nie nagrywa odpowiedzi.", "Brak oceny oznacza zero punktów."],
   },
   "bez-filtra": {
     goal: "Rozbaw sędziego, dobierając do pytania najlepszą odpowiedź ze swojej ręki.",

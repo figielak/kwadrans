@@ -18,6 +18,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Anonimowe wyznania | `anonimowe-wyznania` | 3-6 | 30 s wybór, 8 s odsłona | tajne odpowiedzi |
 | Ranking Znajomych | `ranking-znajomych` | 3-6 | 30 s wybór, 8 s odsłona | tajne podium |
+| 5 sekund | `piec-sekund` | 2-6 | 15 s start, 2 s czytanie, 5 s odpowiedź, 12 s ocena | na głos |
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
 | Mafia | `mafia` | 7-15, tylko stół Mafii na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
@@ -2361,3 +2362,12 @@ Wskaż po kolei trzy różne osoby z początkowego składu, możesz wybrać sieb
 Każde podium daje kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca w pytaniu. Remisy zajmują wspólne miejsce, np. 1, 1, 3.
 Dostajesz 1 pkt za każdą osobę na trafionym miejscu. Przy mniej niż dwóch oddanych podium nie ma punktów ani odsłony głosów.
 Widać tylko wspólne zestawienie oraz własny wybór, obserwator widzi wyłącznie zestawienie.
+
+## 30. 5 sekund (`piec-sekund`)
+
+W pokoju i przy stole Imprezy serwer tasuje kolejkę i zadania bez powtórzeń. Każdy odpowiada trzy razy.
+Gospodarz wybiera tryb: Normalne (domyślny, 48 zadań o codziennych rzeczach) albo 18+ (60 zadań o seksie, randkach i alkoholu). Pule się nie mieszają, a zasady i punkty są te same.
+Mówiący uruchamia turę przyciskiem „Start” albo po 15 s zaczyna się ona sama. Dopiero wtedy wszyscy, także obserwator, widzą zadanie.
+Przez 2 s jest czas na przeczytanie, potem odliczanie rusza samo i przez 5 s wymieniasz na głos trzy różne przykłady. Tylko zegar kończy odpowiedź. Następna osoba w kolejce ma 12 s na zaliczenie (1 pkt) lub odrzucenie (0 pkt).
+Brak oceny oznacza zero. Po ocenie sędzia zostaje mówiącym, poza ostatnią turą. Po świadomym wyjściu pomijamy tury nieobecnego, a ocenę przejmuje kolejna obecna osoba i zatrzymuje ją do końca tury, także gdy nieobecny wróci. Przerwana odpowiedź przepada. Najwięcej punktów wygrywa, remisy mają wspólne miejsce.
+Po partii widać ostatnie zadanie, werdykt i ranking.

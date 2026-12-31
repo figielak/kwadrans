@@ -24,6 +24,19 @@ export function myPhaseTitle(gameId: string, view: unknown, gameName: string, mi
   return (phase && PHASE_TITLES[gameId]?.[phase]) || "Twój wybór";
 }
 
+/** Faza jednej osoby: tytuł u niej i czasownik przed jej nickiem u reszty. */
+export function turnWords(gameId: string, view: unknown): { mine: string; other: string } {
+  const { phase } = (view ?? {}) as { phase?: string };
+  if (gameId === "piec-sekund") {
+    if (phase === "check") return { mine: "Oceń odpowiedź", other: "Ocenia" };
+    if (phase === "read") return { mine: "Czytaj zadanie", other: "Czyta" };
+    if (phase === "play") return { mine: "Mówisz ty", other: "Mówi" };
+    return { mine: "Przygotuj się", other: "Zaczyna" };
+  }
+  if (gameId === "czolko") return { mine: "Zgadujesz ty", other: "Zgaduje" };
+  return { mine: "Twój ruch", other: "Ruch" };
+}
+
 /** Czekanie na kilka osób w zwiniętym nagłówku: krótko, żeby zmieściło się w jednej linii obok ikon na 360 px (W04); kto, mówią kropki. */
 export const waitingTitle = (n: number) => `Jeszcze ${plural(n, "osoba", "osoby", "osób")}`;
 

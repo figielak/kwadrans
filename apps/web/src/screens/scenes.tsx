@@ -40,6 +40,16 @@ export const SCENES: Record<string, ReactNode> = {
       </g>)}
     </>
   ),
+  "piec-sekund": (
+    <>
+      <g transform="rotate(14 40 25)">
+        {[8, 17, 26].map((y) => <path key={y} d={`M33 ${y} Q40 ${y + 6} 47 ${y + 5}`} fill="none" stroke={YELLOW} strokeWidth="3.5" strokeLinecap="round" />)}
+        <rect x="31" y="4" width="18" height="42" rx="3" fill="none" className="stroke-fg-muted" strokeWidth="1.5" />
+        {[[43, 9], [37, 19], [36, 40], [44, 40], [40, 34]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3" className="fill-fg" />)}
+        {[1, 44].map((y) => <rect key={y} x="27" y={y} width="26" height="5" rx="2.5" fill={BLUE} />)}
+      </g>
+    </>
+  ),
   kapsle: (
     <>
       {[22, 15, 8].map((r, i) => <circle key={r} cx="52" cy="25" r={r} className={i % 2 ? "fill-raised" : "fill-line"} />)}
