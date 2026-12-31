@@ -32,7 +32,7 @@ Odpowiedzi na pytania z gotowymi opcjami; gotowy wygląd czeka na ocenę.
 
 - Kolory: tylko kolor gracza. Nie wybrano kolorowych dodatków ani własnego koloru skóry i włosów.
 - Do wyboru: włosy, twarz, zarost i znaki, nakrycia i okulary, ubranie (zaznaczone wszystko).
-- Miejsca: gry imprezowe, sala, profil, a także lobby i TV.
+- Miejsca: gry imprezowe, sala, profil, a także lobby i TV. Po obejrzeniu użytkownik poprosił też o kółko na ekranie głównym.
 - Wniosek: kształty mogą być bogate, ale kolor dalej mówi, kto jest kim.
 
 ### 2026-12-31 · Ranking Znajomych · scena z kurtyną

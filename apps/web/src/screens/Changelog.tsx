@@ -9,7 +9,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
     date: "2026-12-31",
     changes: [
       "Złóż swoją postać: włosy, twarz, zarost, czapka, okulary i ubranie. Otwórz profil kółkiem u góry i wybierz „Zmień postać” albo dotknij siebie w lobby",
-      "Tę samą postać widać w lobby, na sali Imprezy, na telewizorze i w grach z postaciami, np. w 5 sekund, Rankingu Znajomych i Czółku",
+      "Tę samą postać widać na ekranie głównym, w lobby, na sali Imprezy, na telewizorze i w grach z postaciami, np. w 5 sekund, Rankingu Znajomych i Czółku",
       "Kolor postaci dalej zależy od koloru wybranego w pokoju",
       "W Pod przykrywką własna czapka i okulary są schowane, żeby nikogo nie zdradziły",
     ],

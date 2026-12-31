@@ -128,7 +128,7 @@ Te ekrany najlepiej oddają styl. Nowy ekran powinien wyglądać jak ich rodzeń
 
 ### 3.1 Ekran główny i taca
 
-Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym rogu) i „kwadrans” małymi literami, po prawej okrągły awatar gracza.
+Nagłówek: znak (kwadrat 24 px w `raised` z ćwiartką akcentu w prawym górnym rogu) i „kwadrans” małymi literami, po prawej własna postać w szarościach w kółku 40 px.
 Na górze kafle „Wróć do …” (`raised`, ikona historii w akcencie, kod mono i gra 700, pod spodem osoby i czas), gdy są żywe pokoje; obok komunikatu nad nimi podpis „Dostępne pokoje”. Potem „Ze znajomymi”, w tej samej linii podpis „Masz kod od znajomych?”, i cztery pola kodu 56 px:
 puste w `surface` z obrysem 1,5 px `fg-subtle` (granicę pola widać przed dotknięciem), wypełnione w `raised`, zaznaczone w `accent-soft`, aktywne z wewnętrznym obrysem 2 px w akcencie. Ostatni znak dołącza od razu. Błąd znika przy pierwszej zmianie, a obok niego stoi „Wyczyść”. Pod nimi „Sam”.
 Stopki z wersją nie ma: „Wersja … · Co nowego” stoi pod historią na własnym profilu.
