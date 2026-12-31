@@ -50,7 +50,7 @@ export type State = {
   history: RoundRecord[];
   /** Osoby poza partią. */
   gone?: PlayerId[];
-  /** Osoby poza bieżącą rundą: nieobecni i ci, którzy w jej trakcie wrócili. Zagrają od następnej. */
+  /** Osoby poza bieżącą rundą: nieobecni, ci, którzy w jej trakcie wrócili, i ci bez odpowiedzi. Zagrają od następnej. */
   out?: PlayerId[];
 };
 /** Ukryte w danej fazie albo przed danym widzem pola to null. */
@@ -106,17 +106,19 @@ function deal(players: PlayerId[], rng: Rng): Deal[] {
 
 /** Osoby, na które czeka bieżąca runda. */
 const active = (state: State) => state.players.filter((p) => !state.out?.includes(p));
+/** Kto dotrwał do końca pisania bez odpowiedzi, np. z uśpionym telefonem. */
+const silent = (state: State) => state.players.filter((p) => state.done.includes(p) && !state.drafts[p]);
 const isPlayable = (state: State) => state.players.length - (state.gone?.length ?? 0) >= MIN_PLAYERS;
 
 /**
- * Wejście w odsłonę: tu i tylko tu liczą się punkty. Runda bez czyjejś odpowiedzi (`missing`) albo przerwana wyjściem (`broken`)
- * jest anulowana: głosy przepadają, więc wszyscy mają 0. Niezatwierdzone szkice zostają tajne.
+ * Wejście w odsłonę: tu i tylko tu liczą się punkty. W anulowanej rundzie głosy przepadają, więc wszyscy mają 0.
+ * Niezatwierdzone szkice zostają tajne.
  */
-function reveal(state: State, broken = false): State {
+function reveal(state: State, cancelled = false): State {
   const current = state.deals[state.round];
   const answers = Object.fromEntries(state.players.map((p) => [p, state.done.includes(p) ? (state.drafts[p] ?? "") : ""]));
-  const missing = broken ? [] : active(state).filter((p) => answers[p] === "");
-  const cancelled = broken || missing.length > 0;
+  const missing = silent(state);
+  const left = state.players.filter((p) => state.out?.includes(p) && !missing.includes(p));
   const votes: Votes = Object.fromEntries(state.players.map((p) => [p, cancelled ? null : (state.votes[p] ?? null)]));
   const { tally, detected, gain } = resolveVotes(state.players, current.impostor, votes);
   const record: RoundRecord = {
@@ -132,7 +134,7 @@ function reveal(state: State, broken = false): State {
     missing,
     detected,
     gain,
-    ...(state.out?.length && { left: state.players.filter((p) => state.out!.includes(p)) }),
+    ...(left.length && { left }),
   };
   return {
     ...state,
@@ -165,7 +167,10 @@ function settle(state: State, rng: Rng): State {
   if (state.phase === "vote" && playing.every((p) => Object.hasOwn(state.votes, p))) return reveal(state);
   if (playing.length < MIN_PLAYERS) return reveal(state, true);
   if (state.phase === "vote" || !playing.every((p) => state.done.includes(p))) return state;
-  return playing.every((p) => state.drafts[p]) ? { ...state, phase: "vote" } : reveal(state);
+  // Milczący odpadają z rundy, żeby reszta mogła zagrać. Bez Podróbki albo trzech odpowiedzi nie ma na co głosować.
+  const missing = silent(state);
+  if (missing.includes(impostor) || playing.filter((p) => !missing.includes(p)).length < MIN_PLAYERS) return reveal(state, true);
+  return { ...state, phase: "vote", ...(missing.length && { out: [...(state.out ?? []), ...missing.filter((p) => !state.out?.includes(p))] }) };
 }
 
 // Limit długości przez refine: `.max` w zod 4 nie liczy jednostek UTF-16 (emoji), a zasada i maxLength na ekranie tak.
@@ -245,7 +250,7 @@ export const podrobka: GameDefinition<State, Move> = {
       myQuestion: playing ? (player === current.impostor ? current.other : current.majority) : null,
       myDraft: playing ? (state.drafts[player] ?? "") : null,
       majorityQuestion: voting ? current.majority : null,
-      answers: voting ? Object.fromEntries(state.done.map((p) => [p, state.drafts[p]])) : null,
+      answers: voting ? Object.fromEntries(state.done.filter((p) => state.drafts[p]).map((p) => [p, state.drafts[p]])) : null,
       myVote: playing ? (state.votes[player] ?? null) : null,
       ...(state.out?.length && { out: state.out }),
     };

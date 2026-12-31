@@ -173,6 +173,8 @@ export function Wyznania(props: PollProps & { view: WyznaniaView }) {
     setGuess(n);
   };
   let body: ReactNode;
+  // Po wyjściu trzeciej osoby partia kończy się przed szóstą rundą.
+  const early = v.phase === "over" && v.round < POLL_ROUNDS;
   if (v.phase === "vote" && waiting.includes(me)) {
     body = (
       <>
@@ -257,7 +259,7 @@ export function Wyznania(props: PollProps & { view: WyznaniaView }) {
       </div>
     );
   } else {
-    body = (
+    body = !early && (
       <div className="tile flex flex-col items-center gap-3 p-4">
         <Crowd count={v.players.length} up={0} />
         <p className="font-bold">Wynik zostaje tajemnicą</p>
@@ -280,6 +282,7 @@ export function Wyznania(props: PollProps & { view: WyznaniaView }) {
       >
         <div className="contents" style={{ "--pc": ink } as CSSProperties}>
           {body}
+          {early && <p className="text-sm text-fg-muted">Zostały dwie osoby, więc partia skończyła się przed czasem.</p>}
         </div>
       </Frame>
     </>

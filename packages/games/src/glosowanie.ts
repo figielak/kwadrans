@@ -19,6 +19,8 @@ type State<V, M, R> = {
   predictions: Record<string, M>;
   pending: string[];
   result: R | null;
+  /** Kto wyszedł z partii; tylko w grze z `quorum`. */
+  gone?: string[];
 };
 export type PollView<M, R> = Pick<State<never, M, R>, "players" | "round" | "phase" | "scores" | "result"> & {
   prompt: string;
@@ -37,6 +39,8 @@ export function poll<V extends Vote, M, R>(rules: {
   prediction: (vote: V) => M;
   count: (votes: V[], players: string[]) => R | null;
   points: (mine: M, result: R) => number;
+  /** Bez tylu obecnych żadna runda nie da wyniku, więc partia się kończy. Bez pola za nieobecnych gra zegar. */
+  quorum?: number;
 }): GameDefinition<State<V, M, R>, Move<V>> {
   type S = State<V, M, R>;
   const ranking = ranked(
@@ -45,6 +49,19 @@ export function poll<V extends Vote, M, R>(rules: {
   );
   const earned = (s: S, id: string) =>
     s.result && Object.hasOwn(s.predictions, id) ? rules.points(s.predictions[id], s.result) : 0;
+  const { quorum = 0 } = rules;
+  const present = (s: S) => s.players.filter((p) => !s.gone?.includes(p));
+  /** Dalej, gdy nikt już nie zwleka z głosem albo z „Dalej”. */
+  function settle(s: S): S {
+    if (s.pending.length) return s;
+    if (s.phase === "reveal") {
+      if (s.round === ROUNDS || present(s).length < quorum) return { ...s, phase: "over" };
+      return { ...s, phase: "vote", round: s.round + 1, pending: present(s), predictions: {}, result: null };
+    }
+    const next = { ...s, result: rules.count(Object.values(s.votes), s.players) };
+    next.scores = Object.fromEntries(s.players.map((p) => [p, s.scores[p] + earned(next, p)]));
+    return { ...next, phase: "reveal", pending: present(s), votes: {} };
+  }
   return {
     id: rules.id,
     name: rules.name,
@@ -79,15 +96,17 @@ export function poll<V extends Vote, M, R>(rules: {
         updated.votes = { ...s.votes, [id]: m };
         updated.predictions = { ...s.predictions, [id]: rules.prediction(m) };
       }
-      if (updated.pending.length) return updated;
-      if (s.phase === "reveal") {
-        if (s.round === ROUNDS) return { ...updated, phase: "over" };
-        return { ...updated, phase: "vote", round: s.round + 1, pending: s.players, predictions: {}, result: null };
-      }
-      updated.result = rules.count(Object.values(updated.votes), s.players);
-      updated.scores = Object.fromEntries(s.players.map((p) => [p, s.scores[p] + earned(updated, p)]));
-      return { ...updated, phase: "reveal", pending: s.players, votes: {} };
+      return settle(updated);
     },
+    ...(quorum && {
+      leave(s: S, id: string): S {
+        const next = { ...s, gone: [...(s.gone ?? []), id], pending: s.pending.filter((p) => p !== id) };
+        // Oddany głos zostaje, więc zaczętą rundę można dokończyć, dopóki uzbiera się dość odpowiedzi.
+        const lost = s.phase === "vote" && present(next).length < quorum && Object.keys(s.votes).length + next.pending.length < quorum;
+        return lost ? { ...next, phase: "over", pending: [], votes: {}, predictions: {} } : settle(next);
+      },
+      rejoin: (s: S, id: string): S => ({ ...s, gone: s.gone?.filter((p) => p !== id) }),
+    }),
     playerView(s, id): PollView<M, R> {
       const { players, round, phase, scores, result } = s;
       return {

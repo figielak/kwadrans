@@ -1251,7 +1251,7 @@ oba pionki stoją razem, dopóki jeden się nie ruszy. Ścianka nadal musi zosta
 Odpowiedź i głos zatwierdzone przed wyjściem zostają, ale tej osoby nie można już wskazać. Wyjście Podróbki przed odsłoną od razu anuluje rundę i ją odsłania.
 W następnych rundach osoba poza grą nie jest Podróbką: jej rolę losuje się spośród obecnych. Kto wrócił, gra od następnej rundy z dawnymi punktami.
 Do głosowania trzeba trzech osób. Gdy w rundzie zostają dwie i nie obie zagłosowały, runda jest anulowana, a gdy tylko dwie zostają w partii, kończy się ona od razu z dotychczasowymi punktami (to zwykły wynik, nie walkower).
-Rozłączony bez wyjścia nadal gra zegarem, więc jego pusta odpowiedź anuluje rundę.
+Rozłączony bez wyjścia zostaje w partii. Bez odpowiedzi odpada tylko z bieżącej rundy, a od następnej gra dalej; na jego odpowiedź czekamy co rundę do końca limitu.
 
 Gra w wykrywanie osoby z innym pytaniem. Każdy odpowiada na prywatne pytanie, jedna losowa osoba (Podróbka) dostaje inne, ale podobne.
 Po ujawnieniu pytania większości i wszystkich odpowiedzi gracze tajnie głosują na podejrzanego. Wersja 1 bez czatu, głosu, własnych pytań, AI, drużyn,
@@ -1291,7 +1291,8 @@ Klucz `turn()` to `nonce:runda:faza`. Po końcu `waitingFor = []`, limit 0.
   i po przyjęciu blokuje edycję; pustej odpowiedzi klient zatwierdzić nie może.
 - Lokalny tekst, którego klient nie wysłał, nie jest ruchem. Po limicie serwer zatwierdza ostatni zapisany szkic (timeout, `source: "timeout"`);
   puste zatwierdzenie jest legalne wyłącznie z tym kontekstem, klient nie może się pod nie podszyć. Niewysłane ostatnie znaki mogą przepaść.
-- Gdy wszyscy zatwierdzili: przejście do `vote`. Jeśli choć jedna odpowiedź jest pusta (także Podróbki), **runda jest anulowana**: wszyscy 0 pkt,
+- Gdy wszyscy zatwierdzili: przejście do `vote`. Kto ma pustą odpowiedź (np. uśpiony telefon), odpada z tej rundy: nie głosuje i nie można go wskazać.
+  Jeśli pusta jest odpowiedź Podróbki albo zostają mniej niż trzy odpowiedzi, **runda jest anulowana**: wszyscy 0 pkt,
   bez głosowania, od razu `summary` z jawnym powodem „Brak odpowiedzi: …”. Anulowana runda zużywa jedną z `ROUNDS`.
 - Po wysłaniu gracz widzi własne pytanie i odpowiedź oraz „Czekamy na: …”.
 
@@ -1329,7 +1330,7 @@ Klucz `turn()` to `nonce:runda:faza`. Po końcu `waitingFor = []`, limit 0.
 
 ### Limity i skończoność
 
-- `timeoutMove`: w `write` zatwierdzenie ostatniego zapisanego szkicu (może być puste, wtedy runda zostanie anulowana), w `vote` wstrzymanie
+- `timeoutMove`: w `write` zatwierdzenie ostatniego zapisanego szkicu (może być puste, wtedy ta osoba odpada z rundy), w `vote` wstrzymanie
   (`target: null`), w `summary` `next`. Wszystkie trzy przechodzą przez `validateMove` z kontekstem timeoutu.
 - `waitingFor`: w `write` osoby bez zatwierdzonej odpowiedzi (szkice listy nie zmieniają), w `vote` osoby bez zatwierdzonej decyzji,
   w `summary` osoby bez `next`, w `over` pusto.
@@ -2405,7 +2406,9 @@ Przy co najmniej trzech odpowiedziach odsłaniamy tylko liczbę „Tak” i licz
 Przy mniej niż trzech odpowiedziach nie pokazujemy wyniku i nikt nie punktuje. Pas zawsze daje zero.
 Serwer usuwa odpowiedzi po podliczeniu. Tylko ty widzisz swój typ. Przy jednomyślności można domyślić się odpowiedzi.
 Odsłona trwa 8 s lub do „Dalej” wszystkich. Po ostatniej zostaje wynik rundy i ranking. Najwięcej punktów wygrywa, równe sumy dają wspólne miejsce.
-Wyjście oznacza ruch zegara, oddany głos zostaje. Obserwator widzi pytanie i publiczną odsłonę.
+**Ktoś znika.** Na osobę, która wyszła, nikt nie czeka, a jej oddany głos zostaje. Po powrocie gra od następnej rundy z dawnymi punktami.
+Gdy zostają dwie osoby, partia kończy się z dotychczasowymi punktami: od razu, gdy w rundzie nie zbiorą się już trzy odpowiedzi, a inaczej po jej odsłonie.
+Obserwator widzi pytanie i publiczną odsłonę.
 
 ## 29. Ranking Znajomych (`ranking-znajomych`)
 

@@ -23,7 +23,8 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
       "Kto wyszedł, może wrócić na swoje miejsce z kartami i punktami: kodem pokoju pod tym samym nickiem, a na Imprezie przy tym samym stole",
       "Uśpiony telefon nie traci miejsca do końca partii, dopóki gra choć jedna osoba",
       "W Turnieju, Szybkiej serii i Igrzyskach można wrócić do końca serii. Za opuszczone gry nie ma punktów",
-      "Podróbka kończy się, gdy zostaną dwie osoby, bo we dwoje każdy wie, kto nią jest",
+      "Podróbka i Anonimowe wyznania kończą się, gdy zostaną dwie osoby, bo we dwoje nic nie da się ukryć",
+      "Uśpiony telefon nie anuluje już rundy w Podróbce, jeśli grają co najmniej cztery osoby i to nie jego właściciel jest Podróbką",
     ],
   },
   {

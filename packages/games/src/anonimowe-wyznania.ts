@@ -96,6 +96,8 @@ const ADULT = [
   "Zdarzyło ci się żałować seksu już następnego ranka?",
 ];
 
+/** Tyle odpowiedzi trzeba, żeby suma nikogo nie zdradziła. */
+const QUORUM = 3;
 const schema = z.object({ type: z.literal("vote"), round, yes: z.boolean(), guess: z.number().int().min(0).max(6) });
 type Result = { yes: number; count: number };
 export type View = PollView<number, Result>;
@@ -108,6 +110,7 @@ export const wyznania = poll<z.infer<typeof schema>, number, Result>({
   valid: ({ guess, yes }, players) =>
     typeof yes === "boolean" && Number.isInteger(guess) && guess >= 0 && guess <= players.length,
   prediction: (m) => m.guess,
-  count: (votes) => (votes.length < 3 ? null : { yes: votes.filter((m) => m.yes).length, count: votes.length }),
+  quorum: QUORUM,
+  count: (votes) => (votes.length < QUORUM ? null : { yes: votes.filter((m) => m.yes).length, count: votes.length }),
   points: (guess, result) => Math.max(0, 2 - Math.abs(guess - result.yes)),
 });

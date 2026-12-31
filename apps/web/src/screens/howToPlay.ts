@@ -63,7 +63,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       `Zobaczycie wspólny wynik przez ${POLL_REVEAL_SECONDS} s. Gdy wszyscy wybiorą „Dalej”, od razu gracie dalej.`,
     ],
     scoring: ["Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt. Pas i brak odpowiedzi dają zero. Wygrywa największa suma, remisy dzielą miejsce."],
-    watch: ["Przy mniej niż trzech odpowiedziach wynik zostaje ukryty i nikt nie punktuje.", "Widać tylko sumę, ale przy jednomyślności można odgadnąć odpowiedzi."],
+    watch: ["Przy mniej niż trzech odpowiedziach wynik zostaje ukryty i nikt nie punktuje. Gdy zostaną dwie osoby, partia się kończy.", "Widać tylko sumę, ale przy jednomyślności można odgadnąć odpowiedzi."],
   },
   "piec-sekund": {
     goal: "Wymień na głos trzy różne przykłady, zanim minie czas.",
@@ -153,7 +153,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     ],
     watch: [
       "Podróbka jest wykryta tylko wtedy, gdy ma samodzielnie najwięcej głosów i co najmniej 2. Remis na prowadzeniu oznacza ucieczkę.",
-      "Broń odpowiedzi, nie cytuj swojego pytania. Brak odpowiedzi od kogokolwiek anuluje rundę: wszyscy dostają 0.",
+      "Broń odpowiedzi, nie cytuj swojego pytania. Kto nic nie wpisze, nie gra w tej rundzie. Gdy milczy Podróbka albo zostają mniej niż trzy odpowiedzi, runda przepada.",
       "Gdy z gry wyjdzie Podróbka, runda też przepada. Gdy zostaną dwie osoby, partia się kończy.",
     ],
   },

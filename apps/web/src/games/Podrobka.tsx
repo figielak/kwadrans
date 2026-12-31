@@ -17,7 +17,7 @@ interface Props {
 
 /** Licznik od tylu znaków: przy jednym, dwóch słowach to szum. */
 export const COUNTER_FROM = 20;
-/** Od tylu sekund przed końcem pisania puste pole ostrzega, że runda przepadnie. */
+/** Od tylu sekund przed końcem pisania puste pole ostrzega, co się stanie. */
 export const EMPTY_WARN_SECONDS = 10;
 
 /** Sekundy do końca fazy, odświeżane co 250 ms; null bez limitu. */
@@ -144,7 +144,7 @@ export function WriteForm({ view, color, draft, onText, onMove, secondsLeft = nu
       {warn ? (
         <p role="status" className="flex items-center gap-1.5 text-xs font-medium text-warning-text">
           <Warning size={14} weight="fill" aria-hidden="true" />
-          Bez odpowiedzi runda przepada dla wszystkich.
+          {view.players.length - (view.out?.length ?? 0) > 3 ? "Bez odpowiedzi nie zagrasz w tej rundzie." : "Bez odpowiedzi runda przepada dla wszystkich."}
         </p>
       ) : (
         first && <p className="text-xs text-fg-muted">Nie zdążysz? Liczy się to, co już wpisane. Enter też wysyła.</p>
@@ -322,7 +322,7 @@ export function outcome(record: Round, nick: (id: string) => string): { title: s
   const top = Math.max(0, ...ids.map((id) => record.tally[id]));
   const leaders = ids.filter((id) => record.tally[id] === top);
   const who = nick(record.impostor);
-  const abstained = ids.filter((id) => record.votes[id] === null && !record.left?.includes(id));
+  const abstained = ids.filter((id) => record.votes[id] === null && !record.left?.includes(id) && !record.missing.includes(id));
   if (top === 0) return { title: "Wszyscy wstrzymali głos", detail: `Podróbka: ${who}. Nikt nie dostaje punktów.` };
   const title = record.detected ? `Podróbka złapana: ${who}` : `Podróbka uciekła: ${who}`;
   const votes = record.detected
@@ -388,7 +388,7 @@ export function RoundReveal({ view, record, me, nick, players, fresh, totals }: 
                 </span>
               )}
               <span className="wrap-anywhere">{record.answers[id] || (out ? "Poza rundą" : "Brak odpowiedzi")}</span>
-              {!record.cancelled && (vote || !out) && <span className="text-xs text-fg-muted">{vote ? `Głos: ${nick(vote)}` : "Wstrzymanie"}</span>}
+              {!record.cancelled && (vote || (!out && !record.missing.includes(id))) && <span className="text-xs text-fg-muted">{vote ? `Głos: ${nick(vote)}` : "Wstrzymanie"}</span>}
               {totals && (
                 <span className="text-xs text-fg-muted">
                   suma <span className="font-mono tabular-nums">{view.totals[id]}</span>
@@ -531,10 +531,10 @@ export function PodrobkaBoard({ view, me, players, waitingFor, onMove, places, d
       {view.phase === "write" && opts.written && <Written view={view} />}
       {view.phase === "write" && !opts.seated && (
         <>
-          <p className="text-sm text-fg-muted">{view.players.includes(me) ? "Wracasz do gry od następnej rundy." : "Oglądasz rundę. Gracze odpowiadają na swoje pytania."}</p>
+          <p className="text-sm text-fg-muted">{view.players.includes(me) ? "Grasz od następnej rundy." : "Oglądasz rundę. Gracze odpowiadają na swoje pytania."}</p>
         </>
       )}
-      {view.phase === "vote" && view.players.includes(me) && !opts.seated && <p className="text-sm text-fg-muted">Wracasz do gry od następnej rundy.</p>}
+      {view.phase === "vote" && view.players.includes(me) && !opts.seated && <p className="text-sm text-fg-muted">Grasz od następnej rundy.</p>}
       {view.phase === "vote" && <VoteSection view={view} me={me} players={players} waitingFor={waitingFor} color={color} draft={draft} onDraft={onDraft} onMove={onMove} />}
       {view.phase === "summary" && last && (
         <>

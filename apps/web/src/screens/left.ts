@@ -38,8 +38,8 @@ export function leftMoment(prev: RoomView | null, next: RoomView): MomentData | 
 /** Skutek wyjścia z pokoju w trakcie partii (serwer rozlicza je w `removePlayer`). */
 export function leaveEffect(view: RoomView, me: string): string {
   if (!view.seats.includes(me)) return "Partia potoczy się dalej bez Ciebie.";
-  // Podróbka we dwoje nie ma na kogo głosować (ZASADY-GIER.md §11).
-  if (view.gameId === "podrobka" && view.seats.length === 3) return "Zostaną dwie osoby, więc partia skończy się z obecnymi punktami.";
+  // We dwoje Podróbka nie ma na kogo głosować, a suma Wyznań zdradziłaby odpowiedzi (ZASADY-GIER.md §11 i §28).
+  if ((view.gameId === "podrobka" || view.gameId === "anonimowe-wyznania") && view.seats.length === 3) return "Zostaną dwie osoby, więc partia skończy się z obecnymi punktami.";
   if (view.seats.length > 2) {
     const how = view.party ? "wrócić, dosiadając się do tego stołu" : "wrócić kodem pokoju";
     return `Reszta gra dalej. ${view.tournament ? "Do końca serii możesz" : "Możesz"} ${how}.`;
