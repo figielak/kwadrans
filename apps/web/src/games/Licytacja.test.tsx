@@ -196,3 +196,30 @@ test("bez em-dashy i bez własnych wibracji", () => {
   expect(source).not.toContain("—");
   expect(source).not.toContain("vibrate");
 });
+
+describe("osoba poza grą", () => {
+  const PEOPLE = PLAYERS.map((p) => (p.id === C ? { ...p, connected: false, left: true as const } : p));
+  const show = (s: S, places?: Record<string, number>) =>
+    renderToStaticMarkup(<LicytacjaBoard view={view(s, A)} me={A} players={PEOPLE} waitingFor={game.waitingFor(s)} onMove={vi.fn()} places={places} draft={{}} onDraft={vi.fn()} />);
+
+  test("zamiast ręki ma podpis, a w odsłonie nie ma jej karty", () => {
+    const s = round(game.leave!(setup(), C, createRng(1)), { [A]: 3, [B]: 5 });
+    const html = show(s);
+    expect(html).toMatch(new RegExp(`data-hand="${C}"[^]*?poza grą`));
+    expect(html).toContain(`data-play="${B}"`);
+    expect(html).not.toContain(`data-play="${C}"`);
+  });
+
+  test("wynik: na końcu, bez miejsca", () => {
+    const rng = createRng(2);
+    let s = game.leave!(setup(), C, rng) as S;
+    while (!game.isOver(s)) {
+      const [p] = game.waitingFor(s);
+      s = game.applyMove(s, p, game.timeoutMove!(s, p, rng), rng);
+    }
+    const html = show(s, { [A]: 1, [B]: 2 });
+    expect([...html.matchAll(/data-player="(\w+)"/g)].map((m) => m[1]).at(-1)).toBe(C);
+    expect(html).toContain("poza grą");
+    expect(html).not.toContain("undefined");
+  });
+});

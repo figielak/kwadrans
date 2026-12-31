@@ -116,3 +116,66 @@ describe("Państwa-miasta", () => {
     expect(html).toMatch(/role="status"[^>]*>.*Czekamy na 3 osoby/);
   });
 });
+
+// 40-09: osoba poza grą (`left`) stoi w widoku gry w `gone`; nikt na nią nie czeka i nie zajmuje miejsca pustymi polami.
+describe("40-09: ktoś wyszedł", () => {
+  const AWAY = PLAYERS.map((p) => (p.id === D ? { ...p, connected: false, left: true as const } : p));
+
+  describe("Kalambury", () => {
+    const start = GAMES.kalambury.setup([A, B, C, D], createRng(1));
+    const view: KalamburyView = {
+      ...(GAMES.kalambury.playerView(start, B) as KalamburyView),
+      phase: "reveal", word: "kot", gone: [D], guessed: [B], ready: [B],
+      roundScores: { [A]: 3, [B]: 10, [C]: 0, [D]: 0 }, totals: { [A]: 3, [B]: 10, [C]: 0, [D]: 0 },
+    };
+    const show = (v: KalamburyView, timer = true) =>
+      text(renderToStaticMarkup(<Kalambury view={v} me={B} players={AWAY} timer={timer ? <span /> : undefined} onMove={noop} />));
+
+    test("odsłona liczy tylko tych, którzy mogli zgadnąć, i czeka tylko na obecnych", () => {
+      const t = show(view);
+      expect(t).toContain("Zgadło 1 z 2");
+      expect(t).toContain("Czekamy na 2 osoby");
+      expect(t).toMatch(/Darek\s+poza grą/);
+      // Kto zgadł i wyszedł, dalej jest w liczbie.
+      expect(show({ ...view, guessed: [B, D] })).toContain("Zgadło 2 z 3");
+    });
+
+    test("przerwany rysunek: wprost, że runda jest bez punktów", () => {
+      const t = show({ ...view, broken: true, drawer: D });
+      expect(t).toContain("Rysunek przerwany, runda bez punktów");
+      expect(t).not.toContain("Zgadło");
+    });
+
+    test("koniec przed wyborem hasła: bez pustego „Ostatnie hasło” i „Bez rysunku”", () => {
+      const over = { ...view, phase: "over" as const, word: "", guessed: [], ready: [], roundScores: {} };
+      expect(show(over, false)).not.toMatch(/Ostatnie hasło|Bez rysunku|Nikt nie zgadł/);
+      expect(show({ ...over, word: "kot" }, false)).toMatch(/Ostatnie hasło.*kot.*Bez rysunku/);
+    });
+  });
+
+  describe("Państwa-miasta", () => {
+    const start = GAMES["panstwa-miasta"].setup([A, B, C, D], createRng(1)) as PanstwaMiastaView;
+    const letter = start.letters[0];
+    const sheet = (word: string) => PM_CATEGORIES.map((_, i) => (i === 0 ? letter + word : ""));
+    const summary: PanstwaMiastaView = {
+      ...start, phase: "summary", gone: [D], ready: [A], done: [A, B, C], votes: { [A]: [], [B]: [], [C]: [] },
+      answers: { [A]: sheet("aa"), [B]: sheet("bb"), [C]: sheet("cc") },
+      roundScores: Object.fromEntries([A, B, C, D].map((p) => [p, PM_CATEGORIES.map(() => 0)])),
+    };
+    const show = (v: PanstwaMiastaView) =>
+      renderToStaticMarkup(<PanstwaMiasta view={v} me={A} players={AWAY} waitingFor={[B, C]} timer={<span />} onMove={noop} />);
+
+    test("kto wyszedł bez odpowiedzi, znika z tabeli odpowiedzi, a z odpowiedzią zostaje", () => {
+      const names = (html: string) => (html.match(/<table[\s\S]*<\/table>/)?.[0].match(/Darek/g) ?? []).length;
+      expect(names(show(summary))).toBe(0);
+      expect(names(show({ ...summary, answers: { ...summary.answers, [D]: sheet("dd") } }))).toBe(PM_CATEGORIES.length);
+      expect(names(show({ ...summary, gone: [] }))).toBe(PM_CATEGORIES.length);
+    });
+
+    test("wyniki rundy: czekamy tylko na obecnych, osoba poza grą jest podpisana", () => {
+      const t = text(show(summary));
+      expect(t).toContain("Czekamy na 2 osoby");
+      expect(t).toMatch(/Darek\s+poza grą/);
+    });
+  });
+});

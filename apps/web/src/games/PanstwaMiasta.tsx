@@ -1,5 +1,6 @@
 import { ArrowDown, Check, HandPalm, ThumbsDown, Warning, X } from "@phosphor-icons/react";
-import { initials, type LobbyPlayer, type PanstwaMiastaMove, type PanstwaMiastaView, PM_ANSWER_MAX, PM_CATEGORIES, pmFits } from "@kwadrans/games";
+import { initials, type PanstwaMiastaMove, type PanstwaMiastaView, PM_ANSWER_MAX, PM_CATEGORIES, pmFits } from "@kwadrans/games";
+import type { Person } from "../screens/left.ts";
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scores, StickyBar, useKeyboardOpen, WaitingNote } from "../screens/ui.tsx";
 import { useHarm } from "../vibrate.ts";
@@ -7,7 +8,7 @@ import { useHarm } from "../vibrate.ts";
 interface Props {
   view: PanstwaMiastaView;
   me: string;
-  players: LobbyPlayer[];
+  players: Person[];
   /** Na kogo czeka serwer: w nagłówku znaczek przy tych, którzy już skończyli. */
   waitingFor: string[];
   ranking?: string[];
@@ -81,7 +82,7 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
             return (
               <li key={id} className="relative">
                 <span
-                  className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold text-bg ${id === me ? "outline-1 outline-offset-2 outline-fg-muted" : ""}`}
+                  className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold text-bg ${id === me ? "outline-1 outline-offset-2 outline-fg-muted" : ""} ${player(id)?.left ? "opacity-40" : ""}`}
                   style={{ backgroundColor: player(id)?.color }}
                   aria-hidden
                 >
@@ -89,9 +90,9 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
                 </span>
                 <span className="sr-only">
                   {player(id)?.nick ?? "Gracz"}
-                  {id === me && " (ty)"}, {view.totals[id]} pkt
+                  {id === me && " (ty)"}, {view.totals[id]} pkt{player(id)?.left && ", poza grą"}
                 </span>
-                {finished && (
+                {finished && !player(id)?.left && (
                   <span className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full border border-line bg-bg">
                     <Check size={10} weight="bold" className="text-fg" aria-label="gotowe" />
                   </span>
@@ -146,12 +147,13 @@ export function PanstwaMiasta({ view, me, players, waitingFor, ranking, timer, h
               color: player(id)?.color,
               me: id === me,
               score: String(view.totals[id]),
+              detail: view.gone?.includes(id) && <span className="text-xs text-fg-muted">poza grą</span>,
             }))}
           />
           {view.phase === "summary" && playing && (
             <StickyBar>
               {view.ready.includes(me) ? (
-                <WaitingNote nicks={view.players.filter((p) => !view.ready.includes(p)).map(nick)} />
+                <WaitingNote nicks={others} />
               ) : (
                 <button type="button" className="btn w-full btn-player" style={{ backgroundColor: player(me)?.color }} onClick={() => onMove({ type: "next" })}>
                   Dalej
@@ -331,7 +333,7 @@ function Writing({ view, me, color, onMove }: { view: PanstwaMiastaView; me: str
   );
 }
 
-type PlayerOf = (id: string) => LobbyPlayer | undefined;
+type PlayerOf = (id: string) => Person | undefined;
 
 function Voting({ view, me, player, onMove }: { view: PanstwaMiastaView; me: string; player: PlayerOf; onMove: Props["onMove"] }) {
   const [rejected, setRejected] = useState<Set<string>>(new Set());
@@ -381,6 +383,8 @@ function Answers({
   scored?: boolean;
 }) {
   const letter = view.letters[view.round];
+  // Kto wyszedł, zanim coś wpisał, nie zajmuje miejsca pustymi polami.
+  const people = view.players.filter((id) => !view.gone?.includes(id) || view.answers[id]?.some((a) => a.trim()));
   const myColor = me ? player(me)?.color : undefined;
   const label = (id: string) => (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -438,7 +442,7 @@ function Answers({
       </Cell>
     );
   };
-  if (view.players.length >= 4) {
+  if (people.length >= 4) {
     return (
       <div className="flex flex-col gap-3">
         {PM_CATEGORIES.map((category, c) => (
@@ -446,7 +450,7 @@ function Answers({
             <caption className="label px-3 pt-2 text-left">{category}</caption>
             <thead className="sr-only"><tr><th scope="col">Gracz</th><th scope="col">Odpowiedź</th></tr></thead>
             <tbody>
-              {view.players.map((id) => (
+              {people.map((id) => (
                 <tr key={id}>
                   <th scope="row" className="w-1/3 px-1 text-left text-xs font-medium">{label(id)}</th>
                   <td className="p-0">{cell(id, c)}</td>
@@ -461,12 +465,12 @@ function Answers({
   return (
     <div className="tile p-2">
       <table className="w-full table-fixed border-separate border-spacing-1 text-sm">
-        <thead><tr>{view.players.map((id) => <th key={id} scope="col" className="px-1 pb-1 text-left text-xs font-medium">{label(id)}</th>)}</tr></thead>
+        <thead><tr>{people.map((id) => <th key={id} scope="col" className="px-1 pb-1 text-left text-xs font-medium">{label(id)}</th>)}</tr></thead>
         <tbody>
           {PM_CATEGORIES.map((category, c) => (
             <Fragment key={category}>
-              <tr><th scope="colgroup" colSpan={view.players.length} className="label px-1 pt-2 text-left font-normal">{category}</th></tr>
-              <tr>{view.players.map((id) => <td key={id} className="p-0 align-top">{cell(id, c)}</td>)}</tr>
+              <tr><th scope="colgroup" colSpan={people.length} className="label px-1 pt-2 text-left font-normal">{category}</th></tr>
+              <tr>{people.map((id) => <td key={id} className="p-0 align-top">{cell(id, c)}</td>)}</tr>
             </Fragment>
           ))}
         </tbody>

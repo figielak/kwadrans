@@ -36,6 +36,7 @@ import { decisionKey, harmedNow, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordPanel } from "./Records.tsx";
 import { eveningLine, heroResult, kampusByWealth, kampusReason, reducedMotion, resultModel, seriesHero, seriesLine, seriesTitle, shouldReveal, partyLine } from "./results.ts";
 import { myPhaseTitle, teamWaitingTitle, turnWords, waitingTitle } from "./header.ts";
+import { leaveEffect, leftMoment, peopleOf, type Person, remembered } from "./left.ts";
 import { looksOf } from "./Bust.tsx";
 import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionLayer, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
@@ -96,13 +97,19 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const mafia = def.id === "mafia";
   // Mafia: świt i werdykt mają odsłonę na cały ekran; do imienia milczą też wibracje, bo zdradzałyby, kto odpadł.
   const mafiaShow = useMafiaShow(mafia ? game.view as MafiaView : null);
-  // Kto wyszedł, dalej mieszka w miasteczku: można go wskazać, więc zachowuje nick i kolor.
-  const townsfolk = mafia && game.left ? [...view.players, ...game.left.map((p) => ({ ...p, connected: false, ready: false }))] : view.players;
+  // Kto wyszedł, dalej jest w grze: nicki i kolory na każdej planszy biorą się stąd, nie z listy pokoju.
+  const [seen] = useState(() => new Map<string, Person>());
+  const people = useMemo(() => remembered(peopleOf(view), seen), [view]);
+  const person = (id: string | undefined) => people.find((p) => p.id === id);
   const hush = !!mafiaShow && !mafiaShow.named;
   const talk = view.phase === "playing" && ((mafia && (game.view as MafiaView).phase === "day") || (def.id === "piec-sekund" && ["read", "play"].includes((game.view as PiecSekundView).phase)));
   const bezFiltra = def.id === "bez-filtra" ? game.view as BezFiltraView : null;
-  const nick = (id: string | undefined) => (view.players.find((p) => p.id === id) ?? game.left?.find((p) => p.id === id))?.nick ?? "Gracz";
+  const nick = (id: string | undefined) => person(id)?.nick ?? "Gracz";
   const seated = view.seats.includes(me);
+  const myTurn = view.phase === "playing" && game.waitingFor.includes(me);
+  // Mini-gra przed oddaniem wyniku i telefon przy czole w Czółku: emotka zasłoniłaby pole gry albo hasło.
+  const forehead = def.id === "czolko" && (game.view as CzolkoView).phase === "play";
+  const measuring = (def.minPlayers === 1 || forehead) && view.phase === "playing" && seated && myTurn;
   // Wartości na żywo: magazyn poza stanem Reacta, kropki czytają go same.
   const [liveStore] = useState(createLiveStore);
   useEffect(() => watchLive(room, (m) => liveStore.set(m.id, m.value)), [room, liveStore]);
@@ -134,6 +141,13 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     // Mafia: kart w rozmowie bywa kilka pod rząd, a podsunięte emotki zasłaniałyby czas.
     if ((moment && !mafia) || funnyFrom(def.id, prev, game.view)) suggest();
   }, [game.view, def.id]);
+  // Wyjście i powrót innych. Kto właśnie mierzy w ciszy albo ma telefon przy czole, zobaczy to po kropkach.
+  const seenRoom = useRef<RoomView | null>(null);
+  useEffect(() => {
+    const moment = leftMoment(seenRoom.current, view);
+    seenRoom.current = view;
+    if (moment && !(measuring && !def.live)) momentStore.show(moment);
+  }, [view]);
   // Zmiana prowadzenia: odniesieniem jest ostatni stan z liderem, żeby remis po drodze nie gubił zmiany. Bez stanu Reacta, więc gra się nie renderuje.
   const leadBase = useRef<LiveValues>({});
   useEffect(() => {
@@ -145,13 +159,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       if (who) momentStore.show({ text: leadText(who, me, nick), playerId: who });
     });
   }, [def.live?.kind, view.phase, view.players, me, liveStore, momentStore]);
-  const myTurn = view.phase === "playing" && game.waitingFor.includes(me);
   // Reakcje: u grającego w mini-grze czekają do końca pomiaru, więc nic nie rusza się w trakcie.
   const [reactionStore] = useState(createReactionStore);
   useEffect(() => watchReact(room, (m) => reactionStore.showReaction(m)), [room, reactionStore]);
-  // W Czółku tak samo: emotka zasłoniłaby hasło na telefonie przy czole.
-  const forehead = def.id === "czolko" && (game.view as CzolkoView).phase === "play";
-  const measuring = (def.minPlayers === 1 || forehead) && view.phase === "playing" && seated && myTurn;
   useEffect(() => reactionStore.setHeld(measuring), [measuring, reactionStore]);
   const reactable = canReact({ mini: def.minPlayers === 1, phase: view.phase, seated, waiting: myTurn, people: view.players.length });
   const react = (index: number) => send("react", { index });
@@ -194,7 +204,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         : game.waitingFor.length === 1
           ? game.waitingFor[0]
           : undefined;
-  const turnColor = view.phase === "playing" && focus ? view.players.find((p) => p.id === focus)?.color : undefined;
+  const turnColor = view.phase === "playing" && focus ? person(focus)?.color : undefined;
   // Czekamy na mnie: ramka ekranu w moim kolorze, tylko przy co najmniej dwóch grających (sam gracz czeka zawsze na siebie).
   const myFrame = !!turnColor && focus === me && view.seats.length > 1;
 
@@ -226,7 +236,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const champion = t && tournamentOver ? tournamentWinner(t, view.seats) : undefined;
   const final = tournamentOver && view.seats.length > 1;
   // Bohater wyników: nie czeka na rekordy.
-  const colorOf = (id: string) => view.players.find((p) => p.id === id)?.color;
+  const colorOf = (id: string) => person(id)?.color;
   const { record } = def;
   const gameHero =
     view.phase === "over" && !(tournamentOver && !final)
@@ -246,7 +256,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const hero = final ? seriesHero(t, view.seats, me, nick) : gameHero;
   // Chwila nagrody (nowy rekord, awans): ten sam model co panel rekordów, raz na partię, bo rekordy po partii przychodzą raz.
   // Odświeżenie nie ma rekordów sprzed partii, więc nie nagradza drugi raz.
-  const myRecord = view.phase === "over" && seated && record ? { best: record.score(game.view, me), tie: finite(record.tie?.score(game.view, me)) } : undefined;
+  // W przerwie serii siedzi już także ktoś, kto wrócił i w tę grę nie grał: gra nie ma jego wyniku.
+  const ranked = !!game.result?.ranking?.includes(me);
+  const myRecord = view.phase === "over" && ranked && record ? { best: record.score(game.view, me), tie: finite(record.tie?.score(game.view, me)) } : undefined;
   const model =
     view.phase === "over" && record && game.result?.ranking && records.after && myRecord && Number.isFinite(myRecord.best)
       ? resultModel({ before: records.before, after: records.after, nick: nick(me), order: record, score: myRecord, format: (s) => formatRecord(def.id, s), gap: (g) => formatGap(def.id, g) })
@@ -313,6 +325,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       <>
       <Glow color={turnColor} frame={myFrame} />
       <ReactionLayer store={reactionStore} nick={nick} color={colorOf} landscape />
+      <div className="landscape pointer-events-none z-50"><Moment store={momentStore} color={colorOf} /></div>
       {canExit && (
         <div className="landscape pointer-events-none z-50">
           <div className="pointer-events-auto absolute top-1 left-1/2 -translate-x-1/2">
@@ -340,7 +353,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       <KampusTour
         view={game.view as KampusTourView}
         me={me}
-        players={view.players}
+        players={people}
         dropped={dropped}
         seated={seated}
         canMove={myTurn}
@@ -397,28 +410,32 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               : sudoku
                 ? { done: id in sudoku.results ? SUDOKU_BLANKS : (sudoku.progress[id] ?? 0), total: SUDOKU_BLANKS }
                 : null;
-  const myColor = view.players.find((p) => p.id === me)?.color;
+  const myColor = person(me)?.color;
   // W trakcie odsłony nagłówek nie zdradza zwycięzcy.
   const winner = view.phase === "over" && !reveal ? game.result?.winner : undefined;
   const table = t ? standings(t, view.seats) : null;
   const headline = tournamentOver ? champion : winner;
-  const winnerColor = view.players.find((p) => p.id === headline)?.color;
+  const winnerColor = person(headline)?.color;
   // W trakcie gry `index` to gry już rozegrane, po grze obejmuje też tę na ekranie.
   const gameNo = t ? t.index + (view.phase === "playing" ? 1 : 0) : 0;
 
   // W aktywnej partii kropki zamiast pigułek; ja pierwszy, pozostali w kolejności miejsc.
   // Gra solo nie ma kogo pokazywać, a po partii wyniki, wieczór i turniej mówią to samo wierszami.
   const eveningPoints = new Map(view.evening.table.map((r) => [r.key, r.points]));
-  const labels = initials(view.seats.map(nick));
+  // Kto wyszedł, stoi na końcu, przygaszony; po powrocie wraca na swoje miejsce.
+  const gone = people.filter((p) => p.left).map((p) => p.id);
+  const onDots = [...view.seats, ...gone];
+  const labels = initials(onDots.map(nick));
   const dots: GameDot[] | null =
-    // Mafia: osoby stoją na planszy gry, a piętnaście kropek nie zmieściłoby się obok czasu.
+    // Mafia: piętnaście kropek nie zmieściłoby się obok czasu.
     view.phase === "playing" && view.seats.length > 1 && !mafia
-      ? view.seats
+      ? onDots
           .map((id, i) => {
-            const p = view.players.find((pl) => pl.id === id);
+            const p = person(id);
             const playing = view.phase === "playing";
             const reading = playing && game.intro && !game.began.includes(id);
             const done = !playing || !game.waitingFor.includes(id);
+            if (p?.left) return { id, label: labels[i], nick: p.nick, color: p.color, me: false, badge: 0, plus: false, fraction: 0, reading: false, connected: false, left: true, status: "poza grą" };
             const progress = progressOf(id);
             const anonymous = bezFiltra?.phase === "submit" && id !== me;
             return {
@@ -491,7 +508,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     me,
     myNick: nick(me),
     myColor: myColor ?? "",
-    others: view.seats.filter((id) => id !== me).map((id) => ({ id, nick: nick(id), color: view.players.find((p) => p.id === id)?.color ?? "", began: game.began.includes(id) })),
+    others: view.seats.filter((id) => id !== me).map((id) => ({ id, nick: nick(id), color: person(id)?.color ?? "", began: game.began.includes(id) })),
     begin: () => send("begin"),
     record: recordHint(def.id, records.before, nick(me), view.seats.map(nick)),
   };
@@ -500,7 +517,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   // Na imprezie liczy się wspólna tabela, więc wieczór jednego stołu znika.
   const eveningTable = !view.party && <EveningTable evening={view.evening} present={view.players.map((p) => nickKey(p.nick))} meKey={nickKey(nick(me))} line={view.phase === "over" && seated ? eveningText : null} />;
 
-  const recordPanel = view.phase === "over" && def.record && game.result?.ranking && records.after && (!seated || Number.isFinite(def.record.score(game.view, me))) && (
+  const recordPanel = view.phase === "over" && def.record && game.result?.ranking && records.after && (!ranked || Number.isFinite(def.record.score(game.view, me))) && (
     <RecordPanel gameId={def.id} before={records.before} after={records.after} nick={nick(me)} color={myColor} score={myRecord} badged={!!hero && !final} hidden={reveal} />
   );
   // Rekordy i tabela turnieju: z bohaterem nad szczegółami, a w trakcie odsłony bez zdradzania wyniku.
@@ -536,7 +553,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                     {table.map((r, i) => (
                       <li key={r.id} className="flex items-center gap-3">
                         <span className="w-5 font-mono text-fg-muted tabular-nums">{tablePlaces(table)[i]}.</span>
-                        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: view.players.find((p) => p.id === r.id)?.color }} aria-hidden />
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: person(r.id)?.color }} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">
                           {nick(r.id)}
                           {r.id === me && <span className="text-fg-muted"> (ty)</span>}
@@ -565,8 +582,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     <IntroContext.Provider value={intro}>
     <LiveContext.Provider value={liveChannel}>
       <Screen name="game" dropped={dropped} glow={turnColor} myTurn={myFrame}>
-        {mafiaShow && <MafiaShow key={mafiaShow.key} show={mafiaShow} me={me} players={townsfolk} />}
-        <Moment store={momentStore} color={(id) => view.players.find((p) => p.id === id)?.color} />
+        {mafiaShow && <MafiaShow key={mafiaShow.key} show={mafiaShow} me={me} players={people} />}
+        <Moment store={momentStore} color={colorOf} />
         <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
         {view.solo && view.phase === "playing" && (
@@ -626,7 +643,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             {dots && open && view.phase !== "over" && !t && eveningTable}
             <ul aria-label="Szczegóły graczy" className={`flex flex-wrap gap-2 ${pillsHidden ? "hidden" : ""} ${reveal ? "invisible" : ""}`}>
               {view.seats.map((id) => {
-                const p = view.players.find((pl) => pl.id === id);
+                const p = person(id);
                 const active = id === winner || (view.phase === "playing" && game.waitingFor.includes(id));
                 const progress = progressOf(id);
                 return (
@@ -704,11 +721,18 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
                   </li>
                 );
               })}
+              {gone.map((id) => (
+                <li key={id} className="flex min-h-9 max-w-full flex-wrap items-center gap-2 rounded-chip border-2 border-dashed border-fg-subtle bg-raised px-3 text-sm text-fg-muted">
+                  <span className="size-2.5 rounded-full opacity-40" style={{ backgroundColor: colorOf(id) }} aria-hidden />
+                  <span className="min-w-0 break-words">{nick(id)}</span>
+                  <span className="text-xs">poza grą</span>
+                </li>
+              ))}
             </ul>
             {!seated && (
               <p className="flex items-center gap-2 text-sm text-fg-muted">
                 <UsersThree size={16} aria-hidden />
-                Oglądasz
+                {!t || !view.returning?.includes(me) ? "Oglądasz" : gameNo < t.games.length ? "Oglądasz. Grasz od następnej gry" : "Oglądasz. Twoje punkty liczą się w tabeli"}
               </p>
             )}
           </header>
@@ -716,7 +740,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
 
         {/* Kto skończył i obserwator oglądają pozostałych na żywo. */}
         {liveNow && def.live?.kind === "score" && (!seated || !game.waitingFor.includes(me)) && (
-          <LiveBoard {...liveProps} nick={nick} color={(id) => view.players.find((p) => p.id === id)?.color} me={me} />
+          <LiveBoard {...liveProps} nick={nick} color={colorOf} me={me} />
         )}
 
         {teamResult && mafia && !mafiaShow && <MafiaSummary view={game.view as MafiaView} me={me} nick={nick} color={colorOf} live={reveal || (reducedMotion && prevPhase.current === "playing")} onDone={() => setRevealing(false)} />}
@@ -738,7 +762,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           {def.id === "piec-w-rzedzie" && (
             <PiecWRzedzie
               view={game.view as PiecWRzedzieView}
-              players={view.players}
+              players={people}
               canMove={myTurn}
               onMove={(move) => send("move", move)}
             />
@@ -748,19 +772,19 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             <KropkiIKreski
               key={(game.view as KropkiIKreskiView).nonce}
               view={game.view as KropkiIKreskiView}
-              players={view.players}
+              players={people}
               canMove={myTurn}
               onMove={(move) => send("move", move)}
             />
           )}
 
-          {def.id === "labirynt" && <Labirynt view={game.view as LabiryntView} me={me} players={view.players} canMove={myTurn} onMove={(move) => send("move", move)} />}
+          {def.id === "labirynt" && <Labirynt view={game.view as LabiryntView} me={me} players={people} canMove={myTurn} onMove={(move) => send("move", move)} />}
 
           {def.id === "statki" && (
             <Statki
               view={game.view as StatkiView}
               me={me}
-              players={view.players}
+              players={people}
               canMove={myTurn}
               onMove={(move) => send("move", move)}
             />
@@ -770,22 +794,22 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             <Chinczyk
               view={game.view as ChinczykView}
               me={me}
-              players={view.players}
+              players={people}
               canMove={myTurn}
               onMove={(move) => send("move", move)}
             />
           )}
 
-          {def.id === "memory" && <Memory view={game.view as MemoryView} players={view.players} canMove={myTurn} onMove={(move) => send("move", move)} />}
+          {def.id === "memory" && <Memory view={game.view as MemoryView} players={people} canMove={myTurn} onMove={(move) => send("move", move)} />}
 
-          <MiniGame id={def.id} view={game.view} me={me} players={view.players} ranking={game.result?.ranking} winner={winner} onMove={(move) => send("move", move)} onRound={onRound} />
+          <MiniGame id={def.id} view={game.view} me={me} players={people} ranking={game.result?.ranking} winner={winner} onMove={(move) => send("move", move)} onRound={onRound} />
 
           {def.id === "panstwa-miasta" && (
             <PanstwaMiasta
               key={(game.view as PanstwaMiastaView).nonce}
               view={game.view as PanstwaMiastaView}
               me={me}
-              players={view.players}
+              players={people}
               waitingFor={game.waitingFor}
               ranking={game.result?.ranking}
               timer={ownHeader && <Countdown game={game} total={def.turn?.(game.view).seconds} color={turnColor} tense />}
@@ -799,7 +823,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               key={(game.view as KalamburyView).nonce}
               view={game.view as KalamburyView}
               me={me}
-              players={view.players}
+              players={people}
               ranking={game.result?.ranking}
               timer={ownHeader && <Countdown game={drawTime ?? game} total={drawTime?.total ?? def.turn?.(game.view).seconds} color={turnColor} tense calm={(game.view as KalamburyView).phase === "reveal"} />}
               help={ownHeader && <><RulesButton gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />{exitButton}</>}
@@ -808,18 +832,18 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           )}
 
           {def.id === "tajniacy" && (
-            <Tajniacy key={(game.view as TajniacyView).nonce} view={game.view as TajniacyView} players={view.players}
+            <Tajniacy key={(game.view as TajniacyView).nonce} view={game.view as TajniacyView} players={people}
               me={me} canMove={myTurn} onMove={move => send("move", move)} />
           )}
           {mafia && (
-            <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={townsfolk} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
+            <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={people} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
           )}
           {def.id === "czolko" && (
             <Czolko
               key={(game.view as CzolkoView).nonce}
               view={game.view as CzolkoView}
               me={me}
-              players={view.players}
+              players={people}
               turn={game}
               onMove={(move) => send("move", move)}
             />
@@ -830,7 +854,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               key={(game.view as PodrobkaView).nonce}
               view={game.view as PodrobkaView}
               me={me}
-              players={view.players}
+              players={people}
               waitingFor={game.waitingFor}
               places={game.places}
               turn={game}
@@ -845,7 +869,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               onKnockout={suggest}
               view={game.view as KapsleView}
               me={me}
-              players={view.players}
+              players={people}
               waitingFor={game.waitingFor}
               dropped={dropped}
               onMove={(move) => send("move", move)}
@@ -859,7 +883,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               onHighlight={suggest}
               view={game.view as MinigolfView}
               me={me}
-              players={view.players}
+              players={people}
               waitingFor={game.waitingFor}
               dropped={dropped}
               onMove={(move) => send("move", move)}
@@ -871,7 +895,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               key={(game.view as WyscigView).nonce}
               view={game.view as WyscigView}
               me={me}
-              players={view.players}
+              players={people}
               waitingFor={game.waitingFor}
               dropped={dropped}
               msLeft={game.msLeft}
@@ -887,7 +911,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               key={(game.view as PoprawkaView).nonce}
               view={game.view as PoprawkaView}
               me={me}
-              players={view.players}
+              players={people}
               places={game.places}
               onMove={(move) => send("move", move)}
             />
@@ -916,7 +940,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
               key={(game.view as LicytacjaView).nonce}
               view={game.view as LicytacjaView}
               me={me}
-              players={view.players}
+              players={people}
               waitingFor={game.waitingFor}
               places={game.places}
               onMove={(move) => send("move", move)}
@@ -1027,15 +1051,6 @@ function Progress({ done, total, color }: { done: number; total: number; color?:
       </span>
     </>
   );
-}
-
-/** Skutek wyjścia z pokoju w trakcie partii (serwer rozlicza je w `removePlayer`). */
-function leaveEffect(view: RoomView, me: string) {
-  if (!view.seats.includes(me)) return "Partia potoczy się dalej bez Ciebie.";
-  if (view.tournament) return `Ta gra ${view.tournament.cup ? "Igrzysk" : "turnieju"} przepadnie bez punktów.`;
-  if (view.seats.length > 2 && GAMES[view.gameId!]?.rejoin) return "Reszta gra dalej. Możesz wrócić na wolne miejsce do końca partii.";
-  if (view.seats.length > 2 && GAMES[view.gameId!]?.leave) return "Reszta gra dalej. Nie wrócisz już na swoje miejsce w tej partii.";
-  return view.seats.length === 2 ? "Rywal wygra walkowerem." : "Partia skończy się bez zwycięzcy.";
 }
 
 /** Ikona wyjścia w nagłówku partii. Potwierdzenie chroni przed przypadkowym dotknięciem, a czas tury biegnie dalej. */

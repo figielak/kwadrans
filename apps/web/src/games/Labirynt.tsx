@@ -1,12 +1,13 @@
-import { initials, type LabiryntCell, labiryntPawnMoves, labiryntWallError, type LabiryntView, type LabiryntWall, type LobbyPlayer } from "@kwadrans/games";
+import { initials, type LabiryntCell, labiryntPawnMoves, labiryntWallError, type LabiryntView, type LabiryntWall } from "@kwadrans/games";
 import { ArrowsClockwise, PersonSimple, Wall } from "@phosphor-icons/react";
 import { type PointerEvent, useEffect, useState } from "react";
+import type { Person } from "../screens/left.ts";
 import { StickyBar, useFresh } from "../screens/ui.tsx";
 
 interface Props {
   view: LabiryntView;
   me: string;
-  players: LobbyPlayer[];
+  players: Person[];
   canMove: boolean;
   onMove: (move: { type: "step"; x: number; y: number } | ({ type: "wall" } & LabiryntWall) | { type: "pass" }) => void;
 }
@@ -152,6 +153,21 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
 
   const previewColor = error === "blocks" ? "var(--color-warning)" : error ? "var(--color-fg-muted)" : myColor;
 
+  // Pionek osoby poza grą jest przygaszony i leży pod kropkami ruchu, bo można na niego wejść.
+  const pawn = (seat: number) => {
+    const { x, y } = view.pawns[seat];
+    return (
+      <g key={seat} className="transition-transform duration-200 ease-out" style={{ transform: `translate(${(x + 0.5) * CELL}px, ${(y + 0.5) * CELL}px)` }} opacity={player(seat)?.left ? 0.4 : undefined}>
+        {/* Biały pierścień: czyj ruch. */}
+        <circle r={3.3} fill={colorOf(seat)} stroke={seat === view.turn && view.winner === null ? "var(--color-fg)" : "none"} strokeWidth={0.5} />
+        {/* Napis kontrobrócony, żeby czytał się prosto mimo obrotu planszy. */}
+        <text transform={`rotate(${-angle})`} textAnchor="middle" dominantBaseline="central" fontSize={3} fontWeight={600} fill="var(--color-bg)">
+          {labels[seat]}
+        </text>
+      </g>
+    );
+  };
+
   return (
     <div className="flex flex-1 flex-col gap-3">
       {/* Szerokość jak kafelek nagłówka: z dwurzędowym paskiem akcji plansza mieści się w 640 px. */}
@@ -165,7 +181,7 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
           onPointerCancel={() => setDragging(false)}
           role="img"
           aria-label={`Plansza labiryntu ${size}×${size}. ${view.pawns
-            .map((pawn, seat) => `${player(seat)?.nick ?? "Gracz"}: kolumna ${pawn.x + 1}, rząd ${pawn.y + 1}`)
+            .map((pawn, seat) => `${player(seat)?.nick ?? "Gracz"}: kolumna ${pawn.x + 1}, rząd ${pawn.y + 1}${player(seat)?.left ? ", poza grą" : ""}`)
             .join("; ")}. Ścianek na planszy: ${view.walls.length}.`}
         >
           <g transform={`rotate(${angle} ${full / 2} ${full / 2})`}>
@@ -175,6 +191,7 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
             {Array.from({ length: size * size }, (_, i) => (
               <rect key={i} x={(i % size) * CELL + GAP / 2} y={Math.floor(i / size) * CELL + GAP / 2} width={CELL - GAP} height={CELL - GAP} rx={1.2} fill="var(--color-raised)" />
             ))}
+            {view.pawns.map((_, i) => player(i)?.left && pawn(i))}
             {targets.map((c) =>
               aimed && aimed.x === c.x && aimed.y === c.y ? (
                 // Wybrane pole: duch pionka z przerywanym obrysem, jak podgląd ściany.
@@ -214,16 +231,7 @@ export function Labirynt({ view, me, players, canMove, onMove }: Props) {
                 strokeDasharray="1 0.7"
               />
             )}
-            {view.pawns.map((p, i) => (
-              <g key={i} className="transition-transform duration-200 ease-out" style={{ transform: `translate(${(p.x + 0.5) * CELL}px, ${(p.y + 0.5) * CELL}px)` }}>
-                {/* Biały pierścień: czyj ruch. */}
-                <circle r={3.3} fill={colorOf(i)} stroke={i === view.turn && view.winner === null ? "var(--color-fg)" : "none"} strokeWidth={0.5} />
-                {/* Napis kontrobrócony, żeby czytał się prosto mimo obrotu planszy. */}
-                <text transform={`rotate(${-angle})`} textAnchor="middle" dominantBaseline="central" fontSize={3} fontWeight={600} fill="var(--color-bg)">
-                  {labels[i]}
-                </text>
-              </g>
-            ))}
+            {view.pawns.map((_, i) => !player(i)?.left && pawn(i))}
           </g>
           {/* „To ja”: kreska pod własnym pionkiem, poza obróconą grupą, żeby zawsze była pod spodem. */}
           {mySeat >= 0 && (() => {

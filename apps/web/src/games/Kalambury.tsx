@@ -1,5 +1,6 @@
 import { ArrowCounterClockwise, Check, Eraser, PaperPlaneRight, PencilSimple, Trash } from "@phosphor-icons/react";
-import { initials, KALAMBURY_ANSWER_MAX, KALAMBURY_BATCH_POINTS, KALAMBURY_ERASER, KALAMBURY_MAX_POINTS, KALAMBURY_SIDE, type KalamburyMove, type KalamburyStroke, type KalamburyView, type LobbyPlayer } from "@kwadrans/games";
+import { initials, KALAMBURY_ANSWER_MAX, KALAMBURY_BATCH_POINTS, KALAMBURY_ERASER, KALAMBURY_MAX_POINTS, KALAMBURY_SIDE, type KalamburyMove, type KalamburyStroke, type KalamburyView } from "@kwadrans/games";
+import type { Person } from "../screens/left.ts";
 import { type FormEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scores, StickyBar, useKeyboardOpen, WaitingNote } from "../screens/ui.tsx";
 import { KALAMBURY_INKS } from "./colors.ts";
@@ -7,7 +8,7 @@ import { KALAMBURY_INKS } from "./colors.ts";
 interface Props {
   view: KalamburyView;
   me: string;
-  players: LobbyPlayer[];
+  players: Person[];
   ranking?: string[];
   /** Pasek czasu fazy; bez niego (koniec partii) nagłówek gry chowa się, bo pokazuje go ekran gry. */
   timer?: ReactNode;
@@ -38,7 +39,12 @@ const CHAT_LINES = 3;
 /** Poniżej tej wysokości ekranu rysujący widzi jeden strzał: płótno jest ważniejsze. */
 const ROOMY_PX = 720;
 
-const outcome = (v: KalamburyView) => (v.guessed.length ? `Zgadło ${v.guessed.length} z ${v.players.length - 1}` : "Nikt nie zgadł");
+function outcome(v: KalamburyView) {
+  if (v.broken) return "Rysunek przerwany, runda bez punktów";
+  // Kto wyszedł bez trafienia, już nie zgadywał.
+  const could = v.players.filter((id) => id !== v.drawer && (!v.gone?.includes(id) || v.guessed.includes(id)));
+  return v.guessed.length ? `Zgadło ${v.guessed.length} z ${could.length}` : "Nikt nie zgadł";
+}
 
 /** „6 liter”, „2 litery”, „1 litera”. */
 function lettersLabel(n: number) {
@@ -95,7 +101,7 @@ export function Kalambury({ view, me, players, ranking, timer, help, onMove }: P
               {dots.map(({ id, label }) => (
                 <li key={id} className="flex w-12 shrink-0 items-center gap-1">
                   <span className="relative shrink-0">
-                    <span className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold text-bg ${id === me ? "outline-1 outline-offset-2 outline-fg-muted" : ""}`} style={{ backgroundColor: player(id)?.color }} aria-hidden>
+                    <span className={`grid size-7 place-items-center rounded-full text-[11px] font-semibold text-bg ${id === me ? "outline-1 outline-offset-2 outline-fg-muted" : ""} ${player(id)?.left ? "opacity-40" : ""}`} style={{ backgroundColor: player(id)?.color }} aria-hidden>
                       {label}
                     </span>
                     {id === view.drawer && (
@@ -112,7 +118,7 @@ export function Kalambury({ view, me, players, ranking, timer, help, onMove }: P
                   <span className="font-mono text-xs text-fg-muted tabular-nums" aria-hidden>{view.totals[id]}</span>
                   <span className="sr-only">
                     {nick(id)}
-                    {id === me && " (ty)"}, {view.totals[id]} pkt
+                    {id === me && " (ty)"}, {view.totals[id]} pkt{player(id)?.left && ", poza grą"}
                   </span>
                 </li>
               ))}
@@ -153,8 +159,8 @@ function Outcome({ view, me, ranking, color, nick, onMove }: { view: KalamburyVi
   const size = useCanvasSize(top, controls, reveal);
   return (
     <>
-      {/* Po partii własnego nagłówka nie ma, więc ostatnie hasło stoi nad rysunkiem. */}
-      {!reveal && (
+      {/* Po partii własnego nagłówka nie ma, więc ostatnie hasło stoi nad rysunkiem. Hasła brak, gdy ostatni rysujący wyszedł przed wyborem. */}
+      {!reveal && view.word && (
         <div>
           <p className="text-xl font-semibold">
             <span className="label mr-2 font-normal">Ostatnie hasło</span>
@@ -163,7 +169,7 @@ function Outcome({ view, me, ranking, color, nick, onMove }: { view: KalamburyVi
           <p className="text-sm text-fg-muted">{outcome(view)}</p>
         </div>
       )}
-      <div ref={top}>{view.strokes.length ? <Canvas strokes={view.strokes} size={reveal ? size : undefined} /> : <p className="tile p-4 text-center text-sm text-fg-muted">Bez rysunku</p>}</div>
+      <div ref={top}>{view.strokes.length ? <Canvas strokes={view.strokes} size={reveal ? size : undefined} /> : view.word && <p className="tile p-4 text-center text-sm text-fg-muted">Bez rysunku</p>}</div>
       <div ref={controls} className="mt-auto flex flex-col gap-3">
         <Scores
           rows={(ranking ?? [...view.players].sort((a, b) => view.totals[b] - view.totals[a])).map((id) => ({
@@ -175,6 +181,7 @@ function Outcome({ view, me, ranking, color, nick, onMove }: { view: KalamburyVi
             // Punkty tej rundy przy sumie; zero nic nie mówi, a w pierwszej rundzie przyrost to suma (K02).
             detail: (
               <span className="flex items-center gap-1.5 font-mono text-sm text-fg-muted tabular-nums">
+                {view.gone?.includes(id) && <span className="font-sans text-xs">poza grą</span>}
                 {id === view.drawer && <PencilSimple size={14} weight="bold" aria-label="rysunek" />}
                 {view.round > 0 && view.roundScores[id] > 0 && `+${view.roundScores[id]}`}
               </span>
@@ -184,7 +191,7 @@ function Outcome({ view, me, ranking, color, nick, onMove }: { view: KalamburyVi
         {reveal && view.players.includes(me) && (
           <StickyBar>
             {view.ready.includes(me) ? (
-              <WaitingNote nicks={view.players.filter((p) => !view.ready.includes(p)).map(nick)} />
+              <WaitingNote nicks={view.players.filter((p) => !view.ready.includes(p) && !view.gone?.includes(p)).map(nick)} />
             ) : (
               <button type="button" className="btn w-full btn-player" style={{ backgroundColor: color(me) }} onClick={() => onMove({ type: "next" })}>
                 Dalej

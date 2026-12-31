@@ -75,7 +75,7 @@ export const fetchReport = (days: number): Promise<(Report & { insights: Insight
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
 
-/** Które z podanych pokoi jeszcze istnieją: kod → liczba połączonych graczy. */
+/** Do których z podanych pokoi da się teraz wejść: kod → liczba połączonych graczy. */
 export const fetchRooms = (codes: string[]): Promise<Record<string, number>> =>
   fetch(`${serverUrl}/api/rooms?kody=${codes.join()}`)
     .then((r) => (r.ok ? r.json() : {}))

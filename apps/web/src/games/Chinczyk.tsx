@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, DiceFive, DiceFour, DiceOne, DiceSix, DiceThree, DiceTwo } from "@phosphor-icons/react";
-import { CHINCZYK_TRACK as TRACK, type ChinczykView, initials, type LobbyPlayer } from "@kwadrans/games";
+import { CHINCZYK_TRACK as TRACK, type ChinczykView, initials } from "@kwadrans/games";
+import type { Person } from "../screens/left.ts";
 import { StickyBar } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 
@@ -9,7 +10,7 @@ type Move = { type: "roll" } | { type: "move"; pawn: number };
 interface Props {
   view: ChinczykView;
   me: string;
-  players: LobbyPlayer[];
+  players: Person[];
   canMove: boolean;
   onMove: (move: Move) => void;
 }
@@ -137,6 +138,7 @@ function moveName(from: number, to: number, capture: boolean) {
 export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
   const color = (id: string) => players.find((p) => p.id === id)?.color ?? "var(--color-fg-muted)";
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "?";
+  const away = (id: string) => !!players.find((p) => p.id === id)?.left;
   // Drugi znak oprócz koloru: inicjał właściciela na pionku.
   const labels = initials(view.players.map(nick));
   const label = (id: string) => labels[view.players.indexOf(id)];
@@ -220,8 +222,9 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
       return view.turn === last.player ? `${miss}. Próba ${4 - view.tries} z 3.` : `${miss}, koniec tury.`;
     }
     if (!last.move || !settled) return null;
-    if (last.move.to >= TRACK && view.ranking.includes(last.player))
-      return `${nick(last.player)} kończy na ${view.ranking.indexOf(last.player) + 1}. miejscu!`;
+    // Miejsce wśród obecnych, tak jak w wyniku partii.
+    const place = last.move.to >= TRACK ? view.ranking.filter((id) => !away(id)).indexOf(last.player) + 1 : 0;
+    if (place) return `${nick(last.player)} kończy na ${place}. miejscu!`;
     const again = view.turn === last.player;
     if (last.move.captured.length)
       return `${nick(last.player)} zbija: ${last.move.captured.map(nick).join(", ")}!${again && last.dice !== 6 ? " Kolejny rzut." : ""}`;
@@ -268,7 +271,7 @@ export function Chinczyk({ view, me, players, canMove, onMove }: Props) {
             <span
               className={`grid size-[70%] place-items-center rounded-full border-2 border-bg text-[0.6rem] leading-none font-semibold text-bg ${
                 isPick ? "outline-2 outline-offset-1" : movable ? "animate-[ring-pulse_1.2s_ease-in-out_infinite] outline-2" : ""
-              }`}
+              } ${away(pawn.player) ? "opacity-40" : ""}`}
               style={{ backgroundColor: color(pawn.player), outlineColor: color(pawn.player) }}
             >
               {label(pawn.player)}

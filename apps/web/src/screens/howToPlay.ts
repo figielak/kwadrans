@@ -154,6 +154,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Podróbka jest wykryta tylko wtedy, gdy ma samodzielnie najwięcej głosów i co najmniej 2. Remis na prowadzeniu oznacza ucieczkę.",
       "Broń odpowiedzi, nie cytuj swojego pytania. Brak odpowiedzi od kogokolwiek anuluje rundę: wszyscy dostają 0.",
+      "Gdy z gry wyjdzie Podróbka, runda też przepada. Gdy zostaną dwie osoby, partia się kończy.",
     ],
   },
   tajniacy: {
@@ -222,6 +223,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Równe karty się znoszą: nagrodę bierze najlepsza karta, której nikt nie powtórzył. Gdy takiej nie ma, nagroda przechodzi do następnej rundy.",
       "Zagrana karta przepada, także zniesiona. Ostatnia runda rozgrywa się sama, a po limicie czasu karta wybiera się losowo.",
+      "Kto wyjdzie i wróci, traci losową kartę za każdą opuszczoną rundę.",
     ],
   },
   sloik: {
@@ -323,6 +325,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     scoring: ["Wygrywa ten, kto pierwszy stanie na polu celu. Remisu nie ma."],
     watch: [
       "Ścianka nie może nikomu całkiem zamknąć drogi do celu ani nachodzić na inną.",
+      "Gdy ktoś wyjdzie z gry, jego pionek zostaje, ale można wejść na jego pole.",
       "Ścianek w puli jest mało i się kończą. Po czasie na ruch pionek robi losowy krok.",
     ],
   },

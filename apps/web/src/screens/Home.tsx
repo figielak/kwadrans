@@ -99,7 +99,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   /** „Na ryby” to osobny plik, pobierany dopiero przy wejściu do gry. */
   const [Ryby, setRyby] = useState<ComponentType<{ onExit: () => void }> | null>(null);
   const [recent, setRecent] = useState(recentRooms);
-  /** Które z ostatnich pokoi jeszcze istnieją (kod → liczba graczy); dopóki serwer nie odpowie, sekcji nie ma. */
+  /** Do których z ostatnich pokoi da się wrócić (kod → liczba graczy); dopóki serwer nie odpowie, sekcji nie ma. */
   const [alive, setAlive] = useState<Record<string, number>>({});
   const [daily, setDaily] = useState<Daily | null>(null);
   /** Rekordy do podpowiedzi i kafli; undefined do odpowiedzi serwera, null, gdy nie odpowie. */

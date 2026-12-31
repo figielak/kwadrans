@@ -448,10 +448,8 @@ export function Turns({ view, nick }: { view: CzolkoView; nick: (id: string) => 
 
 export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
   const send: Send = (move) => onMove({ nonce: view.nonce, turn: view.turn, ...move } as CzolkoMove);
-  // Kto wyszedł, znika z pokoju, a jego tury dalej są na liście: nick zostaje z ostatniego widoku.
-  const nicks = useRef(new Map<string, string>());
-  for (const p of players) nicks.current.set(p.id, p.nick);
-  const nick = (id: string) => nicks.current.get(id) ?? "Gracz";
+  // `players` ma też osoby, które wyszły (`peopleOf`): ich tury dalej są na liście.
+  const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
   const color = players.find((p) => p.id === me)?.color ?? "var(--color-fg-muted)";
   const colorOf = (id: string) => players.find((p) => p.id === id)?.color;
   const guesserColor = colorOf(view.guesser) ?? "var(--color-fg-muted)";

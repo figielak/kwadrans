@@ -141,7 +141,7 @@ test("18-05: Game montuje Licytację po nonce z ruchem, miejscami i oczekującym
   const game = read("Game.tsx");
   expect(game).toMatch(/<Licytacja\s+key=\{\(game\.view as LicytacjaView\)\.nonce\}/);
   const mount = game.slice(game.indexOf("<Licytacja"), game.indexOf("/>", game.indexOf("<Licytacja")));
-  for (const prop of ["me={me}", "players={view.players}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
+  for (const prop of ["me={me}", "players={people}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
 });
 
 test("F4-017: Game.tsx i Lobby.tsx biorą mini-gry z MINI_GAME_IDS, bez ręcznej listy id", () => {
@@ -253,7 +253,7 @@ test("08-08: Game montuje Podróbkę po nonce z ruchem, miejscami i oczekującym
   const game = read("Game.tsx");
   expect(game).toMatch(/<Podrobka\s+key=\{\(game\.view as PodrobkaView\)\.nonce\}/);
   const mount = game.slice(game.indexOf("<Podrobka"), game.indexOf("/>", game.indexOf("<Podrobka")));
-  for (const prop of ["me={me}", "players={view.players}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
+  for (const prop of ["me={me}", "players={people}", "waitingFor={game.waitingFor}", "places={game.places}", 'send("move", move)']) expect(mount).toContain(prop);
   expect(game.indexOf("<ResultDetails")).toBeLessThan(game.indexOf("<Podrobka"));
   expect(game.indexOf("<Podrobka")).toBeLessThan(game.indexOf("</ResultDetails>"));
   expect(game).not.toContain("OWN_RANKING");
@@ -430,7 +430,7 @@ test("16-04: Game montuje Kropki i kreski po nonce z graczami, ruchem i polem ca
   const game = read("Game.tsx");
   expect(game).toMatch(/<KropkiIKreski\s+key=\{\(game\.view as KropkiIKreskiView\)\.nonce\}/);
   const mount = game.slice(game.indexOf("<KropkiIKreski"), game.indexOf("/>", game.indexOf("<KropkiIKreski")));
-  for (const prop of ["players={view.players}", "canMove={myTurn}", 'send("move", move)']) expect(mount).toContain(prop);
+  for (const prop of ["players={people}", "canMove={myTurn}", 'send("move", move)']) expect(mount).toContain(prop);
   expect(game.indexOf("<ResultDetails")).toBeLessThan(game.indexOf("<KropkiIKreski"));
   expect(game.indexOf("<KropkiIKreski")).toBeLessThan(game.indexOf("</ResultDetails>"));
 });

@@ -814,3 +814,58 @@ function findAll(node: ReactNode, type: string): Found[] {
   const own = node.type === type ? [node as Found] : [];
   return [...own, ...findAll(node.props.children, type)];
 }
+
+describe("wyjście i powrót (40-08)", () => {
+  const rng = createRng(1);
+  const leave = (s: S, player: string) => game.leave!(s, player, rng) as S;
+  const rejoin = (s: S, player: string) => game.rejoin!(s, player) as S;
+  const impostorOf = (s: S) => (s as { deals: { impostor: string }[]; round: number }).deals[view(s).round].impostor;
+  const plain = (s: S) => FOUR.filter((p) => p !== impostorOf(s));
+  const board = (s: S, me: string, places: Record<string, number> | null = null) =>
+    renderToStaticMarkup(<PodrobkaBoard view={view(s, me)} me={me} players={PLAYERS} waitingFor={game.waitingFor(s)} places={places} draft={{}} onDraft={() => {}} onText={() => {}} onMove={() => {}} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const nickOf = (id: string) => PLAYERS.find((p) => p.id === id)!.nick;
+
+  test("licznik odpowiedzi i głosowanie liczą tylko osoby w rundzie", () => {
+    const s0 = setup(FOUR);
+    const [gone, me, other] = plain(s0);
+    const s = leave(s0, gone);
+    expect(board(s, me)).toContain("0 / 3");
+    const voting = writeAll(s);
+    expect(board(voting, me)).not.toContain(answerOf(gone));
+    expect(board(voting, me)).toContain(answerOf(other));
+  });
+
+  test("kto wyszedł po odpowiedzi, stoi na liście, ale nie da się na niego zagłosować", () => {
+    const s0 = writeAll(setup(FOUR));
+    const [gone, me] = plain(s0);
+    const s = leave(s0, gone);
+    expect(board(s, me)).toContain(`${answerOf(gone)}`);
+    expect(board(s, me)).toContain("poza rundą");
+    expect(moves(view(s, me), { pick: gone }, me).vote).toBeNull();
+  });
+
+  test("powód anulowania: wyszła Podróbka, bez szukania winnych braku odpowiedzi", () => {
+    const s0 = setup(FOUR);
+    const odd = impostorOf(s0);
+    const record = view(leave(s0, odd)).history[0];
+    expect(outcome(record, nickOf)).toEqual({ title: "Runda anulowana", detail: `${nickOf(odd)} wychodzi z gry, a to była Podróbka. Bez punktów.` });
+  });
+
+  test("po powrocie ogląda do końca rundy", () => {
+    const s0 = setup(FOUR);
+    const [back, me] = plain(s0);
+    const s = rejoin(leave(s0, back), back);
+    expect(board(s, back)).toContain("Wracasz do gry od następnej rundy.");
+    expect(board(writeAll(s), back)).toContain("Wracasz do gry od następnej rundy.");
+    expect(options(view(s, back), back, game.waitingFor(s)).writing).toBe(false);
+    expect(options(view(s, me), me, game.waitingFor(s)).writing).toBe(true);
+  });
+
+  test("koniec we dwoje: powód pod tabelą, a kto wyszedł, nie ma miejsca", () => {
+    const s = leave(setup(THREE), C);
+    const html = board(s, A, { [A]: 1, [B]: 1 });
+    expect(html).toContain("Zostały dwie osoby, więc partia skończyła się przed czasem.");
+    expect(html).toContain("Celina poza grą");
+    expect(html).toContain("1. Ania");
+  });
+});
