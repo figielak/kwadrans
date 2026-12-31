@@ -3,11 +3,13 @@ import { cleanLook, defaultLook, LOOK_PARTS, lookOr, readLook, withPart } from "
 
 // 45-01: wygląd postaci to dziewięć znaków, po jednym na część. Listy wariantów można tylko wydłużać: zapisany wygląd zna numery, nie nazwy.
 const ids = LOOK_PARTS.map((p) => p.id);
+// Zapisane przed dopisaniem przesadzonych wariantów.
+const DEFAULTS = ["310000003", "740000003", "640000000"];
 
 describe("format wyglądu", () => {
   it("kolejność części i liczba wariantów są stałe", () => {
     expect(LOOK_PARTS.map((p) => [p.id, p.options.length])).toEqual([
-      ["hair", 10], ["eyes", 5], ["brows", 4], ["mouth", 5], ["beard", 5], ["marks", 4], ["hat", 7], ["glasses", 5], ["outfit", 5],
+      ["hair", 16], ["eyes", 9], ["brows", 7], ["mouth", 9], ["beard", 9], ["marks", 7], ["hat", 12], ["glasses", 9], ["outfit", 10],
     ]);
   });
   it("warianty jednej części mają różne nazwy", () => {
@@ -41,6 +43,13 @@ describe("wygląd domyślny", () => {
   it("jest stały dla osoby, bez względu na pisownię nicku", () => {
     expect(defaultLook("Ala")).toBe(defaultLook(" ala "));
     expect(defaultLook("Żaneta")).toBe(defaultLook("zaneta"));
+  });
+  it("nie zmienia się po dopisaniu wariantów i nie daje przesadzonych: te mają być wyborem", () => {
+    expect(["Ala", "Ola", "Kuba"].map(defaultLook)).toEqual(DEFAULTS);
+    for (let i = 0; i < 200; i++) {
+      const { hair, eyes, outfit } = readLook(defaultLook(`Gracz ${i}`));
+      expect([hair < 10, eyes < 5, outfit < 5]).toEqual([true, true, true]);
+    }
   });
   it("różni się między osobami, ale nie zakłada nikomu dodatków", () => {
     const looks = Array.from({ length: 60 }, (_, i) => defaultLook(`Gracz ${i}`));
