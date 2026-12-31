@@ -14,7 +14,7 @@ Dev i deploy: `README.md`. Stan prac i plan: `.telos/ROADMAP.md`.
 - **Mobile-first**: telefon w pionie, bez instalacji (PWA z ikoną na ekranie głównym).
 - **Bez kont** (wyjątkiem od pamięci po nicku jest „Na ryby”: jej postęp należy do urządzenia, a na inne przenosi go 6-znakowy kod, sekcja 2.6): gracz wpisuje nick i kod pokoju. Token sesji w `localStorage` pozwala wrócić do gry po odświeżeniu strony.
   Nick jest zapamiętany po pierwszym wpisaniu (ekran główny pokazuje kółko z własną postacią w nagłówku, jego dotknięcie otwiera profil gracza, a w nim zmianę nicku), tak samo trzy ostatnie pokoje z ostatniej doby do szybkiego powrotu
-  (wiersze „Wróć do …” na samej górze ekranu głównego: tylko pokoje, w których było co najmniej 2 graczy i które jeszcze istnieją, sprawdza to `/api/rooms`).
+  (wiersze „Wróć do …” na samej górze ekranu głównego: tylko pokoje, w których było co najmniej 2 graczy, które jeszcze istnieją i mają wolne miejsce, sprawdza to `/api/rooms`).
 - **Ekran główny**: kolejność to wiersze „Wróć do …” (gdy są żywe pokoje), sekcja „Ze znajomymi” z podpisem „Masz kod od znajomych?” i czterema polami kodu, a pod nią „Sam”
   (żywy pokój jest najpilniejszy, a pola kodu na górze są wygodniejsze; „Utwórz pokój” i „Impreza” stoją w tacy). Wpisany kod sprawdzamy najpierw jako kod imprezy, potem pokoju. Nad pokojami stoi wiersz „Wróć do imprezy”, a przez dobę od ostatniego wejścia także „Wyniki imprezy” po jej końcu. Link `/?kod=` dalej dołącza i ustawia kursor w polach kodu. Link `/?gra=<id>` od razu tworzy pokój z wybraną grą (bez nicku najpierw o niego prosi) i wygrywa z powrotem do poprzedniego pokoju; nieznane `id` otwiera zwykły ekran główny, a gdy w adresie jest też kod, liczy się kod.
   Zdanie z objaśnieniem („Grasz jako …, kółko u góry otwiera profil”) pokazuje się raz na urządzenie, przy pierwszym zapisie nicku (flaga w `localStorage`, `hintOnce`); gracz, który wraca, go nie widzi. „Sam” to wyzwanie dnia (największy kafel: nieruchoma klatka podglądu gry, nazwa i jedna linia stanu, bez wyniku „Liczy się pierwsza próba”, po grze „Dziś 3. z 12 · Zagraj trening”), do dwóch celów
@@ -128,7 +128,9 @@ wyzwania dnia ani „Losowej gry”. Wszystko poniżej o mini-grach i rekordach 
 
 Seria mini-gier puszczana po kolei w jednym pokoju, 1-6 graczy. To nie jest gra z rejestru `GAMES`: pokój odpala kolejne mini-gry
 zwykłym `startMatch` i sumuje punkty (zasady w `turniej.ts` i `ZASADY-GIER.md`). Zwycięzca trafia do rankingu pod `id` `turniej`;
-pojedyncze gry zapisują się jak zwykle.
+pojedyncze gry zapisują się jak zwykle. W Turnieju, Szybkiej serii i Igrzyskach po wyjściu jednej osoby pozostałe dwie lub więcej kończą bieżącą grę. Za opuszczone gry nie ma punktów.
+Kto wyszedł, może wrócić do końca serii i zachowuje wcześniejsze punkty. W tej samej grze wraca od razu na swoje miejsce. W przerwie dostaje miejsce od razu, a w trakcie gry, która ruszyła bez niego, ogląda ją i gra od następnej.
+Nie blokuje „Dalej”, a w tabeli stoją tylko obecni. Zwycięzcę i dogrywkę wyłaniają obecni na końcu serii, także ktoś, kto wrócił w trakcie ostatniej gry.
 
 **Szybka seria** (`quickSeries`, przycisk „Rozpocznij serię · 5 gier” w tacy, tylko gospodarz w lobby; główny od dwóch osób, bo sam w pokoju ma tam „Zaproś znajomych”) to ten sam turniej o stałej długości `QUICK_SERIES_LENGTH = 5`:
 bez ekranu ustawień i bez gotowości gości, grają wszyscy w pokoju (do 6). Pełny Turniej z ustawieniami zostaje.
@@ -220,7 +222,7 @@ interface GameDefinition<State, Move> {
   playerView(state: State, player: PlayerId): unknown; // ukrywanie informacji; obserwator dostaje ""
   isOver(state: State): { winner?: PlayerId; winners?: PlayerId[]; stopped?: true; ranking?: PlayerId[]; places?: Record<PlayerId, number> } | null; // places: równe dalsze miejsca (Szybki Chińczyk)
   places?(state: State): Record<PlayerId, number>; // mini-gry i gry główne z remisami: miejsca po końcu (od 1, remis = to samo); punkty turnieju
-  leave?(state: State, player: PlayerId, rng: Rng): State; // ktoś wyszedł w trakcie, reszta (2+) gra dalej; brak pola: wyjście kończy partię
+  leave?(state: State, player: PlayerId, rng: Rng): State; // ktoś wyszedł w trakcie, reszta (2+) gra dalej; bez tego pola serwer wykonuje timeoutMove
   rejoin?(state: State, player: PlayerId): State; // powrót na miejsce po świadomym wyjściu
   waitingFor(state: State): PlayerId[]; // jedna osoba albo kilka w fazie równoczesnej; [] po końcu
   turnSeconds?: number;                 // limit tury
@@ -238,7 +240,7 @@ Kontekst nie jest częścią ruchu ani JSON klienta; pole `source` przesłane pr
 Każdy ruch po limicie nadal przechodzi przez `validateMove`. Podpowiedź `hint` Kalamburów jest dozwolona tylko z kontekstem timeoutu.
 Gra drużynowa zwraca `winners` ze wszystkimi zwycięzcami, pełny `ranking` i wspólne miejsca `places`.
 Każdy zwycięzca dostaje wygraną w pokoju, historii, profilu i rankingu. Sam remis na szczycie bez `winners` nadal nie daje wygranej.
-Wynik `stopped` po bezczynności przerywa grę bez punktów. Gra z `rejoin` pozwala powrócić także po świadomym wyjściu, do końca partii i przy wolnym miejscu, po nicku w pokoju lub jako ten sam uczestnik imprezy.
+Wynik `stopped` po bezczynności przerywa grę bez punktów. Opcjonalne `rejoin` przywraca aktywność w zasadach gry po przepisaniu id. Gra z `leave` bez `rejoin` nie oddaje miejsca po wyjściu, a gra bez obu pól oddaje je sama.
 Serwer przekazuje gotowe miejsca po partii w `RoomView.game.places`: przy wyniku z `ranking` bierze najpierw `result.places`,
 potem `def.places(state)`, a gdy obu brak, zwraca `null`. W trakcie partii i po zakończeniu bez rankingu (np. walkowerze)
 również zwraca `null`. Miejsca uwzględniają remisy, nie zmieniają zwycięzcy ani punktacji. Poza mini-grami `places` mają
@@ -272,6 +274,8 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Strony gier mają własny anonimowy licznik (`page_entries`: strona, dzień, liczba): wejście liczy serwer, gdy wysyła stronę, bez robotów i podglądów linku (`entries.ts`),
   a partię pokój założony jako pierwszy po wejściu ze strony (opcja `entry` z `document.referrer`, przeżywa restart), gdy naprawdę ruszy (mini-gra: po instrukcji).
 - **Zapis pokoi**: stan pokoju żyje w pamięci, a jego kopia w tabeli `rooms` (jeden wiersz JSON na pokój, `snapshot` w `LobbyRoom.ts`).
+  Wraz z partią zapisują się kolejność początkowa i osoby po świadomym wyjściu (`match.left`, w tym indeks pierwotnego miejsca, nick, kolor i identyfikator uczestnika imprezy).
+  Osoby poza trwającą serią zapisują się osobno (`away`), bo czekają na nie jej kolejne gry; lista znika po końcu serii i po powrocie do lobby. Zapis bez tego pola odtwarza się jak dotąd.
   Zapis następuje najpóźniej 5 s po zmianie (punkt kontrolny, jeden na serię zmian) oraz przy zamykaniu serwera (SIGTERM i nieobsłużony wyjątek, `saveRooms`).
   Przy starcie, zanim serwer przyjmie połączenia, `restoreRooms` odtwarza pokoje zapisane w ostatniej godzinie: ten sam kod, te same id graczy,
   partia, turniej, głosowanie, punkty wieczoru i licznik pokoi na IP. Wszyscy są wtedy rozłączeni i mają zwykłe 10 minut na powrót tokenem Colyseusa
@@ -288,6 +292,8 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Rozłączony nie blokuje rewanżu: gdy obecnych starcza na grę, rewanż rusza bez niego, a on zostaje w pokoju jako obserwator. Gdy obecnych jest za mało na start gry, zamiast „Rewanżu” stoi notka, ilu osób brakuje. W turnieju „Dalej” też liczy tylko obecnych, ale miejsce rozłączonego zostaje.
 - **Powrót kodem**: kto wchodzi do pokoju kodem pod nickiem rozłączonego gracza (ten sam `nickKey`), przejmuje jego miejsce zamiast wejść jako druga osoba: kolor, rola gospodarza,
   miejsce w partii, punkty i głosy przechodzą na nową sesję (`takeOver` w `LobbyRoom.ts` przepisuje id przez `renameId` z core.ts), a stary token przestaje działać.
+  Po świadomym wyjściu powrót wymaga wolnego miejsca w pokoju i tego samego nicku, na Imprezie tego samego uczestnika. Gracz odzyskuje miejsce, karty i punkty, a zajęty kolor zastępuje wolny. Opuszczone tury przepadają, zegar biegnie dalej, a rola gospodarza nie wraca. W zwykłej partii miejsce czeka do jej końca, a w serii do końca serii (sekcja 2.4).
+  Można wrócić wiele razy, także po restarcie serwera, ale tylko do końca partii; potem wchodzi się jako nowa osoba. Na Imprezie można w międzyczasie siedzieć przy innym stole, byle przed powrotem od niego odejść.
   Obecnego gracza o tym samym nicku nikt nie zastąpi. Wygraną w rankingu dostaje jeden wpis na nick, także gdy w partii grają dwie osoby o tym samym nicku.
 - **Zastępca gospodarza**: gospodarz rozłączony dłużej niż 15 s (`HOST_WAIT_MS`, liczone od chwili, gdy w pokoju jest ktoś obecny) oddaje rolę pierwszemu obecnemu i po powrocie jej nie odzyskuje.
 - **Głosowanie „Inna gra”**: po partii każdy grający może je rozpocząć (`otherGame`), poza pokojem solo i trwającym turniejem. Serwer losuje do 3 gier (`voteOptions`): bez bieżącej,
@@ -301,9 +307,10 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   Jeden grający czeka bez limitu instrukcji i po „Start” rusza od razu, bez odliczania (także w zwykłym pokoju i turnieju); po godzinie bezczynności pokój jest zamykany.
   Ruchy podczas instrukcji i odliczania są odrzucane. Limit to jeden termin dla całej partii: wynik, `progress` ani próba rywala go nie odnawiają; rewanż i kolejna gra turnieju liczą go od nowa.
 - Limit tury: 60 s w większości gier; limity pozostałych w tabeli `ZASADY-GIER.md`. Państwa-miasta i Kalambury mają limit per faza.
-- Gdy gracz z miejscem zniknie z pokoju w trakcie partii (wyjdzie sam albo nie wróci w 10 minut), partia się kończy:
-  jeśli został jeden gracz, wygrywa walkowerem; przy większej liczbie kończy się bez zwycięzcy.
-  Wyjątkiem jest gra z polem `leave` (Czółko, Tajniacy i Mafia): gdy zostają co najmniej dwie osoby, partia toczy się dalej i kończy normalnym wynikiem. Miejsce rozłączonego trwa tam do końca partii, także po 10 minutach, a celowe wyjście zwalnia je od razu.
+- **Ktoś znika**. W partii rozpoczętej przez co najmniej trzy osoby rozłączony zachowuje miejsce i udział w wynikach do końca partii, dopóki choć jeden grający jest połączony. Zegar biegnie normalnie. Bez połączonych grających, w lobby i w pojedynku obowiązuje 10 minut na powrót.
+  Świadome wyjście zwalnia miejsce i kolor w pokoju. Przy co najmniej dwóch pozostałych osobach gra trwa dalej (Podróbka przy dwóch kończy się dotychczasowymi punktami). Serwer wywołuje `leave` albo natychmiast wykonuje zweryfikowany ruch zegara za nieobecnego, gdy gra na niego czeka. Po czterech takich ruchach na osobę w jednym przebiegu kolejny wymagany ruch oznacza błąd gry i przerwanie partii.
+  `game.left` przekazuje id, nick i kolor. Osoby, które wyszły i nie wróciły, nie dostają miejsca, punktów ani rekordu. Historia oznacza je `left`. Miejsca pozostałych przesuwają się z zachowaniem remisów. Wygrywa samodzielny lider albo zwycięska drużyna według zasad gry.
+  Jedna pozostała osoba wygrywa walkowerem. W serii taka gra przepada bez punktów. Wyjście obserwatora nie zmienia partii.
 - Lobby: gospodarz wybiera grę i daje start, goście potwierdzają gotowość albo wskazują, w co chcą grać (`wish`, tylko w lobby, `null` kasuje, jedno życzenie na osobę;
   widać je jako kółko z inicjałem przy grze, a u gospodarza także w tacy („Goście chcą zagrać”, dotknięcie wybiera grę); gość ma w tacy swoje życzenie i „Cofnij”; `RoomView.wishes`; start, wybór gry i Szybka seria je czyszczą, wyjście gracza też). Sam w pokoju gracz widzi duży kod; od dwóch osób kod
   zwija się do paska u góry. Gracze to zawsze rząd awatarów (kolory rozwija dotknięcie własnego, przy wolnym miejscu „Zaproś”); każdy może zmienić swój kolor i postać

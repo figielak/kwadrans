@@ -350,7 +350,7 @@ Rekwizyt, który coś znaczy w grze, wygrywa z własnym (`bare`). Gdzie rysunek 
 | naciśnięcie | skala 0,96 (przycisk `.btn`, kafel `.press`), 0,9 (emotka); sama ikona i przycisk bez tła („Wróć”, wiersz listy, awatar) dostają tło `raised` | każdy przycisk i kafel |
 | czekamy na mnie | poświata i ramka 3 px w moim kolorze dookoła ekranu | wybór karty w Licytacji |
 | czekam na innych | notka w tacy (`raised`, ikona klepsydry w akcencie, nicki pogrubione; przy kilku osobach sama liczba) | „Czekasz na: Bartek i Zuza” (rewanż), „Czekamy na 5 osób” |
-| czyta zasady, rozłączony | puste kółko `bg` z inicjałem w kolorze gracza, bez przejścia koloru; rozłączony ma też przerywany obrys | kropki nagłówka |
+| czyta zasady, rozłączony | puste kółko `bg` z inicjałem w kolorze gracza, bez przejścia koloru; rozłączony ma też przerywany obrys, a kto wyszedł z partii („poza grą”), jest dodatkowo przygaszony do połowy i stoi na końcu, bez wyniku | kropki nagłówka |
 | za mało osób na grę | przygaszona sama scenka, nazwa w `fg-muted`, tekst zawsze w pełnym kryciu | kafle gier w lobby |
 | życzenie gościa | kółko 20 px w kolorze gracza z inicjałem jak na jego awatarze w rogu kafla; od czterech osób dwa kółka i „+N” | lobby, lista mini-gier |
 | gracz gotowy | ptaszek `success` i obrys chipa w jego kolorze | kropki nagłówka w Licytacji, lista na ekranie gry |

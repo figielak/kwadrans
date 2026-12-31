@@ -51,6 +51,8 @@ Nagłówek pliku to komentarz z listą zasad, które testy ustalają (wzór: `st
 
 ### Testy obowiązkowe w każdej grze
 
+- W grach na co najmniej trzy osoby sprawdź rozłączenie i świadome wyjście w każdej fazie, dalszą grę bez czekania na tę osobę, powrót do zachowanych kart i punktów, wynik bez osoby, która nie wróciła, oraz walkower po wyjściu przedostatniej osoby.
+
 - **Definicja**: `minPlayers`, `maxPlayers`, `turnSeconds` albo `turn()`; świeża gra nie jest skończona.
 - **Setup**: stan początkowy, kto zaczyna (`waitingFor`), dwa różne seedy dają różne losowania, ten sam seed to samo.
 - **Walidacja**, każdy przypadek osobno:
@@ -152,8 +154,9 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   czekając na kilka osób w zwiniętym nagłówku krótko „Jeszcze 5 osób” z `waitingTitle`, a kto, mówią kropki; ikony zostają w pierwszej linii), pasek czasu w kolorze gracza z ruchem, lista graczy z liczbą wygranych partii (puchar i podpis „wygrane” przed liczbą; po partii z bohaterem pigułek nie ma, bo powtarzałyby jego wiersze),
   w aktywnej partii zamiast pigułek rząd kropek przy liczniku (`GameDots` w ui.tsx): inicjał z `initials`,
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
-  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach, Licytacji i Poprawce (liczba kart) w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
+  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, u osoby, która wyszła z partii, ten sam obrys z przygaszeniem na końcu rzędu („poza grą”), kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach, Licytacji i Poprawce (liczba kart) w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
+  Nick i kolor gracza plansza bierze z `players` przekazanego przez `Game.tsx` (`peopleOf` w `left.ts`): są tam też osoby, które wyszły. Wyjście i powrót ogłasza krótki komunikat, raz i nigdy po odświeżeniu.
   „Oglądasz”, komunikat o rozłączeniu, przyciski „Inna gra” i wypełniony „Rewanż” obok siebie (prośba rywala stoi w „Rewanżu”) oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
   jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera. U mnie różnica jest nazwana („Do miejsca wyżej · 1 pkt”), u innych to strzałka. Od drugiej partii jedna karta „Wieczór”: linia o mnie (`eveningLine` w `results.ts`: „Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”) i tabela.
@@ -533,7 +536,7 @@ Gra jest gotowa, gdy w `/dev` (`/dev?n=...` dla większej liczby graczy) przesz�
   (limit zwykłego pokoju to 6 osób, dużego stołu Tajniaków 10, stołu Mafii 15. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
 - [ ] odświeżenie strony w każdej fazie,
 - [ ] dobiegnięcie limitu tury w każdej fazie,
-- [ ] wyjście gracza w trakcie (walkower albo dalsza gra bez niego, gdy gra ma `leave`),
+- [ ] rozłączenie, wyjście i powrót w trakcie gry, dalsza gra przy dwóch pozostałych osobach oraz walkower przy jednej,
 - [ ] remis, rewanż i powrót do lobby,
 - [ ] wynik w rankingu na stronie głównej (mini-gra: na ekranie „Rekordy” i w panelu po partii),
 - [ ] ekran 360×640, w wiadomościach WebSocket nie ma ukrytych danych,
