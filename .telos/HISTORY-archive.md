@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-12-21 decision 23: D-01: Kapsle v1 przyjęte bez prób z ludźmi i na telefonie; symulacja balansu zaraz po 23-05
 - 2026-12-21 remove quick: Wyprawa była niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove quick: Sabotaż był niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md

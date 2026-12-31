@@ -5,7 +5,7 @@ Phase: 45-wlasna-postac
 Task: none
 Next: 45-01 Look format: failing tests, then rules
 Blockers: none
-Awaiting user: 44-05
+Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over
@@ -15,6 +15,6 @@ Awaiting user: 44-05
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 44 closed: 5 sekund for 2-6, spoken answers against a ball tower clock, two seconds to read, Normalne and 18+ prompts
 - 43 closed: Ranking Znajomych for 3-6, a secret podium revealed on a gala stage, Normalne and 18+ questions
 - 42 closed: Anonimowe wyznania for 3-6, secret answers and guesses, Normalne and 18+ questions
-- 38 closed: Mafia for 7-15 at its own party table, a town with shared dawn and verdict reveals, action cards, optional sound, version 2.10.0

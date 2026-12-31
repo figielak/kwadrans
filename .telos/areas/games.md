@@ -13,7 +13,7 @@ Pure game rules and registry.
 - `turniej.ts`, `wieczor.ts` — tournament; evening table, titles, vote
 - Na ryby, outside `GAMES`: `ryby.ts` (haul), `rybyGatunki.ts` (`SPECIES`, `GEAR`, `BONUS`, `drawCast`), `rybyWyprawa.ts` (`act`, `publicSave`, `SAVE_VERSION`), `rybyZawody.ts` (weekly contest around `act`: `CONTEST`, `actAttempt`, `contestTable`)
 - `profil.ts` — history, profile and report types
-- `czolko.ts`, `tajniacy.ts` (words in `*-dane.ts`), `bez-filtra.ts` (`bez-filtra-deck.ts`), `mafia.ts`, `anonimowe-wyznania.ts`, `ranking-znajomych.ts`
+- `czolko.ts`, `tajniacy.ts` (words in `*-dane.ts`), `bez-filtra.ts` (`bez-filtra-deck.ts`), `mafia.ts`, `anonimowe-wyznania.ts`, `ranking-znajomych.ts`, `piec-sekund.ts`
 - Patterns: turns `piec-w-rzedzie.ts`, hidden state `statki.ts`, simultaneous `licytacja.ts`
 
 ## Invariants
