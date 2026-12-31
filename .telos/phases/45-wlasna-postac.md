@@ -112,6 +112,5 @@ a role or an anonymous answer. `pnpm typecheck && pnpm test` pass.
 - Risk: 9 parts × small sizes. If a part does not read at 36 px, draw it only from 56 px up instead of making it louder.
 - Done 2026-12-31. Changed against the plan: `look` is optional in `LobbyPlayer`, so old fixtures stay valid; someone who left keeps their figure only on phones that saw it
   (`left.ts`), because tests guard that the server gives the others just the nick and colour; the hall list draws everyone in grey.
-- Not in git yet, because the lines sit in uncommitted work of other phases: `Hall.tsx`, `App.tsx`, `PodPrzykrywka.tsx`, `TajnaMisja.tsx` with their tests, `left.ts`,
-  the `looks` line in `imprezaApi.ts` and `imprezaApi.look.test.ts`. They must land with that work.
-- Open: the owner's opinion on the look; put the answers into `PREFERENCJE.md`.
+- The parts that waited for other work (hall, Pod przykrywką, Tajna misja, `imprezaApi.look.test.ts`) landed in `e79ecef`.
+- The owner's opinion is in `PREFERENCJE.md` (a68beed).
