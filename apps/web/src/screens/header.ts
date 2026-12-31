@@ -35,6 +35,7 @@ export function turnWords(gameId: string, view: unknown): { mine: string; other:
     return { mine: "Przygotuj się", other: "Zaczyna" };
   }
   if (gameId === "pod-przykrywka" && phase === "clues") return { mine: "Mówisz ty", other: "Mówi" };
+  if (gameId === "czolko" && (view as { kim?: unknown } | null)?.kim) return { mine: "Pytasz ty", other: "Pyta" };
   if (gameId === "czolko" || gameId === "pod-przykrywka") return { mine: "Zgadujesz ty", other: "Zgaduje" };
   return { mine: "Twój ruch", other: "Ruch" };
 }

@@ -89,7 +89,8 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
   // Licytacja i Kapsle: każda runda i odsłona to nowa decyzja; cudze zatwierdzenie jej nie zmienia, a po moim i w over klucza nie ma.
   if (gameId === "licytacja" || gameId === "kapsle") return `${v.nonce}:${v.round}:${v.phase}`;
   // Czółko: przygotowanie i poprawki; zgadywanie zaczyna mój własny „Zaczynam”.
-  if (gameId === "czolko") return v.phase === "play" ? null : `${v.nonce}:${v.turn}:${v.phase}`;
+  // „Kim jestem?” to jedna faza, a każda kolejka jest nowa.
+  if (gameId === "czolko") return v.phase === "play" && !(view as { kim?: unknown }).kim ? null : `${v.nonce}:${v.turn}:${v.phase}`;
   // Poprawka: w duecie po Dziekance ta sama osoba ma nową turę; dobranie i dodatkowe zagranie to wciąż ta sama.
   if (gameId === "poprawka") return `${v.nonce}:${v.turn}`;
   if (gameId === "wyscig-kurczakow") return `${v.nonce}:${v.heat}:${v.phase}`;
