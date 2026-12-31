@@ -2185,7 +2185,7 @@ Przykład: Ala, Ola i Kuba grają trzy razy w Kapsle i za każdym razem wygrywa 
 
 ### Kto z kim
 
-- Ekran TV pokazuje pary, które grały ze sobą najczęściej, i bilans: w ilu wspólnych partiach która osoba była wyżej. Liczą się tylko partie tej imprezy.
+- Serwer liczy pary, które grały ze sobą najczęściej, i ich bilans; ekran TV go nie pokazuje, a najczęstsza para dostaje tytuł w podsumowaniu. Bilans mówi, w ilu wspólnych partiach która osoba była wyżej. Liczą się tylko partie tej imprezy.
 - Równe miejsce nikomu nie daje punktu bilansu, ale partia liczy się jako wspólna. Turniej, Szybka seria i Igrzyska to jedna partia.
 - Kolejność par: najwięcej wspólnych partii, a przy remisie kolejność tabeli. W parze pierwsza stoi osoba z lepszym bilansem, przy równym ta wyżej w tabeli.
 

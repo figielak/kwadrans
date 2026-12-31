@@ -12,6 +12,7 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
       "Po partii gospodarz dotyka „Inna gra” i wszyscy wracają do wyboru gry, bez wracania na salę",
       "Przy każdej grze widać, ilu osób brakuje albo ile będzie oglądać. Goście mogą zaznaczyć, w co chcą zagrać",
       "Na sali wisi girlanda, a goście stoją jako postacie. Lider ma koronę",
+      "Telewizor wygląda jak impreza: wasze postacie stoją na podium i siedzą przy stołach, a po wygranej cały ekran świeci kolorem zwycięzcy",
     ],
   },
   {

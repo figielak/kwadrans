@@ -328,14 +328,16 @@ Zaproszenie to pasek `raised` nad stołami: kto, w co, „Nie teraz” z obrysem
 ### 3.10 Ekran TV i podsumowanie imprezy
 
 TV (`ImprezaTv.tsx`) jest poziome i czytelne z 3 m: całość skaluje się z ekranem (`rem` z szerokości i wysokości), najmniejszy tekst to 1/40 wysokości, nic się nie przewija.
-U góry nazwa, adres, kod w akcencie 72 px i kod QR 116 px (przy 1280×720; `bg` na `fg`, z marginesem czterech pól, z linkiem `/?kod=`). Niżej cztery bloki: po lewej „Stoły”, a pod nimi „Historia” i „Kto z kim”; po prawej „Punkty” na całą wysokość. Kafle mają tylko stoły i punkty, historia i pary stoją wprost na tle.
-Stoły są w kadrze wszystkie, do dwunastu: trwająca partia na `raised` z czasem w akcencie, stół w lobby na `surface`, nicki z kropką w kolorze z pokoju (rozłączony sama obwódka). Im więcej stołów, tym mniejszy kafel i krótsza historia (`tvLayout` w `tv.ts`): do czterech stołów obrazek gry i 3-5 wierszy historii, przy pięciu i sześciu sam tekst i 3 wiersze. Od siedmiu stołów kafel ma tylko grę (trwającą w akcencie) i nicki, bez czasu i wolnych miejsc, a historia 2 wiersze; nicki stoją w dwóch liniach, od dziesięciu stołów w jednej.
-Wiersz historii to gra, ile temu i osoby od pierwszego miejsca z punktami; zwycięzca jest pogrubiony. W parze stoi bilans, a lepszy jest pogrubiony.
-Punkty: lider w akcencie, awans po ostatniej partii strzałką `success`, wiersze przejeżdżają na nowe miejsce w 600 ms. Powyżej dziesięciu osób pierwsza piątka stoi, a dalsze miejsca zmieniają się po pięć co 12 s; do sześciu osób wiersze rosną do 112 px, tekst 36 px.
-Przed pierwszą partią miejsce historii i par zajmuje zaproszenie: duży kod QR (do 264 px), kod i zasada punktów, a zamiast punktów stoi lista osób z grą, przy której siedzą (nowy gość pojawia się z przezroczystości, reszta robi mu miejsce w 600 ms; tak samo przestawiają się stoły, chyba że zmienia się rodzaj kafla); nagłówek nie powtarza wtedy kodu. Gdy nikt nie gra, to samo zaproszenie stoi w miejscu stołów.
-Nowy wynik zakrywa ekran na 4,5 s kartą `raised` (`card-in`): kto wygrał, w co i ewentualny nowy lider; kilka wyników idzie po kolei, a ostatni gaśnie w 200 ms. Punkty, historia i pary czekają pod spodem ze starym stanem i ruszają dopiero wtedy, żeby awans było widać (po pierwszej partii od razu, bo zmienia się cały układ). Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
+Tło to światła i girlanda z sali na całą ścianę (`PartyLights` z `wide`); żarówki zapalają się od nowa, gdy ktoś dojdzie albo skończy się partia. Poza zdarzeniami nic się nie rusza.
+U góry nazwa, adres, kod w akcencie 72 px i kod QR 104 px (`bg` na `fg`, z marginesem czterech pól, z linkiem `/?kod=`). Niżej po lewej scena z ludźmi, po prawej stoły, a na dole pasek trzech ostatnich partii ze zwycięzcą (`TvScene.tsx`).
+Scena: podium trzech najlepszych (postać do 144 px, słupek lidera w akcencie, korona `gold` obok głowy), pod nim reszta gości z miejscem i punktami, po dwanaście osób na stronę co 12 s. Postać na scenie ma kolor stroju z sali, przy stole kolor z pokoju.
+Stół jest widziany z przodu: ludzie siedzą za drewnianym blatem (`PARTY_TABLE`), przed nimi tabliczki z nickami, a na blacie obrazek, gra i czas. Trwająca partia ma jasne drewno, zbiórka ciemne; rozłączona osoba jest przygaszona.
+Wszystkie stoły są w kadrze, do dwunastu (`tvLayout` w `tv.ts`): do trzech w jednej kolumnie z tabliczkami, od czterech do sześciu w dwóch kolumnach z nickami pod blatem (tak samo stół z więcej niż sześcioma osobami), od siedmiu sam blat i nicki. Przy najwyżej dwóch stołach pod nimi stoją osoby „Bez stołu”.
+Przed pierwszą partią na scenie są wszyscy goście bez punktów, a zaproszenie z kodem QR stoi pod stołami (do dwóch stołów) albo zamiast nich; nagłówek nie powtarza wtedy kodu.
+Nowy wynik zajmuje cały ekran na 4,5 s: tło w kolorze zwycięzcy, a jego postać 400 px wskakuje w światło reflektora (`tv-jump`), pod nią ciemny pas z wynikiem, grą i ewentualnym nowym liderem, do tego konfetti. Dwóch lub trzech zwycięzców dostaje po własnym pasie koloru, większa drużyna stoi razem na `raised`; remis nie ma konfetti.
+Kilka wyników idzie po kolei, kolor przechodzi w kolor, a ostatni gaśnie w 400 ms. Punkty i pasek partii czekają pod spodem ze starym stanem i ruszają dopiero wtedy: osoby przejeżdżają na nowe miejsca w 600 ms, a kto awansował, podskakuje (`tv-hop`) i ma strzałkę `success` (po pierwszej partii od razu, bo zmienia się cały układ). Przy ciszy serwera zostają ostatnie dane z „Łączenie ponownie…”.
 Podsumowanie w telefonie: medal, mistrz 34 px, podium trzech pierwszych (pierwszy w środku i w akcencie, bo osoby nie mają kolorów; remis ma równe słupki), „Twój wynik”, tytuły i cała tabela. Impreza bez partii to jedno zdanie. Najpierw rosną słupki, potem wpada medal z nazwiskiem i konfetti; pokaz jest raz na imprezę w danym telefonie.
-Na TV to samo podium na pół ekranu, obok tytuły; nazwisko mistrza wpada z konfetti, gdy podium już stoi.
+Na TV to samo podium na pół ekranu, z postaciami w kolorach ze sceny i na tle tych samych świateł, obok tytuły; nazwisko mistrza wpada z konfetti, gdy podium już stoi.
 
 ### Postać gracza
 
@@ -345,7 +347,7 @@ Najcieńsza kreska ma 3 jednostki, żeby rysunek był czytelny przy 36 px. Czapk
 Edytor (`LookSheet.tsx`) to okno od dołu z lustrem w garderobie: osiem żarówek po bokach i cała postać, która podskakuje po każdym wyborze (`dot-hop`). W rogu lustra stoi „Losuj”, a po losowaniu po drugiej stronie „Cofnij”.
 Pod lustrem przewijany pasek dziewięciu części, każda z miniaturą tego, co mam teraz; wybrana jest wypełniona `fg`. Niżej nazwa wybranego wariantu i kafle 4 w rzędzie na tle `bg`.
 Kafel to zbliżenie samej części (`CLOSE`), bez rzeczy, które ją zasłaniają (`OVER`). Wybrany ma obrys `fg` i ptaszka. Przewijają się same kafle. Każde zamknięcie zapisuje wybór.
-Na podium osoby stoją na słupkach, pierwsza w akcencie. Na TV postacie są też w tabeli do 6 osób.
+Na podium osoby stoją na słupkach, pierwsza w akcencie. Na TV stoją na scenie, przy stołach i na ekranie wygranej.
 Rekwizyt, który coś znaczy w grze, wygrywa z własnym (`bare`). Gdzie rysunek nie może wskazać osoby (odsłona Anonimowych wyznań), postacie są jednakowe.
 
 ## 4. Stany

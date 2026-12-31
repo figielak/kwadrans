@@ -26,6 +26,16 @@ Jeszcze niezrobione, do osobnego zaplanowania.
 
 ## Wpisy
 
+### 2026-12-31 · Impreza · ekran TV
+
+**Ocena poprzedniego wyglądu: „bez klimatu imprezowego i taki dziwny”.** Użytkownik poprosił o własne postacie na telewizorze.
+
+- Jak było: cztery listy na brązowym tle (stoły, historia, kto z kim, punkty), postacie tylko w tabeli do 6 osób.
+- Wybór użytkownika: scena z podium i ludźmi, wygrana na cały ekran w kolorze zwycięzcy, ruch tylko przy zdarzeniach. Nie wybrał stołów na cały ekran ani starego układu w nowej oprawie.
+- Po obejrzeniu użytkownik poprosił o ten sam styl dla wyników „Kto z nas?” i „Tajnej misji”.
+- Do oceny: nowy wygląd na prawdziwym telewizorze.
+- Wniosek: ekran, na który patrzy cała grupa, ma pokazywać ludzi, a nie zestawienie danych.
+
 ### 2026-12-31 · Własna postać · decyzje przed projektem
 
 Odpowiedzi na pytania z gotowymi opcjami, a po obejrzeniu ocena.

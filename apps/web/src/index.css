@@ -779,6 +779,26 @@ html {
   }
 }
 
+/* Ekran TV: zwycięzca partii wskakuje spod dolnej krawędzi w światło reflektora. */
+@keyframes tv-jump {
+  from {
+    transform: translateY(110%);
+  }
+  55% {
+    transform: translateY(-9%) scale(0.97, 1.04);
+  }
+  80% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+}
+
+/* Ekran TV: kto awansował, podskakuje na nowym miejscu. */
+@keyframes tv-hop {
+  40% {
+    transform: translateY(-18%);
+  }
+}
+
 /* Klocki: pole zamkniętej linii błyska jasno, rośnie i znika; fala biegnie od klocka przez animation-delay. */
 @keyframes klocki-clear {
   30% {

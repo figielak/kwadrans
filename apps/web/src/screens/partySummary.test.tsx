@@ -72,7 +72,7 @@ describe("TV", () => {
     expect(showsAfter(null, tv())).toEqual([]);
     expect(showsAfter(tv(), tv())).toEqual([]);
     const next = tv({ matches: 3, last: [{ id: 3, gameId: "statki", players: played("Osoba 2", "Osoba 3"), agoMs: 0 }, { id: 2, gameId: "stoper", players: played("A", "B").map((row) => ({ ...row, place: 1 })), agoMs: 0 }, ...tv().last] });
-    expect(showsAfter(tv(), next)).toEqual([{ id: 2, title: "Remis", sub: "Stoper · A i B" }, { id: 3, title: "Osoba 2 wygrywa", sub: "Statki" }]);
+    expect(showsAfter(tv(), next)).toEqual([{ id: 2, title: "Remis", sub: "Stoper · A i B", winners: ["A", "B"], party: false }, { id: 3, title: "Osoba 2 wygrywa", sub: "Statki", winners: ["Osoba 2"], party: true }]);
   });
   test("tablica czeka z punktami, aż zejdzie ostatnie ogłoszenie; pierwsza partia nie czeka", () => {
     const result = (id: number) => ({ id, gameId: "statki", players: played("Osoba 2", "Osoba 3"), agoMs: 0 });
@@ -98,21 +98,26 @@ describe("TV", () => {
   test("zmiana samodzielnego lidera dopisuje się do ostatniego wyniku", () => {
     const standings = tvRows(4, 5).sort((a, b) => b.points - a.points);
     const last = [{ id: 2, gameId: "kapsle", players: played("Osoba 2", "Osoba 3", "Osoba 1").map((row, i) => ({ ...row, place: i < 2 ? 1 : 3 })), agoMs: 0 }, ...tv().last];
-    expect(showsAfter(tv(), tv({ standings, last }))).toEqual([{ id: 2, title: "Osoba 2 i Osoba 3 wygrywają", sub: "Kapsle", leader: "Osoba 2" }]);
+    expect(showsAfter(tv(), tv({ standings, last }))).toEqual([{ id: 2, title: "Osoba 2 i Osoba 3 wygrywają", sub: "Kapsle", winners: ["Osoba 2", "Osoba 3"], party: true, leader: "Osoba 2" }]);
     expect(showsAfter(tv(), tv({ standings: tvRows(4, 4), last }))[0].leader).toBeUndefined();
   });
-  test("przed pierwszą partią widać kod QR i kto gdzie siedzi, bez historii, par i miejsc", () => {
-    const t = text(renderToStaticMarkup(<TvScreen view={tv({ matches: 0, last: [], duels: [], standings: tvRows(0, 0), tables: [{ code: "ST0", gameId: "minigolf", phase: "playing", free: 5, elapsedMs: 0, players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }] }] })} silent={false} show={null} />));
-    for (const s of ["Na imprezie", "Zeskanuj", "ABCD", "Osoba 1 Minigolf", "Osoba 2 bez stołu", "wygrana 4 pkt"]) expect(t).toContain(s);
-    for (const s of ["Historia", "Kto z kim", "Punkty", "1. Osoba"]) expect(t).not.toContain(s);
+  test("przed pierwszą partią widać kod QR, gości i stoły, bez podium i ostatnich partii", () => {
+    const html = renderToStaticMarkup(<TvScreen view={tv({ matches: 0, last: [], duels: [], standings: tvRows(0, 0), tables: [{ code: "ST0", gameId: "minigolf", phase: "playing", free: 5, elapsedMs: 0, players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }] }] })} silent={false} show={null} />);
+    const t = text(html);
+    expect(html).toContain('aria-label="Na imprezie"');
+    for (const s of ["Zeskanuj", "ABCD", "Osoba 1", "Osoba 2", "Minigolf", "wygrana 4 pkt"]) expect(t).toContain(s);
+    for (const s of ["Ostatnie partie", "Podium"]) expect(html).not.toContain(s);
   });
-  test("im więcej stołów, tym krótsza historia", () => {
-    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n).rows)).toEqual([2, 5, 4, 3, 3, 2, 2]);
+  test("im więcej stołów, tym prostszy stół", () => {
+    expect([0, 1, 3, 4, 6, 9, 12].map((n) => tvLayout(n).tile)).toEqual(["seats", "seats", "seats", "heads", "heads", "line", "line"]);
   });
-  test("do dziesięciu osób cała tabela, dalej stoi piątka, a reszta idzie stronami", () => {
-    const list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
-    expect(tvPages(list(10))).toEqual({ fixed: list(10), pages: [] });
-    expect(tvPages(list(12))).toEqual({ fixed: [1, 2, 3, 4, 5], pages: [[6, 7, 8, 9, 10], [11, 12]] });
+  test("podium stoi, a reszta idzie stronami po dwanaście; bez punktów nie ma podium", () => {
+    const list = rows(...Array.from({ length: 30 }, (_, i) => 30 - i));
+    const { fixed, pages } = tvPages(list);
+    expect(fixed).toEqual(list.slice(0, 3));
+    expect(pages.map((page) => page.length)).toEqual([12, 12, 3]);
+    expect(pages.flat()).toEqual(list.slice(3));
+    expect(tvPages(rows(4, 1, 0)).fixed).toHaveLength(2);
   });
   test("kod QR: wzorzec odczytany niezależnym czytnikiem (jsQR), za długi adres nie daje kodu", () => {
     const rows = qrMatrix("https://games.figielak.dev/?kod=H7EF")!.map((row) => parseInt(row.map(Number).join(""), 2).toString(36));
@@ -122,14 +127,16 @@ describe("TV", () => {
   test("kiedy skończyła się partia", () => {
     expect([20_000, 60_000, 200_000, 3_900_000].map(ago)).toEqual(["przed chwilą", "1 min temu", "3 min temu", "1 h 5 min temu"]);
   });
-  test("ekran: kod, adres, wszystkie stoły, historia i pary", () => {
+  test("ekran: kod, adres, wszystkie stoły, podium i ostatnie partie", () => {
     const table = { gameId: "kapsle", phase: "playing" as const, players: [{ nick: "Ala", color: "#3b9eff", connected: true }], free: 5, elapsedMs: 60_000 };
     const t = text(renderToStaticMarkup(<TvScreen view={tv({ tables: Array.from({ length: 12 }, (_, i) => ({ ...table, code: `ST${i}` })) })} silent={false} show={null} />));
-    for (const s of ["ABCD", "localhost", "Osoba 1", "Historia", "3 min temu", "Kto z kim"]) expect(t).toContain(s);
+    for (const s of ["ABCD", "localhost", "Osoba 1", "Kapsle · 3 min temu"]) expect(t).toContain(s);
     expect(t.match(/Ala/g)).toHaveLength(12);
     expect(t).not.toContain("ST0");
     const alone = text(renderToStaticMarkup(<TvScreen view={tv()} silent={false} show={null} />));
-    for (const s of ["Jak zagrać", "Zeskanuj", "ABCD"]) expect(alone).toContain(s);
+    for (const s of ["Zeskanuj", "ABCD"]) expect(alone).toContain(s);
+    const win = showsAfter(tv(), tv({ last: [{ id: 2, gameId: "kapsle", players: played("Osoba 1", "Osoba 2"), agoMs: 0 }] }))[0];
+    expect(text(renderToStaticMarkup(<TvScreen view={tv()} silent={false} show={win} />))).toContain("Osoba 1 wygrywa");
     expect(text(renderToStaticMarkup(<TvScreen view={tv()} silent show={null} />))).toContain("Łączenie");
   });
 });

@@ -5,29 +5,31 @@ import { Bust } from "./Bust.tsx";
 import { hallCrowd, tableState } from "./hall.ts";
 
 /** Strój gościa na sali. Kolor gracza dostaje się dopiero przy stole, więc tu jest tylko ozdobą i stoi zawsze z nickiem. */
-const outfit = (id: MemberId) => MAFIA_COLORS[(id - 1) % MAFIA_COLORS.length];
+export const outfit = (id: MemberId) => MAFIA_COLORS[(id - 1) % MAFIA_COLORS.length];
 
 const [BLUE, , , VIOLET, , PINK] = PLAYER_COLORS;
 const beam = (at: string, color: string, percent: number) => `radial-gradient(70% 62% at ${at}, color-mix(in srgb, ${color} ${percent}%, transparent), transparent)`;
-/** Sznur wisi w trzech łukach (szerokość 360): w każdym siedem żarówek. */
-const BULBS = Array.from({ length: 21 }, (_, i) => {
+/** Sznur wisi w łukach po 120: na telefonie w trzech, na telewizorze w ośmiu, a w każdym jest siedem żarówek. */
+const bulbs = (arcs: number) => Array.from({ length: arcs * 7 }, (_, i) => {
   const t = ((i % 7) + 0.5) / 7;
   return { x: (Math.floor(i / 7) + t) * 120, y: 5 + 72 * t * (1 - t), color: PLAYER_COLORS[(i * 5 + Math.floor(i / 7)) % PLAYER_COLORS.length] };
 });
+const STRINGS = { phone: { arcs: 3, bulbs: bulbs(3) }, tv: { arcs: 8, bulbs: bulbs(8) } };
 
-/** Światła sali: trzy nieruchome plamy na ścianie i girlanda. `cheer` zmienia się, gdy ktoś wejdzie albo skończy się partia; żarówki zapalają się wtedy raz od nowa. */
-export function PartyLights({ cheer }: { cheer: string }) {
+/** Światła sali: trzy nieruchome plamy na ścianie i girlanda. `cheer` zmienia się, gdy ktoś wejdzie albo skończy się partia; żarówki zapalają się wtedy raz od nowa. `wide`: cała ściana telewizora. */
+export function PartyLights({ cheer, wide = false }: { cheer: string; wide?: boolean }) {
+  const { arcs, bulbs } = STRINGS[wide ? "tv" : "phone"];
   return (
-    <div className="pointer-events-none absolute top-0 left-1/2 -z-1 h-104 w-full max-w-md -translate-x-1/2 overflow-hidden" aria-hidden>
+    <div className={`pointer-events-none top-0 left-1/2 -z-1 w-full -translate-x-1/2 overflow-hidden ${wide ? "fixed h-full" : "absolute h-104 max-w-md"}`} aria-hidden>
       <div
         className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
         style={{ background: [beam("8% 0%", VIOLET, 46), beam("94% 6%", PINK, 38), beam("50% 58%", BLUE, 20)].join(", ") }}
       />
-      <svg viewBox="0 0 360 40" className="absolute inset-x-0 top-0 w-full">
-        <path d="M0 3 Q60 39 120 3 Q180 39 240 3 Q300 39 360 3" fill="none" className="stroke-bg" strokeWidth="2" />
+      <svg viewBox={`0 0 ${arcs * 120} 40`} className="absolute inset-x-0 top-0 w-full">
+        <path d={`M0 3 ${Array.from({ length: arcs }, (_, i) => `Q${i * 120 + 60} 39 ${(i + 1) * 120} 3`).join(" ")}`} fill="none" className="stroke-bg" strokeWidth="2" />
         <g key={cheer}>
-          {BULBS.map(({ x, y, color }, i) => (
-            <g key={x} className="origin-center animate-[stone-pop_0.35s_ease-out_backwards] [transform-box:fill-box]" style={{ animationDelay: `${i * 12}ms` }}>
+          {bulbs.map(({ x, y, color }, i) => (
+            <g key={x} className="origin-center animate-[stone-pop_0.35s_ease-out_backwards] [transform-box:fill-box]" style={{ animationDelay: `${(i * 252) / bulbs.length}ms` }}>
               <circle cx={x} cy={y + 4} r="9" fill={color} opacity="0.22" />
               <rect x={x - 1.75} y={y - 3} width="3.5" height="4" className="fill-bg" />
               <circle cx={x} cy={y + 4} r="4" fill={color} />

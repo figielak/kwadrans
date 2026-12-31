@@ -1,4 +1,4 @@
-import { lookOr, type PartySummary, type PartyTitle } from "@kwadrans/games";
+import { lookOr, type MemberId, type PartySummary, type PartyTitle } from "@kwadrans/games";
 import { Crown, GameController, HandFist, Handshake, type Icon, Medal, UsersThree } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Bust } from "./Bust.tsx";
@@ -27,8 +27,8 @@ export function useSummary(load: () => Promise<PartySummary | null>) {
   return { summary, failed };
 }
 
-/** Podium imprezy: słupki rosną od trzeciego miejsca. Osoby nie mają tu kolorów, więc wyróżnia się tylko pierwsze miejsce: na końcu akcentem, a w trakcie (`live`) samą koroną. `still`: słupki stoją od razu. */
-export function Podium({ standings, live, still, className = "" }: { standings: PartySummary["standings"]; live?: boolean; still?: boolean; className?: string }) {
+/** Podium imprezy: słupki rosną od trzeciego miejsca. Osoby nie mają tu kolorów, więc wyróżnia się tylko pierwsze miejsce: na końcu akcentem, a w trakcie (`live`) samą koroną. `still`: słupki stoją od razu. `color`: kolory postaci na TV, te same co przez całą imprezę. */
+export function Podium({ standings, live, still, color, className = "" }: { standings: PartySummary["standings"]; live?: boolean; still?: boolean; color?: (id: MemberId) => string; className?: string }) {
   return (
     <ol className={`flex items-end justify-center gap-2 ${className}`} aria-label="Podium">
       {podium(standings).map(({ row, height }) => {
@@ -38,7 +38,7 @@ export function Podium({ standings, live, still, className = "" }: { standings: 
             <span className={`w-full truncate text-center text-sm ${first ? "font-bold" : ""}`}>{row.nick}</span>
             {/* Osoby stoją na słupkach. Korona wisi obok głowy, żeby nie zasłaniała czapki. */}
             <span className="relative -mb-1 flex h-[26%] shrink-0 justify-center">
-              <Bust look={lookOr(row.look, row.nick)} color={first ? "var(--color-accent)" : "var(--color-fg-muted)"} className="h-full w-auto" />
+              <Bust look={lookOr(row.look, row.nick)} color={color?.(row.id) ?? (first ? "var(--color-accent)" : "var(--color-fg-muted)")} className="h-full w-auto" />
               {live && first && <Crown size={18} weight="fill" className="absolute -top-1 -right-3 text-gold" aria-hidden />}
             </span>
             <span
