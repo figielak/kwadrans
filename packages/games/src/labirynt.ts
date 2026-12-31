@@ -86,6 +86,9 @@ function distances(size: number, walls: Set<string>, side: Side) {
   return dist;
 }
 
+/** Ile kroków ma każde pole do celu gracza `seat`, wiersz po wierszu. */
+export const stepsToGoal = (state: Pick<State, "size" | "walls" | "sides">, seat: number) => distances(state.size, wallSet(state.walls), state.sides[seat]);
+
 /** Pola, na które pionek gracza `seat` może teraz stanąć (z przeskokami). */
 export function pawnMoves(state: State, seat: number): Cell[] {
   const { size, pawns } = state;

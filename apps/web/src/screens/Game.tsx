@@ -54,6 +54,8 @@ interface Props {
   dropped: boolean;
   send: Send;
   onLeave: () => void;
+  /** Napis zamiast „Wyjdź” po partii w demie: stamtąd idzie się grać ze znajomymi. */
+  leaveLabel?: string;
 }
 
 /**
@@ -92,7 +94,7 @@ const MAIN_SCORE: Record<string, (view: unknown, id: string) => number> = {
 /** Gry, w których wynik w trakcie partii stoi przy kropkach graczy w nagłówku zamiast osobnego rzędu pod nim (22-05, D01). */
 const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigolf", "wyscig-kurczakow", "poprawka", "czolko", "anonimowe-wyznania", "ranking-znajomych", "piec-sekund", "bez-filtra"]);
 
-export function Game({ room, view, me, dropped, send, onLeave }: Props) {
+export function Game({ room, view, me, dropped, send, onLeave, leaveLabel }: Props) {
   const game = view.game!;
   const teamResult = !!game.result?.winners;
   const def = GAMES[view.gameId!];
@@ -312,8 +314,18 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   }, [voting]);
 
   // Gra solo ma własne „Wyjdź” nad nagłówkiem.
-  const canExit = view.phase === "playing" && !view.solo;
-  const exitButton = canExit && <ExitButton view={view} me={me} send={send} onLeave={onLeave} />;
+  // Demo z botami: jeden gracz, ale kilka miejsc przy stole. Wyjście to ikona jak w pokoju, bez pytania, bo nikt nie zostaje sam.
+  const withBots = view.solo && view.seats.length > 1;
+  const canExit = view.phase === "playing" && (!view.solo || withBots);
+  const exit = (landscape = false) =>
+    withBots ? (
+      <button type="button" className="btn-icon" aria-label="Wyjdź z dema" onClick={onLeave}>
+        <SignOut size={24} aria-hidden />
+      </button>
+    ) : (
+      <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape={landscape} />
+    );
+  const exitButton = canExit && exit();
 
   if (voting && def.id !== "kampus-tour") {
     return (
@@ -337,7 +349,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             <div className="flex items-center">
               {/* Karta „Jak grać” jak w innych grach (W11), obrócona razem z planszą. */}
               <RulesButton gameId={def.id} landscape onOpen={() => send("howTo", { gameId: def.id })} />
-              <ExitButton view={view} me={me} send={send} onLeave={onLeave} landscape />
+              {exit(true)}
               {reactable && (
                 <div className="flex py-3">
                   <ReactionToggle onReact={react} quick={quickStore} />
@@ -366,7 +378,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         onMove={(move) => send("move", move)}
         onMoment={suggest}
         timer={view.phase === "playing" && <Countdown game={game} total={def.turnSeconds} color={turnColor} />}
-        actions={view.phase === "over" && <div className="flex w-full flex-wrap gap-2"><OverActions view={view} me={me} send={send} stacked /></div>}
+        actions={view.phase === "over" && <div className="flex w-full flex-wrap gap-2"><OverActions view={view} me={me} send={send} onLeave={onLeave} leaveLabel={leaveLabel} stacked /></div>}
         voting={voting}
         reason={kampusReason(game.view as KampusTourView, !game.result?.winner)}
         hero={hero && <ResultHero hero={hero} me={me} nick={nick} color={colorOf} rowsOnly pop={winPop} />}
@@ -591,7 +603,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         <Moment store={momentStore} color={colorOf} />
         <ReactionLayer store={reactionStore} nick={nick} color={colorOf} />
         {/* Gra solo nie ma lobby, więc z trwającej partii wychodzi się prosto na ekran główny. */}
-        {view.solo && view.phase === "playing" && (
+        {view.solo && !withBots && view.phase === "playing" && (
           <button type="button" className="tap -my-2 -ml-2 flex min-h-12 items-center gap-1.5 self-start px-2 text-sm text-fg-muted" onClick={onLeave}>
             <ArrowLeft size={16} weight="bold" aria-hidden />
             Wyjdź
@@ -961,7 +973,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         {view.phase === "over" && (
           <StickyBar className="z-10 mt-auto">
             <div className="flex w-full flex-wrap gap-2">
-              {t && !tournamentOver ? <NextActions view={view} me={me} send={send} countdown={<Countdown game={game} />} /> : <OverActions view={view} me={me} send={send} onLeave={onLeave} />}
+              {t && !tournamentOver ? <NextActions view={view} me={me} send={send} countdown={<Countdown game={game} />} /> : <OverActions view={view} me={me} send={send} onLeave={onLeave} leaveLabel={leaveLabel} />}
             </div>
           </StickyBar>
         )}
@@ -1113,14 +1125,14 @@ const SMALL_ACTION = "tap flex min-w-0 flex-1 items-center justify-center gap-1.
  * „Inna gra” otwiera głosowanie na 3 gry; w jego trakcie rewanż znika, a karty zajmują jego miejsce.
  * `stacked`: wąska kolumna z boku poziomego okna Kampus Tour, akcje jedna pod drugą.
  */
-export function OverActions({ view, me, send, onLeave, stacked = false }: { view: RoomView; me: string; send: Send; onLeave?: () => void; stacked?: boolean }) {
+export function OverActions({ view, me, send, onLeave, leaveLabel, stacked = false }: { view: RoomView; me: string; send: Send; onLeave?: () => void; leaveLabel?: string; stacked?: boolean }) {
   // Gra solo z ekranu głównego nie ma lobby ani rywali: gramy jeszcze raz albo wracamy na start.
   if (view.solo) {
     return (
       <>
         <button type="button" className="btn btn-ghost" onClick={onLeave}>
-          <SignOut size={18} weight="bold" aria-hidden />
-          Wyjdź
+          {leaveLabel ? <UsersThree size={18} weight="bold" aria-hidden /> : <SignOut size={18} weight="bold" aria-hidden />}
+          {leaveLabel ?? "Wyjdź"}
         </button>
         <button type="button" className="btn btn-primary flex-1" onClick={() => send("rematch")}>
           <ArrowCounterClockwise size={18} weight="bold" aria-hidden />

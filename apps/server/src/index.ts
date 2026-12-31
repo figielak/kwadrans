@@ -105,8 +105,8 @@ const server = new Server({
     app.get("/gry", (_req, res) => {
       res.sendFile(`${webDist}/gry/index.html`);
     });
-    // Ukryty raport i ekran imprezy na telewizor to ten sam frontend; bez linku z aplikacji i bez indeksowania.
-    app.get(["/statystyki", "/impreza/:code"], (_req, res) => {
+    // Ukryty raport, ekran imprezy na telewizor i dema gier to ten sam frontend; bez linku z aplikacji i bez indeksowania.
+    app.get(["/statystyki", "/impreza/:code", "/demo/:id"], (_req, res) => {
       res.set("X-Robots-Tag", "noindex").sendFile(`${webDist}/index.html`);
     });
   },
