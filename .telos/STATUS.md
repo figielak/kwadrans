@@ -1,11 +1,11 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 40-bez-konca-partii
+Phase: 45-wlasna-postac
 Task: none
-Next: /telos:plan 40
+Next: 45-01 Look format: failing tests, then rules
 Blockers: none
-Awaiting user: none
+Awaiting user: 44-05
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
 
 ## Carry-over
