@@ -4,6 +4,17 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.15.0",
+    title: "Impreza: sala i duży stół",
+    date: "2026-12-31",
+    changes: [
+      "Na Imprezie jest jeden duży stół dla 15 osób. Najpierw siadacie, a potem gospodarz wybiera grę, np. Tajniaków albo Mafię",
+      "Po partii gospodarz dotyka „Inna gra” i wszyscy wracają do wyboru gry, bez wracania na salę",
+      "Przy każdej grze widać, ilu osób brakuje albo ile będzie oglądać. Goście mogą zaznaczyć, w co chcą zagrać",
+      "Na sali wisi girlanda, a goście stoją jako postacie. Lider ma koronę",
+    ],
+  },
+  {
     version: "2.14.0",
     title: "Wyjście nie kończy gry",
     date: "2026-12-31",
