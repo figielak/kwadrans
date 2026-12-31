@@ -1,8 +1,8 @@
-import { GAMES, LARGE_GAME_IDS, LARGE_SEATS, lookOr, MAFIA_COLORS, type MemberId, type PartyPerson, type PartyRoom, PLAYER_COLORS } from "@kwadrans/games";
-import { CaretRight, Crown } from "@phosphor-icons/react";
+import { LARGE_SEATS, lookOr, MAFIA_COLORS, type MemberId, type PartyPerson, type PartyRoom, PLAYER_COLORS } from "@kwadrans/games";
+import { Crown } from "@phosphor-icons/react";
+import { PARTY_TABLE } from "../games/colors.ts";
 import { Bust } from "./Bust.tsx";
 import { hallCrowd, tableState } from "./hall.ts";
-import { GameScene } from "./scenes.tsx";
 
 /** Strój gościa na sali. Kolor gracza dostaje się dopiero przy stole, więc tu jest tylko ozdobą i stoi zawsze z nickiem. */
 const outfit = (id: MemberId) => MAFIA_COLORS[(id - 1) % MAFIA_COLORS.length];
@@ -72,71 +72,62 @@ export function Crowd({ people, me, leader, isNew, onPick, onMore }: { people: P
   );
 }
 
+/** Miejsca dookoła owalu (328×312) w równych odstępach po obwodzie, w kolejności siadania: od środka tylnego rzędu na przemian w obie strony, więc ekipa siedzi razem. */
+const ROOM = { width: 328, height: 312 };
+const SPOTS = (() => {
+  const at = (t: number) => ({ x: ROOM.width / 2 + 136 * Math.sin(t), y: ROOM.height / 2 - 126 * Math.cos(t) });
+  const path = Array.from({ length: 721 }, (_, i) => at((i * Math.PI) / 360));
+  const run = path.map(() => 0);
+  for (let i = 1; i < path.length; i++) run[i] = run[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+  const ring = Array.from({ length: LARGE_SEATS }, (_, i) => path[run.findIndex((d) => d >= (run[720] * i) / LARGE_SEATS)]);
+  return ring.map((_, i) => ring[(i % 2 ? (i + 1) / 2 : LARGE_SEATS - i / 2) % LARGE_SEATS]);
+})();
+
 /**
- * Duży stół widziany od przodu: ludzie siedzą za blatem, a blat mówi, w co grają i co zrobi dotknięcie.
- * Bez `table` nikt przy nim nie siedzi: puste krzesła i trzy gry do wyboru.
+ * Duży stół: owalny blat, a dookoła piętnaście miejsc. Kto usiadł, siedzi tam z nickiem, wolne miejsce to stołek; miejsca są stałe, więc dosiadanie nikogo nie przesuwa.
+ * Bez `table` nikt przy nim jeszcze nie siedzi.
  */
-export function BigTableTile({ table, people, arrived, disabled, onSit }: { table?: PartyRoom; people: PartyPerson[]; arrived?: boolean; disabled: boolean; onSit: () => void }) {
+export function BigTableTile({ table, people, arrived, isNew, disabled, onSit }: { table?: PartyRoom; people: PartyPerson[]; arrived?: boolean; isNew?: (nick: string) => boolean; disabled: boolean; onSit: () => void }) {
   const state = table && tableState(table);
   const looks = new Map(people.map((p) => [p.nick, p.look]));
   const seated = table?.players ?? [];
-  const rows = seated.length > 7 ? [seated.slice(0, Math.ceil(seated.length / 2)), seated.slice(Math.ceil(seated.length / 2))] : [seated];
   const title = state?.title ?? "Duży stół";
-  const note = state?.note ?? `Dla 4-${LARGE_SEATS} osób, grę wybieracie przy stole`;
+  const note = state?.note ?? `4-${LARGE_SEATS} osób`;
+  const action = state?.action ?? "Zajmij miejsce";
   const open = !state || state.open;
   return (
     <button
       type="button"
       data-spot={table ? `stol-${table.code}` : "duzy-stol"}
-      aria-label={[title, seated.map((p) => p.nick).join(", "), note, state?.action ?? "Usiądź pierwszy"].filter(Boolean).join(", ")}
-      className={`flex w-full flex-col text-left press ${arrived ? "animate-[row-in_0.22s_var(--ease-settle)]" : ""} ${disabled ? "opacity-60" : ""}`}
+      aria-label={[title, seated.map((p) => p.nick).join(", "), note, action].filter(Boolean).join(", ")}
+      className={`relative mx-auto block aspect-[328/312] w-full max-w-96 press ${arrived ? "animate-[row-in_0.22s_var(--ease-settle)]" : ""} ${disabled ? "opacity-60" : ""}`}
       disabled={disabled || !open}
       onClick={onSit}
     >
-      <span className="-mb-3 flex w-full flex-col items-center px-3">
-        {seated.length === 0 ? (
-          <span className="flex w-full justify-center gap-1.5">
-            {Array.from({ length: 7 }, (_, i) => <span key={i} data-seat="free" className="h-9 min-w-0 flex-1 rounded-t-chip border-[1.5px] border-b-0 border-dashed border-line-2" />)}
-          </span>
-        ) : (
-          rows.map((row, i) => (
-            <span key={i} className={`flex w-full justify-center ${i ? "-mt-4" : ""}`}>
-              {row.map((p) => (
-                <span key={p.nick} data-seat="taken" className={`max-w-14 min-w-0 flex-1 ${p.connected ? "" : "opacity-40"}`}>
-                  <Bust look={lookOr(looks.get(p.nick), p.nick)} color={p.color} className="w-full" />
-                </span>
-              ))}
-            </span>
-          ))
-        )}
-      </span>
-      <svg viewBox="0 0 328 22" preserveAspectRatio="none" className="relative -mb-px h-5.5 w-full" aria-hidden>
-        <path d="M0 22 Q4 9 30 7 Q164 -5 298 7 Q324 9 328 22 Z" className="fill-raised" />
-        <path d="M3 15 Q8 9 30 7 Q164 -5 298 7 Q320 9 325 15" fill="none" className="stroke-accent" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <svg viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} className="absolute inset-0 size-full" aria-hidden>
+        <ellipse cx="164" cy="166" rx="104" ry="86" fill={PARTY_TABLE.edge} />
+        <ellipse cx="164" cy="156" rx="104" ry="86" fill={PARTY_TABLE.top} />
+        <ellipse cx="164" cy="156" rx="95" ry="77.5" fill="none" stroke={PARTY_TABLE.edge} strokeWidth="1.5" />
       </svg>
-      <span className="relative flex flex-col gap-3 rounded-b-sheet bg-raised px-4 pt-1 pb-4">
-        <span className="flex items-center gap-3">
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[26px] leading-tight font-extrabold tracking-[-0.03em]">{title}</span>
-            <span className={`text-[13px] leading-snug ${table?.phase === "playing" ? "font-semibold text-accent" : "text-fg-muted"}`}>{note}</span>
-            {seated.length > 0 && <span className="line-clamp-2 text-[13px] leading-snug">{seated.map((p) => p.nick).join(", ")}</span>}
-          </span>
-          {table?.gameId && <GameScene id={table.gameId} className="w-20 shrink-0" />}
-        </span>
-        {!table?.gameId && (
-          <span className="grid grid-cols-3 gap-2">
-            {LARGE_GAME_IDS.map((id) => (
-              <span key={id} className="flex min-w-0 flex-col gap-1">
-                <GameScene id={id} />
-                <span className="text-xs leading-tight font-semibold">{GAMES[id].name}</span>
+      {SPOTS.map(({ x, y }, i) => {
+        const p = seated[i];
+        return (
+          <span key={i} data-seat={p ? "taken" : "free"} className="absolute flex w-[17%] -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${(x / ROOM.width) * 100}%`, top: `${(y / ROOM.height) * 100}%` }}>
+            {p ? (
+              <span className={`flex w-full flex-col items-center ${isNew?.(p.nick) ? "animate-[stone-pop_0.35s_ease-out]" : ""} ${p.connected ? "" : "opacity-40"}`}>
+                <Bust look={lookOr(looks.get(p.nick), p.nick)} color={p.color} className="w-11" />
+                <span className="max-w-full truncate rounded-pip bg-bg px-1 text-[11px] leading-4 font-bold">{p.nick}</span>
               </span>
-            ))}
+            ) : (
+              <span className="size-7 rounded-full border border-line-2 bg-raised" />
+            )}
           </span>
-        )}
-        <span className={`flex items-center justify-between gap-2 text-[15px] font-bold ${open ? "" : "text-fg-muted"}`}>
-          {state?.action ?? "Usiądź i zbierz ludzi"}
-          {open && <CaretRight size={18} weight="bold" className="text-accent" aria-hidden />}
-        </span>
+        );
+      })}
+      <span className="absolute inset-x-[27%] top-1/2 flex -translate-y-1/2 flex-col items-center text-center">
+        <span className="text-2xl leading-none font-extrabold tracking-[-0.03em] text-balance">{title}</span>
+        <span className="pt-1 text-[13px] leading-tight font-semibold">{note}</span>
+        <span className={`mt-2.5 rounded-full px-4 text-[15px] leading-10 font-bold whitespace-nowrap ${open ? "bg-fg text-bg" : ""}`}>{action}</span>
       </span>
     </button>
   );

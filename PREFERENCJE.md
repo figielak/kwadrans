@@ -46,6 +46,8 @@ Odpowiedzi na pytania z gotowymi opcjami, a po obejrzeniu ocena.
 - Wybór użytkownika: jeden wspólny duży stół, przy którym zmienia się grę, oraz sala z ludźmi i światłami. Nie wybrał wersji z ciągłym ruchem.
 - Ocena nowego: siła świateł i girlandy jest w porządku („światła są ok”). Inny kolor postaci na sali niż przy stole nie przeszkadza.
 - Decyzja: „Inna gra” przy dużym stole zostaje tylko u gospodarza.
+- Pierwszy kafel dużego stołu (brązowa karta z głowami na górze i trzema obrazkami gier): „to mi się nie podoba”. Wybrany zamiennik: prawdziwy owalny stół z ludźmi dookoła.
+- Wniosek: przedmiot z życia rysować tak, żeby było widać, czym jest, a nie doklejać ozdób do zwykłej karty.
 - Do oceny: jak to działa na prawdziwej imprezie.
 - Wniosek: grupa siada raz, a aplikacja zmienia grę. Zbieranie ludzi od nowa męczy bardziej niż dodatkowy ekran.
 

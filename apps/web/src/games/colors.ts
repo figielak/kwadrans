@@ -134,3 +134,6 @@ export const TAJNIACY_COVERS = { red: "#b5403a", blue: "#2c6ca6", neutral: "#756
 
 /** 5 sekund: zabawkowy plastik i stal wieżyczki z kulkami, z przodu i z tyłu spirali. */
 export const WIEZYCZKA = { front: "#f4a62a", back: "#80511b", steel: "#d9dde0", shade: "#7d848a" };
+
+/** Drewniany blat dużego stołu na sali imprezy i jego grubość; tekst na blacie jest w `fg`. */
+export const PARTY_TABLE = { top: "#6b4128", edge: "#3f2516" };

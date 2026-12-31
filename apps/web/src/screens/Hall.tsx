@@ -125,7 +125,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
           <Crowd people={view.people} me={view.me} leader={leaders} isNew={fresh.isNew} onPick={pick} onMore={showEveryone} />
           {(!alone || large.all.length > 0) && (
             <section className="flex flex-col gap-2" aria-label="Duży stół">
-              {large.all.map((table) => <BigTableTile key={table.code} table={table} people={view.people} arrived={arrived.has(table.code)} disabled={busy} onSit={() => settled() && sit(table.code)} />)}
+              {large.all.map((table) => <BigTableTile key={table.code} table={table} people={view.people} arrived={arrived.has(table.code)} isNew={(nick) => arrived.has(seatKey(table.code, nick))} disabled={busy} onSit={() => settled() && sit(table.code)} />)}
               {large.all.length === 0 && <BigTableTile people={view.people} disabled={busy || crowded} onSit={() => settled() && sit(undefined, undefined, true)} />}
               {/* Pierwszy stół już gra albo jest pełny, a na sali może czekać druga grupa. */}
               {large.all.length > 0 && !large.gathering && (

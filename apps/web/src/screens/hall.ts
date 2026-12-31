@@ -9,7 +9,7 @@ export function tableState({ gameId, phase, free, elapsedMs, phone, large, playe
   const title = (gameId && GAMES[gameId]?.name) || (large ? "Duży stół" : "Wybierają grę");
   const minutes = Math.floor((elapsedMs ?? 0) / 60_000);
   const playing = phase === "playing";
-  const note = playing ? `Grają od ${minutes ? `${minutes} min` : "chwili"}` : free === 0 ? "Komplet" : large ? `${players.length} z ${LARGE_SEATS} miejsc zajęte` : freeNote(free);
+  const note = playing ? `Grają od ${minutes ? `${minutes} min` : "chwili"}` : free === 0 ? "Komplet" : large ? `${players.length} z ${LARGE_SEATS} osób` : freeNote(free);
   return { title, note, action: phone ? "Jeden telefon" : free === 0 ? "Pełny" : playing ? "Oglądaj" : "Dosiądź się", open: free > 0 };
 }
 

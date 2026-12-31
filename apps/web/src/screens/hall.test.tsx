@@ -63,7 +63,7 @@ describe("stół na sali", () => {
     expect(largeTables([plays]).gathering).toBeUndefined();
     expect(largeTables([large({ free: 0 })]).gathering).toBeUndefined();
     expect(hallGroups([plays, waits])).toEqual({ sit: [], busy: [] });
-    expect(tableState(waits)).toEqual({ title: "Duży stół", note: "1 z 15 miejsc zajęte", action: "Dosiądź się", open: true });
+    expect(tableState(waits)).toEqual({ title: "Duży stół", note: "1 z 15 osób", action: "Dosiądź się", open: true });
   });
   test("koniec imprezy mówi, ile partii przepadnie", () => {
     const playing = table({ phase: "playing" });
@@ -117,8 +117,8 @@ describe("moje miejsce w nagłówku", () => {
 describe("ekran", () => {
   test("stół ma krzesło na każde miejsce, a grupy stoją w kolejności", () => {
     const html = render(view(5, [table({ code: "PLAY", phase: "playing", elapsedMs: 60_000 }), table({ code: "SIT", players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }, { nick: "Osoba 2", color: "#ffc53d", connected: false }], free: 4 })], { matches: 1 }));
-    // Cztery przy małym stole i siedem pustych krzeseł dużego.
-    expect(html.match(/data-seat="free"/g)).toHaveLength(4 + 7);
+    // Cztery przy małym stole i piętnaście wolnych przy dużym.
+    expect(html.match(/data-seat="free"/g)).toHaveLength(4 + 15);
     expect(html.match(/data-seat="taken"/g)).toHaveLength(2);
     // Obecny ma krzesło w swoim kolorze, rozłączony sam obrys.
     expect(html).toMatch(/data-seat="taken"[^>]*background-color:#3b9eff[^>]*>Osoba 1/);
@@ -143,7 +143,7 @@ describe("ekran", () => {
     expect(render(view(1)).match(/data-seat="free"/g)).toHaveLength(6);
     const html = render(view(4));
     expect(html.match(/data-spot="duzy-stol"/g)).toHaveLength(1);
-    for (const s of ["Duży stół", "Tajniacy", "Mafia", "Usiądź i zbierz ludzi"]) expect(text(html)).toContain(s);
+    for (const s of ["Duży stół", "4-15 osób", "Zajmij miejsce"]) expect(text(html)).toContain(s);
   });
   test("do zbierającego się dużego stołu się dosiadasz, a drugi można otworzyć dopiero, gdy pierwszy gra", () => {
     const large = table({ code: "DUZY", large: true, gameId: null, free: 13, players: ["Osoba 1", "Osoba 2"].map((nick) => ({ nick, color: "#3b9eff", connected: true })) });
@@ -151,6 +151,7 @@ describe("ekran", () => {
     expect(html).toContain('data-spot="stol-DUZY"');
     expect(html).not.toContain('data-spot="duzy-stol"');
     expect(html.match(/data-seat="taken"/g)).toHaveLength(2);
+    expect(html.match(/data-seat="free"/g)).toHaveLength(13);
     expect(text(html)).toContain("Dosiądź się");
     const playing = render(view(5, [{ ...large, gameId: "mafia", phase: "playing", elapsedMs: 60_000 }]));
     expect(playing.indexOf('data-spot="stol-DUZY"')).toBeLessThan(playing.indexOf('data-spot="duzy-stol"'));
