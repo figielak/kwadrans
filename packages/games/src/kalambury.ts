@@ -71,30 +71,60 @@ export interface State {
   ready: PlayerId[];
   roundScores: Record<PlayerId, number>;
   totals: Record<PlayerId, number>;
+  /** Kto wyszedł z partii: nie zgaduje, nie rysuje i nikt na niego nie czeka. */
+  gone?: PlayerId[];
+  /** Ile kolejek przepadło przez wyjścia; `round` liczy je dalej, bo wskazuje rysującego i hasła. */
+  skipped?: number;
+  /** Rysujący wyszedł w trakcie rysowania: runda bez punktów. */
+  broken?: true;
 }
 
-export type View = Omit<State, "words"> & {
+/** `round` i `rounds` w widoku liczą tylko rundy, które się odbywają. */
+export type View = Omit<State, "words" | "skipped"> & {
   /** Hasła do wyboru, tylko u rysującego w fazie wyboru. */
   choices: string[];
   /** Hasło z literami zamienionymi na „_” (dla zgadujących). */
   hint: string;
 };
 
-const guessers = (s: State) => s.players.filter((p) => p !== s.drawer && !s.guessed.includes(p) && !s.passed.includes(p));
+const isGone = (s: State, player: PlayerId) => s.gone?.includes(player) ?? false;
+const present = (s: State) => s.players.filter((p) => !isGone(s, p));
+const guessers = (s: State) => present(s).filter((p) => p !== s.drawer && !s.guessed.includes(p) && !s.passed.includes(p));
+const drawerOf = (s: State, round: number) => s.players[round % s.players.length];
+/** Kolejki po bieżącej, w których rysujący jest obecny. */
+const ahead = (s: State) => Array.from({ length: s.rounds - s.round - 1 }, (_, i) => s.round + 1 + i).filter((r) => !isGone(s, drawerOf(s, r)));
 const points = (s: State) => s.strokes.reduce((n, stroke) => n + stroke.points.length / 2, 0);
 
-function newRound(state: State, round: number): State {
-  const drawer = state.players[round % state.players.length];
+function newRound({ broken: _, ...state }: State, round: number): State {
+  const drawer = drawerOf(state, round);
   return { ...state, round, phase: "choose", drawer, word: "", strokes: [], cleared: [], half: 0, revealed: [], chat: [], guessed: [], passed: [], ready: [], roundScores: {} };
 }
 
-/** Koniec rysowania: punkty rundy, potem odsłona albo koniec partii. */
+/** Następna kolejka obecnej osoby; każda kolejka mija raz, więc powroty nie wydłużają partii. */
+function advance(s: State): State {
+  const [round] = ahead(s);
+  if (round === undefined) return { ...s, phase: "over" };
+  // Runda porzucona przy wyborze hasła też się nie odbyła.
+  const skipped = round - s.round - (s.phase === "choose" ? 0 : 1);
+  return newRound(skipped ? { ...s, skipped: (s.skipped ?? 0) + skipped } : s, round);
+}
+
+/** Koniec rysowania: punkty rundy (bez nich, gdy wyszedł rysujący), potem odsłona albo koniec partii. */
 function score(s: State): State {
   const roundScores = Object.fromEntries(s.players.map((p) => [p, 0]));
-  s.guessed.forEach((p, i) => (roundScores[p] = GUESS_POINTS[i]));
-  roundScores[s.drawer] = DRAWER_POINTS * s.guessed.length;
+  if (!s.broken) {
+    s.guessed.forEach((p, i) => (roundScores[p] = GUESS_POINTS[i]));
+    roundScores[s.drawer] = DRAWER_POINTS * s.guessed.length;
+  }
   const totals = Object.fromEntries(s.players.map((p) => [p, s.totals[p] + roundScores[p]]));
-  return { ...s, roundScores, totals, phase: s.round === s.rounds - 1 ? "over" : "reveal" };
+  return { ...s, roundScores, totals, phase: ahead(s).length ? "reveal" : "over" };
+}
+
+/** Dalej, gdy bieżącą fazę skończyli wszyscy obecni. */
+function settle(s: State): State {
+  if (s.phase === "draw" && guessers(s).length === 0) return score(s);
+  if (s.phase === "reveal" && present(s).every((p) => s.ready.includes(p))) return advance(s);
+  return s;
 }
 
 const coord = z.number().int().min(0).max(SIDE);
@@ -125,7 +155,7 @@ export const kalambury: GameDefinition<State, Move> = {
   },
 
   validateMove: (s, player, move, context = { source: "client" }) => {
-    if (!s.players.includes(player)) return false;
+    if (!present(s).includes(player)) return false;
     const drawing = s.phase === "draw" && player === s.drawer;
     switch (move.type) {
       case "choose":
@@ -186,21 +216,30 @@ export const kalambury: GameDefinition<State, Move> = {
             : hit
               ? { ...s, guessed: [...s.guessed, player] }
               : { ...s, chat: [...s.chat, { player, text: move.text.trim() }] };
-        return guessers(next).length === 0 ? score(next) : next;
+        return settle(next);
       }
-      case "next": {
-        const ready = [...s.ready, player];
-        return ready.length === s.players.length ? newRound(s, s.round + 1) : { ...s, ready };
-      }
+      case "next":
+        return settle({ ...s, ready: [...s.ready, player] });
     }
   },
 
+  leave: (state, player) => {
+    const s = { ...state, gone: [...(state.gone ?? []), player] };
+    // Przed wyborem hasła nie ma czego odsłaniać, więc od razu wybiera następna osoba.
+    if (player === s.drawer && s.phase === "choose") return advance(s);
+    if (player === s.drawer && s.phase === "draw") return score({ ...s, broken: true });
+    return settle(s);
+  },
+  rejoin: (s, player) => ({ ...s, gone: (s.gone ?? []).filter((p) => p !== player) }),
+
   // Lista haseł nie wychodzi z serwera. Hasło rundy zna tylko rysujący, dopóki trwa wybór i rysowanie.
   playerView: (s, player): View => {
-    const { words, ...rest } = s;
+    const { words, skipped = 0, ...rest } = s;
     const secret = (s.phase === "choose" || s.phase === "draw") && player !== s.drawer;
     return {
       ...rest,
+      round: s.round - skipped,
+      rounds: s.round - skipped + 1 + ahead(s).length,
       word: secret ? "" : s.word,
       cleared: player === s.drawer ? s.cleared : [],
       hint: [...s.word].map((c, i) => (c === " " || s.revealed.includes(i) ? c : "_")).join(""),
@@ -214,7 +253,7 @@ export const kalambury: GameDefinition<State, Move> = {
   waitingFor: (s) => {
     if (s.phase === "choose") return [s.drawer];
     if (s.phase === "draw") return s.half === 0 ? [s.drawer] : guessers(s);
-    if (s.phase === "reveal") return s.players.filter((p) => !s.ready.includes(p));
+    if (s.phase === "reveal") return present(s).filter((p) => !s.ready.includes(p));
     return [];
   },
 
