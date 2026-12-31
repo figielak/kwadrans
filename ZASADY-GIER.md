@@ -2429,7 +2429,7 @@ Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z naz
 
 ## 25. Pod przykrywką (`pod-przykrywka`)
 
-Gra słowna dla 4-15 osób, każda na swoim telefonie. Większość dostaje jedno słowo, agenci drugie, inne, ale z czymś wspólnym. Nikt nie wie, po której jest stronie. Telefon rozdaje słowa, pilnuje kolejki i liczy głosy, a skojarzenia i rozmowa idą na głos.
+Gra słowna dla 4-15 osób, każda na swoim telefonie. Większość dostaje jedno słowo, agenci drugie, inne, ale z czymś wspólnym. Każdy zna swoją stronę, ale nie cudze: agenci udają, a po odpadnięciu mogą jeszcze zgadnąć słowo większości. Telefon rozdaje słowa, pilnuje kolejki i liczy głosy, a skojarzenia i rozmowa idą na głos.
 Gra się wyłącznie przy osobnym stole na Imprezie, tak jak w Mafię: nie ma jej w zwykłym pokoju, przy zwykłym stole, w głosowaniu, linku `/?gra=` ani w seriach. Oglądający też zajmują miejsca z 15.
 
 ### Składy i słowa
@@ -2442,7 +2442,7 @@ Gra się wyłącznie przy osobnym stole na Imprezie, tak jak w Mafię: nie ma je
 
 - Tryby: `klasyczny` (domyślny) i `pusty`. Pusty zastępuje jednego agenta i działa od 7 osób (`BLANK_FROM`); przy mniejszej liczbie partia toczy się jak klasyczna.
 - Serwer losuje parę słów z `PAIRS` w `pod-przykrywka-dane.ts` (co najmniej 60). Słowa z pary to różne rzeczy z jedną lub dwiema wspólnymi cechami (np. Kawa i Piwo, Jeż i Kaktus), a nie dwie odmiany tego samego (Kawa i Herbata). Serwer losuje też, które z nich ma większość, oraz role. Rewanż losuje wszystko od nowa.
-- Agent i osoba z większości widzą to samo: samo słowo, bez strony. Pusty widzi, że słowa nie ma, więc zna swoją rolę. Liczba agentów i obecność Pustego są jawne.
+- Na karcie każdy widzi swoje słowo i swoją stronę. Agent wie, że większość ma inne słowo, ale nie wie jakie ani kim są pozostali agenci. Pusty widzi, że słowa nie ma. Liczba agentów i obecność Pustego są jawne.
 
 ### Przebieg
 
@@ -2454,29 +2454,29 @@ Partia ma najwyżej 5 rund (`ROUNDS`).
 3. **Rozmowa (`talk`, 60 s + 5 s na każdą żywą osobę)**: szukacie, kto ma inne słowo. Gdy wszyscy zgłoszą gotowość (`ready`), głosowanie zaczyna się od razu.
 4. **Głosowanie (`vote`, 30 s)**: każdy żywy tajnie wskazuje inną żywą osobę (`pick`). Koniec czasu to wstrzymanie się. Jawne są tylko liczby głosów. Odpada osoba, która ma ich najwięcej.
 5. **Dogrywka (`runoff`, 20 s)**: przy remisie na szczycie głosują ci sami, tylko na remisujących i nie na siebie. Kolejny remis albo brak głosów: nikt nie odpada.
-6. **Strzał Pustego (`guess`, 45 s)**: gdy odpada Pusty, raz wpisuje słowo większości (`guess`, do 40 znaków). Wielkość liter, polskie znaki i spacje na brzegach nie mają znaczenia. Trafienie kończy grę jego samodzielną wygraną. Strzela także wtedy, gdy jego odpadnięcie i tak kończyłoby partię.
-   Treść chybionego strzału zostaje tajna do końca, bo agent, który zobaczyłby w nim swoje słowo, poznałby swoją stronę.
+6. **Strzał (`guess`, 45 s)**: gdy odpada agent albo Pusty, raz wpisuje słowo większości (`guess`, do 40 znaków). Wielkość liter, polskie znaki i spacje na brzegach nie mają znaczenia. Trafienie kończy grę samodzielną wygraną tej osoby, bez pozostałych agentów. Strzela także wtedy, gdy jej odpadnięcie i tak kończyłoby partię.
+   Treść chybionego strzału zostaje tajna do końca, żeby nie podpowiadała pozostałym agentom i Pustemu.
 7. **Werdykt (`verdict`, 10 s)**: kto odpadł i po której był stronie, bez słów. „Dalej” od wszystkich żywych skraca go. Potem następna runda.
 
 Kto odpadł, zostaje na miejscu, ogląda w ciszy i nie zdradza słowa.
 
-Przykłady: przy 4 osobach agent wygrywa, gdy odpadną dwie osoby z większości i zostanie jeden na jednego. Przy 7 osobach z Pustym odpada Pusty i pisze „kawa”, a większość ma „Kawa”: wygrywa tylko on.
+Przykłady: przy 4 osobach agent wygrywa, gdy odpadną dwie osoby z większości i zostanie jeden na jednego. Przy 7 osobach z Pustym odpada Pusty i pisze „kawa”, a większość ma „Kawa”: wygrywa tylko on. Tak samo wygrywa agent, który trafi po odpadnięciu.
 
 ### Koniec i punkty
 
-- Sprawdzany po każdym głosowaniu, a gdy odpada Pusty, po jego strzale. Większość wygrywa, gdy nie żyje żaden agent ani Pusty. Mniejszość (agenci i Pusty razem) wygrywa, gdy jest jej co najmniej tylu co reszty żywych albo gdy ktoś z niej przetrwa 5. rundę.
-- Cała zwycięska strona, także osoby, które odpadły, zajmuje pierwsze miejsce, reszta miejsce po wszystkich zwycięzcach. Pusty, który chybił, wygrywa razem z agentami, jeśli oni wygrają. Po trafieniu pierwszy jest tylko Pusty, a reszta druga. Na Imprezie to 4 i 1 punkt, od trzeciej partii w tym samym składzie po 1 (§20).
-- Po zwykłym końcu uczestnicy widzą oba słowa, role i strzał Pustego. Oglądający, sala i TV ich nie dostają; TV pokazuje sam wynik.
+- Sprawdzany po każdym głosowaniu, a gdy odpada agent albo Pusty, po strzale. Większość wygrywa, gdy nie żyje żaden agent ani Pusty. Mniejszość (agenci i Pusty razem) wygrywa, gdy jest jej co najmniej tylu co reszty żywych albo gdy ktoś z niej przetrwa 5. rundę.
+- Cała zwycięska strona, także osoby, które odpadły, zajmuje pierwsze miejsce, reszta miejsce po wszystkich zwycięzcach. Kto chybił, wygrywa razem z mniejszością, jeśli ona wygra. Po trafieniu pierwsza jest tylko osoba, która trafiła, a reszta druga. Na Imprezie to 4 i 1 punkt, od trzeciej partii w tym samym składzie po 1 (§20).
+- Po zwykłym końcu uczestnicy widzą oba słowa, role i strzały. Oglądający, sala i TV ich nie dostają; TV pokazuje sam wynik.
 - Dwie kolejne rundy bez żadnego głosu (`IDLE_ROUNDS`) przerywają partię bez punktów, także gdy druga z nich jest ostatnia.
 
 ### Limity, wyjście i widoki
 
 - Stałe w `pod-przykrywka.ts` (w `index.ts` z przedrostkiem `POD_PRZYKRYWKA_`, gdy używa ich ekran): `DEAL_SECONDS = 30`, `CLUE_SECONDS = 30`, `TALK_SECONDS = 60`, `TALK_PLAYER_SECONDS = 5`, `VOTE_SECONDS = 30`, `RUNOFF_SECONDS = 20`, `GUESS_SECONDS = 45`, `VERDICT_SECONDS = 10`, `ROUNDS = 5`, `BLANK_FROM = 7`, `IDLE_ROUNDS = 2`, `GUESS_MAX = 40`.
-- `waitingFor`: w skojarzeniach mówiący, w strzale Pusty, w pozostałych fazach obecni, którzy jeszcze nie potwierdzili. Ruch niesie `nonce` partii i numer kroku `rev`; spóźniony nie trafi do następnego. `timeout`, tylko od zegara, rozstrzyga całą fazę, a w skojarzeniach jedną osobę.
+- `waitingFor`: w skojarzeniach mówiący, w strzale osoba, która odpadła, w pozostałych fazach obecni, którzy jeszcze nie potwierdzili. Ruch niesie `nonce` partii i numer kroku `rev`; spóźniony nie trafi do następnego. `timeout`, tylko od zegara, rozstrzyga całą fazę, a w skojarzeniach jedną osobę.
 - **Ktoś znika.** Rozłączony zachowuje miejsce i słowo, a zegar idzie dalej. Po celowym wyjściu osoba dalej jest w grze: można na nią głosować i liczy się do przewagi, a jej kolejka i strzał przepadają od razu. Do końca partii może wrócić na swoje miejsce z tym samym słowem.
   Kto nie wrócił, nie dostaje miejsca ani punktów. Gdy na końcu któraś strona nie ma już przy stole nikogo, partia kończy się bez punktów.
-- `playerView`: własne słowo (`null` u Pustego). Nikt przed końcem nie dostaje cudzego słowa, żywej osobie nie mówimy o jej stronie, a pojedynczych głosów nie dostaje nikt nigdy. Widz (`""`) widzi kolejkę, żywych, liczby głosów i strony osób, które odpadły.
-- Telefon pokazuje słowo tylko podczas przytrzymania karty. Zakryte ekrany większości, agentów i Pustego są takie same, a wibracje wspólne.
+- `playerView`: własna rola i własne słowo (`null` u Pustego). Nikt przed końcem nie dostaje cudzego słowa, strzału ani strony żywej osoby, a pojedynczych głosów nie dostaje nikt nigdy. Widz (`""`) widzi kolejkę, żywych, liczby głosów i strony osób, które odpadły.
+- Telefon pokazuje słowo i stronę tylko podczas przytrzymania karty. Zakryte ekrany większości, agentów i Pustego są takie same, a wibracje wspólne.
 
 ## 26. Kto z nas? (`kto-z-nas`)
 

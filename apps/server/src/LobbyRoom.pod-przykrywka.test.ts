@@ -103,7 +103,7 @@ test("nie da się jej wybrać ani życzyć w zwykłym pokoju ani przy zwykłym s
 
 const PUBLIC = ["agents", "alive", "at", "blank", "done", "gone", "log", "nonce", "order", "phase", "players", "rev", "round", "tied", "won"];
 
-test("wybór trybu daje Pustego, a przez całą partię żaden telefon, widz ani sala nie dostają cudzych słów i ról", async () => {
+test("wybór trybu daje Pustego, a przez całą partię żaden telefon, widz ani sala nie dostają cudzych słów, ról i strzałów", async () => {
   const { seats, host, join, secret, tables } = await open(9, "pusty");
   start(seats);
   const watcher = await join(9);
@@ -118,6 +118,8 @@ test("wybór trybu daje Pustego, a przez całą partię żaden telefon, widz ani
   await tick(1100);
   expect(JSON.stringify(tables())).not.toMatch(new RegExp(`roles|word|${words.majority}|${words.agent}`));
   await voteOut(seats, by("agent")[0].sessionId);
+  expect(state(host).phase).toBe("guess");
+  move(by("agent")[0], { type: "guess", word: "Hipopotam" });
   expect(view(host).phase).toBe("over");
   expect(state(host).won).toBe("majority");
   for (const seat of seats) {
@@ -126,23 +128,23 @@ test("wybór trybu daje Pustego, a przez całą partię żaden telefon, widz ani
     for (const { phase, game } of seat.views) {
       if (!game) continue;
       const seen = game.view as PodPrzykrywkaView;
-      expect(seen.word).toBe(mine);
+      expect(seen).toMatchObject({ word: mine, role });
       if (phase === "over") continue;
-      expect(Object.keys(seen).sort()).toEqual([...PUBLIC, "word"].sort());
+      expect(Object.keys(seen).sort()).toEqual([...PUBLIC, "role", "word"].sort());
       for (const word of Object.values(words)) if (word !== mine) expect(JSON.stringify(game)).not.toContain(word);
     }
-    expect(state(seat)).toMatchObject({ roles, words, guess: words.agent });
+    expect(state(seat)).toMatchObject({ roles, words, guesses: { [by("blank")[0].sessionId]: words.agent, [by("agent")[0].sessionId]: "Hipopotam" } });
   }
   for (const { game } of watcher.views) if (game) expect(Object.keys(game.view as object).sort()).toEqual(PUBLIC);
   expect(JSON.stringify(tables())).not.toMatch(new RegExp(`roles|word|${words.majority}|${words.agent}`));
 });
 
-test("trafienie Pustego daje premię tylko jemu, a rewanż losuje od nowa w tym samym trybie", async () => {
+test.each(["blank", "agent"])("trafienie po odpadnięciu (%s) daje premię tylko tej osobie, a rewanż losuje od nowa w tym samym trybie", async (shooter) => {
   const { seats, host, secret, nick } = await open(7, "pusty");
   const record = vi.spyOn(server.stats, "recordMatch");
   start(seats);
   const { roles, words } = secret();
-  const blank = seats.find((s) => roles[s.sessionId] === "blank")!;
+  const blank = seats.find((s) => roles[s.sessionId] === shooter)!;
   await voteOut(seats, blank.sessionId);
   move(blank, { type: "guess", word: words.majority.toLowerCase() });
   expect(view(host).phase).toBe("over");
