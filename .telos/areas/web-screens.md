@@ -14,6 +14,7 @@ Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki
 - Shared base (31) in `apps/web/src/screens/`: `trail.ts` `useTrail` (scroll and focus on return), `motion.ts` `useFlight`, `useShow`, `share.tsx` `useShare`, `radios.ts` `onRadioKeys`, `awake.ts` `useAwake`, `scenes.tsx` `GameScene`
 - `apps/web/src/screens/Vote.tsx:13` `VoteStage` (`VoteCards` only for Kampus Tour); `apps/web/src/screens/records.ts:37` `recordSections`; `apps/web/src/screens/evening.ts:47` `titleBlocks`; `apps/web/src/screens/profile.ts:64` `highlight`
 - `apps/web/src/screens/Changelog.tsx:5` `CHANGELOG`, also the version number
+- `apps/web/src/screens/left.ts` (40): `peopleOf`, `remembered`, `leftMoment`, `leaveEffect`
 - Impreza: `apps/web/src/screens/Hall.tsx`, `PartySheet.tsx` (create, return row), `Invite.tsx` `useInvite`, `ImprezaSummary.tsx`, `ImprezaTv.tsx` with `tv.ts` (`showsAfter`, `holdMs`, `tvLayout`), shared `Podium.tsx` and `partySummary.ts`
 
 ## Invariants
@@ -21,7 +22,6 @@ Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki
 
 ## Decisions
 - `OverActions` replaces „Rewanż” with a note when fewer are present than `minPlayers`.
-
 - Bez filtra (41): header dots draw `dotView`, so a point never names the author.
 - Mafia (38): `Game.tsx` owns the reveal (`useMafiaShow`): an overlay hides header and tray, `hush` holds the vibration. The TV waits (`holdMs`), the hall does not.
 
@@ -29,10 +29,11 @@ Platform screens (Home, Lobby, Setup, game shell, Records, Profile, `/statystyki
 - Colour per game category for tile identity — colour means a player; shape and preview carry the game (19).
 
 ## Pitfalls
-- `Hall.tsx` measures tiles against the page (`spotOf`): a tile in an entrance animation reads `offsetLeft` 0, and the next tap was dropped (37-17).
+- Refreshed results may show a person who left as „Gracz” (40).
+- `Hall.tsx` measures tiles against the page (`spotOf`): an animating tile reads `offsetLeft` 0 (37-17).
 - The TV sets the root font size, so its sizes are `rem`; check with 30 people, 12 tables, five titles (35-15).
-- Home has 5 px to spare above the tray at 360×640 for a returning player with two goals (27-13).
-- Every platform `Screen` needs a `name`, and whatever opens a next screen a `data-spot`; without them „Wróć” loses the place and focus.
-- The host tray grows on a mini-game pick; `revealPick` scrolls the tapped tile above it. The tray is sticky in flow, so no bottom padding.
+- Home has 5 px to spare at 360×640 with two goals (27-13).
+- Every platform `Screen` needs a `name`, and whatever opens a next screen a `data-spot`, or „Wróć” loses place and focus.
+- `revealPick` scrolls the picked tile above the host tray; the tray is sticky in flow, so no bottom padding.
 - Every result number once, in the `FORMAT` unit (21-03). Goals skip zero scores in higher-is-better games.
 

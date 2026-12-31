@@ -10,7 +10,7 @@ Client bootstrap and connection.
 - `apps/web/src/net.ts:162` — `watchRoom`, `watchLive`, `watchReact`, `createRoom`, `joinRoom`, `createParty`, `resumeRoom`, error texts
 - `apps/web/src/resume.ts:18` — `resume` after a reload (`RESUME_TRIES`, `RESUME_WAIT_MS`)
 - `apps/web/src/Dev.tsx:7` — `/dev?n=4`: frames `/?dev=N`, each with its own token and nick
-- `apps/web/src/live.ts`, `apps/web/src/moments.ts` — `live` throttle; moments and reactions
+- `apps/web/src/live.ts`, `apps/web/src/moments.ts` — `live` throttle; moments, reactions
 - `apps/web/src/vibrate.ts:4` `VIBRATE`, `:70` `decisionKey`, `apps/web/src/stimulus.ts`, `apps/web/src/clock.ts` — stimulus frame, `?zegar` probe
 - `apps/web/src/party.ts` — saved party, `:42` `pickScreen`, `:54` `watchHall` (3 s, only while visible); `apps/web/src/partyTable.ts` `PartyTableContext`; `apps/web/src/chunk.ts` `lazyScreen`
 - `apps/web/src/phoneResults.ts` — `usePhoneResults`: queue of one-phone results and stops, sent until the server answers; storage in `net.ts`

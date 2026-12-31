@@ -1,4 +1,4 @@
-<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
+<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: KONCEPT.md, ZASADY-GIER.md, ZASADY.md, DESIGN.md, README.md, PREFERENCJE.md, .claude/, .agents/, design/przebudowa/, POMYSLY-NA-GRY.md, skills-lock.json -->
 # docs
 
 ## Purpose
@@ -9,6 +9,7 @@ Sources of truth for rules, platform and look, and the agent memory kept in the 
 - `ZASADY-GIER.md` — exact rules: table at the top, one section per game
 - `ZASADY.md` — §1 before a new game, §2 tests, §3 rule consistency, §4 look, §5 animations and vibration, §6 wiring and acceptance
 - `DESIGN.md` — visual style; `README.md` — dev and deploy
+- `PREFERENCJE.md` — what the owner likes and dislikes, collected after each game
 - `POMYSLY-NA-GRY.md` — game ideas; a finished one becomes a short „Zrobione” link. `.agents/skills/` and `skills-lock.json` — installed agent skills
 - `design/przebudowa/` — interface rebuild (31): audits, `lista.md` (accepted changes), `spis.md` (screen states), `skrypt/` (screenshots and behaviour checks); `zrzuty/` is not in git
 

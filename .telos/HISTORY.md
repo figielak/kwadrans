@@ -26,6 +26,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-31 phase 40: closed 40-bez-konca-partii: in games for 3+ people a match goes on without the person who left and gives the seat back by code, also in series and at party tables; two-player matches still end by walkover. Podróbka and Anonimowe wyznania end at two (owner). Kampus Tour keeps the clock's moves for a leaver, its own hook dropped by the owner before a rework. Checked live at 360×640; build, typecheck and tests pass
 - 2026-12-31 phase 44: closed 44-piec-sekund: matches with 3 and 6 players in the browser at 360x640, min and max matches in rooms and points at party tables covered by tests, prompts stay hidden until the start, typecheck, tests and build pass, accepted by the owner
 - 2026-12-31 phase 43: closed 43-ranking-znajomych: matches with 3 and 6 players finished in rooms at 360x640, Impreza points and privacy covered by tests, typecheck, tests and build pass, accepted by the owner
 - 2026-12-31 phase 42: closed 42-anonimowe-wyznania: matches with 3 and 6 players finished in rooms at 360x640, Impreza points and privacy covered by tests, typecheck, tests and build pass, accepted by the owner
@@ -55,4 +56,3 @@
 - 2026-12-22 phase 24: closed 24-owocowy-sloik: build, types and tests pass; score equal in Node, WebKit and SpiderMonkey; solo and 6 players at 360x640, p95 1.8 ms per frame at 4x throttling; watermelon made reachable; jar restart bug fixed
 - 2026-12-22 phase 25: closed 25-minigolf: build, types and tests pass; 2 and 6 players finished 9 holes at 360x640; all 12 holes solved in at most 2 strokes; hidden shots tested; stroke accepted by the user's request to finish the phase
 - 2026-12-21 phase 23: closed 23-kapsle: pełne partie 2 i 6 graczy na 360×640 z obserwatorem, bez wycieku strzałów w WebSockecie, symulacje balansu i czas partii w rozpisce, typecheck, 4013 testów i build bez błędów, wersja 1.9.0
-- 2026-12-21 decision 23: D-02..D-04: kapsle zostają na stole, na start wraca kto wypadł albo zdobył 5; luki 36 stopni; 5 pkt od 3/4 kapsla na polu, reszta od dotknięcia; w duecie odbicie 0,5

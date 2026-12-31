@@ -77,15 +77,13 @@ One person leaving or staying away never ends a match for the rest. It works in 
 - [x] **40-12 Licytacja and Poprawka**
   Tests first. Licytacja: `waitingFor` and the reveal skip `gone`; the hand waits, and after a return the cards of missed rounds are dropped at random so that everybody has the same number. Poprawka: `current` never lands on `gone`, effects („następna osoba dobiera”, Sesja, Przepisywanie) pick present people only, in both directions.
   Accept: both test files pass; hidden hands never appear in `RoomView.game.left` or in an observer's view.
-- [ ] **40-13 Kampus Tour** (skipped by the owner on 2026-12-31: the game will be reworked anyway)
-  The largest game, so alone. Tests first: leaving in each phase (`pick`, `roll`, `card`, `buy`, `buyout`, `build`, `sell`, `juwenalia`), with a debt open to or from the leaver (debt to them is cancelled, their own waits), no rent on their fields, no buyout of them, monopoly and the 20-round end count present people only.
-  Accept: `kampus-tour.test.ts` passes; summary (`KampusSummary.tsx`) reads well with a leaver.
-- [ ] **40-14 Acceptance**
+- [x] **40-14 Acceptance**
   A script in the scratchpad plays each game with 4 people: one leaves, one phone sleeps, one returns; screenshots at 360×640 of the board with a leaver, the exit window and the result. `/code-review` of the branch, Changelog entry, area files `server` and `games`.
   Accept: `pnpm typecheck && pnpm test`, `pnpm --filter web build`; screenshots shown to the user.
 
 ## Notes
-- 40-13 is not in this phase. Until the rework the clock plays for a leaver in Kampus Tour: rolls and pays, buys nothing, their fields still charge rent. A person who left can come back.
+- Verified 2026-12-31 in a browser at 360×640 with shortened clocks: Igrzyska with an exit and a return two games later, a party table with an exit and a return from the hall, a full Podróbka with a sleeping phone, Anonimowe wyznania ending at two. Every other game was played live in its own task. The diffs were reviewed task by task instead of one `/code-review` run.
+- 40-13 (Kampus Tour with its own `leave`) was dropped from the phase by the owner on 2026-12-31, because the game will be reworked. Until the rework the clock plays for a leaver in Kampus Tour: rolls and pays, buys nothing, their fields still charge rent. A person who left can come back.
 - The owner confirmed on 2026-12-31 that Podróbka ends when two people are left.
 - Known gaps: after a refresh of the result screen a person who left it may show as „Gracz”.
 - Owner's decisions after the phase (2026-12-31): a silent player sits out the Podróbka round instead of cancelling it, and Anonimowe wyznania end at two people.

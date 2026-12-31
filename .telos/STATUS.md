@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 40 closed: leaving no longer ends a match for 3+ people and the seat waits, version 2.14.0
 - 44 closed: 5 sekund for 2-6, spoken answers against a ball tower clock, two seconds to read, Normalne and 18+ prompts
 - 43 closed: Ranking Znajomych for 3-6, a secret podium revealed on a gala stage, Normalne and 18+ questions
-- 42 closed: Anonimowe wyznania for 3-6, secret answers and guesses, Normalne and 18+ questions
