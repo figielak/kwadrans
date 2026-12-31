@@ -390,12 +390,14 @@ export {
   type View as PodrobkaView,
 } from "./podrobka.ts";
 export {
+  after as poprawkaAfter,
   arrange as poprawkaArrange,
   CARDS as POPRAWKA_CARDS,
   fits as poprawkaFits,
   GRADES as POPRAWKA_GRADES,
   HAND_BIG as POPRAWKA_HAND_BIG,
   HAND_SMALL as POPRAWKA_HAND_SMALL,
+  inGame as poprawkaInGame,
   KOLOKWIUM_DRAW as POPRAWKA_KOLOKWIUM_DRAW,
   MAX_HAND as POPRAWKA_MAX_HAND,
   MIN_TURNS as POPRAWKA_MIN_TURNS,
