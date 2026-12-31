@@ -1,7 +1,8 @@
+import { openMissions } from "./tajnaMisja.ts";
 import { createHash, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  lineupKey, lookOr, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type LocalRow, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
+  tajnaMisja, lineupKey, lookOr, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type LocalRow, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
 } from "@kwadrans/games";
 
 export interface Party {
@@ -106,10 +107,11 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
   const isLive = (party: number) => (selectParty.get(party) as PartyRow | undefined)?.ended_at === null;
 
   const end = (party: number, now = Date.now()) => {
+    missions.close(party, now);
     write(party, () => endParty.run(now, party));
   };
 
-  return {
+  const api = {
     /** Nowa impreza; `taken` mówi, czy kod ma już pokój. */
     create({ nick, name, key }: { nick: string; name: string; key: string }, taken: (code: string) => boolean, now = Date.now()): { party: number; code: string } {
       let code = roomCode(rng);
@@ -236,6 +238,7 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
         else if (action.type === "release") release.run(target.id);
         else remove.run(now, target.id);
       });
+      if (action.type !== "grant") missions.forget(party, target.id, now);
       return null;
     },
 
@@ -248,4 +251,15 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
       return idle;
     },
   };
+
+  const missions = openMissions(db, (party, state, now) => {
+    const localId = `misja-${state.id}`;
+    // Po restarcie między zapisem punktów a zapisem finału korzystamy z istniejącego wyniku.
+    if (!api.localRows(party, localId)) {
+      api.record(party, { gameId: tajnaMisja.TAJNA_MISJA_ID, localId, seconds: (now - state.startedAt!) / 1000, rows: state.rows }, now);
+    }
+    const points = api.localRows(party, localId);
+    return state.rows.map((row) => ({ ...row, points: points?.find((p) => p.id === row.id)?.points ?? null }));
+  });
+  return { ...api, missions };
 }

@@ -1,6 +1,8 @@
+import type { Tile as MissionTile, TvView as MissionTv } from "./tajna-misja.ts";
 import { z } from "zod";
 import { rankPlaces } from "./core.ts";
 import { LOCAL_MAX, MAX_WORDS, scoreTurns, turnsFor } from "./czolko.ts";
+import type { Tile } from "./kto-z-nas.ts";
 import type { Phase } from "./lobby.ts";
 
 /** Impreza: wspólna punktacja wielu stołów (`ZASADY-GIER.md` §20). Stół to zwykły pokój, tu są tylko punkty i kształty danych. */
@@ -185,8 +187,8 @@ export interface PartyPerson extends PartyMember {
   admin: boolean;
   /** Wygląd postaci (`look.ts`). */
   look?: string;
-  /** Przy stole, na sali albo bez kontaktu. */
-  status: "table" | "hall" | "away";
+  /** Przy stole, w „Kto z nas?”, na sali albo bez kontaktu. */
+  status: "table" | "game" | "hall" | "away";
   table: string | null;
 }
 
@@ -201,6 +203,9 @@ export interface PartyView {
   standings: PartyTableRow[];
   matches: number;
   invites: { id: number; from: string; table: string; gameId: string | null; msLeft: number }[];
+  /** „Kto z nas?”, gra całej sali; null, gdy nikt jej nie założył. */
+  ktoZNas: Tile | null;
+  tajnaMisja: MissionTile | null;
 }
 
 export interface PartyLastResult {
@@ -220,6 +225,7 @@ export interface PartyTvRow extends PartyTableRow {
 
 /** Ekran TV: tylko do odczytu, dla każdego, kto zna kod. */
 export interface PartyTvView {
+  tajnaMisja?: MissionTv;
   code: string;
   name: string;
   people: number;

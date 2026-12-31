@@ -1,4 +1,4 @@
-import { GAMES, LARGE_SEATS, type MemberId, type PartyPerson, type PartyRoom, type PartyTableRow } from "@kwadrans/games";
+import { GAMES, LARGE_SEATS, type ktoZNas, type MemberId, type PartyPerson, type PartyRoom, type PartyTableRow } from "@kwadrans/games";
 import { plural } from "./format.ts";
 
 const TOP = 3;
@@ -37,6 +37,7 @@ export function hallLine(standings: PartyTableRow[], me: MemberId): string | nul
 export function personStatus({ status, table }: PartyPerson, tables: PartyRoom[]): string {
   if (status === "away") return "poza salą";
   if (status === "hall") return "na sali";
+  if (status === "game") return "Kto z nas?";
   const gameId = tables.find((t) => t.code === table)?.gameId;
   return (gameId && GAMES[gameId]?.name) || "przy stole";
 }
@@ -59,9 +60,9 @@ export function hallRows(standings: PartyTableRow[], me: MemberId): { top: Party
   return { top: scored.slice(0, TOP), mine: scored.slice(TOP).find((row) => row.id === me) };
 }
 
-/** Zdanie w potwierdzeniu końca imprezy. */
-export function endNote(tables: PartyRoom[]): string {
-  const n = tables.filter((t) => t.phase === "playing").length;
+/** Zdanie w potwierdzeniu końca imprezy; `game` to „Kto z nas?”. */
+export function endNote(tables: PartyRoom[], game: ktoZNas.Tile | null = null): string {
+  const n = tables.filter((t) => t.phase === "playing").length + (game?.phase === "question" || game?.phase === "reveal" ? 1 : 0);
   const end = "Zobaczycie podsumowanie, a nowych partii już nie będzie.";
   if (!n) return end;
   const few = /trwające/.test(plural(n, "", "trwające", ""));

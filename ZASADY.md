@@ -98,7 +98,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
   bez `places` mini-gra nie przejdzie testu kontraktu, bo turniej liczy z niego punkty.
   Świadomy remis po osiągnięciu kompletu jest dopuszczalny: zasady gry opisują powód, a wspólny komparator zachowuje
   ten sam remis w wyniku i miejscach. Sam osiągalny sufit nie wymusza nowego `tie`, pomiaru szybkości ani dodatkowych rund.
-- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama. W Tajniakach zaczyna drużyna z dziewięcioma hasłami, którą wyznacza klucz.
+- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama. W Tajniakach zaczyna drużyna z dziewięcioma hasłami, którą wyznacza klucz, a w Pod przykrywką losowa osoba, ale nigdy Pusty (`ZASADY-GIER.md` §25).
 - **Losowość tylko z `rng`** przekazanego do `setup` i `applyMove`. Żadnego `Math.random` ani `Date.now` w zasadach.
   Losowość czysto klienckiej dekoracji lub wyboru gry nie ustala wyzwania, punktacji ani stanu zasad i nie podlega tej regule.
 - **Stan to zwykły obiekt** dający się zapisać do JSON, a `applyMove` zwraca nowy.
@@ -276,18 +276,18 @@ animacja tylko go dogania na ekranie.
   |---|---|---|
   | `bf-uncensor` | Bez filtra: czarny pasek cofa się z odpowiedzi wiersz po wierszu (opóźnienia 100, 230 i 360 ms), u sędziego przy każdej karcie, u wszystkich przy werdykcie; karta zastana po odświeżeniu stoi odkryta | `0.32s` |
   | `bf-deal` | Bez filtra: zagrana karta kładzie się na stole, u słuchających podchodzi następna ocenzurowana karta | `0.35s` |
+  | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora); Pod przykrywką i 5 sekund: kolor mówiącego zalewa jego telefon | `0.5s` |
   | `pp-unmask` | Pod przykrywką, werdykt: okulary zsuwają się z twarzy osoby, która odpadła, 0,8 s po jej imieniu; agent zamiast tego dostaje kapelusz (`mafia-name`); po odświeżeniu i przy `prefers-reduced-motion` widać od razu twarz | `0.4s` |
   | `wyz-hand` | Anonimowe wyznania: jednakowa postać podnosi rękę, od razu przy typowaniu, a w odsłonie po 0,6 s ciszy co 0,16 s, zawsze od lewej, na końcu liczba (`row-in`); „Dalej” działa od początku, każdy telefon drga tak samo (`place`) na każdą rękę; po odświeżeniu i przy `prefers-reduced-motion` wynik stoi od razu | `0.35s` |
   | `rz-hop` | Ranking Znajomych: postać wskakuje na stopień podium i ugina się przy lądowaniu; przy wyborze od razu po dotknięciu, w odsłonie od najniższego stopnia do pierwszego co 0,45 s, razem ze stopniem (`bar-grow`), a przed pierwszym miejscem 0,7 s przerwy (`rz-seek`). Na końcu korona (`rz-crown`), konfetti samodzielnego zwycięzcy, reszta stołu, trafienia i punkty (`row-in`); wszystkie telefony barwią się jego kolorem (`bf-flood`, 14%), a jego własny mocniej (30%). „Dalej” działa od początku; po odświeżeniu i przy `prefers-reduced-motion` podium stoi od razu | `0.45s` |
   | `rz-curtain` | Ranking Znajomych: kurtyna rozsuwa się tylko na początku odsłony, nie co rundę (męczyła wzrok); „Dalej” działa od razu | `0.6s` |
   | `rz-seek` | Ranking Znajomych: reflektor waha się i szuka zwycięzcy tuż przed pierwszym miejscem; przy wyborze snop przejeżdża na następne wolne miejsce (`transition`, 0,32 s) | `0.7s` |
   | `rz-crown` | Ranking Znajomych: korona spada na głowę każdej osoby z pierwszego miejsca | `0.4s` |
-  | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora); 5 sekund: kolor mówiącego zalewa jego telefon | `0.5s` |
   | `ps-panic` | 5 sekund: w ostatnich 2 s mówiąca postać trzęsie się, ma wytrzeszczone oczy i krople potu; wieżyczka i cyfra stoją | `0.2s` |
   | `ps-flip` | 5 sekund: 2 s po „Start”, po przeczytaniu zadania, wieżyczka obraca się do góry dnem, a kulki ruszają w dół; tylko na żywo | `0.45s` |
   | `ps-droop` | 5 sekund, werdykt na ekranie następnej tury: postać bez punktu opuszcza głowę i wraca, zaliczona podskakuje (`rz-hop`), obie po 0,2 s; podczas odpowiedzi do ostatnich 2 s rusza się tylko zegar (wieżyczka z kulkami, `PiecSekundWiezyczka.tsx`: pętla klatek z czasu serwera, ostatnia kulka ląduje z końcem czasu, przy `prefers-reduced-motion` kulki przeskakują z góry na dół bez toczenia), a cyfra tyka (`mafia-tick`) w ostatnich 3 s; po odświeżeniu stoi od razu | `0.9s` |
   | `stone-pop` | gość wchodzi na salę imprezy, a żarówki girlandy zapalają się raz od lewej (co 12 ms, razem 0,6 s), gdy ktoś dojdzie albo skończy się partia; coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, premia za podpowiedzi w Czółku, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
-  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
+  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; Pod przykrywką: nagłówek nowego kroku, strona osoby, która odpadła (po 0,9 s), w wyniku słowa i role co 0,3 s; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `chair-in` | sala imprezy: zajęte krzesło dosuwa się do stołu od zewnątrz, gdy ktoś właśnie usiadł; zastani goście i przesiadka po czyimś wyjściu bez animacji | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
   | `simon-tap` | Sekwencja: znak na dotkniętym polu odbija się pod palcem, od nowa przy każdym dotknięciu; tak samo przedmiot na półce w Zakupach (pierścień zaznaczenia jest od razu) | `0.2s` |
@@ -309,10 +309,10 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
-  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; w wyniku zwycięska strona i na końcu mafia; odświeżenie jej nie powtarza | `0.5s` |
+  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; w wyniku zwycięska strona i na końcu mafia; odświeżenie jej nie powtarza; Pod przykrywką: kapelusz agenta | `0.5s` |
   | `mafia-smoke` | Mafia: dym z komina domu, w którym na oczach stołu zgasło światło; trzy obłoki co 130 ms, zastany pusty dom nie dymi | `1.2s` |
   | `mafia-tick` | Mafia: ostatnie 10 s rozmowy, każda sekunda uderza na wielkim zegarze | `0.3s` |
-  | `mafia-peek` | Mafia: karta z rolą wysuwa się spod kciuka, w każdej roli tak samo | `0.16s` |
+  | `mafia-peek` | Mafia: karta z rolą wysuwa się spod kciuka, w każdej roli tak samo; w Pod przykrywką karta ze słowem | `0.16s` |
   | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu. W wyniku tak samo na hasło, które rozstrzygnęło, po 0,45 s ciszy | `0.4s` |
   | `spy-flood` | Tajniacy, wynik na moich oczach: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła, po jej uderzeniu; po odświeżeniu i przy `prefers-reduced-motion` stoi od razu | `0.45s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
@@ -336,7 +336,7 @@ animacja tylko go dogania na ekranie.
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy; pole Balonu, gdy balon pęka | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
-  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania albo grę, której kafla gość nie widział | `0.35s` |
+  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania albo grę, której kafla gość nie widział, w Pod przykrywką werdykt i nowa osoba mówiąca | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
@@ -496,6 +496,8 @@ animacja tylko go dogania na ekranie.
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie, odsłona najlepszego poziomu sprzętu | [30, 50, 30, 50, 60] |
   | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
+  | Tajna misja, dołączenie lub start oraz prośba o potwierdzenie na sali | 20 i 40 |
+  | Kto z nas?, początek pytania i odsłona na telefonie osoby wskazanej przez grupę | 40 i [30, 40, 60] |
   | Czółko, telefon zgadującego: zgadnięte hasło, pominięte, koniec czasu; gracz nie widzi ekranu | 40; 15; 400 |
   | Bez filtra: wybrana karta, odkryta albo wybrana odpowiedź u sędziego; u autora, gdy z jego nicku schodzi cenzura | 8; [30, 40, 60] |
   | Tajniacy: wybrane hasło albo liczba; agent mojej drużyny odkryty, gdy sam nie mam ruchu (głównie szef) | 8; 25 |
@@ -504,7 +506,7 @@ animacja tylko go dogania na ekranie.
   | Anonimowe wyznania, wszystkie telefony naraz: każda podniesiona ręka w odsłonie; liczba drgnięć to pokazana suma | 8 |
   | Ranking Znajomych: wskazanie i zdjęcie osoby z podium; w odsłonie, na wszystkich telefonach naraz, kolejny stopień i na końcu pierwsze miejsce | 8; 8 i 25 |
   | 5 sekund: start odpowiedzi i ostatnie 3 s, na wszystkich telefonach naraz; koniec czasu u mówiącego; jego werdykt: zaliczone, bez punktu | 40 i 10; 120; 40, 15 |
-  | Mafia: mój potwierdzony wybór, gotowość i zagrana karta, w każdej roli tak samo | 20 |
+  | Mafia i Pod przykrywką: mój potwierdzony wybór, gotowość, zagrana karta i strzał, w każdej roli tak samo; samo wskazanie osoby to 8 | 20 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |

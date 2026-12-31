@@ -59,7 +59,7 @@ test("gospodarz wybiera tylko gry dużego stołu, a serie i małe gry odpadają"
   expect(view(host)).toMatchObject({ gameId: null, tournament: null, phase: "lobby" });
   send(seats[1], "wish", { id: "mafia" });
   expect(view(host).wishes).toEqual({ [seats[1].sessionId]: "mafia" });
-  for (const gameId of ["tajniacy", "mafia"]) {
+  for (const gameId of ["tajniacy", "mafia", "pod-przykrywka"]) {
     send(host, "pickGame", { gameId });
     expect(view(host)).toMatchObject({ gameId });
   }
@@ -90,7 +90,7 @@ test("po partii „Inna gra” gospodarza prowadzi do wyboru z tymi samymi osoba
   send(host, "otherGame");
   expect(view(host)).toMatchObject({ phase: "lobby", gameId: null, vote: null });
   expect(view(host).players).toHaveLength(5);
-  send(host, "pickGame", { gameId: "tajniacy" });
+  send(host, "pickGame", { gameId: "pod-przykrywka" });
   expect(view(host).seats).toContain(late.sessionId);
 });
 

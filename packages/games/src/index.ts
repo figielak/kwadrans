@@ -1,7 +1,7 @@
-import type { GameDefinition } from "./core.ts";
 import { piecSekund } from "./piec-sekund.ts";
-import { wyznania } from "./anonimowe-wyznania.ts";
 import { rankingZnajomych } from "./ranking-znajomych.ts";
+import { wyznania } from "./anonimowe-wyznania.ts";
+import type { GameDefinition } from "./core.ts";
 import { bezFiltra } from "./bez-filtra.ts";
 import { balon } from "./balon.ts";
 import { chinczyk } from "./chinczyk.ts";
@@ -36,6 +36,7 @@ import { sudoku } from "./sudoku.ts";
 import { simon } from "./simon.ts";
 import { kubki } from "./kubki.ts";
 import { mafia } from "./mafia.ts";
+import { podPrzykrywka } from "./pod-przykrywka.ts";
 import { tajniacy } from "./tajniacy.ts";
 import { czolko } from "./czolko.ts";
 import { podrobka } from "./podrobka.ts";
@@ -54,6 +55,11 @@ import { zakupy } from "./zakupy.ts";
 import { wyscigKurczakow } from "./wyscig-kurczakow.ts";
 import { zaslona } from "./zaslona.ts";
 
+export { piecSekund, type View as PiecSekundView } from "./piec-sekund.ts";
+export { rankingZnajomych, type View as RankingZnajomychView } from "./ranking-znajomych.ts";
+export { wyznania, type View as WyznaniaView } from "./anonimowe-wyznania.ts";
+export { ROUNDS as POLL_ROUNDS, VOTE_SECONDS as POLL_VOTE_SECONDS, REVEAL_SECONDS as POLL_REVEAL_SECONDS } from "./glosowanie.ts";
+export { ROTATIONS as PIEC_SEKUND_ROTATIONS, SECONDS as PIEC_SEKUND_SECONDS } from "./piec-sekund.ts";
 export * from "./core.ts";
 export * from "./lobby.ts";
 export * from "./look.ts";
@@ -76,15 +82,20 @@ export {
   DEAL_SECONDS as MAFIA_DEAL_SECONDS, NIGHT_SECONDS as MAFIA_NIGHT_SECONDS, TALK_SECONDS as MAFIA_TALK_SECONDS, TALK_PLAYER_SECONDS as MAFIA_TALK_PLAYER_SECONDS,
   VOTE_SECONDS as MAFIA_VOTE_SECONDS, RUNOFF_SECONDS as MAFIA_RUNOFF_SECONDS,
 } from "./mafia.ts";
+export {
+  podPrzykrywka, type View as PodPrzykrywkaView, type Role as PodPrzykrywkaRole, type Won as PodPrzykrywkaWon,
+  ROUNDS as POD_PRZYKRYWKA_ROUNDS, BLANK_FROM as POD_PRZYKRYWKA_BLANK_FROM, GUESS_MAX as POD_PRZYKRYWKA_GUESS_MAX,
+  CLUE_SECONDS as POD_PRZYKRYWKA_CLUE_SECONDS, TALK_SECONDS as POD_PRZYKRYWKA_TALK_SECONDS, TALK_PLAYER_SECONDS as POD_PRZYKRYWKA_TALK_PLAYER_SECONDS,
+  VOTE_SECONDS as POD_PRZYKRYWKA_VOTE_SECONDS,
+} from "./pod-przykrywka.ts";
 export * from "./nick.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
 export * from "./profil.ts";
-export { wyznania, type View as WyznaniaView } from "./anonimowe-wyznania.ts";
-export { rankingZnajomych, type View as RankingZnajomychView } from "./ranking-znajomych.ts";
-export { piecSekund, type View as PiecSekundView, ROTATIONS as PIEC_SEKUND_ROTATIONS, SECONDS as PIEC_SEKUND_SECONDS } from "./piec-sekund.ts";
-export { ROUNDS as POLL_ROUNDS, VOTE_SECONDS as POLL_VOTE_SECONDS, REVEAL_SECONDS as POLL_REVEAL_SECONDS } from "./glosowanie.ts";
 export * from "./impreza.ts";
+// Gra sali bez `GameDefinition`: jej zasady woła wprost serwer, więc cały moduł idzie pod jedną nazwą zamiast trzydziestu z przedrostkiem.
+export * as ktoZNas from "./kto-z-nas.ts";
+export * as tajnaMisja from "./tajna-misja.ts";
 export { TRACK as CHINCZYK_TRACK, type View as ChinczykView } from "./chinczyk.ts";
 export {
   ALLOWANCE as KAMPUS_ALLOWANCE,
@@ -466,6 +477,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [czolko.id]: czolko,
   [tajniacy.id]: tajniacy,
   [mafia.id]: mafia,
+  [podPrzykrywka.id]: podPrzykrywka,
   [wyznania.id]: wyznania,
   [rankingZnajomych.id]: rankingZnajomych,
   [piecSekund.id]: piecSekund,
@@ -489,13 +501,13 @@ export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id]
 export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, wyznania.id, rankingZnajomych.id, piecSekund.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
 /** Gry dużego stołu imprezy: ludzie siadają raz, a gospodarz wybiera i zmienia grę przy stole. */
-export const LARGE_GAME_IDS: string[] = [tajniacy.id, mafia.id];
+export const LARGE_GAME_IDS: string[] = [tajniacy.id, mafia.id, podPrzykrywka.id];
 
 /** Miejsca przy dużym stole. */
 export const LARGE_SEATS = Math.max(...LARGE_GAME_IDS.map((id) => GAMES[id].maxPlayers));
 
 /** Gry, w które gra się wyłącznie przy dużym stole; Tajniacy działają też w zwykłym pokoju. */
-const LARGE_ONLY: string[] = [mafia.id];
+const LARGE_ONLY: string[] = [mafia.id, podPrzykrywka.id];
 
 /** Czy grę można wybrać w tym pokoju. Sama liczba osób nie zatrzymałaby w lobby wyboru gry, która działa tylko przy dużym stole. */
 export function canPick(gameId: string, party: { large?: true } | null): boolean {

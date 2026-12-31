@@ -6,6 +6,7 @@ const PHASE_TITLES: Record<string, Record<string, string>> = {
   "ranking-znajomych": { vote: "Twoje podium", reveal: "Odsłona" },
   tajniacy: { teams: "Wybierz drużynę", clue: "Powiedz słowo", guess: "Wybierz hasło" },
   mafia: { deal: "Twoja karta", night: "Wskaż osobę", day: "Rozmowa", vote: "Głosowanie", runoff: "Dogrywka", verdict: "Werdykt" },
+  "pod-przykrywka": { deal: "Twoje słowo", talk: "Rozmowa", vote: "Głosowanie", runoff: "Dogrywka", verdict: "Werdykt" },
   statki: { placing: "Ustaw statki" },
   podrobka: { write: "Twoja odpowiedź", vote: "Głosowanie", summary: "Odsłona" },
   licytacja: { reveal: "Odsłona" },
@@ -33,7 +34,8 @@ export function turnWords(gameId: string, view: unknown): { mine: string; other:
     if (phase === "play") return { mine: "Mówisz ty", other: "Mówi" };
     return { mine: "Przygotuj się", other: "Zaczyna" };
   }
-  if (gameId === "czolko") return { mine: "Zgadujesz ty", other: "Zgaduje" };
+  if (gameId === "pod-przykrywka" && phase === "clues") return { mine: "Mówisz ty", other: "Mówi" };
+  if (gameId === "czolko" || gameId === "pod-przykrywka") return { mine: "Zgadujesz ty", other: "Zgaduje" };
   return { mine: "Twój ruch", other: "Ruch" };
 }
 

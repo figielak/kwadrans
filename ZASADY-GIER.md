@@ -23,6 +23,9 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
 | Mafia | `mafia` | 7-15, tylko duży stół na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
+| Tajna misja | `tajna-misja` | 5-30, sala Imprezy | przez cały wieczór | sekretne zadania i demaskowanie |
+| Kto z nas? | `kto-z-nas` | 4-30, sala Imprezy | 8 pytań po 30 s, po każdym 10 s wyniku | anonimowe głosowanie i typowanie |
+| Pod przykrywką | `pod-przykrywka` | 4-15, tylko duży stół na Imprezie | 30 s słowo, 30 s na każde skojarzenie, 60 s + 5 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 45 s strzał, 10 s werdykt | ukryte słowa i role |
 | Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
@@ -2403,6 +2406,101 @@ Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z naz
 - Telefon pokazuje rolę tylko podczas przytrzymania karty. Poza nią ekrany wszystkich ról wyglądają tak samo, a wibracje są wspólne. Ekran nie gaśnie do końca partii, jeśli przeglądarka to umie.
 - Skutek nocy i głosowania każdy telefon odsłania przez około 4 s, w czasie najbliższej fazy: imię pada u wszystkich naraz. Gdy to odpadnięcie kończy partię, zwycięską stronę i role widać dopiero po nim.
 - Dźwięk (dzwon o zmroku i świcie, stuk głosu, imię, koniec) jest domyślnie wyłączony i włącza się osobno na każdym telefonie. Jest taki sam w każdej roli.
+
+## 25. Pod przykrywką (`pod-przykrywka`)
+
+Gra słowna dla 4-15 osób, każda na swoim telefonie. Większość dostaje jedno słowo, agenci drugie, podobne. Nikt nie wie, po której jest stronie. Telefon rozdaje słowa, pilnuje kolejki i liczy głosy, a skojarzenia i rozmowa idą na głos.
+Gra się wyłącznie przy osobnym stole na Imprezie, tak jak w Mafię: nie ma jej w zwykłym pokoju, przy zwykłym stole, w głosowaniu, linku `/?gra=` ani w seriach. Oglądający też zajmują miejsca z 15.
+
+### Składy i słowa
+
+| Osoby | Agenci | W trybie „Z Pustym” |
+|---|---|---|
+| 4-6 | 1 | 1, bez Pustego |
+| 7-10 | 2 | 1 i Pusty |
+| 11-15 | 3 | 2 i Pusty |
+
+- Tryby: `klasyczny` (domyślny) i `pusty`. Pusty zastępuje jednego agenta i działa od 7 osób (`BLANK_FROM`); przy mniejszej liczbie partia toczy się jak klasyczna.
+- Serwer losuje parę słów z `PAIRS` w `pod-przykrywka-dane.ts` (co najmniej 60), które z nich ma większość, oraz role. Rewanż losuje wszystko od nowa.
+- Agent i osoba z większości widzą to samo: samo słowo, bez strony. Pusty widzi, że słowa nie ma, więc zna swoją rolę. Liczba agentów i obecność Pustego są jawne.
+
+### Przebieg
+
+Partia ma najwyżej 5 rund (`ROUNDS`).
+
+1. **Słowo (`deal`, 30 s)**: każdy zagląda do karty i potwierdza (`ready`). Po czasie gra rusza, jeśli potwierdziła choć jedna osoba, bo do karty można zajrzeć w każdej chwili. Gdy nikt nie potwierdził albo ktoś wyszedł, partia kończy się bez punktów.
+2. **Skojarzenia (`clues`, 30 s na osobę)**: żywi mówią po kolei na głos po jednym skojarzeniu ze swoim słowem, bez podawania samego słowa. Mówiący potwierdza (`ready`), po czasie kolejka idzie dalej. Nic się nie wpisuje.
+   Pierwszą osobę losuje serwer, nigdy Pustego, bo nie miałby na czym się oprzeć. To wyjątek od startu od pierwszego gracza i reguła znana wszystkim. W następnej rundzie zaczyna kolejna żywa osoba z listy.
+3. **Rozmowa (`talk`, 60 s + 5 s na każdą żywą osobę)**: szukacie, kto ma inne słowo. Gdy wszyscy zgłoszą gotowość (`ready`), głosowanie zaczyna się od razu.
+4. **Głosowanie (`vote`, 30 s)**: każdy żywy tajnie wskazuje inną żywą osobę (`pick`). Koniec czasu to wstrzymanie się. Jawne są tylko liczby głosów. Odpada osoba, która ma ich najwięcej.
+5. **Dogrywka (`runoff`, 20 s)**: przy remisie na szczycie głosują ci sami, tylko na remisujących i nie na siebie. Kolejny remis albo brak głosów: nikt nie odpada.
+6. **Strzał Pustego (`guess`, 45 s)**: gdy odpada Pusty, raz wpisuje słowo większości (`guess`, do 40 znaków). Wielkość liter, polskie znaki i spacje na brzegach nie mają znaczenia. Trafienie kończy grę jego samodzielną wygraną. Strzela także wtedy, gdy jego odpadnięcie i tak kończyłoby partię.
+   Treść chybionego strzału zostaje tajna do końca, bo agent, który zobaczyłby w nim swoje słowo, poznałby swoją stronę.
+7. **Werdykt (`verdict`, 10 s)**: kto odpadł i po której był stronie, bez słów. „Dalej” od wszystkich żywych skraca go. Potem następna runda.
+
+Kto odpadł, zostaje na miejscu, ogląda w ciszy i nie zdradza słowa.
+
+Przykłady: przy 4 osobach agent wygrywa, gdy odpadną dwie osoby z większości i zostanie jeden na jednego. Przy 7 osobach z Pustym odpada Pusty i pisze „kawa”, a większość ma „Kawa”: wygrywa tylko on.
+
+### Koniec i punkty
+
+- Sprawdzany po każdym głosowaniu, a gdy odpada Pusty, po jego strzale. Większość wygrywa, gdy nie żyje żaden agent ani Pusty. Mniejszość (agenci i Pusty razem) wygrywa, gdy jest jej co najmniej tylu co reszty żywych albo gdy ktoś z niej przetrwa 5. rundę.
+- Cała zwycięska strona, także osoby, które odpadły, zajmuje pierwsze miejsce, reszta miejsce po wszystkich zwycięzcach. Pusty, który chybił, wygrywa razem z agentami, jeśli oni wygrają. Po trafieniu pierwszy jest tylko Pusty, a reszta druga. Na Imprezie to 4 i 1 punkt, od trzeciej partii w tym samym składzie po 1 (§20).
+- Po zwykłym końcu uczestnicy widzą oba słowa, role i strzał Pustego. Oglądający, sala i TV ich nie dostają; TV pokazuje sam wynik.
+- Dwie kolejne rundy bez żadnego głosu (`IDLE_ROUNDS`) przerywają partię bez punktów, także gdy druga z nich jest ostatnia.
+
+### Limity, wyjście i widoki
+
+- Stałe w `pod-przykrywka.ts` (w `index.ts` z przedrostkiem `POD_PRZYKRYWKA_`, gdy używa ich ekran): `DEAL_SECONDS = 30`, `CLUE_SECONDS = 30`, `TALK_SECONDS = 60`, `TALK_PLAYER_SECONDS = 5`, `VOTE_SECONDS = 30`, `RUNOFF_SECONDS = 20`, `GUESS_SECONDS = 45`, `VERDICT_SECONDS = 10`, `ROUNDS = 5`, `BLANK_FROM = 7`, `IDLE_ROUNDS = 2`, `GUESS_MAX = 40`.
+- `waitingFor`: w skojarzeniach mówiący, w strzale Pusty, w pozostałych fazach obecni, którzy jeszcze nie potwierdzili. Ruch niesie `nonce` partii i numer kroku `rev`; spóźniony nie trafi do następnego. `timeout`, tylko od zegara, rozstrzyga całą fazę, a w skojarzeniach jedną osobę.
+- **Ktoś znika.** Rozłączony zachowuje miejsce i słowo, a zegar idzie dalej. Po celowym wyjściu osoba dalej jest w grze: można na nią głosować i liczy się do przewagi, a jej kolejka i strzał przepadają od razu. Do końca partii może wrócić na swoje miejsce z tym samym słowem.
+  Kto nie wrócił, nie dostaje miejsca ani punktów. Gdy na końcu któraś strona nie ma już przy stole nikogo, partia kończy się bez punktów.
+- `playerView`: własne słowo (`null` u Pustego). Nikt przed końcem nie dostaje cudzego słowa, żywej osobie nie mówimy o jej stronie, a pojedynczych głosów nie dostaje nikt nigdy. Widz (`""`) widzi kolejkę, żywych, liczby głosów i strony osób, które odpadły.
+- Telefon pokazuje słowo tylko podczas przytrzymania karty. Zakryte ekrany większości, agentów i Pustego są takie same, a wibracje wspólne.
+
+## 26. Kto z nas? (`kto-z-nas`)
+
+Na sali Imprezy może trwać jedna taka gra. Każdy może zebrać chętnych. Dołącza się samodzielnie przed startem, poza trwającą partią przy stole lub w Czółko na jednym telefonie. Zajętych osób nie można zapraszać do stołów ani wybrać do Czółka.
+
+### Zbiórka i pytania
+
+- Prowadzący wybiera kategorię i zaczyna przy 4-30 osobach. Kategorie to Na rozgrzewkę, Absurdalne, Imprezowe, Bez cenzury (dla dorosłych) i Sylwestrowe. Mieszane czerpią ze wszystkich pięciu, także z Bez cenzury. W każdej puli najpierw padają nowe pytania, potem najdawniej użyte na tej imprezie.
+- Każde z 8 pytań trwa do 30 sekund. Wskaż, kto najbardziej pasuje do pytania, i wytypuj, kto dostanie najwięcej głosów. Możesz wskazać siebie i wybrać tę samą osobę dwa razy.
+- „Gotowe” wysyła oba wybory. Telefon ukrywa odpowiedź, ale można ją zmienić, dopóki trwa pytanie. Na 2 sekundy przed końcem telefon próbuje wysłać komplet wyborów automatycznie. Komplet odpowiedzi wszystkich osób od razu zamyka pytanie.
+
+### Wynik i prywatność
+
+- Przez 10 sekund telefony i TV pokazują wynik zbiorczy. Trafny typ daje 1 punkt. Przy remisie dwóch lub trzech osób na czele każda z nich jest trafnym typem. Przy większym remisie nikt nie punktuje. Przy mniej niż 3 ważnych głosach nie ma zwycięzcy ani punktów.
+- W trakcie gry tylko ty widzisz swoją odpowiedź, trafienie i sumę punktów. Po zamknięciu pytania serwer usuwa indywidualne odpowiedzi. Wynik pokazuje liderów i liczbę głosów, bez listy głosujących.
+- Wygrywa największa suma punktów, równe wyniki dają wspólne miejsce. Do tabeli trafiają osoby, które zostały do końca i odpowiedziały choć raz. Potrzeba przynajmniej dwóch takich osób. Impreza nalicza punkty raz za całą partię według §20. TV pokazuje finał przez 20 sekund. Rewanż zaczyna nową zbiórkę.
+
+### Powrót i przerwanie
+
+- Odświeżenie przywraca grę. Wyjście usuwa osobę i jej odpowiedź, a głosy na nią nie liczą się przy zamknięciu pytania. Prowadzenie przejmuje pierwsza pozostała osoba. Po starcie spadek poniżej 4 osób przerywa grę. Prowadzący lub administrator może ją przerwać. Przerwana gra nie daje punktów.
+- Zbiórka wygasa po 10 minutach bez zmian. Jeśli przez ponad 10 minut od terminu nikt nie odczyta gry ani nie wykona ruchu, gra przepada, z wyjątkiem gotowego wyniku po ostatnim pytaniu. Wynik jest dostępny do następnej zbiórki, najwyżej 30 minut.
+
+## 27. Tajna misja (`tajna-misja`)
+
+Każdy gra na swoim telefonie, a zadania wykonuje wśród gości. Gra działa w tle. „Na salę” chowa zadanie i pozwala usiąść przy stole, przyjąć zaproszenie albo dołączyć do innej gry. Do zadania wraca się przez „Tajna misja” na sali.
+
+### Start i zadania
+
+- Dowolna osoba tworzy grę. Pozostali dołączają dobrowolnie. Dołączenie oznacza gotowość. Prowadzący lub administrator rozdaje zadania przy 5-30 osobach. Można dołączyć również w trakcie.
+- Każdy dostaje trzy różne zadania, po jednym do wglądu. Najpierw serwer rozdaje te, które w tej grze padały najrzadziej. Przytrzymaj kartę, żeby przeczytać zadanie. Gdy je wykonasz, wybierz „Zgłoś wykonanie” i wskaż inną osobę z gry jako świadka.
+- Świadek zobaczy zadanie i może je potwierdzić lub odrzucić. Potwierdzenie daje wykonawcy 2 punkty, odmowa lub brak odpowiedzi do finału daje 0. Od chwili zgłoszenia zadanie jest chronione i od razu dostajesz następne. Świadka można zmienić tylko wtedy, gdy opuścił grę przed odpowiedzią.
+
+### Demaskowanie
+
+- Masz trzy próby na partię. Wybierz inną osobę i wskaż jej bieżące zadanie spośród trzech. Wszyscy zgadujący widzą ten sam zestaw dla danego zadania. Po wybraniu osoby nie można jej zmienić, ale można odłożyć zgadywanie.
+- Próba zużywa się przy wskazaniu zadania. Trafienie daje 1 punkt, pali zadanie i odsłania jego właścicielowi następne. Pudło pozostaje tajne. Nie można ponownie zgadywać tego samego zadania tej osoby.
+- Liczy się kolejność ruchów na serwerze. Jeśli przed wyborem zadanie zostanie zgłoszone, spalone lub jego właściciel odejdzie, próba pozostaje do wykorzystania.
+
+### Wyjście i finał
+
+- W zbiórce można wyjść i dołączyć ponownie. Po starcie „Opuść grę” oznacza utratę własnych zadań i punktów bez powrotu do tej partii. To samo dzieje się po usunięciu z imprezy lub zwolnieniu nicku. Punkty innych osób zostają. Prowadzenie przejmuje pierwsza pozostała osoba.
+- Prowadzący lub administrator może odwołać zbiórkę albo ogłosić finał. Gra kończy się również po spadku poniżej trzech osób lub przy zakończeniu imprezy. Aby obejrzeć zadania, ogłoście finał przed zakończeniem imprezy.
+- Do tabeli wchodzą osoby nadal w grze, które zgłosiły zadanie lub wykorzystały próbę. Potrzeba przynajmniej dwóch takich osób. Wygrywa największa suma punktów, remis daje wspólne miejsce. Punkty Imprezy liczą się raz za partię według §20.
+- W finale uczestnicy mogą sprawdzić zadania, które inni dostali do wykonania. Nie widać, kto odmówił potwierdzenia. Telewizor pokazuje przez 20 sekund do dziesięciu pierwszych wyników, bez treści zadań. „Jeszcze raz” zastępuje finał nową zbiórką.
 
 ## 28. Anonimowe wyznania (`anonimowe-wyznania`)
 

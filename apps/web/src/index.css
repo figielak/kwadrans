@@ -475,6 +475,10 @@ html {
     z-index: -1;
     pointer-events: none;
   }
+  /* Pod przykrywką: ściana z miarką wzrostu za graczami, jak na okazaniu. */
+  .pp-wall {
+    background: repeating-linear-gradient(to bottom, transparent 0 26px, color-mix(in srgb, var(--color-fg) 9%, transparent) 26px 28px);
+  }
   .bf-flood-in {
     animation: bf-flood 0.5s var(--ease-settle);
   }
@@ -503,36 +507,6 @@ html {
       repeating-linear-gradient(-45deg, transparent 0 13px, color-mix(in srgb, var(--pc) 55%, var(--color-bg)) 13px 16px);
     mask-image: radial-gradient(ellipse 62% 78% at 50% 55%, transparent 55%, var(--color-bg));
   }
-  /* Wypukły klawisz: wybrany zostaje wciśnięty i ma tylko neutralną kreskę, żeby sąsiad nie poznał odpowiedzi. */
-  .wyz-key {
-    position: relative;
-    border-radius: var(--radius-btn);
-    background: var(--color-raised);
-    box-shadow:
-      inset 0 1px 0 var(--color-line-2),
-      0 5px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
-    transition:
-      transform 180ms var(--ease-settle),
-      box-shadow 180ms var(--ease-settle);
-  }
-  .wyz-key:is(:active, [aria-pressed="true"]) {
-    transform: translateY(4px);
-    box-shadow:
-      inset 0 1px 0 var(--color-line),
-      0 1px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
-  }
-  .wyz-key[aria-pressed="true"]::before {
-    content: "";
-    position: absolute;
-    bottom: 6px;
-    left: 50%;
-    width: 28px;
-    height: 3px;
-    border-radius: 9999px;
-    background: var(--color-fg-muted);
-    transform: translateX(-50%);
-  }
-
   /* Ranking Znajomych: scena gali w kolorze gracza (`--pc`), kolor stopnia daje `--step`, a światła `--beam`. */
   .rz-stage {
     border-radius: var(--radius-tile) var(--radius-tile) 0 0;
@@ -579,6 +553,36 @@ html {
     box-shadow: inset 0 3px 0 color-mix(in srgb, var(--step) 82%, var(--color-fg));
     transition: background-color 180ms;
   }
+  /* Wypukły klawisz: wybrany zostaje wciśnięty i ma tylko neutralną kreskę, żeby sąsiad nie poznał odpowiedzi. */
+  .wyz-key {
+    position: relative;
+    border-radius: var(--radius-btn);
+    background: var(--color-raised);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-2),
+      0 5px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
+    transition:
+      transform 180ms var(--ease-settle),
+      box-shadow 180ms var(--ease-settle);
+  }
+  .wyz-key:is(:active, [aria-pressed="true"]) {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 1px 0 var(--color-line),
+      0 1px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
+  }
+  .wyz-key[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--color-fg-muted);
+    transform: translateX(-50%);
+  }
+
   /* Tajniacy: karta agenta na odkrytym haśle, kolor daje `--spy`; ta sama grubość co papier pod nią. */
   .spy-cover {
     border-radius: var(--radius-card);
@@ -1617,6 +1621,14 @@ html {
   }
 }
 
+/* Pod przykrywką: okulary zsuwają się z twarzy osoby, która odpadła. */
+@keyframes pp-unmask {
+  to {
+    transform: translateY(46px) rotate(14deg);
+    opacity: 0;
+  }
+}
+
 /* Mafia: imię osoby, która odpadła, uderza w ciemny ekran po pauzie. */
 @keyframes mafia-name {
   from {
@@ -1897,12 +1909,5 @@ html {
   40%,
   70% {
     transform: translateY(8%) rotate(-7deg);
-  }
-}
-/* Pod przykrywką: okulary zsuwają się z twarzy osoby, która odpadła. */
-@keyframes pp-unmask {
-  to {
-    transform: translateY(46px) rotate(14deg);
-    opacity: 0;
   }
 }

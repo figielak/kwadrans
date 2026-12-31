@@ -7,6 +7,7 @@ import {
   BEZ_FILTRA_SUBMIT_SECONDS,
   CZOLKO_PLAY_SECONDS,
   MAFIA_NIGHT_SECONDS, MAFIA_TALK_SECONDS, MAFIA_TALK_PLAYER_SECONDS, MAFIA_VOTE_SECONDS,
+  POD_PRZYKRYWKA_BLANK_FROM, POD_PRZYKRYWKA_CLUE_SECONDS, POD_PRZYKRYWKA_ROUNDS, POD_PRZYKRYWKA_VOTE_SECONDS,
   TAJNIACY_GUESS_SECONDS, TAJNIACY_CLUE_SECONDS,
   SLOIK_MAX_TICKS,
   SLOIK_QUEUE_LENGTH,
@@ -45,16 +46,6 @@ import {
 export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch: string[] };
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
-  "ranking-znajomych": {
-    goal: "Traf jak najwięcej miejsc na wspólnym podium.",
-    flow: [
-      "Gospodarz wybiera pytania: Normalne albo 18+ (seks, randki, alkohol).",
-      `W każdej z ${POLL_ROUNDS} rund masz ${POLL_VOTE_SECONDS} s. Dotknij trzech osób w kolejności od pierwszego miejsca. Możesz wybrać siebie.`,
-      `Twój typ daje im kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca. Odsłona trwa do ${POLL_REVEAL_SECONDS} s.`,
-    ],
-    scoring: ["Każde trafione miejsce daje 1 pkt. Wygrywa największa suma. Remisy dają wspólne miejsce, np. 1, 1, 3."],
-    watch: ["Dotknij wybranej osoby ponownie, żeby usunąć ją z podium.", "Nie widać cudzych typów. Brak wyboru daje zero. Potrzeba przynajmniej dwóch zgłoszeń."],
-  },
   "anonimowe-wyznania": {
     goal: "Odgadnij, ile osób odpowie „Tak”.",
     flow: [
@@ -64,6 +55,16 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     ],
     scoring: ["Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt. Pas i brak odpowiedzi dają zero. Wygrywa największa suma, remisy dzielą miejsce."],
     watch: ["Przy mniej niż trzech odpowiedziach wynik zostaje ukryty i nikt nie punktuje. Gdy zostaną dwie osoby, partia się kończy.", "Widać tylko sumę, ale przy jednomyślności można odgadnąć odpowiedzi."],
+  },
+  "ranking-znajomych": {
+    goal: "Traf jak najwięcej miejsc na wspólnym podium.",
+    flow: [
+      "Gospodarz wybiera pytania: Normalne albo 18+ (seks, randki, alkohol).",
+      `W każdej z ${POLL_ROUNDS} rund masz ${POLL_VOTE_SECONDS} s. Dotknij trzech osób w kolejności od pierwszego miejsca. Możesz wybrać siebie.`,
+      `Twój typ daje im kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca. Odsłona trwa do ${POLL_REVEAL_SECONDS} s.`,
+    ],
+    scoring: ["Każde trafione miejsce daje 1 pkt. Wygrywa największa suma. Remisy dają wspólne miejsce, np. 1, 1, 3."],
+    watch: ["Dotknij wybranej osoby ponownie, żeby usunąć ją z podium.", "Nie widać cudzych typów. Brak wyboru daje zero. Potrzeba przynajmniej dwóch zgłoszeń."],
   },
   "piec-sekund": {
     goal: "Wymień na głos trzy różne przykłady, zanim minie czas.",
@@ -79,8 +80,8 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
   "bez-filtra": {
     goal: "Rozbaw sędziego, dobierając do pytania najlepszą odpowiedź ze swojej ręki.",
     flow: [
-      `Dostajesz ${BEZ_FILTRA_HAND_SIZE} kart. Poza sędzią każdy ma ${BEZ_FILTRA_SUBMIT_SECONDS} s na zatwierdzenie jednej odpowiedzi.`,
       "Gospodarz wybiera talię: Oryginalna albo Talia AI (nowe karty, ostrzej, 18+, także zdania z luką).",
+      `Dostajesz ${BEZ_FILTRA_HAND_SIZE} kart. Poza sędzią każdy ma ${BEZ_FILTRA_SUBMIT_SECONDS} s na zatwierdzenie jednej odpowiedzi.`,
       `Sędzia czyta pytanie, a potem odkrywa i czyta na głos po jednej odpowiedzi (do ${BEZ_FILTRA_READ_SECONDS} s na kartę). Tylko on widzi teksty, reszta słucha.`,
       `Ma ${BEZ_FILTRA_PICK_SECONDS} s na wybór najlepszej. Wtedy wszyscy widzą wygraną odpowiedź, a po chwili jej autora.`,
       `Po werdykcie każdy, kto zagrał, dobiera kartę. Rola sędziego obchodzi stół ${BEZ_FILTRA_ROTATIONS} razy.`,
@@ -187,6 +188,20 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Kto odpadł, ogląda w ciszy.",
       "Lekarz nie ochroni tej samej osoby dwie noce z rzędu.",
     ],
+  },
+  "pod-przykrywka": {
+    goal: "Większość ma to samo słowo i szuka agentów, którzy mają podobne. Nikt nie wie, po której jest stronie.",
+    flow: [
+      "Przytrzymaj kartę, żeby zobaczyć słowo. Zajrzysz do niej w każdej chwili.",
+      `Po kolei mówicie na głos po jednym skojarzeniu, do ${POD_PRZYKRYWKA_CLUE_SECONDS} s na osobę. Potem rozmowa.`,
+      `Tajne głosowanie, ${POD_PRZYKRYWKA_VOTE_SECONDS} s. Odpada osoba z największą liczbą głosów i widać jej stronę. Remis daje dogrywkę, a drugi remis nikogo nie usuwa.`,
+      `W trybie „Z Pustym”, od ${POD_PRZYKRYWKA_BLANK_FROM} osób, jedna osoba nie ma słowa. Gdy odpadnie, raz próbuje zgadnąć słowo większości.`,
+    ],
+    scoring: [
+      `Większość wygrywa, gdy usunie agentów i Pustego. Oni wygrywają, gdy jest ich tylu, co reszty, albo po ${POD_PRZYKRYWKA_ROUNDS} rundach.`,
+      "Pusty, który zgadnie, wygrywa sam.",
+    ],
+    watch: ["Nie mów swojego słowa. Skojarzenie zbyt jasne pomaga agentom, a zbyt ogólne budzi podejrzenia.", "Kto odpadł, nie zdradza słowa do końca partii."],
   },
   czolko: {
     goal: "Zgadnij jak najwięcej haseł, których nie widzisz, i dobrze podpowiadaj innym.",

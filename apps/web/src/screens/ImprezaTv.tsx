@@ -2,6 +2,7 @@ import { PARTY_PLAY_POINTS, PARTY_WIN_BONUS, type PartySummary, type PartyTvView
 import { useAwake } from "./awake.ts";
 import { WifiSlash } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { KtoZNasTv, KtoZNasTvShow } from "../games/KtoZNasTv.tsx";
 import { askTv, fetchTvSummary } from "../net.ts";
 import { usePoll } from "../party.ts";
 import { Confetti } from "./Confetti.tsx";
@@ -44,7 +45,12 @@ export function ImprezaTv({ code }: { code: string }) {
   if (missing) return <Message>Nie ma imprezy o kodzie {code}.</Message>;
   if (ended) return <TvSummary code={code} />;
   if (!view) return <Message>Łączenie…</Message>;
-  return <TvScreen view={view} board={board ?? view} silent={silent} show={show} leaving={leaving} />;
+  return (
+    <>
+      <TvScreen view={view} board={board ?? view} silent={silent} show={show} leaving={leaving} />
+      {view.tajnaMisja && !silent ? <KtoZNasTvShow mission show={{ kind: "final", ...view.tajnaMisja }} people={view.standings} /> : <KtoZNasTv code={code} people={view.standings} />}
+    </>
+  );
 }
 
 /** Ostatni widok, który wolno już pokazać (`holdMs`); do tego czasu stoi poprzedni. */

@@ -3,8 +3,9 @@ import { GAMES, isMainGame, KICKED_CLOSE_CODE, PARTY_ENDED_CLOSE_CODE, type Part
 import { CloseCode } from "@colyseus/sdk";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyScreen } from "./chunk.ts";
+import { pullsIn } from "./games/ktoZNasShow.ts";
 import { usePhoneResults } from "./phoneResults.ts";
-import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyInvite, partyAtStart, resumeRoom, returnToRoom, savedLocal, savedParty, sitAtTable, watchRoom } from "./net.ts";
+import { askHall, exitParty, fetchPartySummary, forgetParty, forgetRoom, partyAdmin, partyInvite, partyAtStart, resumeRoom, returnToRoom, saveLook, savedLocal, sendLook, savedParty, sitAtTable, watchRoom } from "./net.ts";
 import { type PartyTable, PartyTableContext } from "./partyTable.ts";
 import { pickScreen, type SavedParty, usePoll } from "./party.ts";
 import { nickKey } from "@kwadrans/games";
@@ -21,6 +22,8 @@ import { CupSetup, Setup, TournamentSetup } from "./screens/Setup.tsx";
 // Impreza to rzadszy tryb: jej ekrany pobierają się dopiero przy wejściu.
 const Hall = lazyScreen(() => import("./screens/Hall.tsx").then((m) => m.Hall));
 const CzolkoLocal = lazyScreen(() => import("./games/CzolkoLocal.tsx").then((m) => m.CzolkoLocal));
+const TajnaMisja = lazyScreen(() => import("./games/TajnaMisja.tsx").then((m) => m.TajnaMisja));
+const KtoZNas = lazyScreen(() => import("./games/KtoZNas.tsx").then((m) => m.KtoZNas));
 const ImprezaSummary = lazyScreen(() => import("./screens/ImprezaSummary.tsx").then((m) => m.ImprezaSummary));
 
 const Connecting = () => (
@@ -180,9 +183,24 @@ function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: str
     await partyAdmin(party, action);
     refresh();
   };
+  const dress = async (look: string) => {
+    saveLook(look);
+    await sendLook(party, look);
+    refresh();
+  };
   // Partia na jednym telefonie stoi zamiast sali, także po odświeżeniu; jej wynik wysyła się również z sali.
   const [phone, setPhone] = useState(() => savedLocal(party) !== null);
   const { results, post } = usePhoneResults(party, refresh);
+  // „Kto z nas?” też stoi zamiast sali. Otwarta zostaje do mojego „Na salę”, bo po końcu gry czeka w niej wynik.
+  const [missions, setMissions] = useState(false);
+  const [game, setGame] = useState(false);
+  const [left, setLeft] = useState<string | null>(null);
+  const pulled = pullsIn(view?.ktoZNas ?? null, left);
+  useEffect(() => {
+    if (pulled) setGame(true);
+  }, [pulled]);
   if (phone) return <Suspense fallback={<Connecting />}><CzolkoLocal party={party} view={view} silent={silent} results={results} onResult={post} onDone={() => { refresh(); setPhone(false); }} /></Suspense>;
-  return <Suspense fallback={<Connecting />}><Hall onPhone={() => setPhone(true)} code={party.code} view={view} silent={silent} onAdmin={admin} {...rest} /></Suspense>;
+  if (game || pulled) return <Suspense fallback={<Connecting />}><KtoZNas party={party} onGone={onGone} onDone={(id) => { setLeft(id); setGame(false); refresh(); }} /></Suspense>;
+  if (missions) return <Suspense fallback={<Connecting />}><TajnaMisja party={party} onGone={onGone} onBack={() => { setMissions(false); refresh(); }} /></Suspense>;
+  return <Suspense fallback={<Connecting />}><Hall onLook={dress} onMissions={() => setMissions(true)} onPhone={() => setPhone(true)} onKtoZNas={() => setGame(true)} code={party.code} view={view} silent={silent} onAdmin={admin} {...rest} /></Suspense>;
 }

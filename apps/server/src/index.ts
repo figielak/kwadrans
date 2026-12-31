@@ -12,7 +12,7 @@ import { rybyRouter } from "./rybyApi.ts";
 const port = Number(process.env.PORT ?? 2567);
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
 
-const impreza = imprezaRouter(stats.impreza, { list: partyTables, withTables: partiesWithTables, isRoomCode, close: closePartyTables, unseat: unseatMember });
+const impreza = imprezaRouter(stats.impreza, stats.ktoZNas, { list: partyTables, withTables: partiesWithTables, isRoomCode, close: closePartyTables, unseat: unseatMember });
 /** Błąd sprzątania nie może zatrzymać serwera; następna próba za godzinę. */
 const sweepParties = () => {
   try {

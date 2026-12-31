@@ -393,3 +393,44 @@ test("kto przejął zwolniony nick, tylko ogląda partię poprzedniej osoby", as
   expect(view(thief).seats).toEqual([a.sessionId, c.sessionId]);
 });
 
+describe.each(["anonimowe-wyznania", "ranking-znajomych", "piec-sekund"])("%s na Imprezie", (gameId) => {
+  test.each([gameId === "piec-sekund" ? 2 : 3, 6])("pełna partia dla %i osób, rewanż i powrót do lobby", async (n) => {
+    const people = ["Ala", "Ola", "Kuba", "Igor", "Iga", "Jan"].slice(0, n);
+    const p = party(...people);
+    const seats = await table(p, ...people);
+    const host = seats[0];
+    send(host, "pickGame", { gameId });
+    for (const seat of seats.slice(1)) send(seat, "ready", { ready: true });
+    send(host, "start");
+    for (let i = 0; i < 80 && view(host).phase === "playing"; i++) {
+      const game = view(host).game!;
+      const { phase, round } = game.view as { phase: string; round: number };
+      if (phase === "read" || phase === "play") {
+        await tick(phase === "read" ? 2000 : 5000);
+        continue;
+      }
+      for (const seat of seats.filter(s => game.waitingFor.includes(s.sessionId))) {
+        const move = phase === "vote"
+          ? gameId === "anonimowe-wyznania"
+            ? { type: "vote", round, yes: seat === host, guess: seat === host ? 1 : n }
+            : { type: "vote", round, order: seats.slice(0, 3).map(s => s.sessionId) }
+          : phase === "ready" ? { type: "start", round }
+          : phase === "check" ? { type: "mark", round, ok: true }
+          : { type: "next", round };
+        send(seat, "move", move);
+      }
+      await tick(1100);
+    }
+    expect(view(host).phase).toBe("over");
+    expect(view(host).game!.result?.ranking).toHaveLength(n);
+    const expected = gameId === "anonimowe-wyznania" ? 12 : gameId === "ranking-znajomych" ? 18 : 3;
+    expect((view(host).game!.view as { scores: Record<string, number> }).scores[host.sessionId]).toBe(expected);
+    expect(p.points().Ala).toBe(gameId === "anonimowe-wyznania" ? 4 : 1);
+    for (const seat of seats) send(seat, "rematch");
+    await tick(100);
+    expect(view(host).game!.view).toMatchObject({ round: 1, scores: { [host.sessionId]: 0 } });
+    send(host, "stopGame");
+    await tick(100);
+    expect(view(host).phase).toBe("lobby");
+  });
+});

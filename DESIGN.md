@@ -238,6 +238,16 @@ Kto odpadł, ma całe miasteczko w szarości. Świt i werdykt mają odsłonę na
 Dom reaguje tylko na to, co widzi cały stół (światło, głos, gotowość, karta); mój wybór go nie rusza. Potwierdzenie to ptaszek `success` w tacy.
 Dzwonek przy tytule włącza dźwięk (domyślnie wyłączony); na stole wystarczy jeden telefon.
 
+### 3.4e Pod przykrywką: wszyscy w okularach
+
+Każda osoba to jej własna postać w ciemnych okularach gry (`Spy` w `PodPrzykrywkaPostac.tsx`). Własna czapka i okulary są zawsze schowane, bo kapelusz i ciemne okulary znaczą agenta. Okulary mają wszyscy, więc rysunek nie zdradza strony. Schodzą dopiero po odpadnięciu: większość ma zwykłe oczy, agent zostaje w okularach i dostaje kapelusz, Pusty ma „?” zamiast twarzy.
+Telefony leżą na stole, więc w skojarzeniach kolejność widać z daleka. Telefon mówiącego świeci cały jego kolorem i ma „Mówisz” 72 px. Pozostałe mają tło zabarwione tym kolorem (20%) i dymek z imieniem do 56 px, obok kafel „Potem”, a pod kreską resztę kolejki od najbliższej osoby, z numerem; kto już mówił, stoi na końcu, przygaszony i z ptaszkiem.
+U następnej osoby kafel „Potem ty” świeci jej kolorem. Taca mówi każdemu, za ile osób mówi.
+Rozmowa ma zegar 72 px (`Clock` z Mafii, bez dźwięku). W rozmowie i głosowaniu wszyscy stoją jak na okazaniu, na ścianie z miarką (`pp-wall`). Wskazana przeze mnie osoba ma tylko neutralny pasek pod imieniem, żeby sąsiad nie poznał głosu; przycisk mówi samo „Potwierdź”.
+Werdykt: duża postać i światło w kolorze osoby, która odpadła; po 0,8 s zsuwają się okulary i pada strona.
+Słowo widać tylko pod palcem na odcisku, na ciemnej karcie. Agent i większość mają na niej ten sam opis, a zakryty ekran jest identyczny u wszystkich.
+Wynik zaczynają dwa słowa obok siebie, potem role grupami: agenci na górze i najwięksi, ale odsłaniani na końcu.
+
 ### 3.4f Anonimowe wyznania: okienko z kratką
 
 Pytanie stoi w okienku z łukiem i kratką jak w konfesjonale (`wyz-window`), w kolorze gracza. Kratka gaśnie pod tekstem. Pytanie ma 24 px, a powyżej 50 znaków 20 px, żeby ekran mieścił się na 360×640 także w 6 osób.
@@ -314,17 +324,21 @@ Sala ma wyglądać jak impreza, a nie jak lista. U góry wisi girlanda z żarów
 Nagłówek to szyld: w pierwszym rzędzie wyjście i kod mono z udostępnianiem, pod nim na środku nazwa imprezy 40 px, a od pierwszej partii moje miejsce jednym zdaniem 14 px („7. miejsce · 0 pkt · do podium 1 pkt”). Pierwsza osoba, dopóki jest sama, ma nazwę 28 px i kod 46 px na środku; z pierwszym gościem kod przelatuje do rogu.
 Goście na sali to postacie 56 px (`Crowd`), po pięć w rzędzie, ja pierwszy z jasną tabliczką „ty”, lider z koroną `gold`. Przy więcej niż dziesięciu osobach ostatnie miejsce to „+12”, które rozwija „Wszyscy”. Kolor postaci jest tu strojem, bo kolor gracza dostaje się dopiero przy stole; dlatego nick stoi zawsze.
 Duży stół (`BigTableTile`) to owalny drewniany blat (`PARTY_TABLE`), a dookoła piętnaście stałych miejsc: zajęte to postać 44 px w kolorze z pokoju z nickiem 11 px, wolne to okrągły stołek 28 px. Ekipa zaczyna od środka tylnego rzędu i siada na przemian w obie strony, a dosiadanie nikogo nie przesuwa. Na blacie nazwa 24 px (z wybraną grą jej nazwa), „3 z 15 osób” i jasna pigułka z akcją (`fg`, bo akcent ma przycisk w tacy). Obrazków gier tu nie ma, bo udawały przyciski. Pusty stół zaprasza „Zajmij miejsce”; gdy ktoś go otworzy, telefony na sali drgną raz.
-Przy dużym stole (`BigTable.tsx`): gracze po pięć w rzędzie, „W co gramy?” i kafle `raised` z obrazkiem 96 px. Kafel mówi, ilu osób brakuje („Brakuje 2 osób”, obrazek przygaszony) albo ile będzie oglądać („10 gra, 2 oglądają”).
+Przy dużym stole (`BigTable.tsx`): gracze po pięć w rzędzie, „W co gramy?” i trzy kafle `raised` z obrazkiem 96 px. Kafel mówi, ilu osób brakuje („Brakuje 2 osób”, obrazek przygaszony) albo ile będzie oglądać („10 gra, 2 oglądają”).
 Małe stoły stoją niżej w dwóch grupach. „Możesz usiąść”: stół widziany z góry, czyli blat `raised` z obrazkiem gry 80 px (`GameScene`), nazwą, liczbą wolnych miejsc i „Dosiądź się”, a nad nim i pod nim po trzy krzesła 28 px. Zajęte krzesło ma kolor gracza z pokoju i nick 12 px 700 w `bg` (rozłączony sam obrys w swoim kolorze), wolne ma przerywany obrys `line-2`; siada się naprzeciw siebie, od środka.
 „Grają”: niższe wiersze `surface` z obrazkiem 64 px, nickami z kropką w kolorze gracza (rozłączony ma sam obrys kropki) i czasem w akcencie; obok tytułu stoi, ile partii trwa. Stoły bez miejsca są na końcu, bez tła, z obrysem `line` („Pełne stoły”, gdy żadna partia nie trwa). Cały stół jest przyciskiem. Pierwsza osoba na pustej sali widzi mały stół z sześcioma wolnymi krzesłami i „Zajmij pierwsze miejsce”.
-„Bez stołu”: Czółko na jednym telefonie jako kafel `surface` z rysunkiem.
+„Bez stołu”: „Kto z nas?”, „Tajna misja” i Czółko na jednym telefonie jako trzy równe kafle `surface` z rysunkiem. Rozpoczęta gra całej sali przechodzi z kafla do wiersza nad stołami.
 Po partii przy stole nagroda to kafel z „+4” 28 px w kwadracie 64 px (premia za wygraną na `accent`, sam punkt za grę na `raised`), obok suma 20 px i awans w akcencie ze strzałką; wskakuje (`stone-pop`) po odsłonie wyniku.
 „Punkty” od pierwszej partii: podium trzech (`Podium` z `live`: słupki `raised` i `surface`, lider z koroną `gold`), pod nim mój wiersz, gdy mam punkty, a na podium nie stoję.
-Reszta jest zwinięta pod „Wszyscy · 30” (od dwóch osób): te same kafle z inicjałem w szarym kółku i stanem osoby; nieobecna ma kółko przygaszone, administrator klucz (korona znaczy tylko lidera).
+Reszta jest zwinięta pod „Wszyscy · 30” (od dwóch osób): te same kafle z szarą postacią 40 px i stanem osoby; nieobecna jest przygaszona, administrator klucz (korona znaczy tylko lidera).
 Kolor gracza ma tylko osoba przy stole, gdzie się nie powtarza; lista osób go nie ma (osób jest do 30, a kolorów sześć). Sala odświeża się co 3 s, więc kolejność osób i stołów w grupie jest stała. Pod palcem nic się nie rusza; po puszczeniu stół albo osoba przejeżdża na nowe miejsce w 260 ms razem z nagłówkami, podium i resztą kolumny (krzesło kogoś, kto właśnie usiadł, dosuwa się od zewnątrz, `chair-in`, a nowy stół wchodzi od dołu, `row-in`), a dotknięcie w ciągu 300 ms od przestawienia się nie liczy.
 Dotknięcie osoby otwiera okno z punktami, wygranymi i partiami; administrator ma tam też rolę, zwolnienie nicku i usunięcie, z potwierdzeniem w tym samym oknie. Odmowa serwera staje w oknie, bo toast byłby pod nim.
 Taca: jedno wypełnione „Nowy stół do 6 osób” (sama pierwsza osoba: „Nowy stół”). „Zakończ imprezę” to podkreślony tekst na końcu listy, tylko u administratora.
 Zaproszenie to pasek `raised` nad stołami: kto, w co, „Nie teraz” z obrysem i wypełnione „Dosiądź się”; wskakuje (`stone-pop`) z jedną wibracją.
+
+„Kto z nas?” od zbiórki do końca gry ma wiersz nad stołami. Na telefonie pod pytaniem są dwa pola wyboru i jedna alfabetyczna lista osób. Po wysłaniu wybory znikają. Telefon osoby z największą liczbą głosów rozświetla się kolorem akcentu, również przy remisie do trzech osób. Na TV pytanie stoi na górze, a wskazane osoby świecą jak zwycięzca partii: po pasie koloru, z postacią w świetle reflektora i liczbą głosów pod spodem, bez konfetti. Bez zwycięzcy zostają pytanie i zdanie na tle świateł. Koniec gry to podium z postaciami i miejscami do dziesiątego.
+
+„Tajna misja” po założeniu ma wiersz nad stołami, z postacią w kapeluszu. Liczba próśb do świadka zastępuje zwykły opis. Na telefonie przytrzymanie odsłania tekst zamiast postaci, puszczenie chowa zadanie. Przy wyborze świadka i podejrzanego widać portrety, a wybraną osobę wyróżnia obrys i pełny nick w tacy. W finale gracze zdejmują okulary, zwycięzcy dostają kapelusze. Na TV finał to takie samo podium jak w „Kto z nas?”, a zwycięzca ma na nim kapelusz i ciemne okulary. Zadania są w rozwijanych wierszach na telefonach uczestników.
 
 ### 3.10 Ekran TV i podsumowanie imprezy
 

@@ -14,12 +14,14 @@ const table = (over: Partial<PartyRoom> = {}): PartyRoom => ({ code: "STOL", gam
 function view(people: number, tables: PartyRoom[] = [], over: Partial<PartyView> = {}): PartyView {
   const nicks = Array.from({ length: people }, (_, i) => ({ id: i + 1, nick: `Osoba ${i + 1}` }));
   return {
-    code: "ABCD", name: "Sylwester", me: 1, admin: false, tables, matches: 0, invites: [],
+    code: "ABCD", name: "Sylwester", me: 1, admin: false, tables, matches: 0, invites: [], ktoZNas: null, tajnaMisja: null,
     people: nicks.map((p) => ({ ...p, admin: p.id === 1, status: "hall", table: null })),
     standings: nicks.map((p, i) => ({ ...p, points: people - i, wins: 0, matches: 1, place: i + 1 })), ...over,
   };
 }
-const render = (v: PartyView | null, silent = false) => renderToStaticMarkup(<Hall code="ABCD" view={v} silent={silent} onTable={async () => {}} onPhone={() => {}} onAdmin={async () => {}} onLeave={() => {}} />);
+/** Zbiórka do „Kto z nas?” na sali. */
+const game = { id: "a", phase: "lobby" as const, host: "Osoba 2", players: 3, round: 0, rounds: 8, joined: false };
+const render = (v: PartyView | null, silent = false) => renderToStaticMarkup(<Hall code="ABCD" view={v} silent={silent} onLook={async () => {}} onTable={async () => {}} onPhone={() => {}} onKtoZNas={() => {}} onMissions={() => {}} onAdmin={async () => {}} onLeave={() => {}} />);
 
 describe("nowi przy stole", () => {
   const seats = (...nicks: string[]) => nicks.map((nick) => ({ nick, color: "#3b9eff", connected: true }));
@@ -71,6 +73,9 @@ describe("stół na sali", () => {
     expect(endNote([playing])).toContain("1 trwająca partia się nie policzy");
     expect(endNote([playing, playing])).toContain("2 trwające partie się nie policzą");
     expect(endNote(Array(5).fill(playing))).toContain("5 trwających partii się nie policzy");
+    expect(endNote([playing], { ...game, phase: "question" })).toContain("2 trwające partie");
+    expect(endNote([], { ...game, phase: "reveal" })).toContain("1 trwająca partia");
+    for (const phase of ["lobby", "over"] as const) expect(endNote([], { ...game, phase })).toBe(endNote([]));
   });
 });
 
@@ -88,6 +93,7 @@ describe("osoby i tabela", () => {
     expect(personStatus(at({}), [table({ gameId: null })])).toBe("przy stole");
     expect(personStatus(at({ status: "hall", table: null }), [])).toBe("na sali");
     expect(personStatus(at({ status: "away", table: null }), [])).toBe("poza salą");
+    expect(personStatus(at({ status: "game", table: null }), [])).toBe("Kto z nas?");
   });
   test("podium, a mój wiersz tylko wtedy, gdy na nim nie stoję; osoby bez punktów odpadają", () => {
     const { standings } = view(12);
@@ -180,6 +186,21 @@ describe("ekran", () => {
   test("partie na jednym telefonie nie zajmują limitu stołów, tak jak na serwerze", () => {
     const tables = Array.from({ length: 12 }, (_, i) => table({ code: `ST${i}`, ...(i < 2 && { phase: "playing", free: 0, phone: true }) }));
     expect(text(render(view(30, tables)))).not.toContain("Jest już 12 stołów");
+  });
+  test("„Kto z nas?” stoi na sali od dwóch osób, a trwająca zbiórka wchodzi nad stoły", () => {
+    const place = (html: string) => html.indexOf('data-spot="kto-z-nas"');
+    expect(place(render(view(1)))).toBe(-1);
+    const idle = render(view(3, [table()]));
+    expect(place(idle)).toBeGreaterThan(idle.indexOf('data-spot="stol-STOL"'));
+    const html = render(view(3, [table()], { ktoZNas: game }));
+    expect(html.match(/data-spot="kto-z-nas"/g)).toHaveLength(1);
+    expect(place(html)).toBeLessThan(html.indexOf('data-spot="stol-STOL"'));
+    expect(text(html)).toContain("Zaprasza Osoba 2 · 3 osoby w grze");
+  });
+  test("kto gra w „Kto z nas?”, nie stoi na scenie", () => {
+    const v = view(3);
+    v.people[1] = { ...v.people[1], status: "game" };
+    expect(render(v).match(/data-spot="wolna-\d+"/g)).toEqual(['data-spot="wolna-1"', 'data-spot="wolna-3"']);
   });
   test("koniec imprezy widzi tylko administrator", () => {
     expect(text(render(view(3)))).not.toContain("Zakończ imprezę");

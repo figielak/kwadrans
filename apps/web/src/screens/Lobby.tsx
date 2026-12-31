@@ -55,6 +55,7 @@ import {
   ShoppingCart,
   SquaresFour,
   Stack,
+  Sunglasses,
   Target,
   TextAa,
   Timer,
@@ -688,9 +689,6 @@ export function GameTile({ game: g, players, picked, color, wishes, onClick }: {
 }
 
 export const ICONS: Record<string, Icon> = {
-  "anonimowe-wyznania": Fingerprint,
-  "ranking-znajomych": Medal,
-  "piec-sekund": Timer,
   "piec-w-rzedzie": GridNine,
   labirynt: Path,
   "kropki-i-kreski": DotsNine,
@@ -701,9 +699,13 @@ export const ICONS: Record<string, Icon> = {
   "panstwa-miasta": GlobeHemisphereEast,
   kalambury: PencilSimple,
   podrobka: Detective,
+  "anonimowe-wyznania": Fingerprint,
+  "ranking-znajomych": Medal,
+  "piec-sekund": Timer,
   "bez-filtra": CardsThree,
   tajniacy: Fingerprint,
   mafia: MoonStars,
+  "pod-przykrywka": Sunglasses,
   czolko: DeviceRotate,
   licytacja: Gavel,
   poprawka: CardsThree,
@@ -751,9 +753,6 @@ export function seats(g: { minPlayers: number; maxPlayers: number }, limit: numb
 
 /** Jedno zdanie o grze dla gościa, zanim zgłosi gotowość. */
 export const BLURBS: Record<string, string> = {
-  "anonimowe-wyznania": "Odpowiedz w tajemnicy i zgadnij, ile osób przyzna się do tego samego.",
-  "ranking-znajomych": "Ułóż podium znajomych i sprawdź, ile miejsc pokrywa się z wyborem stołu.",
-  "piec-sekund": "Wymień trzy przykłady w pięć sekund, a kolejna osoba oceni odpowiedź i przejmie turę.",
   "piec-w-rzedzie": "Na zmianę stawiacie kamienie na planszy 15×15, wygrywa pięć w linii.",
   "kropki-i-kreski": "Rysujecie kreski między kropkami, a kto zamknie kwadrat, bierze go i rysuje dalej.",
   labirynt: "W turze idziesz pionkiem albo stawiasz ściankę, wygrywa pierwszy po drugiej stronie.",
@@ -770,10 +769,14 @@ export const BLURBS: Record<string, string> = {
   minigolf: "Każdy trafia do tego samego dołka swoją piłką, wygrywa najmniej uderzeń.",
   sloik: "Upuszczacie te same owoce, każdy do swojego słoika, a dwa jednakowe łączą się w większy.",
   klocki: "Układacie te same klocki, każdy na swojej planszy, a pełny rząd albo kolumna znika.",
+  "anonimowe-wyznania": "Odpowiedz w tajemnicy i zgadnij, ile osób przyzna się do tego samego.",
+  "ranking-znajomych": "Ułóż podium znajomych i sprawdź, ile miejsc pokrywa się z wyborem stołu.",
+  "piec-sekund": "Wymień trzy przykłady w pięć sekund, a kolejna osoba oceni odpowiedź i przejmie turę.",
   "bez-filtra": "Czarny humor czytany na głos: sędzia odkrywa wasze anonimowe odpowiedzi, reszta słucha.",
   podrobka: "Każdy odpowiada na swoje pytanie, ale jedna osoba dostała inne i trzeba ją wskazać.",
   tajniacy: "Po wskazówkach szefa odkryjcie swoich agentów i omińcie zabójcę.",
   mafia: "Mafia nocą usuwa jedną osobę, a miasto w dzień szuka jej w rozmowie i głosuje.",
+  "pod-przykrywka": "Większość ma to samo słowo i po skojarzeniach szuka agentów, którzy dostali inne.",
   czolko: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos.",
   refleks: "Dotknij pola, gdy zmieni kolor. 12 zmian, liczy się średnia z 11 najlepszych, falstart to 1000 ms.",
   simon: "Powtarzasz coraz dłuższą i szybszą sekwencję 4 kolorów. Liczy się najdłuższa seria.",

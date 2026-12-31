@@ -1,6 +1,10 @@
+import { type WyznaniaView, type RankingZnajomychView, type PiecSekundView } from "@kwadrans/games";
+import { Wyznania } from "../games/Glosowanie.tsx";
+import { RankingZnajomych } from "../games/RankingZnajomych.tsx";
+import { PiecSekund } from "../games/PiecSekund.tsx";
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, ArrowUp, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { type WyznaniaView, type RankingZnajomychView, type PiecSekundView, resultWinners, type BezFiltraView, type MafiaView, type TajniacyView, BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, type CzolkoView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
+import { resultWinners, type BezFiltraView, type MafiaView, type PodPrzykrywkaView, type TajniacyView, BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, type CzolkoView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -15,9 +19,7 @@ import { useMafiaShow } from "../games/mafiaShow.ts";
 import { MafiaShow } from "../games/MafiaTown.tsx";
 import { Tajniacy, TajniacySummary } from "../games/Tajniacy.tsx";
 import { Czolko } from "../games/Czolko.tsx";
-import { Wyznania } from "../games/Glosowanie.tsx";
-import { PiecSekund } from "../games/PiecSekund.tsx";
-import { RankingZnajomych } from "../games/RankingZnajomych.tsx";
+import { PodPrzykrywka, PodPrzykrywkaSummary } from "../games/PodPrzykrywka.tsx";
 import { Podrobka } from "../games/Podrobka.tsx";
 import { Poprawka } from "../games/Poprawka.tsx";
 import { Kapsle } from "../games/Kapsle.tsx";
@@ -92,9 +94,12 @@ const SCORE_ON_DOTS = new Set(["kropki-i-kreski", "licytacja", "kapsle", "minigo
 
 export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const game = view.game!;
-  const teamResult = (view.gameId === "tajniacy" || view.gameId === "mafia") && !!game.result?.winners;
+  const teamResult = !!game.result?.winners;
   const def = GAMES[view.gameId!];
   const mafia = def.id === "mafia";
+  const undercover = def.id === "pod-przykrywka" ? game.view as PodPrzykrywkaView : null;
+  // Do piętnastu osób: stoją na planszy gry, więc nagłówek nie ma kropek ani pigułek.
+  const crowd = mafia || !!undercover;
   // Mafia: świt i werdykt mają odsłonę na cały ekran; do imienia milczą też wibracje, bo zdradzałyby, kto odpadł.
   const mafiaShow = useMafiaShow(mafia ? game.view as MafiaView : null);
   // Kto wyszedł, dalej jest w grze: nicki i kolory na każdej planszy biorą się stąd, nie z listy pokoju.
@@ -102,7 +107,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const people = useMemo(() => remembered(peopleOf(view), seen), [view]);
   const person = (id: string | undefined) => people.find((p) => p.id === id);
   const hush = !!mafiaShow && !mafiaShow.named;
-  const talk = view.phase === "playing" && ((mafia && (game.view as MafiaView).phase === "day") || (def.id === "piec-sekund" && ["read", "play"].includes((game.view as PiecSekundView).phase)));
+  const talk = view.phase === "playing" && ((mafia && (game.view as MafiaView).phase === "day") || undercover?.phase === "talk" || (def.id === "piec-sekund" && ["read", "play"].includes((game.view as PiecSekundView).phase)));
   const bezFiltra = def.id === "bez-filtra" ? game.view as BezFiltraView : null;
   const nick = (id: string | undefined) => person(id)?.nick ?? "Gracz";
   const seated = view.seats.includes(me);
@@ -197,7 +202,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
       ? (myTurn ? me : undefined)
       : def.id === "kalambury"
       ? (game.view as KalamburyView).drawer
-      : def.id === "anonimowe-wyznania" || def.id === "ranking-znajomych" || def.id === "panstwa-miasta" || def.id === "podrobka" || def.id === "tajniacy" || mafia || ((def.id === "licytacja" || def.id === "statki" || ZAWODY_IDS.includes(def.id)) && simultaneous)
+      : def.id === "anonimowe-wyznania" || def.id === "ranking-znajomych" || def.id === "panstwa-miasta" || def.id === "podrobka" || def.id === "tajniacy" || mafia || ((undercover || def.id === "licytacja" || def.id === "statki" || ZAWODY_IDS.includes(def.id)) && simultaneous)
         ? game.waitingFor.includes(me)
           ? me
           : undefined
@@ -427,8 +432,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
   const onDots = [...view.seats, ...gone];
   const labels = initials(onDots.map(nick));
   const dots: GameDot[] | null =
-    // Mafia: piętnaście kropek nie zmieściłoby się obok czasu.
-    view.phase === "playing" && view.seats.length > 1 && !mafia
+    // Piętnaście kropek nie zmieściłoby się obok czasu.
+    view.phase === "playing" && view.seats.length > 1 && !crowd
       ? onDots
           .map((id, i) => {
             const p = person(id);
@@ -498,9 +503,9 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
     view.phase === "playing" && !game.intro && !((def.id === "stoper" || def.id === "rytm" || def.id === "przytrzymaj" || def.id === "zaslona") && myTurn);
   // Sam w partii: pigułka z własnym nickiem i postępem nic nie mówi, zostaje tytuł i czas.
   // Po partii z bohaterem pigułki tylko powtarzałyby jego wiersze, a przy 6 osobach spychały go pod tacę (W01).
-  const pillsHidden = mafia || (dots && !open) || (seated && view.seats.length === 1) || !!hero;
+  const pillsHidden = crowd ||(dots && !open) || (seated && view.seats.length === 1) || !!hero;
 
-  const compact = view.phase === "playing" && (!!dots || mafia);
+  const compact = view.phase === "playing" && (!!dots || crowd);
 
   const intro = {
     game,
@@ -624,15 +629,15 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
             </div>
             <div className={compact && !talk ? "flex min-h-12 flex-wrap items-center gap-x-2" : "contents"}>
               {compact && dots && <LiveGameDots compact {...liveProps} reactions={reactionStore} dots={dots} square={!!table} open={open} onToggle={() => setOpen(!open)} />}
-              {/* W rozmowie Mafii czas stoi wielki na środku ekranu. */}
+              {/* W rozmowie Mafii i Pod przykrywką czas stoi wielki na środku ekranu. */}
               {timer && !talk && (
                 // Przy 5-6 kropkach na 360 px pasek nie mieści się obok nich: z min. szerokością przechodzi do własnego wiersza zamiast kurczyć się do kropki.
                 // Pasek nie jest do dotykania, więc może leżeć na dolnym zapasie pola kropek.
                 <div className={compact ? "pointer-events-none min-w-32 flex-1" : "min-w-0 flex-1"}>
                   <Countdown
-                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" || def.id === "czolko" || def.id === "tajniacy" || def.id === "anonimowe-wyznania" || def.id === "ranking-znajomych" || def.id === "piec-sekund" || mafia || bezFiltra ? def.turn?.(game.view).key : undefined}
+                    key={ZAWODY_IDS.includes(def.id) || def.id === "poprawka" || def.id === "czolko" || def.id === "tajniacy" || crowd || bezFiltra || ["anonimowe-wyznania", "ranking-znajomych", "piec-sekund"].includes(def.id) ? def.turn?.(game.view).key : undefined}
                     game={round ?? game}
-                    calm={(mafia && (game.view as MafiaView).phase === "verdict") || (bezFiltra && (bezFiltra.phase === "reveal" || !myTurn)) || (ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal")}
+                    calm={(crowd && (game.view as { phase?: string }).phase === "verdict") || (bezFiltra && (bezFiltra.phase === "reveal" || !myTurn)) || (ZAWODY_IDS.includes(def.id) && (game.view as { phase?: string }).phase === "reveal")}
                     total={round ? (def.id === "wyscig-kurczakow" ? WYSCIG_RUN_TICKS / WYSCIG_TICKS_PER_SECOND : QUIZ_DURATION_MS / 1000) : (def.turn?.(game.view).seconds ?? def.turnSeconds)}
                     color={myTurn ? myColor : simultaneous ? undefined : turnColor}
                     label={compact ? undefined : round ? "Czas" : simultaneous ? "Limit" : undefined}
@@ -744,7 +749,8 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
         )}
 
         {teamResult && mafia && !mafiaShow && <MafiaSummary view={game.view as MafiaView} me={me} nick={nick} color={colorOf} live={reveal || (reducedMotion && prevPhase.current === "playing")} onDone={() => setRevealing(false)} />}
-        {teamResult && !mafia && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
+        {teamResult && undercover && <PodPrzykrywkaSummary view={undercover} me={me} nick={nick} color={colorOf} look={looksOf(people)} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
+        {teamResult && def.id === "tajniacy" && <TajniacySummary view={game.view as TajniacyView} me={me} nick={nick} color={colorOf} live={prevPhase.current === "playing"} onDone={() => setRevealing(false)} />}
         {hero && !teamResult && <ResultHero hero={hero} winner={final ? champion : game.result?.winner} me={me} nick={nick} color={colorOf} reveal={reveal} onDone={() => setRevealing(false)} slot={final ? undefined : setSlot} pop={winPop || (celebrate && !final)} badge={final ? null : model?.badge} burst={finale} />}
         {/* Między grami serii: co ta gra zmieniła w tabeli (L-37). Wieczór ma swoją linię w swojej karcie. */}
         {hero && t && !final && seriesLine(t, view.seats, me) && <p className={`px-1 text-sm font-semibold ${reveal ? "invisible" : ""}`}>{seriesLine(t, view.seats, me)}</p>}
@@ -838,6 +844,7 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
           {mafia && (
             <Mafia key={(game.view as MafiaView).nonce} view={game.view as MafiaView} players={people} me={me} canMove={myTurn} hush={hush} clock={game} onMove={(move) => send("move", move)} />
           )}
+          {undercover && <PodPrzykrywka key={undercover.nonce} view={undercover} players={people} me={me} canMove={myTurn} clock={game} onMove={(move) => send("move", move)} />}
           {def.id === "czolko" && (
             <Czolko
               key={(game.view as CzolkoView).nonce}
@@ -1030,6 +1037,8 @@ const SIMULTANEOUS = new Set([...SOLO_GAME_IDS, "anonimowe-wyznania", "ranking-z
 export const isSimultaneous = (gameId: string, view: unknown) => {
   const { phase } = view as { phase?: string };
   if (gameId === "tajniacy" || gameId === "mafia") return phase !== "over";
+  // Pod przykrywką: skojarzenia mówi jedna osoba, a strzał ma tylko Pusty.
+  if (gameId === "pod-przykrywka") return phase !== "clues" && phase !== "guess" && phase !== "over";
   if (gameId === "bez-filtra") return phase === "submit";
   if (gameId === "minigolf") return phase === "play" || phase === "reveal";
   if (gameId === "wyscig-kurczakow") return phase === "run" || phase === "reveal";

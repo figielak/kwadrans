@@ -4,6 +4,18 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.17.0",
+    title: "Kto z nas? i Tajna misja",
+    date: "2026-12-31",
+    changes: [
+      "Dwie nowe gry dla całej sali na Imprezie. Nie trzeba siadać do stołu, każdy dołącza ze swojego telefonu",
+      "Kto z nas? (4-30 osób): 8 pytań o to, kto z was najbardziej pasuje. Głosujesz i typujesz, kto dostanie najwięcej głosów. Trafiony typ to 1 punkt",
+      "W Kto z nas? jest pięć kategorii, w tym Sylwestrowe i Bez cenzury dla dorosłych. Gra nie pokazuje, kto na kogo głosował",
+      "Tajna misja (5-30 osób) trwa w tle, także gdy gracie przy stołach. Wykonujesz po cichu trzy zadania i odgadujesz cudze. Zadanie potwierdzone przez świadka to 2 punkty, a odgadnięte 1 punkt",
+      "Wyniki obu gier widać na telewizorze, z podium i waszymi postaciami. W Kto z nas? wskazana osoba świeci na cały ekran swoim kolorem",
+    ],
+  },
+  {
     version: "2.16.0",
     title: "Bez filtra: druga talia",
     date: "2026-12-31",
@@ -47,6 +59,18 @@ export const CHANGELOG: { version: string; title: string; date: string; changes:
       "Tę samą postać widać na ekranie głównym, w lobby, na sali Imprezy, na telewizorze i w grach z postaciami, np. w 5 sekund, Rankingu Znajomych i Czółku",
       "Kolor postaci dalej zależy od koloru wybranego w pokoju",
       "W Pod przykrywką własna czapka i okulary są schowane, żeby nikogo nie zdradziły",
+    ],
+  },
+  {
+    version: "2.12.0",
+    title: "5 sekund",
+    date: "2026-12-31",
+    changes: [
+      "Nowa gra dla 2-6 osób, w zwykłym pokoju i przy stole na Imprezie. Masz 5 sekund, żeby wymienić na głos trzy przykłady, np. dodatki do pizzy",
+      "Po „Start” są 2 sekundy na przeczytanie zadania. Potem wieżyczka się obraca, a ostatnia kulka spada równo z końcem czasu",
+      "Odpowiedź zalicza następna osoba, a potem sama odpowiada. Każdy gra trzy razy, za zaliczoną odpowiedź jest 1 punkt",
+      "Do wyboru zadania Normalne albo 18+",
+      "Grajcie w jednym pokoju albo na rozmowie głosowej, bo musicie się słyszeć",
     ],
   },
   {

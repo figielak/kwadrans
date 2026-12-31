@@ -33,7 +33,7 @@ interface Props {
 }
 
 /** Karta odkryta tylko pod palcem: puszczenie, wyjście z aplikacji i zmiana karty przeglądarki od razu ją zakrywają. */
-function usePeek() {
+export function usePeek() {
   const [open, setOpen] = useState(false);
   const touched = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -59,6 +59,7 @@ function usePeek() {
   const isKey = (e: KeyboardEvent) => e.key === "Enter" || e.key === " ";
   return {
     open,
+    close,
     props: {
       onPointerDown: (e: PointerEvent) => {
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -331,7 +332,8 @@ function Heading({ v, nick }: { v: View; nick: (id: string) => string }) {
 }
 
 /** Zegar rozmowy: czytelny z drugiego końca stołu. */
-function Clock({ clock }: { clock: { msLeft: number | null } }) {
+/** `quiet`: bez dźwięku Mafii (Pod przykrywką). */
+export function Clock({ clock, quiet = false }: { clock: { msLeft: number | null }; quiet?: boolean }) {
   const deadline = useMemo(() => (clock.msLeft === null ? null : Date.now() + clock.msLeft), [clock]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -342,7 +344,7 @@ function Clock({ clock }: { clock: { msLeft: number | null } }) {
   // Ostatnie pięć sekund rozmowy odbija się w blacie na każdym telefonie.
   useEffect(() => {
     if (left === null || left < 1 || left > 5) return;
-    play("tick");
+    if (!quiet) play("tick");
     navigator.vibrate?.(VIBRATE.count);
   }, [left]);
   if (left === null) return null;
@@ -354,7 +356,7 @@ function Clock({ clock }: { clock: { msLeft: number | null } }) {
 }
 
 /** Potwierdzenie, że serwer przyjął mój wybór: ptaszek wskakuje, a na resztę czeka już tylko tekst. */
-function Sealed({ children }: { children: string }) {
+export function Sealed({ children }: { children: string }) {
   return (
     <p className="flex min-h-13.5 w-full items-center justify-center gap-2 rounded-btn bg-raised px-3.5 text-center text-sm text-fg-muted" role="status">
       <Check size={20} weight="bold" className="shrink-0 animate-[stone-pop_0.35s_ease-out] text-success" aria-hidden />

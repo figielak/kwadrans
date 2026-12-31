@@ -1,12 +1,16 @@
-import { GAMES, initials, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
-import { CaretDown, CaretRight, DeviceRotate, GameController, Key, Plus, ShareNetwork, SignOut, Television } from "@phosphor-icons/react";
+import { GAMES, initials, lookOr, type MemberId, PARTY_MAX_TABLES, type PartyAdminAction, type PartyPerson, type PartyRoom, type PartyView } from "@kwadrans/games";
+import { CaretDown, CaretRight, DeviceRotate, GameController, Key, Plus, ShareNetwork, SignOut, SmileySticker, Television, UsersThree } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "./format.ts";
 import { endNote, hallGroups, hallLine, hallRows, largeTables, newAtTables, personStatus, seatKey, tableState } from "./hall.ts";
 import { BigTableTile, Crowd, PartyLights } from "./HallScene.tsx";
+import { Bust } from "./Bust.tsx";
+import { useLookEditor } from "./LookSheet.tsx";
 import { calm, ease, FLY_MS } from "./motion.ts";
 import { Podium } from "./Podium.tsx";
 import { GameScene } from "./scenes.tsx";
+import { EMBLEM, Spy } from "../games/PodPrzykrywkaPostac.tsx";
+import { KtoZNasTile } from "../games/KtoZNas.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { partyLink, useShare } from "./share.tsx";
 import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
@@ -15,7 +19,7 @@ import { Screen, Sheet, StickyBar, Toast, useFresh, useToast } from "./ui.tsx";
  * Sala imprezy (DESIGN §3.9): światła i goście, duży stół, małe stoły, gry bez stołu, podium i zwinięta lista wszystkich. Widok przychodzi co 3 s, więc kolejność osób i stołów
  * w grupie jest stała, a stół zmienia grupę dopiero po puszczeniu palca (`useCalmView`). Kolor gracza ma tylko osoba przy stole; na scenie jest strojem, a na liście go nie ma, bo osób jest więcej niż kolorów.
  */
-export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onAdmin, onLeave }: {
+export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onKtoZNas, onMissions, onLook, onAdmin, onLeave }: {
   code: string;
   view: PartyView | null;
   silent: boolean;
@@ -24,6 +28,11 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
   onTable: (code?: string, invite?: MemberId, large?: boolean) => Promise<void>;
   /** Czółko na tym jednym telefonie. */
   onPhone: () => void;
+  /** „Kto z nas?”: zbiórka albo gra całej sali. */
+  onKtoZNas: () => void;
+  onMissions: () => void;
+  /** Zmiana własnej postaci; odrzuca z komunikatem dla gracza. */
+  onLook: (look: string) => Promise<void>;
   onAdmin: (action: PartyAdminAction) => Promise<void>;
   onLeave: () => void;
 }) {
@@ -57,7 +66,11 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
     setBusy(false);
   };
   const alone = view?.people.length === 1;
-  const labels = initials(view?.people.map((p) => p.nick) ?? []);
+  // Szara jak na liście: kolor daje dopiero stół.
+  const self = view?.people.find((p) => p.id === view.me);
+  const [editor, editLook] = useLookEditor(lookOr(self?.look, self?.nick ?? ""), "var(--color-fg-muted)", (look) => {
+    onLook(look).catch((error: Error) => showToast(error.message));
+  });
   const person = view?.people.find((p) => p.id === picked);
   const { sit: open, busy: taken } = hallGroups(view?.tables ?? []);
   const playing = taken.filter((t) => t.phase === "playing").length;
@@ -88,7 +101,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
         className="flex min-h-13 w-full items-center gap-2 rounded-btn bg-surface px-2 py-1.5 text-left press"
         onClick={() => pick(p.id)}
       >
-        <Avatar label={labels[view!.people.indexOf(p)]} admin={p.admin} away={p.status === "away"} />
+        <Avatar person={p} admin={p.admin} away={p.status === "away"} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-sm font-bold">{p.nick}</span>
           <span className="truncate text-xs text-fg-muted">{note}</span>
@@ -96,6 +109,27 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
       </button>
     </li>
   );
+  // Zbiórka dotyczy całej sali i trwa krótko, więc na ten czas wiersz przechodzi nad stoły.
+  const mission = view?.tajnaMisja;
+  const asks = mission?.asks ?? 0;
+  useEffect(() => {
+    if (asks) navigator.vibrate?.(VIBRATE.turn);
+  }, [asks]);
+  const missionTile = mission && (
+    <button type="button" data-glide="tajna-misja" data-spot="tajna-misja" className="flex min-h-12 items-center gap-3 rounded-btn bg-raised px-3 py-2 text-left press" disabled={busy} onClick={() => settled() && onMissions()}>
+      <Spy color="var(--color-accent)" look={EMBLEM} side="agent" className="size-12 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <strong className="block text-sm">Tajna misja</strong>
+        <span className={`block text-xs ${asks ? "text-accent" : "text-fg-muted"}`}>
+          {asks ? `Do potwierdzenia: ${asks}` : mission.phase === "over" ? "Finał" : `${mission.phase === "lobby" ? "Zbiórka" : "W toku"} · ${plural(mission.players, "osoba", "osoby", "osób")}`}
+        </span>
+      </span>
+      <span className="text-sm font-bold">{mission.phase === "over" ? "Wyniki" : mission.joined ? "Wróć" : "Dołącz"}</span>
+      <CaretRight size={16} aria-hidden />
+    </button>
+  );
+  // Gra całej sali w toku ma wiersz nad stołami; niezaczęte stoją niżej jako kafle „Bez stołu”.
+  const asking = view?.ktoZNas && view.ktoZNas.phase !== "over" ? view.ktoZNas : null;
   // Partia na jednym telefonie stoi na sali jak stół, ale serwer jej do limitu nie liczy.
   const crowded = (view?.tables.filter((t) => !t.phone).length ?? 0) >= PARTY_MAX_TABLES;
 
@@ -103,6 +137,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
     <Screen name="hall" dropped={silent}>
       <PartyLights cheer={`${view?.people.length ?? 0}/${view?.matches ?? 0}`} />
       <Toast text={toast} />
+      {editor}
       {copied}
       <Header code={code} name={view?.name || "Impreza"} line={view?.matches ? hallLine(view.standings, view.me) : null} big={alone} onLeave={onLeave} />
       {notice && <p role="status" className="rounded-chip bg-raised px-4 py-3 text-sm">{notice}</p>}
@@ -123,6 +158,8 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
       {view && (
         <div ref={spots} className="contents">
           <Crowd people={view.people} me={view.me} leader={leaders} isNew={fresh.isNew} onPick={pick} onMore={showEveryone} />
+          {missionTile}
+          {asking && <KtoZNasTile tile={asking} onOpen={() => settled() && onKtoZNas()} />}
           {(!alone || large.all.length > 0) && (
             <section className="flex flex-col gap-2" aria-label="Duży stół">
               {large.all.map((table) => <BigTableTile key={table.code} table={table} people={view.people} arrived={arrived.has(table.code)} isNew={(nick) => arrived.has(seatKey(table.code, nick))} disabled={busy} onSit={() => settled() && sit(table.code)} />)}
@@ -156,6 +193,8 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
             <section className="flex flex-col gap-2" aria-labelledby="hall-together">
               <h2 id="hall-together" data-glide="together" className="section-title">Bez stołu</h2>
               <div className="grid auto-cols-fr grid-flow-col gap-2">
+                {!asking && <TogetherTile spot="kto-z-nas" name="Kto z nas?" note="4-30 osób" picture={<UsersThree size={34} className="text-accent" />} onClick={() => settled() && onKtoZNas()} />}
+                {!mission && <TogetherTile spot="tajna-misja" name="Tajna misja" note="5-30 osób" picture={<Spy color="var(--color-accent)" look={EMBLEM} side="agent" className="size-12" />} onClick={() => settled() && onMissions()} />}
                 <TogetherTile spot="telefon" name="Czółko" note="Jeden telefon" picture={<DeviceRotate size={32} className="text-accent" />} onClick={() => settled() && onPhone()} />
               </div>
             </section>
@@ -168,7 +207,7 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
                 <span className="label">{plural(view.matches, "partia", "partie", "partii")}</span>
               </div>
               <div data-glide="podium">
-                <Podium live standings={points.top} className="h-36" />
+                <Podium live standings={points.top.map((row) => ({ ...row, look: view!.people.find((p) => p.id === row.id)?.look }))} className="h-36" />
               </div>
               {points.mine && (
                 <p data-glide="mine" className="flex min-h-11 items-center gap-3 rounded-chip bg-surface px-3.5 text-sm font-bold">
@@ -216,10 +255,10 @@ export function Hall({ code, view: latest, silent, notice, onTable, onPhone, onA
       </StickyBar>
 
       <Sheet dialogRef={personSheet} label={person?.nick ?? "Osoba"}>
-        {view && person && <PersonCard key={person.id} person={person} view={view} busy={busy} onSit={sit} onTogether={crowded ? undefined : () => sit(undefined, person.id)} onAdmin={onAdmin} onClose={() => personSheet.current?.close()} />}
+        {view && person && <PersonCard key={person.id} person={person} view={view} busy={busy} onSit={sit} onTogether={crowded ? undefined : () => sit(undefined, person.id)} onAdmin={onAdmin} onClose={() => personSheet.current?.close()} onLook={() => { personSheet.current?.close(); editLook(); }} />}
       </Sheet>
       <Sheet dialogRef={endSheet} label="Zakończ imprezę">
-        {view?.admin && <Confirm title="Zakończyć imprezę?" note={endNote(view.tables)} action="Zakończ imprezę" safe="Bawimy się dalej" onAct={() => onAdmin({ type: "end" })} onClose={() => endSheet.current?.close()} />}
+        {view?.admin && <Confirm title="Zakończyć imprezę?" note={endNote(view.tables, view.ktoZNas) + (mission?.phase === "playing" ? " Tajna misja rozliczy się teraz. Bez potwierdzenia zadanie daje 0 pkt." : "")} action="Zakończ imprezę" safe="Bawimy się dalej" onAct={() => onAdmin({ type: "end" })} onClose={() => endSheet.current?.close()} />}
       </Sheet>
     </Screen>
   );
@@ -289,12 +328,10 @@ function useCodeFlight(big = false) {
   return text;
 }
 
-function Avatar({ label, admin, away }: { label: string; admin: boolean; away: boolean }) {
+function Avatar({ person, admin, away }: { person: PartyPerson; admin: boolean; away: boolean }) {
   return (
     <span className="relative shrink-0">
-      <span className={`grid size-9 place-items-center rounded-full bg-raised text-[13px] font-extrabold ${away ? "opacity-40" : ""}`} aria-hidden>
-        {label}
-      </span>
+      <Bust look={lookOr(person.look, person.nick)} color="var(--color-fg-muted)" className={`size-10 ${away ? "opacity-40" : ""}`} />
       {admin && (
         <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-bg">
           <Key size={12} weight="fill" role="img" aria-label="Administrator" />
@@ -492,7 +529,7 @@ function Chair({ side, player, there, arrived }: { side: keyof typeof CHAIRS; pl
 type Step = "remove" | "release";
 
 /** Okno osoby: wynik, dosiadanie się i, dla administratora, rola, nick i usunięcie. */
-function PersonCard({ person, view, busy, onSit, onTogether, onAdmin, onClose }: { person: PartyPerson; view: PartyView; busy: boolean; onSit: (table: string) => void; onTogether?: () => void; onAdmin: (action: PartyAdminAction) => Promise<void>; onClose: () => void }) {
+function PersonCard({ person, view, busy, onSit, onTogether, onAdmin, onClose, onLook }: { person: PartyPerson; view: PartyView; busy: boolean; onSit: (table: string) => void; onTogether?: () => void; onAdmin: (action: PartyAdminAction) => Promise<void>; onClose: () => void; onLook: () => void }) {
   const [step, setStep] = useState<Step | null>(null);
   const [error, setError] = useState("");
   const row = view.standings.find((r) => r.id === person.id);
@@ -530,6 +567,12 @@ function PersonCard({ person, view, busy, onSit, onTogether, onAdmin, onClose }:
         <Fact name="wygrane">{row?.wins ?? 0}</Fact>
         <Fact name="partie">{row?.matches ?? 0}</Fact>
       </dl>
+      {me && (
+        <button type="button" className="btn btn-ghost w-full" onClick={onLook}>
+          <SmileySticker size={20} aria-hidden />
+          Zmień postać
+        </button>
+      )}
       {view.admin && (
         <div className="flex flex-col gap-2">
           {!person.admin && (

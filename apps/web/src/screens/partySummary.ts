@@ -39,9 +39,9 @@ export function titleView({ kind, nicks, gameId, count }: PartyTitle): { title: 
       return { title: "Gra imprezy", who: playedName(gameId ?? ""), detail: plural(count, "partia", "partie", "partii") };
   }
 }
-/** Serie nie są grami z rejestru, a na imprezie liczą się jak jedna partia. */
-const SERIES: Record<string, string> = { turniej: "Turniej", igrzyska: "Igrzyska" };
-export const playedName = (gameId: string) => GAMES[gameId]?.name ?? SERIES[gameId] ?? "Gra";
+/** Serie i gra sali nie są grami z rejestru, a na imprezie liczą się jak jedna partia. */
+const OTHERS: Record<string, string> = { turniej: "Turniej", igrzyska: "Igrzyska", "kto-z-nas": "Kto z nas?", "tajna-misja": "Tajna misja" };
+export const playedName = (gameId: string) => GAMES[gameId]?.name ?? OTHERS[gameId] ?? "Gra";
 
 export const totals = ({ matches, seconds, standings }: PartySummary) =>
   `${plural(matches, "partia", "partie", "partii")} · ${hoursMinutes(Math.max(60, seconds))} grania · ${plural(standings.length, "osoba", "osoby", "osób")}`;

@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import type { LocalMatch } from "./games/czolkoLokalna.ts";
-import type { Duel, HistoryRow, Insights, LocalRow, LocalTurn, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
+import type { tajnaMisja, Duel, HistoryRow, Insights, LocalRow, LocalTurn, PartyAdminAction, PartySummary, PartyTvView, PartyView, Profile, RecordRow, Report, RoomView, RybyTileView, SOLO_SOURCES } from "@kwadrans/games";
 import { cleanLook } from "@kwadrans/games";
 import { gameInLink, pageBefore } from "./link.ts";
 
@@ -377,6 +377,15 @@ export const fetchTvSummary = async (code: string): Promise<PartySummary | null>
   const { status, json } = await askParty(`/${code}/summary`, null);
   return status === 200 ? json : null;
 };
+
+/** Prywatny widok po odczycie lub po ruchu w Tajnej misji. */
+export async function missionRequest(party: SavedParty, action?: tajnaMisja.Action): Promise<Answer<{ game: tajnaMisja.View | null; looks?: Record<number, string> }> | { refusal: tajnaMisja.Refusal }> {
+  const { status, json } = await askParty(`/${party.code}/tajna-misja`, party.key, action);
+  if (status === 410) return "ended";
+  if (status === 401 || status === 404) return "lost";
+  if (status === 409 && json?.refusal) return { refusal: json.refusal };
+  return status === 200 && json ? { view: json } : "silent";
+}
 
 /** Jedno pytanie o salę; udane odnawia dobę, przez którą telefon pamięta imprezę. */
 export async function askHall(party: SavedParty): Promise<HallAnswer> {

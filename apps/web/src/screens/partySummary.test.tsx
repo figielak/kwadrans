@@ -41,6 +41,11 @@ describe("podsumowanie", () => {
     expect(title("pair", 4, ["Ola", "Kuba"])).toEqual({ title: "Nierozłączna para", who: "Ola i Kuba", detail: "4 wspólne partie" });
     expect(title("game", 2, [], "kapsle")).toEqual({ title: "Gra imprezy", who: "Kapsle", detail: "2 partie" });
   });
+  test("„Kto z nas?” ma nazwę w tytule i w ogłoszeniu na TV, choć nie ma jej w rejestrze gier", () => {
+    expect(titleView({ kind: "game", count: 2, nicks: [], gameId: "kto-z-nas" }).who).toBe("Kto z nas?");
+    const last = [{ id: 2, gameId: "kto-z-nas", players: played("Ola", "Kuba", "Iga", "Jan"), agoMs: 0 }];
+    expect(showsAfter(tv(), tv({ last }))[0]).toMatchObject({ title: "Ola wygrywa", sub: "Kto z nas?" });
+  });
   test("liczby imprezy i tekst do udostępnienia", () => {
     expect(totals(summary())).toBe("5 partii · 2 h 14 min grania · 3 osoby");
     expect(totals(summary({ matches: 1, seconds: 40 }))).toBe("1 partia · 1 min grania · 3 osoby");
