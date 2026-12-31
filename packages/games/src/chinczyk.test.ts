@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng, type Rng } from "./core.ts";
+import { createRng, renameId, type Rng, withoutLeft } from "./core.ts";
 import { chinczyk as game, legalMoves, type Move, type State, type View } from "./chinczyk.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
@@ -590,5 +590,195 @@ describe("P4-030: luki F4", () => {
     s = roll(s, A, 2);
     expect(s.pawns[A][0]).toBe(43);
     expect(game.waitingFor(s)).toEqual([B]);
+  });
+});
+
+// 40-11: wyjście z trwającej partii i powrót na miejsce. Kto wyszedł, nie rzuca, ale jego pionki zostają na planszy.
+describe("40-11: ktoś znika", () => {
+  const HOME = [43, 42, 41, 40];
+  const ONE = [5, -1, -1, -1];
+  const four = (mode?: string) => put(game.setup([A, B, C, D], createRng(1), mode), { [A]: ONE, [B]: ONE, [C]: ONE, [D]: ONE }, A);
+  const leave = (s: State, player: string) => game.leave!(s, player, dice());
+  const rejoin = (s: State, player: string) => game.rejoin!(s, player);
+  const key = (s: State) => game.turn!(s).key;
+  /** Wynik, jaki pokaże platforma: bez osób, które wyszły. */
+  const cut = (s: State, ...left: string[]) => withoutLeft(game.isOver(s)!, null, left);
+
+  describe.each(["klasyczny", "szybki"])("%s", (mode) => {
+    test("wyjście przed rzutem oddaje turę, a pionki zostają", () => {
+      const s = leave(four(mode), A);
+      expect(game.waitingFor(s)).toEqual([B]);
+      expect(s).toMatchObject({ phase: "roll", sixes: 0, tries: 3 });
+      expect(s.pawns).toEqual(four(mode).pawns);
+      expect(game.validateMove(s, A, { type: "roll" })).toBe(false);
+    });
+
+    test("wyjście przy wyborze pionka: ruch przepada, następna osoba rzuca od nowa", () => {
+      const s = leave(roll(put(four(mode), { [A]: [5, 15, -1, -1] }, A), A, 3), A);
+      expect(s.pawns[A]).toEqual([5, 15, -1, -1]);
+      expect(game.waitingFor(s)).toEqual([B]);
+      expect(view(s)).toMatchObject({ phase: "roll", movable: [], targets: {} });
+      expect(roll(s, B, 2).pawns[B]).toEqual([7, -1, -1, -1]);
+    });
+
+    test("dodatkowy rzut po szóstce przepada, a seria szóstek nie przechodzi na następną osobę", () => {
+      let s = put(four(mode), { [A]: [5, 15, -1, -1] }, A);
+      s = move(roll(s, A, 6), A, 0);
+      s = move(roll(s, A, 6), A, 0);
+      expect(game.waitingFor(s)).toEqual([A]);
+      s = leave(s, A);
+      expect(game.waitingFor(s)).toEqual([B]);
+      s = roll(s, B, 6);
+      expect(view(s)).toMatchObject({ phase: "move" }); // pierwsza szóstka Bartka, nie trzecia z rzędu
+    });
+
+    test("następna osoba ma pełne trzy próby, choć wychodząca zużyła swoje", () => {
+      const base = [-1, -1, -1, -1];
+      let s = roll(put(four(mode), { [A]: base, [B]: base }, A), A, 3);
+      expect(s.tries).toBe(2);
+      s = roll(leave(s, A), B, 3);
+      expect(game.waitingFor(s)).toEqual([B]);
+      expect(s.tries).toBe(2);
+    });
+
+    test("wyjście w cudzej turze nie rusza ani tury, ani zegara", () => {
+      const s = roll(put(four(mode), { [A]: [5, 15, -1, -1] }, A), A, 3);
+      const after = leave(s, C);
+      expect(key(after)).toBe(key(s));
+      expect(legalMoves(after)).toEqual(legalMoves(s));
+      expect(game.waitingFor(after)).toEqual([A]);
+    });
+
+    test("wyjście w swojej turze zmienia klucz zegara", () => {
+      expect(key(leave(four(mode), A))).not.toBe(key(four(mode)));
+    });
+
+    test("wychodzą dwie osoby: tura krąży między pozostałymi", () => {
+      let s = leave(leave(four(mode), B), A);
+      expect(game.waitingFor(s)).toEqual([C]);
+      s = roll(s, C, 2);
+      expect(game.waitingFor(s)).toEqual([D]);
+      s = roll(s, D, 2);
+      expect(game.waitingFor(s)).toEqual([C]);
+    });
+
+    test("powrót w cudzej turze: rzuca, gdy przyjdzie kolej, zegar bez zmian", () => {
+      const gone = leave(four(mode), A);
+      let s = rejoin(gone, A);
+      expect(key(s)).toBe(key(gone));
+      expect(game.waitingFor(s)).toEqual([B]);
+      for (const p of [B, C, D]) s = roll(s, p, 2);
+      expect(game.waitingFor(s)).toEqual([A]);
+      expect(roll(s, A, 2).pawns[A]).toEqual([7, -1, -1, -1]);
+    });
+
+    test("powrót tuż przed swoją turą: rzuca zaraz po osobie na ruchu", () => {
+      const s = rejoin(leave(four(mode), B), B);
+      expect(game.waitingFor(s)).toEqual([A]);
+      expect(game.waitingFor(roll(s, A, 2))).toEqual([B]);
+    });
+
+    test("powrót pod nowym id: te same pionki i start", () => {
+      const s = rejoin(renameId(leave(four(mode), B), B, "nowy"), "nowy");
+      expect(s.pawns.nowy).toEqual(ONE);
+      expect(s.starts.nowy).toBe(10);
+      expect(game.waitingFor(roll(s, A, 2))).toEqual(["nowy"]);
+    });
+
+    test("pionek osoby poza grą można zbić; wraca do domku startowego", () => {
+      // Pozycja 38 u B to pole 8 toru.
+      const s = roll(leave(put(four(mode), { [B]: [38, 20, -1, -1] }, A), B), A, 3);
+      expect(s.pawns[B]).toEqual([-1, 20, -1, -1]);
+      expect(view(s).last?.move?.captured).toEqual([B]);
+      expect(rejoin(s, B).pawns[B]).toEqual([-1, 20, -1, -1]);
+    });
+
+    test("pionek osoby poza grą na jej polu startowym dalej jest bezpieczny", () => {
+      const s = roll(leave(put(four(mode), { [A]: [7, -1, -1, -1], [B]: [0, -1, -1, -1] }, A), B), A, 3);
+      expect(s.pawns[A]).toEqual([7, -1, -1, -1]);
+      expect(s.pawns[B]).toEqual([0, -1, -1, -1]);
+    });
+
+    test("leave i rejoin nie zmieniają poprzedniego stanu", () => {
+      const s = four(mode);
+      const before = structuredClone(s);
+      const gone = leave(s, A);
+      const goneBefore = structuredClone(gone);
+      rejoin(gone, A);
+      expect(s).toEqual(before);
+      expect(gone).toEqual(goneBefore);
+    });
+  });
+
+  describe("Klasyczny: ranking", () => {
+    const almost = [43, 42, 41, 39];
+
+    test("kto skończył i wyszedł, zachowuje miejsce, a po powrocie nie dostaje tury", () => {
+      let s = roll(put(four(), { [A]: almost }, A), A, 1);
+      s = leave(s, A);
+      expect(s.ranking).toEqual([A]);
+      expect(game.waitingFor(s)).toEqual([B]);
+      s = rejoin(s, A);
+      expect(s.ranking).toEqual([A]);
+      for (const p of [B, C, D]) s = roll(s, p, 2);
+      expect(game.waitingFor(s)).toEqual([B]);
+    });
+
+    test("pierwszy skończył i wyszedł: wygrywa najlepsza z obecnych osób", () => {
+      let s = roll(put(four(), { [A]: almost, [B]: almost, [C]: almost }, A), A, 1);
+      s = roll(roll(leave(s, A), B, 1), C, 1);
+      expect(game.isOver(s)).toEqual({ winner: A, ranking: [A, B, C, D] });
+      expect(cut(s, A)).toEqual({ winner: B, ranking: [B, C, D], places: { [B]: 1, [C]: 2, [D]: 3 } });
+    });
+
+    test("pierwszy skończył, wyszedł i wrócił przed końcem: wygrywa on", () => {
+      let s = roll(put(four(), { [A]: almost, [B]: almost, [C]: almost }, A), A, 1);
+      s = rejoin(leave(s, A), A);
+      s = roll(roll(s, B, 1), C, 1);
+      expect(cut(s).winner).toBe(A);
+    });
+
+    test("bez nieobecnego zostaje jedna nieukończona osoba: koniec, a obecna stoi przed nieobecnym", () => {
+      let s = roll(leave(put(four(), { [A]: almost, [C]: almost }, A), B), A, 1);
+      expect(game.isOver(s)).toBeNull();
+      s = roll(s, C, 1);
+      expect(game.isOver(s)).toEqual({ winner: A, ranking: [A, C, D, B] });
+      expect(cut(s, B)).toEqual({ winner: A, ranking: [A, C, D], places: { [A]: 1, [C]: 2, [D]: 3 } });
+      expect(game.waitingFor(s)).toEqual([]);
+    });
+
+    test("samo wyjście też kończy partię, gdy gra już tylko jedna nieukończona osoba", () => {
+      let s = roll(put(game.setup([A, B, C], createRng(1)), { [A]: almost, [B]: ONE, [C]: ONE }, A), A, 1);
+      s = leave(s, B);
+      expect(game.isOver(s)).toEqual({ winner: A, ranking: [A, C, B] });
+      expect(game.waitingFor(s)).toEqual([]);
+      expect(view(s).turn).toBeNull();
+    });
+
+    test("nieukończeni są już tylko nieobecni: koniec", () => {
+      // Dwie osoby wyszły, dwie obecne kończą jedna po drugiej: druga nie musi już rzucać.
+      const s = roll(leave(leave(put(four(), { [A]: almost, [C]: almost }, A), B), D), A, 1);
+      expect(game.isOver(s)?.ranking).toEqual([A, C, B, D]);
+      expect(cut(s, B, D)).toEqual({ winner: A, ranking: [A, C], places: { [A]: 1, [C]: 2 } });
+    });
+
+    test("nikt nie skończył, a zostały dwie osoby: gra toczy się dalej", () => {
+      expect(game.isOver(leave(leave(four(), B), D))).toBeNull();
+    });
+  });
+
+  describe("Szybki: miejsca", () => {
+    test("nieobecny wypada z wyników, a równe miejsca obecnych zostają", () => {
+      const pawns = { [A]: [43, 20, 6, -1], [B]: [43, 42, 5, -1], [C]: [43, 42, 39, -1], [D]: [43, 20, 6, -1] };
+      const s = roll(leave(put(four("szybki"), pawns, C), B), C, 2);
+      expect(game.isOver(s)).toEqual({ winner: C, ranking: [C, B, A, D], places: { [C]: 1, [B]: 2, [A]: 3, [D]: 3 } });
+      expect(cut(s, B)).toEqual({ winner: C, ranking: [C, A, D], places: { [C]: 1, [A]: 2, [D]: 2 } });
+    });
+
+    test("nieobecny z równym miejscem nie zostawia dziury", () => {
+      const pawns = { [A]: [43, 20, 6, -1], [B]: ONE, [C]: [43, 42, 39, -1], [D]: [43, 20, 6, -1] };
+      const s = roll(leave(put(four("szybki"), pawns, C), D), C, 2);
+      expect(cut(s, D)).toEqual({ winner: C, ranking: [C, A, B], places: { [C]: 1, [A]: 2, [B]: 3 } });
+    });
   });
 });

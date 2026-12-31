@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng } from "./core.ts";
+import { createRng, renameId } from "./core.ts";
 import { labirynt as game, type Move, pawnMoves, type State, wallError } from "./labirynt.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
@@ -393,5 +393,94 @@ describe("P4-030/F4-042: skos przy trzech pionkach", () => {
     expect(game.validateMove(s, A, step(3, 4))).toBe(false);
     expect(game.validateMove(s, A, step(5, 4))).toBe(true);
     expect(send(s, A, step(5, 4)).pawns[0]).toEqual({ x: 5, y: 4 });
+  });
+});
+
+describe("wyjście i powrót", () => {
+  /** Powrót pod nowym id sesji, jak robi to serwer. */
+  const turnOf = (state: State) => game.waitingFor(state)[0];
+  const back = (state: State, id: string) => game.rejoin!(renameId(state, id, `${id}-nowe`), `${id}-nowe`);
+
+  test("wyjście w swojej turze oddaje ruch, w cudzej kolejka stoi", () => {
+    const state = game.setup([A, B, C, D], rng);
+    expect(turnOf(game.leave!(state, A, rng))).toBe(B);
+    expect(turnOf(game.leave!(state, C, rng))).toBe(A);
+  });
+
+  test("wychodzą dwie osoby: kolejka omija obie", () => {
+    let state = game.leave!(game.leave!(game.setup([A, B, C, D], rng), B, rng), C, rng);
+    const order = [];
+    for (let i = 0; i < 4; i++) {
+      order.push(turnOf(state));
+      state = send(state, turnOf(state), { type: "step", ...pawnMoves(state, state.turn)[0] });
+    }
+    expect(order).toEqual([A, D, A, D]);
+  });
+
+  test("powrót w cudzej turze nie przesuwa kolejki, a najbliższa tura jest już własna", () => {
+    let state = game.leave!(game.setup([A, B, C, D], rng), B, rng);
+    // Tuż przed swoją turą: rusza A, a B jest następna.
+    state = back(state, B);
+    expect(turnOf(state)).toBe(A);
+    state = send(state, turnOf(state), { type: "step", ...pawnMoves(state, state.turn)[0] });
+    expect(turnOf(state)).toBe(`${B}-nowe`);
+    // Osoba, która wyszła na ruchu, czeka na następną kolejkę.
+    state = back(game.leave!(state, `${B}-nowe`, rng), `${B}-nowe`);
+    expect(turnOf(state)).toBe(C);
+  });
+
+  test("wyjście i powrót nie zmieniają poprzedniego stanu", () => {
+    const state = game.setup([A, B, C, D], rng);
+    const copy = structuredClone(state);
+    const left = game.leave!(state, A, rng);
+    const leftCopy = structuredClone(left);
+    game.rejoin!(left, A);
+    expect([state, left]).toEqual([copy, leftCopy]);
+  });
+
+  test("pionek i ścianki zostają na swoich miejscach także po powrocie", () => {
+    const state = play(game.setup([A, B, C, D], rng), [step(4, 7), wall(2, 2, "h"), step(4, 1), step(7, 4)]);
+    const again = back(game.leave!(state, B, rng), B);
+    expect(again).toMatchObject({ pawns: state.pawns, walls: state.walls, wallsLeft: state.wallsLeft, sides: state.sides });
+  });
+
+  /** A stoi tuż pod pionkiem B; ruch A. */
+  const under = () => ({ ...game.setup([A, B, C, D], rng), pawns: [{ x: 4, y: 5 }, { x: 4, y: 4 }, { x: 0, y: 0 }, { x: 8, y: 8 }] });
+
+  test("pionek nieobecnej osoby nie blokuje pola: wchodzi się na nie, a nie przeskakuje", () => {
+    expect(sorted(pawnMoves(under(), 0))).toEqual(sorted([{ x: 4, y: 3 }, { x: 3, y: 5 }, { x: 5, y: 5 }, { x: 4, y: 6 }]));
+    const left = game.leave!(under(), B, rng);
+    expect(sorted(pawnMoves(left, 0))).toEqual(sorted([{ x: 4, y: 4 }, { x: 3, y: 5 }, { x: 5, y: 5 }, { x: 4, y: 6 }]));
+  });
+
+  test("powrót, gdy na polu stoi już ktoś inny: oba pionki rozchodzą się zwykłym krokiem", () => {
+    const shared = send(game.leave!(under(), B, rng), A, step(4, 4));
+    const again = { ...back(shared, B), turn: 1 };
+    expect(again.pawns[0]).toEqual(again.pawns[1]);
+    expect(sorted(pawnMoves(again, 1))).toEqual(sorted([{ x: 4, y: 3 }, { x: 3, y: 4 }, { x: 5, y: 4 }, { x: 4, y: 5 }]));
+    expect(send(again, `${B}-nowe`, step(4, 3)).pawns[1]).toEqual({ x: 4, y: 3 });
+  });
+
+  test("nieobecny pionek na jedynym polu mety nie zamyka drogi reszcie", () => {
+    // Meta A to górny rząd. B stoi na polu (0, 0), do którego prowadzi jedyny korytarz, z boku zamknięty ścianką.
+    const state: State = {
+      ...game.setup([A, B, C, D], rng),
+      pawns: [{ x: 0, y: 1 }, { x: 0, y: 0 }, { x: 4, y: 1 }, { x: 8, y: 4 }],
+      walls: [{ x: 0, y: 0, dir: "v", by: 1 }],
+    };
+    expect(game.validateMove(state, A, step(0, 0))).toBe(false);
+    const end = send(game.leave!(state, B, rng), A, step(0, 0));
+    expect(game.isOver(end)).toEqual({ winner: A });
+  });
+
+  test("ścianka nadal musi zostawić drogę także osobie, która wyszła", () => {
+    const state: State = {
+      ...game.setup([A, B, C, D], rng),
+      pawns: [{ x: 4, y: 8 }, { x: 0, y: 0 }, { x: 4, y: 0 }, { x: 8, y: 4 }],
+      walls: [{ x: 0, y: 1, dir: "h", by: 3 }],
+    };
+    const closing = { x: 1, y: 0, dir: "v" } as const;
+    expect(wallError(state, closing)).toBe("blocks");
+    expect(wallError(game.leave!(state, B, rng), closing)).toBe("blocks");
   });
 });

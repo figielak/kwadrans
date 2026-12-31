@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng } from "./core.ts";
+import { createRng, renameId } from "./core.ts";
 import { boxEdges, edgeCount, edgeEnds, kropkiIKreski as game, MODES, type Move, type State, TURN_SECONDS } from "./kropki-i-kreski.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady (ZASADY-GIER.md §14):
@@ -306,5 +306,65 @@ describe("widok", () => {
     const state = draw(game.setup([A, B], rng, "mala"), [0, 3, 12, 13]);
     expect(game.playerView(state, A)).toEqual(state);
     expect(game.playerView(state, "")).toEqual(state);
+  });
+});
+
+describe("wyjście i powrót", () => {
+  /** Powrót pod nowym id sesji, jak robi to serwer. */
+  const back = (state: State, id: string) => game.rejoin!(renameId(state, id, `${id}-nowe`), `${id}-nowe`);
+
+  test("wyjście w swojej turze oddaje ruch, w cudzej kolejka stoi", () => {
+    const state = game.setup([A, B, C, D], rng, "mala");
+    expect(turnOf(game.leave!(state, A, rng))).toBe(B);
+    expect(turnOf(game.leave!(state, C, rng))).toBe(A);
+  });
+
+  test("wychodzą dwie osoby: kolejka omija obie", () => {
+    let state = game.leave!(game.leave!(game.setup([A, B, C, D], rng, "mala"), B, rng), C, rng);
+    const order = [];
+    for (let i = 0; i < 4; i++) {
+      order.push(turnOf(state));
+      state = send(state, turnOf(state), { edge: [0, 4, 8, 9, 1, 5][state.edges.filter(Boolean).length] });
+    }
+    expect(order).toEqual([A, D, A, D]);
+  });
+
+  test("powrót w cudzej turze nie przesuwa kolejki, a najbliższa tura jest już własna", () => {
+    let state = game.leave!(game.setup([A, B, C, D], rng, "mala"), B, rng);
+    // Tuż przed swoją turą: rusza A, a B jest następna.
+    state = back(state, B);
+    expect(turnOf(state)).toBe(A);
+    state = send(state, turnOf(state), { edge: [0, 4, 8, 9, 1, 5][state.edges.filter(Boolean).length] });
+    expect(turnOf(state)).toBe(`${B}-nowe`);
+    // Osoba, która wyszła na ruchu, czeka na następną kolejkę.
+    state = back(game.leave!(state, `${B}-nowe`, rng), `${B}-nowe`);
+    expect(turnOf(state)).toBe(C);
+  });
+
+  test("wyjście i powrót nie zmieniają poprzedniego stanu", () => {
+    const state = game.setup([A, B, C, D], rng, "mala");
+    const copy = structuredClone(state);
+    const left = game.leave!(state, A, rng);
+    const leftCopy = structuredClone(left);
+    game.rejoin!(left, A);
+    expect([state, left]).toEqual([copy, leftCopy]);
+  });
+
+  test("kwadraty zostają na planszy i w wyniku, a ruch za zamknięty kwadrat przepada", () => {
+    const state = draw(game.setup([A, B, C, D], rng, "mala"), [0, 3, 12, 8, 13]);
+    expect(turnOf(state)).toBe(A);
+    expect(state.boxes[0]).toBe(0);
+    const left = game.leave!(state, A, rng);
+    expect(turnOf(left)).toBe(B);
+    expect(left).toMatchObject({ boxes: state.boxes, edges: state.edges, last: state.last });
+    expect(back(left, A).boxes[0]).toBe(0);
+  });
+
+  test("partia trwa do ostatniej kreski, a wynik liczy kwadraty wszystkich miejsc", () => {
+    const state = { ...lastEdge([A, B, C, D], own(5, 2, 1, 0), 1), gone: [A] };
+    expect(game.isOver(state)).toBeNull();
+    const end = send(state, B, { edge: 0 });
+    // Nieobecnych obcina dopiero platforma (`withoutLeft`).
+    expect(game.isOver(end)).toEqual({ winner: A, ranking: [A, B, C, D] });
   });
 });

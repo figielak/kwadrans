@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng } from "./core.ts";
+import { createRng, renameId } from "./core.ts";
 import { CATEGORIES, LETTERS, type Move, panstwaMiasta as game, ROUNDS, type State, type View } from "./panstwa-miasta.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
@@ -65,7 +65,7 @@ describe("pisanie", () => {
     s = send(s, A, write(on("K")));
     expect(s.stop).toBe(A);
     expect(game.waitingFor(s)).toEqual([B, C]);
-    expect(game.turn!(s)).toEqual({ key: `write:0:${A}`, seconds: 7 });
+    expect(game.turn!(s)).toEqual({ key: "write:0:stop", seconds: 7 });
     // drugie oddanie nie przejmuje STOP-u
     s = send(s, B, write(on("K")));
     expect(s.stop).toBe(A);
@@ -369,4 +369,143 @@ test("P4-062: Ł nie losuje się w rundach (kategoria Państwo jest na nią syst
     expect(letters.every((l) => LETTERS.includes(l) && l !== "Ł"), `seed ${seed}: ${letters}`).toBe(true);
   }
   expect(game.setup([A, B], createRng(7)).letters).toEqual(game.setup([A, B], createRng(7)).letters);
+});
+
+describe("40-09: ktoś wychodzi i wraca", () => {
+  const D = "darek";
+  const quit = (s: State, ...ids: string[]) => ids.reduce((t, p) => game.leave!(t, p, createRng(1)), s);
+  /** Powrót pod nowym id sesji, jak na serwerze. */
+  const back = (s: State, from: string, id = `${from}2`) => game.rejoin!(renameId(s, from, id), id);
+  const all = (s: State, players: string[], move: (p: string) => Move) => players.reduce((t, p) => send(t, p, move(p)), s);
+  const own = (p: string) => on("K", ...CATEGORIES.map((_, i) => `${p}${i}`));
+  const voting = (players: string[]) => all(start(players), players, (p) => write(own(p)));
+  const key = (s: State) => game.turn!(s).key;
+
+  test("pisanie: wyjście nie daje STOP ani nie zmienia klucza, nikt na tę osobę nie czeka", () => {
+    let s = start([A, B, C, D]);
+    s = send(s, D, write(own(D), false));
+    const before = structuredClone(s);
+    const left = quit(s, D);
+    expect(s).toEqual(before);
+    expect(left).toMatchObject({ phase: "write", stop: null, done: [] });
+    expect(key(left)).toBe(key(s));
+    expect(game.waitingFor(left)).toEqual([A, B, C]);
+    expect(game.validateMove(left, D, write(own(D)))).toBe(false);
+    expect(JSON.parse(JSON.stringify(left))).toEqual(left);
+  });
+
+  test("pisanie: wychodzi ostatnia pisząca osoba, zaczyna się głosowanie z jej szkicem", () => {
+    let s = start([A, B, C]);
+    s = send(s, C, write(own(C), false));
+    s = all(s, [A, B], (p) => write(own(p)));
+    s = quit(s, C);
+    expect(s).toMatchObject({ phase: "vote", stop: null });
+    expect(game.waitingFor(s)).toEqual([A, B]);
+    expect((game.playerView(s, A) as View).answers[C]).toEqual(own(C));
+  });
+
+  test("STOP dany przed wyjściem zostaje, a powrót nie zmienia klucza", () => {
+    let s = send(start([A, B, C]), A, write(own(A)));
+    const stop = key(s);
+    s = quit(s, A);
+    expect(key(s)).toBe(stop);
+    expect(game.turn!(s).seconds).toBe(7);
+    s = back(s, A);
+    expect(key(s)).toBe(stop);
+    expect(game.waitingFor(s)).toEqual([B, C]);
+  });
+
+  test("odpowiedzi z bieżącej rundy liczą się do powtórzeń, a w następnej już ich nie ma", () => {
+    let s = start([A, B, C]);
+    s = send(s, C, write(on("K", "ot", "", "", "", "", ""), false));
+    s = quit(s, C);
+    s = all(s, [A, B], (p) => write(p === A ? on("K", "ot", "a") : on("K", "ura", "b")));
+    s = all(s, [A, B], () => vote());
+    expect(roundScores(s, A)[0]).toBe(5);
+    expect(roundScores(s, B)[0]).toBe(10);
+    expect(roundScores(s, C)[0]).toBe(5);
+    s = all(s, [A, B], () => next);
+    expect(s).toMatchObject({ phase: "write", round: 1 });
+    const letter = s.letters[1];
+    s = all(s, [A, B], (p) => write(p === A ? on(letter) : Array<string>(6).fill("")));
+    s = all(s, [A, B], () => vote());
+    // Bez wpisu w answers: zero, a nie wyjątek.
+    expect(roundScores(s, C)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(roundScores(s, A)[0]).toBe(15);
+  });
+
+  test("głosowanie: kto wyszedł bez głosu, nie podnosi progu", () => {
+    let s = quit(voting([A, B, C]), C);
+    expect(s.phase).toBe("vote");
+    s = send(s, A, vote([B, 0]));
+    s = send(s, B, vote());
+    expect(roundScores(s, B)[0]).toBe(0);
+    // Połowa to dalej za mało.
+    s = quit(voting([A, B, C, D]), D);
+    s = send(s, A, vote([C, 0]));
+    s = all(s, [B, C], () => vote());
+    expect(roundScores(s, C)[0]).toBe(10);
+  });
+
+  test("głosowanie: głos oddany przed wyjściem liczy się dalej, za i przeciw", () => {
+    const base = quit(send(voting([A, B, C, D]), D, vote([C, 0])), D);
+    expect(game.waitingFor(base)).toEqual([A, B, C]);
+    let s = send(base, A, vote([C, 0]));
+    s = all(s, [B, C], () => vote());
+    expect(roundScores(s, C)[0]).toBe(0);
+    // Jeden głos z trzech (A, B i D, który wyszedł) to za mało.
+    s = all(base, [A, B, C], () => vote());
+    expect(roundScores(s, C)[0]).toBe(10);
+  });
+
+  test("głosowanie: odpowiedzi osoby, która wyszła, można odrzucić; wyjście ostatniej bez głosu liczy rundę", () => {
+    let s = all(voting([A, B, C]), [A, B], () => vote([C, 0]));
+    const vk = key(s);
+    s = quit(s, C);
+    expect(s.phase).toBe("summary");
+    expect(key(s)).not.toBe(vk);
+    expect(roundScores(s, C)).toEqual([0, 10, 10, 10, 10, 10]);
+    expect(s.totals[C]).toBe(50);
+  });
+
+  test("podsumowanie: nie czekamy na „Dalej” nieobecnego, a jego wyjście może zacząć rundę", () => {
+    let s = all(voting([A, B, C]), [A, B, C], () => vote());
+    expect(game.waitingFor(quit(s, C))).toEqual([A, B]);
+    s = all(s, [A, B], () => next);
+    s = quit(s, C);
+    expect(s).toMatchObject({ phase: "write", round: 1 });
+    expect(game.waitingFor(s)).toEqual([A, B]);
+  });
+
+  test("powrót w pisaniu oddaje szkic i punkty, w głosowaniu głos, bez zmiany klucza", () => {
+    let s = send(start([A, B, C]), C, write(own(C), false));
+    s = quit({ ...s, totals: { [A]: 1, [B]: 2, [C]: 30 } }, C);
+    s = back(s, C);
+    expect(key(s)).toBe("write:0:");
+    expect(game.waitingFor(s)).toEqual([A, B, "celina2"]);
+    expect((game.playerView(s, "celina2") as View).answers).toEqual({ celina2: own(C) });
+    expect(s.totals.celina2).toBe(30);
+
+    s = quit(voting([A, B, C]), C);
+    expect(game.waitingFor(back(s, C))).toEqual([A, B, "celina2"]);
+    s = back(quit(send(voting([A, B, C]), C, vote([A, 0])), C), C);
+    expect(game.waitingFor(s)).toEqual([A, B]);
+    expect(game.validateMove(s, "celina2", vote())).toBe(false);
+  });
+
+  test("dwie osoby wychodzą, dwie grają do końca, jeden głos przeciw wystarcza", () => {
+    let s = quit(game.setup([A, B, C, D], createRng(3)), D);
+    s = send(s, A, write(on(s.letters[0])));
+    s = quit(s, C);
+    s = send(s, B, write(on(s.letters[0], "inne")));
+    s = send(s, A, vote([B, 0]));
+    s = send(s, B, vote());
+    expect(roundScores(s, B)[0]).toBe(0);
+    while (s.phase !== "over") {
+      const [p] = game.waitingFor(s);
+      expect([A, B]).toContain(p);
+      s = send(s, p, game.timeoutMove!(s, p, createRng(1)));
+    }
+    expect(s.round).toBe(ROUNDS - 1);
+  });
 });

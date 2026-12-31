@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng, normalize, type MoveContext } from "./core.ts";
+import { createRng, normalize, renameId, type MoveContext } from "./core.ts";
 import { WORDS } from "./kalambury-dane.ts";
 import {
   ANSWER_MAX,
@@ -696,5 +696,216 @@ describe("P4-030: luki F4 Kalamburów", () => {
     s = send(s, B, pass);
     expect(s.phase).toBe("draw");
     expect(game.turn!(s).key).toBe(key);
+  });
+});
+
+describe("40-09: ktoś wychodzi i wraca", () => {
+  const quit = (s: State, ...ids: string[]) => ids.reduce((t, p) => game.leave!(t, p, createRng(1)), s);
+  /** Powrót pod nowym id sesji, jak na serwerze. */
+  const back = (s: State, from: string, id = `${from}2`) => game.rejoin!(renameId(s, from, id), id);
+  const key = (s: State) => game.turn!(s).key;
+  const label = (s: State) => `${view(s, "").round + 1}/${view(s, "").rounds}`;
+  const more = (s: State) => game.waitingFor(s).reduce((t, p) => send(t, p, next), s);
+  /** Kto rysuje do końca partii; obecni pasują i klikają „Dalej”. */
+  function rest(s: State): string[] {
+    const order: string[] = [];
+    while (s.phase !== "over") {
+      if (s.phase === "choose") {
+        order.push(s.drawer);
+        s = send(s, s.drawer, choose());
+      }
+      s = endRound(s);
+      if (s.phase === "reveal") s = more(s);
+      expect(order.length).toBeLessThanOrEqual(12);
+    }
+    return order;
+  }
+
+  test("wychodzi zgadujący: rysowanie trwa, klucz bez zmian w obu połowach, nikt na niego nie czeka", () => {
+    for (const s of [drawing([A, B, C, D]), secondHalf(drawing([A, B, C, D]))]) {
+      const before = structuredClone(s);
+      const left = quit(s, C);
+      expect(s).toEqual(before);
+      expect(left.phase).toBe("draw");
+      expect(key(left)).toBe(key(s));
+      expect(game.waitingFor(left)).not.toContain(C);
+      expect(game.validateMove(left, C, guess("kot"))).toBe(false);
+      expect(JSON.parse(JSON.stringify(left))).toEqual(left);
+    }
+  });
+
+  test("runda kończy się, gdy odgadli wszyscy obecni", () => {
+    let s = quit(drawing([A, B, C, D]), D);
+    s = send(s, B, guess(word(s)));
+    expect(s.phase).toBe("draw");
+    s = send(s, C, guess(word(s)));
+    expect(s.phase).toBe("reveal");
+    expect(view(s, "").roundScores).toEqual({ [A]: 6, [B]: 10, [C]: 8, [D]: 0 });
+  });
+
+  test("wyjście ostatniej zgadującej osoby kończy rundę ze zwykłymi punktami", () => {
+    let s = drawing([A, B, C]);
+    s = send(s, B, guess(word(s)));
+    s = quit(s, C);
+    expect(s.phase).toBe("reveal");
+    expect(s.totals).toEqual({ [A]: 3, [B]: 10, [C]: 0 });
+    expect(view(s, B).broken).toBeUndefined();
+  });
+
+  test("kto zgadł i wyszedł, zachowuje punkty, a rysujący swoje 3", () => {
+    let s = drawing([A, B, C]);
+    s = quit(send(s, B, guess(word(s))), B);
+    expect(s.phase).toBe("draw");
+    s = send(s, C, guess(word(s)));
+    expect(s.totals).toEqual({ [A]: 6, [B]: 10, [C]: 8 });
+  });
+
+  test("wychodzi rysujący: odsłona hasła bez punktów dla kogokolwiek", () => {
+    let s = drawing([A, B, C, D]);
+    const w = word(s);
+    s = send(s, A, line([1, 1]));
+    s = send(s, B, guess(w));
+    s = quit(s, A);
+    expect(s.phase).toBe("reveal");
+    expect(s.totals).toEqual({ [A]: 0, [B]: 0, [C]: 0, [D]: 0 });
+    expect(view(s, B)).toMatchObject({ word: w, broken: true, roundScores: { [A]: 0, [B]: 0, [C]: 0, [D]: 0 } });
+    expect(view(s, B).strokes).toHaveLength(1);
+    expect(game.waitingFor(s)).toEqual([B, C, D]);
+    s = more(s);
+    expect(s).toMatchObject({ phase: "choose", drawer: B });
+    expect(view(s, B).broken).toBeUndefined();
+    expect(label(s)).toBe("2/4");
+  });
+
+  test("rysujący wychodzi przed wyborem hasła: nie ma czego odsłaniać, od razu wybiera następna osoba", () => {
+    const s = game.setup([A, B, C], createRng(1));
+    const left = quit(s, A);
+    expect(left).toMatchObject({ phase: "choose", drawer: B });
+    expect(key(left)).not.toBe(key(s));
+    expect(view(left, B).choices).toHaveLength(3);
+    expect(view(left, B).choices).not.toEqual(view(s, A).choices);
+    expect(label(left)).toBe("1/2");
+    expect(rest(left)).toEqual([B, C]);
+  });
+
+  test("kolejka omija nieobecnego, a licznik rund się zgadza", () => {
+    let s = quit(drawing([A, B, C, D]), B);
+    expect(label(s)).toBe("1/3");
+    s = more(endRound(s));
+    expect(drawer(s)).toBe(C);
+    expect(label(s)).toBe("2/3");
+    expect(rest(s)).toEqual([C, D]);
+  });
+
+  test("powrót przed swoją kolejką: rysuje raz, jak zwykle", () => {
+    let s = quit(drawing([A, B, C]), C);
+    s = back(s, C);
+    expect(label(s)).toBe("1/3");
+    expect(rest(more(endRound(s)))).toEqual([B, "celina2"]);
+  });
+
+  test("powrót po swojej kolejce: tura przepadła, partia się nie wydłuża", () => {
+    let s = quit(drawing([A, B, C]), B);
+    s = more(endRound(s));
+    s = back(s, B);
+    expect(drawer(s)).toBe(C);
+    expect(label(s)).toBe("2/2");
+    expect(rest(s)).toEqual([C]);
+  });
+
+  test("Długa: opuszczona pierwsza kolejka przepada, druga zostaje", () => {
+    let s = quit(drawing([A, B, C], "dluga"), B);
+    expect(label(s)).toBe("1/4");
+    s = back(more(endRound(s)), B);
+    expect(label(s)).toBe("2/5");
+    expect(rest(s)).toEqual([C, A, "bartek2", C]);
+  });
+
+  test("rysujący wychodzi i wraca: nie rysuje drugi raz", () => {
+    for (const start of [drawing([A, B, C]), game.setup([A, B, C], createRng(1))]) {
+      let s = back(quit(start, A), A);
+      if (s.phase === "reveal") {
+        expect(game.waitingFor(s)).toEqual(["ania2", B, C]);
+        s = more(s);
+      }
+      expect(rest(s)).toEqual([B, C]);
+    }
+  });
+
+  test("wyjścia i powroty każdej osoby w każdej chwili nie wydłużają partii ponad liczbę rund", () => {
+    let s = game.setup([A, B, C, D], createRng(5), "dluga");
+    let steps = 0;
+    const drawn: string[] = [];
+    while (s.phase !== "over") {
+      const p = s.players[steps % 4];
+      s = back(quit(s, p), p, `${p}x`);
+      if (s.phase === "over") break;
+      const [who] = game.waitingFor(s);
+      if (s.phase === "choose") drawn.push(`${s.round}`);
+      s = send(s, who, game.timeoutMove!(s, who, createRng(1)), { source: "timeout" });
+      expect(++steps).toBeLessThan(200);
+    }
+    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(drawn.length).toBeLessThanOrEqual(8);
+  });
+
+  test("hasło nie trafia do wracającego zgadującego, a zgadywać może dalej", () => {
+    let s = secondHalf(quit(drawing([A, B, C]), C));
+    const w = word(s);
+    s = back(s, C);
+    const v = view(s, "celina2");
+    expect(v.word).toBe("");
+    expect(v.choices).toEqual([]);
+    expect(JSON.stringify(v)).not.toContain(`"${w}"`);
+    expect(game.waitingFor(s)).toEqual([B, "celina2"]);
+    s = send(s, "celina2", guess(w));
+    expect(s.guessed).toEqual(["celina2"]);
+    // Kto zgadł przed wyjściem, nie zgaduje drugi raz.
+    let t = drawing([A, B, C]);
+    t = back(quit(send(t, C, guess(word(t))), C), C);
+    expect(t.guessed).toEqual(["celina2"]);
+    expect(game.validateMove(t, "celina2", guess("kot"))).toBe(false);
+  });
+
+  test("odsłona: nie czekamy na nieobecnego, a gdy został tylko jego rysunek, partia się kończy", () => {
+    let s = endRound(drawing([A, B, C]));
+    s = send(send(s, A, next), B, next);
+    s = quit(s, C);
+    expect(s).toMatchObject({ phase: "choose", drawer: B });
+
+    let t = more(endRound(drawing([A, B, C])));
+    t = endRound(send(t, B, choose()));
+    expect(t).toMatchObject({ phase: "reveal", round: 1 });
+    t = more(quit(t, C));
+    expect(t.phase).toBe("over");
+    expect(game.isOver(t)!.ranking).toHaveLength(3);
+  });
+
+  test("po ostatnim obecnym rysującym od razu koniec, bez odsłony", () => {
+    let s = quit(drawing([A, B, C]), C);
+    s = send(more(endRound(s)), B, choose());
+    expect(label(s)).toBe("2/2");
+    s = endRound(s);
+    expect(s.phase).toBe("over");
+  });
+
+  test("ostatni rysujący wychodzi: koniec bez punktów za tę rundę", () => {
+    const last = more(endRound(send(more(endRound(drawing([A, B, C]))), B, choose())));
+    expect(quit(last, C).phase).toBe("over");
+    let s = send(last, C, choose());
+    s = quit(send(s, A, guess(word(s))), C);
+    expect(s).toMatchObject({ phase: "over", broken: true, totals: { [A]: 0, [B]: 0, [C]: 0 } });
+  });
+
+  test("dwie osoby wychodzą, dwie grają do końca", () => {
+    let s = quit(drawing([A, B, C, D]), B, D);
+    expect(game.waitingFor(secondHalf(s))).toEqual([C]);
+    s = send(s, C, guess(word(s)));
+    expect(s.phase).toBe("reveal");
+    expect(rest(more(s))).toEqual([C]);
+    // Rysujący i zgadujący naraz.
+    s = quit(drawing([A, B, C, D]), A, B);
+    expect(s.phase).toBe("reveal");
+    expect(rest(more(s))).toEqual([C, D]);
   });
 });

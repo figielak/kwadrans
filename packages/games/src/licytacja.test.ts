@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng, type Rng } from "./core.ts";
+import { createRng, renameId, type Rng, withoutLeft } from "./core.ts";
 import {
   arrange,
   CHOOSE_SECONDS,
@@ -495,5 +495,134 @@ describe("spójność", () => {
 
   test("rewanż z innym ziarnem ma inny nonce", () => {
     expect(start(TWO, 1).nonce).not.toBe(start(TWO, 2).nonce);
+  });
+});
+
+// Osoba, która wyszła, nie wykłada karty. Zatwierdzona karta jest nieodwołalna, więc w swojej rundzie zostaje.
+// Za każdą rundę bez karty odpada jej losowa karta z ręki, więc wszyscy zawsze mają ich tyle samo.
+describe("wyjście i powrót", () => {
+  const leave = (s: State, id: string, rng: Rng = createRng(3)) => deepFreeze(game.leave!(s, id, rng));
+  /** Powrót pod nowym id sesji, jak robi to serwer. */
+  const back = (s: State, id: string) => deepFreeze(game.rejoin!(renameId(s, id, `${id}-nowe`), `${id}-nowe`));
+  const sizes = (s: State) => s.players.map((p) => s.hands[p].length);
+  /** Obecni kładą podane karty, potem wszyscy obecni dają „Dalej”. */
+  const present = (s: State, cards: Record<string, number>, rng?: Rng) => Object.entries(cards).reduce((acc, [p, c]) => send(acc, p, play(acc, c), rng), s);
+  const go = (s: State) => game.waitingFor(s).reduce((acc, p) => send(acc, p, next(acc)), s);
+
+  test("bez zatwierdzonej karty: nikt nie czeka, karta nikogo nie znosi, z ręki odpada jedna losowa", () => {
+    const s = leave(fixed(FOUR, 7), D);
+    expect(game.waitingFor(s)).toEqual([A, B, C]);
+    const r = present(s, { [A]: 15, [B]: 14, [C]: 13 });
+    expect(r.phase).toBe("reveal");
+    expect(r.history[0]).toMatchObject({ plays: { [A]: 15, [B]: 14, [C]: 13 }, cancelled: [], winner: A });
+    expect(sizes(r)).toEqual([14, 14, 14, 14]);
+    expect(game.waitingFor(r)).toEqual([A, B, C]);
+  });
+
+  test("odpadająca karta zależy od rng", () => {
+    const gone = (seed: number) => present(leave(fixed(THREE, 7), C), { [A]: 1, [B]: 2 }, createRng(seed)).hands[C];
+    expect(gone(5)).toEqual(gone(5));
+    expect(new Set(Array.from({ length: 20 }, (_, i) => gone(i + 1).join())).size).toBeGreaterThan(5);
+  });
+
+  test("ostatnia brakująca osoba wychodzi: runda rozstrzyga się od razu", () => {
+    const s = present(fixed(THREE, 7), { [A]: 3, [B]: 5 });
+    const r = leave(s, C);
+    expect(r).toMatchObject({ phase: "reveal", history: [{ plays: { [A]: 3, [B]: 5 }, winner: B }] });
+    expect(sizes(r)).toEqual([14, 14, 14]);
+    expect(game.turn!(r).key).not.toBe(game.turn!(s).key);
+  });
+
+  test("zatwierdzona karta zostaje w rundzie: znosi, wygrywa i odpada tylko ona", () => {
+    const s = leave(send(fixed(THREE, 7), C, play(fixed(THREE, 7), 12)), C);
+    expect(game.waitingFor(s)).toEqual([A, B]);
+    const pair = present(s, { [A]: 12, [B]: 1 });
+    expect(pair.history[0]).toMatchObject({ plays: { [A]: 12, [B]: 1, [C]: 12 }, cancelled: [12], winner: B });
+    expect(pair.hands[C]).toEqual(FULL_HAND.filter((c) => c !== 12));
+    expect(present(s, { [A]: 2, [B]: 1 }).score[C]).toBe(7);
+    // W następnej rundzie już jej nie ma.
+    expect(present(go(pair), { [A]: 5, [B]: 6 }).history[1].plays).toEqual({ [A]: 5, [B]: 6 });
+  });
+
+  test("tajna karta osoby poza grą nie wychodzi przed odsłoną, a po powrocie widzi ją tylko właściciel", () => {
+    const s = back(leave(send(fixed(THREE, 7), C, play(fixed(THREE, 7), 12)), C), C);
+    for (const id of [A, B, OBSERVER, STRANGER, C]) expect((game.playerView(s, id) as View).myCard).toBeNull();
+    expect((game.playerView(s, `${C}-nowe`) as View).myCard).toBe(12);
+    expect(game.waitingFor(s)).toEqual([A, B]);
+  });
+
+  test("powrót przed odsłoną nic nie kosztuje: karta z całej ręki, ten sam zegar", () => {
+    const s = leave(fixed(THREE, 7), C);
+    const r = back(s, C);
+    expect(game.turn!(r).key).toBe(game.turn!(s).key);
+    expect(r.hands[`${C}-nowe`]).toEqual(FULL_HAND);
+    expect(game.waitingFor(r)).toEqual([A, B, `${C}-nowe`]);
+  });
+
+  test("wyjście w odsłonie: gdy reszta dała „Dalej”, rusza następna runda; powrót w niej gra od razu", () => {
+    let s = round(fixed(THREE, 7, 5), { [A]: 1, [B]: 2, [C]: 3 });
+    s = send(send(s, A, next(s)), B, next(s));
+    const r = leave(s, C);
+    expect(r).toMatchObject({ phase: "choose", round: 2 });
+    expect(game.waitingFor(back(r, C))).toEqual([A, B, `${C}-nowe`]);
+    // Wyjście kogoś, kto już dał „Dalej”, nie rusza zegara ani rundy.
+    const early = send(round(fixed(THREE, 7, 5), { [A]: 1, [B]: 2, [C]: 3 }), C, next(s));
+    expect(game.turn!(leave(early, C)).key).toBe(game.turn!(early).key);
+  });
+
+  test("kilka opuszczonych rund: po powrocie wszyscy mają tyle samo kart, a punkty czekają", () => {
+    let s = leave(allNext(round(fixed(FOUR, 7), { [A]: 1, [B]: 2, [C]: 3, [D]: 9 })), D);
+    for (const c of [4, 5, 6]) s = go(present(s, { [A]: c, [B]: c + 3, [C]: c + 6 }));
+    s = back(s, D);
+    const id = `${D}-nowe`;
+    expect(sizes(s)).toEqual([11, 11, 11, 11]);
+    expect(s.hands[id]).not.toContain(9);
+    expect(s.score[id]).toBe(7);
+    expect(game.waitingFor(s)).toContain(id);
+  });
+
+  test("pula przechodzi dalej bez osoby poza grą i bierze ją ktoś obecny", () => {
+    let s = leave(fixed(THREE, 7, -2), C);
+    s = present(s, { [A]: 6, [B]: 6 });
+    expect(s).toMatchObject({ pot: [7], history: [{ winner: null, cancelled: [6], value: 7 }] });
+    s = go(s);
+    expect(s.pot).toEqual([7, -2]);
+    expect(present(s, { [A]: 2, [B]: 10 }).score).toEqual({ [A]: 5, [B]: 0, [C]: 0 });
+  });
+
+  /** Partia zegarem do odsłony przedostatniej rundy; osoby z `gone` są poza grą od początku. */
+  const untilLast = (players: string[], ...gone: string[]) => {
+    const rng = createRng(9);
+    let s = gone.reduce((acc, id) => leave(acc, id), start(players, 4));
+    while (!(s.round === ROUNDS - 1 && s.phase === "reveal")) {
+      const [p] = game.waitingFor(s);
+      s = send(s, p, game.timeoutMove!(s, p, rng), rng);
+    }
+    return s;
+  };
+
+  test("ostatnia runda rozgrywa się sama bez karty osoby poza grą, a powrót tuż przed nią daje jej ostatnią kartę", () => {
+    const s = untilLast(THREE, C);
+    expect(sizes(s)).toEqual([1, 1, 1]);
+    const without = go(s);
+    expect(without.phase).toBe("over");
+    expect(Object.keys(without.history.at(-1)!.plays)).toEqual([A, B]);
+    expect(sizes(without)).toEqual([0, 0, 0]);
+    const result = withoutLeft(game.isOver(without)!, game.places!(without), [C]);
+    expect([...result.ranking!].sort()).toEqual([A, B]);
+
+    const returned = go(back(s, C));
+    expect(Object.keys(returned.history.at(-1)!.plays).sort()).toEqual([A, B, `${C}-nowe`]);
+  });
+
+  test("wyjście w ostatniej odsłonie, gdy reszta czeka, kończy partię", () => {
+    let s = untilLast(THREE);
+    s = send(send(s, A, next(s)), B, next(s));
+    expect(leave(s, C)).toMatchObject({ phase: "over", round: ROUNDS });
+  });
+
+  test("osoba poza grą nie może ruszyć", () => {
+    const s = leave(fixed(THREE, 7), C);
+    rejects(s, C, play(s, 1));
   });
 });

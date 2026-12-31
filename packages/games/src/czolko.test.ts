@@ -396,4 +396,50 @@ describe("ktoś wychodzi z partii", () => {
     expect(leave(s, "obcy")).toEqual(s);
     expect(leave(leave(s, C), C)).toEqual(leave(s, C));
   });
+
+  const rejoin = (s: State, p: PlayerId) => freeze(game.rejoin!(s, p));
+
+  test("powrót oddaje punkty i przyszłe tury, ale nie opuszczone", () => {
+    let s = round(start(4), 4, B);
+    const points = view(s).totals[A];
+    s = leave(s, A);
+    for (const best of [C, B, B]) s = round(s, 1, best);
+    // Kolejka minęła miejsce A i stoi u B, bo A nie było.
+    expect(guesser(s)).toBe(B);
+    s = rejoin(s, A);
+    expect(guesser(s)).toBe(B);
+    expect(view(s).totals[A]).toBe(points);
+    while (!game.isOver(s)) s = round(s, 1, guesser(s) === B ? C : B);
+    expect(s.history.filter((t) => t.guesser === A)).toHaveLength(1);
+    expect(game.isOver(s)!.ranking).toHaveLength(4);
+    expect(game.places!(s)[A]).toBeGreaterThan(0);
+  });
+  test("zgadujący wychodzi i wraca od razu: trwa tura następnej osoby, a on czeka na swoją kolejną", () => {
+    let s = rejoin(leave(start(3), A), A);
+    expect(view(s)).toMatchObject({ phase: "ready", turn: 1, guesser: B });
+    expect(can(s, A, { type: "start" })).toBe(false);
+    s = round(s, 1, A);
+    s = round(s, 1, A);
+    expect(guesser(s)).toBe(A);
+    expect(can(s, A, { type: "start" })).toBe(true);
+  });
+  test("powrót w trakcie tury: hasła, klikający i klucz zegara bez zmian, a wskazać można znowu wszystkich", () => {
+    let s = leave(hits(go(start(4)), [true]), B);
+    const before = s;
+    s = rejoin(s, B);
+    expect(view(s)).toMatchObject({ phase: "play", marks: [true], clicker: C, words: view(before).words });
+    expect(game.turn!(s)).toEqual(game.turn!(before));
+    expect(can(s, B, { type: "take" })).toBe(true);
+    expect(can(clock(s), A, { type: "best", player: B })).toBe(true);
+  });
+  test("wraca tylko ta osoba, a obcy, obecny i skończona partia niczego nie zmieniają", () => {
+    const s = leave(leave(start(4), B), C);
+    expect(rejoin(s, C).gone).toEqual([B]);
+    expect(rejoin(s, D)).toEqual(s);
+    expect(rejoin(s, "obcy")).toEqual(s);
+    let over = start(3);
+    for (let i = 0; i < 5; i++) over = round(over, 2, guesser(over) === A ? B : A);
+    over = leave(over, C);
+    expect(rejoin(over, C)).toEqual(over);
+  });
 });
