@@ -1,5 +1,5 @@
 import { CaretDown, Check, Medal, Minus, Plus, Prohibit, X } from "@phosphor-icons/react";
-import { GAMES, KAPSLE_SHORT_ROUNDS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
+import { GAMES, KAPSLE_SHORT_ROUNDS, LARGE_SEATS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
 import { useLayoutEffect, useRef, useState } from "react";
 import { BLURBS, MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
 import { useInvite } from "./Invite.tsx";
@@ -34,7 +34,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   const chosenMode = def.modes?.find((m) => m.id === mode);
   // Bilans pojedynków w tej grze pod awatarami rywali (22-12).
   const duels = useDuelScores(view, me, def.id);
-  const fixed = !!view.party?.fixedGame;
+  const large = !!view.party?.large;
   const { element, invite } = useInvite(view.code);
   // Kafel z lobby „otwiera się” w ten ekran: jego scenka leci na swoje miejsce w karcie.
   const scene = useRef<HTMLDivElement>(null);
@@ -47,10 +47,10 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   }, []);
   return (
     <Screen name="setup" dropped={dropped}>
-      <TopBar code={view.code} onBack={isHost && !fixed ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave}>
-        {fixed && view.players.length < def.maxPlayers && <button type="button" className="min-h-12 px-2 text-sm font-bold text-accent" onClick={invite}>Zaproś</button>}
+      <TopBar code={view.code} onBack={isHost ? () => send("pickGame", { gameId: null }) : undefined} onLeave={onLeave}>
+        {large && view.players.length < LARGE_SEATS && <button type="button" className="min-h-12 px-2 text-sm font-bold text-accent" onClick={invite}>Zaproś</button>}
       </TopBar>
-      {fixed && element}
+      {large && element}
 
       {/* Karta gry: scenka mówi, w co zaraz gramy; „Jak grać” to przycisk, bo rozwijany wiersz spychał tryby pod tacę (L-19). */}
       <section className={`tile flex flex-col gap-2 p-3 ${dealt ? "animate-[card-in_0.35s_ease-out]" : ""}`}>
@@ -60,7 +60,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
           </div>
           <div className="min-w-0">
             <h1 className="screen-title">{def.name}</h1>
-            <p className="font-mono text-xs text-fg-muted tabular-nums">{seats(def, fixed ? def.maxPlayers : undefined)}</p>
+            <p className="font-mono text-xs text-fg-muted tabular-nums">{seats(def, large ? def.maxPlayers : undefined)}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">

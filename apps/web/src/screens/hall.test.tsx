@@ -1,7 +1,7 @@
 import type { PartyRoom, PartyView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import { endNote, hallGroups, hallLine, hallRows, newAtTables, personStatus, tableState } from "./hall.ts";
+import { endNote, hallCrowd, hallGroups, hallLine, hallRows, largeTables, newAtTables, personStatus, tableState } from "./hall.ts";
 
 // 35-09: sala imprezy. Ludzi odróżnia nick i inicjał, nie kolor: kolorów graczy jest tylko sześć, więc mają je tylko krzesła przy stole.
 vi.hoisted(() => {
@@ -56,6 +56,15 @@ describe("stół na sali", () => {
     expect(sit.map((t) => t.code)).toEqual(["A", "B"]);
     expect(busy.map((t) => t.code)).toEqual(["PLAY", "FULL", "BOTH"]);
   });
+  test("duży stół stoi osobno: pierwszy jest ten, przy którym zbierają się ludzie", () => {
+    const large = (over: Partial<PartyRoom>) => table({ large: true, gameId: null, free: 14, ...over });
+    const [plays, waits] = [large({ code: "PLAY", phase: "playing", gameId: "mafia" }), large({ code: "WAIT" })];
+    expect(largeTables([plays, table(), waits])).toEqual({ all: [waits, plays], gathering: waits });
+    expect(largeTables([plays]).gathering).toBeUndefined();
+    expect(largeTables([large({ free: 0 })]).gathering).toBeUndefined();
+    expect(hallGroups([plays, waits])).toEqual({ sit: [], busy: [] });
+    expect(tableState(waits)).toEqual({ title: "Duży stół", note: "1 z 15 miejsc zajęte", action: "Dosiądź się", open: true });
+  });
   test("koniec imprezy mówi, ile partii przepadnie", () => {
     const playing = table({ phase: "playing" });
     expect(endNote([table()])).toBe("Zobaczycie podsumowanie, a nowych partii już nie będzie.");
@@ -66,6 +75,13 @@ describe("stół na sali", () => {
 });
 
 describe("osoby i tabela", () => {
+  test("na scenie stoją tylko osoby z sali, ja pierwszy, a powyżej dziesięciu ostatnie miejsce mówi, ilu jeszcze jest", () => {
+    const { people } = view(12);
+    expect(hallCrowd(people.slice(0, 10), 3).shown.map((p) => p.id)).toEqual([3, 1, 2, 4, 5, 6, 7, 8, 9, 10]);
+    expect(hallCrowd(people, 12)).toMatchObject({ more: 3 });
+    expect(hallCrowd(people, 12).shown).toHaveLength(9);
+    expect(hallCrowd(people.map((p) => ({ ...p, status: "table" as const })), 1)).toEqual({ shown: [], more: 0 });
+  });
   test("stan osoby: gra, stół bez gry, sala, poza salą", () => {
     const at = (over: object) => ({ id: 2, nick: "Ola", admin: false, status: "table" as const, table: "STOL", ...over });
     expect(personStatus(at({}), [table()])).toBe("Kapsle");
@@ -101,7 +117,8 @@ describe("moje miejsce w nagłówku", () => {
 describe("ekran", () => {
   test("stół ma krzesło na każde miejsce, a grupy stoją w kolejności", () => {
     const html = render(view(5, [table({ code: "PLAY", phase: "playing", elapsedMs: 60_000 }), table({ code: "SIT", players: [{ nick: "Osoba 1", color: "#3b9eff", connected: true }, { nick: "Osoba 2", color: "#ffc53d", connected: false }], free: 4 })], { matches: 1 }));
-    expect(html.match(/data-seat="free"/g)).toHaveLength(4);
+    // Cztery przy małym stole i siedem pustych krzeseł dużego.
+    expect(html.match(/data-seat="free"/g)).toHaveLength(4 + 7);
     expect(html.match(/data-seat="taken"/g)).toHaveLength(2);
     // Obecny ma krzesło w swoim kolorze, rozłączony sam obrys.
     expect(html).toMatch(/data-seat="taken"[^>]*background-color:#3b9eff[^>]*>Osoba 1/);
@@ -118,18 +135,33 @@ describe("ekran", () => {
     const t = text(render(view(1)));
     for (const s of ["Sylwester", "Podaj ten kod", "Zajmij pierwsze miejsce", "Nowy stół"]) expect(t).toContain(s);
     expect(t).not.toContain("Punkty");
-    expect(t).not.toContain("Wolni teraz");
+    expect(t).not.toContain("Duży stół");
+    expect(t).not.toContain("Bez stołu");
     expect(t).not.toContain("Wszyscy");
   });
-  test("pusta sala pokazuje stół z sześcioma wolnymi krzesłami", () => {
-    expect(render(view(4)).match(/data-seat="free"/g)).toHaveLength(6);
+  test("pierwsza osoba widzi mały stół z sześcioma krzesłami, a od dwóch osób na sali stoi duży stół", () => {
+    expect(render(view(1)).match(/data-seat="free"/g)).toHaveLength(6);
+    const html = render(view(4));
+    expect(html.match(/data-spot="duzy-stol"/g)).toHaveLength(1);
+    for (const s of ["Duży stół", "Tajniacy", "Mafia", "Usiądź i zbierz ludzi"]) expect(text(html)).toContain(s);
   });
-  test("„Wolni teraz” to tylko inni na sali, a wszyscy są w zwiniętej liście", () => {
+  test("do zbierającego się dużego stołu się dosiadasz, a drugi można otworzyć dopiero, gdy pierwszy gra", () => {
+    const large = table({ code: "DUZY", large: true, gameId: null, free: 13, players: ["Osoba 1", "Osoba 2"].map((nick) => ({ nick, color: "#3b9eff", connected: true })) });
+    const html = render(view(5, [large]));
+    expect(html).toContain('data-spot="stol-DUZY"');
+    expect(html).not.toContain('data-spot="duzy-stol"');
+    expect(html.match(/data-seat="taken"/g)).toHaveLength(2);
+    expect(text(html)).toContain("Dosiądź się");
+    const playing = render(view(5, [{ ...large, gameId: "mafia", phase: "playing", elapsedMs: 60_000 }]));
+    expect(playing.indexOf('data-spot="stol-DUZY"')).toBeLessThan(playing.indexOf('data-spot="duzy-stol"'));
+    expect(text(playing)).toContain("Drugi duży stół");
+  });
+  test("na scenie stoją osoby z sali, a wszyscy są w zwiniętej liście", () => {
     const v = view(4, [table()]);
     v.people[1] = { ...v.people[1], status: "table", table: "STOL" };
     v.people[2] = { ...v.people[2], status: "away" };
     const html = render(v);
-    expect(html.match(/data-spot="wolna-\d+"/g)).toEqual(['data-spot="wolna-4"']);
+    expect(html.match(/data-spot="wolna-\d+"/g)).toEqual(['data-spot="wolna-1"', 'data-spot="wolna-4"']);
     expect(html.match(/data-spot="osoba-/g)).toHaveLength(4);
     expect(text(html)).toContain("Wszyscy · 4");
     expect(html).not.toMatch(/<details[^>]*open/);

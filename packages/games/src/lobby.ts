@@ -11,9 +11,9 @@ export const PLAYER_COLORS = ["#3b9eff", "#ffc53d", "#46a758", "#8e7cff", "#0ac5
 export const MAX_PLAYERS = PLAYER_COLORS.length;
 /** Dodatkowe kolory są dostępne wyłącznie przy dużym stole. */
 export const TABLE_COLORS = [...PLAYER_COLORS, "#e690ff", "#97d444", "#5ed7ff", "#e7d6a5"] as const;
-/** Stół Mafii: piętnaście miejsc. */
+/** Duży stół: piętnaście miejsc. */
 export const MAFIA_COLORS = [...TABLE_COLORS, "#ff9650", "#b9bec9", "#a5f2cf", "#b3a52f", "#ffb5a8"] as const;
-export const roomColors = (fixedGame?: string): readonly string[] => fixedGame === "mafia" ? MAFIA_COLORS : fixedGame ? TABLE_COLORS : PLAYER_COLORS;
+export const roomColors = (large?: boolean): readonly string[] => (large ? MAFIA_COLORS : PLAYER_COLORS);
 export const NICK_MAX = 16;
 /** Limit instrukcji mini-gry przy 2+ grających; jedna osoba czeka na Start bez odliczania. */
 export const INTRO_SECONDS = 15;
@@ -43,7 +43,7 @@ export interface RoomView {
   /** Pokój gry solo z ekranu głównego: jeden gracz, od razu mini-gra, bez lobby, kodu i wpisu w ostatnich pokojach. */
   solo: boolean;
   /** Impreza, do której należy stół; null w zwykłym pokoju. */
-  party: { code: string; name: string; fixedGame?: string; mine: PartyMine | null } | null;
+  party: { code: string; name: string; large?: true; mine: PartyMine | null } | null;
   gameId: string | null;
   /** Tryb wybranej gry (id z `modes`); null, gdy gra nie ma trybów. */
   mode: string | null;

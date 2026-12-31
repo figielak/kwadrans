@@ -61,8 +61,9 @@ import {
   Trophy,
   X,
 } from "@phosphor-icons/react";
-import { canPick, DEFAULT_LENGTH, GAMES, initials, isMainGame, lookOr, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
+import { canPick, DEFAULT_LENGTH, GAMES, initials, isMainGame, lookOr, LARGE_SEATS, type LobbyPlayer, nickKey, MAX_PLAYERS, MINI_GAME_IDS, roomColors, QUICK_SERIES_LENGTH, type RoomView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BigTable } from "./BigTable.tsx";
 import { Bust } from "./Bust.tsx";
 import { useDuelScores } from "./Duels.tsx";
 import { useInvite } from "./Invite.tsx";
@@ -103,6 +104,7 @@ interface Props {
 }
 
 export function Lobby({ view, ...props }: Props) {
+  if (view?.party?.large) return <BigTable view={view} {...props} />;
   if (view) return <OpenLobby view={view} {...props} />;
   return (
     <Screen dropped={props.dropped}>
@@ -263,7 +265,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
   const { element, invite } = useInvite(view.code);
   const isHost = view.hostId === me;
   const kickTarget = view.players.find((p) => p.id === kickId);
-  const free = view.players.length < MAX_PLAYERS;
+  const free = view.players.length < (view.party?.large ? LARGE_SEATS : MAX_PLAYERS);
   const duels = useDuelScores(view, me);
   const duel = (p: LobbyPlayer) => (p.id === me ? undefined : duels[nickKey(p.nick)]);
   // Kto dołączył przy mnie, wskakuje do rzędu; zastani stoją od razu.
@@ -277,7 +279,7 @@ function PlayerRow({ view, me, send }: { view: RoomView; me: string; send: Send 
     <section>
       <h2 className="sr-only">Gracze</h2>
       {element}
-      <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(5, view.players.length + Number(free))}, minmax(0, 1fr))` }} aria-label="Gracze w pokoju">
+      <ul className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${view.players.length > MAX_PLAYERS ? 5 : Math.max(5, view.players.length + Number(free))}, minmax(0, 1fr))` }} aria-label="Gracze w pokoju">
         {view.players.map((p, i) => {
           const mine = p.id === me;
           const host = p.id === view.hostId;
@@ -850,7 +852,7 @@ function ColorPicker({ view, me, send, onPicked }: { view: RoomView; me: string;
     saveLook(look);
     send("pickLook", { look });
   });
-  const colors = roomColors(view.party?.fixedGame);
+  const colors = roomColors(view.party?.large);
   const def = picked(view);
   const labels = initials(view.players.map((p) => p.nick));
   return (

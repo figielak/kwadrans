@@ -22,7 +22,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | 5 sekund | `piec-sekund` | 2-6 | 15 s start, 2 s czytanie, 5 s odpowiedź, 12 s ocena | na głos |
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
-| Mafia | `mafia` | 7-15, tylko stół Mafii na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
+| Mafia | `mafia` | 7-15, tylko duży stół na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
 | Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |

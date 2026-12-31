@@ -27,7 +27,7 @@ Room, SQLite, HTTP API.
 - Contest (28): fish come from `sha256` of a weekly secret; answers carry `me`, not profile ids.
 - Impreza (35): a party is data above ordinary rooms, a table is a `LobbyRoom` with `party`; hall and TV poll over HTTP. A finished match is saved at once (`saveNow`), so it counts once.
 - One-phone Czółko (36): matches live only in memory (`locals` in `imprezaApi.ts`); the result is accepted also after a restart.
-- Table capacity (37) comes from `party.fixedGame`, not a client number.
+- Large table: `party.large` gives 15 seats and only `LARGE_GAME_IDS`; the host changes the game at the table (`otherGame` skips the vote). One gathering large table per party (`gathering`). Old snapshots with `fixedGame` restore as large.
 - Bez filtra (41): `viewFor` cuts `waitingFor` to the viewer in `submit`; the list shows who played.
 - Hall and TV get only the fields listed in `imprezaApi.ts` `visible` (37-16).
 - Mafia (38): `match.left` names leavers (`RoomView.game.left`); an admin release (`unseatMember`) clears only `member`, so nobody claims the seat.

@@ -177,6 +177,8 @@ export interface PartyRoom {
   elapsedMs: number | null;
   /** Partia na jednym telefonie: nie ma pokoju, więc nie da się do niej wejść, a osoby nie mają kolorów. */
   phone?: true;
+  /** Duży stół: do 15 osób, gra wybierana przy stole. */
+  large?: true;
 }
 
 export interface PartyPerson extends PartyMember {

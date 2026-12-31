@@ -1162,7 +1162,8 @@ export function OverActions({ view, me, send, onLeave, stacked = false }: { view
       <p className="sr-only" role="status">
         {asking && who}
       </p>
-      {seatedMe && !view.party?.fixedGame && (
+      {/* Duży stół nie głosuje: grę wybiera gospodarz, także gdy sam oglądał. */}
+      {(view.party?.large ? isHost : seatedMe) && (
         <button type="button" className={`btn btn-ghost ${half} ${stacked ? "order-1" : ""}`} onClick={() => send("otherGame")}>
           <Shuffle size={18} weight="bold" aria-hidden />
           Inna gra

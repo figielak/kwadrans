@@ -128,8 +128,8 @@ export function App() {
       forgetParty(party!.code);
       exit("Nie jesteś już na tej imprezie.");
     };
-    const sit = async (table?: string, invite?: number, fixedGame?: string) => {
-      const next = await sitAtTable(party!, table, fixedGame);
+    const sit = async (table?: string, invite?: number, large?: boolean) => {
+      const next = await sitAtTable(party!, table, large);
       // Stół już jest; nieudane zaproszenie można powtórzyć z jego lobby.
       if (invite !== undefined) void partyInvite(party!, invite, next.roomId).catch(() => {});
       setNotice(undefined);
@@ -174,7 +174,7 @@ export function App() {
   }
 }
 
-function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string, invite?: number, fixedGame?: string) => Promise<void>; onLeave: () => void }) {
+function PartyHall({ party, onGone, ...rest }: { party: SavedParty; notice?: string; onGone: (why: "ended" | "lost") => void; onTable: (code?: string, invite?: number, large?: boolean) => Promise<void>; onLeave: () => void }) {
   const { view, silent, refresh } = usePoll(party.code, () => askHall(party), onGone);
   const admin = async (action: PartyAdminAction) => {
     await partyAdmin(party, action);

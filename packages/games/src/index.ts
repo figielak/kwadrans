@@ -488,13 +488,19 @@ export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id]
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
 export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, wyznania.id, rankingZnajomych.id, piecSekund.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
-/** Gry z własnym stołem na imprezie: otwiera się go z sali, a gry nie da się przy nim zmienić. */
-export const FIXED_GAME_IDS: string[] = [tajniacy.id, mafia.id];
+/** Gry dużego stołu imprezy: ludzie siadają raz, a gospodarz wybiera i zmienia grę przy stole. */
+export const LARGE_GAME_IDS: string[] = [tajniacy.id, mafia.id];
 
-/** Czy grę można wybrać w tym pokoju. Mafia ma tylko własny stół, bo sama liczba osób nie zatrzymałaby wyboru w lobby. */
-export function canPick(gameId: string, party: { fixedGame?: string } | null): boolean {
-  if (party?.fixedGame) return party.fixedGame === gameId;
-  return Object.hasOwn(GAMES, gameId) && gameId !== mafia.id && (!party || PARTY_GAME_IDS.includes(gameId));
+/** Miejsca przy dużym stole. */
+export const LARGE_SEATS = Math.max(...LARGE_GAME_IDS.map((id) => GAMES[id].maxPlayers));
+
+/** Gry, w które gra się wyłącznie przy dużym stole; Tajniacy działają też w zwykłym pokoju. */
+const LARGE_ONLY: string[] = [mafia.id];
+
+/** Czy grę można wybrać w tym pokoju. Sama liczba osób nie zatrzymałaby w lobby wyboru gry, która działa tylko przy dużym stole. */
+export function canPick(gameId: string, party: { large?: true } | null): boolean {
+  if (party?.large) return LARGE_GAME_IDS.includes(gameId);
+  return Object.hasOwn(GAMES, gameId) && !LARGE_ONLY.includes(gameId) && (!party || PARTY_GAME_IDS.includes(gameId));
 }
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */

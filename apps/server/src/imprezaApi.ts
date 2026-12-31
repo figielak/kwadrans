@@ -89,8 +89,8 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
   const visible = (party: Party): PartyRoom[] =>
     tables.list(party.id)
       .filter(table => table.players.some(p => p.connected))
-      .map(({ code, gameId, phase, free, elapsedMs, players }) => ({
-        code, gameId, phase, free, elapsedMs,
+      .map(({ code, gameId, phase, free, elapsedMs, players, large }) => ({
+        code, gameId, phase, free, elapsedMs, ...(large && { large }),
         players: players.map(({ nick, color, connected }) => ({ nick, color, connected })),
       }));
 

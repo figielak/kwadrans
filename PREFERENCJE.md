@@ -35,6 +35,17 @@ Odpowiedzi na pytania z gotowymi opcjami; gotowy wygląd czeka na ocenę.
 - Miejsca: gry imprezowe, sala, profil, a także lobby i TV. Po obejrzeniu użytkownik poprosił też o kółko na ekranie głównym.
 - Wniosek: kształty mogą być bogate, ale kolor dalej mówi, kto jest kim.
 
+### 2026-12-31 · Impreza · sala i duży stół
+
+**Ocena poprzedniego wyglądu: „za mało czuje się, jakbym był na imprezie”**, a gry dużego stołu odpalało się „uciążliwie”.
+
+- Jak było: ciemne tło jak w reszcie aplikacji i sześć prawie jednakowych wierszy, w tym trzy osobne duże stoły, każdy na stałe z jedną grą.
+- Wybór użytkownika: jeden wspólny duży stół, przy którym zmienia się grę, oraz sala z ludźmi i światłami. Nie wybrał wersji z ciągłym ruchem.
+- Ocena nowego: siła świateł i girlandy jest w porządku („światła są ok”). Inny kolor postaci na sali niż przy stole nie przeszkadza.
+- Decyzja: „Inna gra” przy dużym stole zostaje tylko u gospodarza.
+- Do oceny: jak to działa na prawdziwej imprezie.
+- Wniosek: grupa siada raz, a aplikacja zmienia grę. Zbieranie ludzi od nowa męczy bardziej niż dodatkowy ekran.
+
 ### 2026-12-31 · Ranking Znajomych · scena z kurtyną
 
 **Ocena: tempo odsłony dobre, kurtyna „cały czas trochę boli w oczy”.**
