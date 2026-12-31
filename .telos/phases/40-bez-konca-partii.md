@@ -87,7 +87,8 @@ One person leaving or staying away never ends a match for the rest. It works in 
 ## Notes
 - 40-13 is not in this phase. Until the rework the clock plays for a leaver in Kampus Tour: rolls and pays, buys nothing, their fields still charge rent. A person who left can come back.
 - The owner confirmed on 2026-12-31 that Podróbka ends when two people are left.
-- Known gaps: after a refresh of the result screen a person who left it may show as „Gracz”; a sleeping phone in Podróbka still cancels its rounds.
+- Known gaps: after a refresh of the result screen a person who left it may show as „Gracz”.
+- Owner's decisions after the phase (2026-12-31): a silent player sits out the Podróbka round instead of cancelling it, and Anonimowe wyznania end at two people.
 - Order: 01-05 first, then 06-13 in any order; 08 and 09 matter most for parties. The phase can ship after 09, because a game without its task still works through the clock's moves, except Państwa-miasta, which needs its hook.
 - Branch from `feat/36-czolko` or from `master` after phase 36 is merged: `leave`, `holdsSeat` and `goOn` come from there.
 - Assumed: a person who tapped „Wyjdź” may return to the seat (recommended on 2026-12-29, not confirmed yet).
