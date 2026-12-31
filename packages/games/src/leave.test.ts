@@ -38,6 +38,8 @@ const CASES: Case[] = [
       return { type: "next" };
     },
   })),
+  { id: "anonimowe-wyznania", endsAtTwo: true, play: (s, p) => (s.phase === "vote" ? { type: "vote", round: s.round, yes: p.startsWith("p2"), guess: 1 } : null) },
+  { id: "ranking-znajomych", play: (s, p) => (s.phase === "vote" ? { type: "vote", round: s.round, order: [p, ...s.players.filter((q: string) => q !== p)].slice(0, 3) } : null) },
   // Karty wybiera zegar; „Dalej” dają obecni.
   { id: "licytacja" },
 ];

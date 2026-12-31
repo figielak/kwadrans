@@ -49,3 +49,11 @@ test("za mało odpowiedzi: bez liczby i bez uniesionych rąk", () => {
   expect(page).not.toContain('data-up="true"');
   expect(page).not.toMatch(/2 z 2|\+0/);
 });
+
+test("koniec we dwoje: ekran mówi, dlaczego partia skończyła się wcześniej", () => {
+  const over = ["d", "c"].reduce((s, id) => wyznania.leave!(s, id, createRng(1)), start);
+  const page = html(over, "a");
+  expect(page).toContain("Zostały dwie osoby, więc partia skończyła się przed czasem.");
+  expect(page).not.toContain("Wynik zostaje tajemnicą");
+  expect(html(reveal(2), "a")).not.toContain("Zostały dwie osoby");
+});

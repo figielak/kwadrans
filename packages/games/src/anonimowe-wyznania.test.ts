@@ -106,3 +106,38 @@ test("partia 18+ ma sześć różnych pytań", () => {
     expect(new Set(prompts).size).toBe(6);
   }
 });
+
+test("po wyjściu trzeciej osoby partia kończy się z dotychczasowymi punktami, a niedokończona runda przepada", () => {
+  let s = start();
+  for (const id of ["A", "B", "C"]) s = g.applyMove(s, id, vote(true, 3), rng);
+  for (const id of ["A", "B", "C"]) s = g.applyMove(s, id, { type: "next", round: 1 }, rng);
+  s = g.applyMove(s, "A", { ...vote(true, 1), round: 2 }, rng);
+  s = g.leave!(s, "C", rng);
+  expect(s).toMatchObject({ phase: "over", result: null, votes: {}, scores: { A: 2, B: 2, C: 2 } });
+  expect(g.waitingFor(s)).toEqual([]);
+  expect(g.isOver(s)?.ranking).toHaveLength(3);
+});
+
+test("trzecia osoba wychodzi po oddaniu głosu: runda się odsłania, a po niej jest koniec", () => {
+  let s = start();
+  for (const id of ["A", "C"]) s = g.applyMove(s, id, vote(true, 3), rng);
+  s = g.leave!(s, "C", rng);
+  expect(g.waitingFor(s)).toEqual(["B"]);
+  s = g.applyMove(s, "B", vote(true, 2), rng);
+  expect(s).toMatchObject({ phase: "reveal", result: { yes: 3, count: 3 } });
+  expect(g.waitingFor(s)).toEqual(["A", "B"]);
+  for (const id of ["A", "B"]) s = g.applyMove(s, id, { type: "next", round: 1 }, rng);
+  expect(s).toMatchObject({ phase: "over", round: 1, result: { yes: 3 } });
+});
+
+test("we czworo jedno wyjście nic nie kończy, a kto wrócił, gra od następnej rundy", () => {
+  let s = g.setup(["A", "B", "C", "D"], createRng(1));
+  for (const id of ["A", "B", "C"]) s = g.applyMove(s, id, vote(false, 0), rng);
+  s = g.leave!(s, "D", rng);
+  expect(s).toMatchObject({ phase: "reveal", result: { yes: 0, count: 3 } });
+  s = g.rejoin!(s, "D");
+  expect(g.waitingFor(s)).toEqual(["A", "B", "C"]);
+  for (const id of ["A", "B", "C"]) s = g.applyMove(s, id, { type: "next", round: 1 }, rng);
+  expect(s).toMatchObject({ phase: "vote", round: 2 });
+  expect(g.waitingFor(s)).toEqual(["A", "B", "C", "D"]);
+});

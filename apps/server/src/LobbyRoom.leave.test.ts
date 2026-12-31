@@ -564,7 +564,8 @@ describe("40-04: powrót na miejsce po świadomym wyjściu", () => {
 describe.each(["anonimowe-wyznania", "ranking-znajomych", "piec-sekund"])("%s przy zmianie składu", (id) => {
   const phases = id === "piec-sekund" ? [0, 15_000, 17_000, 22_000] : [0, 30_000];
   test.each(phases)("powrót po zerwaniu połączenia i wyjście po %i ms", async (ms) => {
-    const [a, b, c] = await match(3, id);
+    // Wyznania we dwoje się kończą, więc tam gra czwarta osoba.
+    const [a, b, c, ...more] = await match(id === "anonimowe-wyznania" ? 4 : 3, id);
     await tick(ms);
     const observer = await joinRoom(a.roomId, { nick: "Widz" });
     const data = view(observer).game!.view;
@@ -582,9 +583,9 @@ describe.each(["anonimowe-wyznania", "ranking-znajomych", "piec-sekund"])("%s pr
     expect(view(a).game!.waitingFor).not.toContain(c.sessionId);
     await tick(310_000);
     expect(view(a).phase).toBe("over");
-    expect(view(a).game!.result?.ranking?.sort()).toEqual([a.sessionId,b.sessionId].sort());
+    expect(view(a).game!.result?.ranking?.sort()).toEqual([a, b, ...more].map((seat) => seat.sessionId).sort());
   });
-  test("po wyjściu przedostatniej osoby walkower", async () => {
+  test.runIf(id !== "anonimowe-wyznania")("po wyjściu przedostatniej osoby walkower", async () => {
     const [a,b,c] = await match(3,id);
     c.socket.drop(4000);
     await tick(100);
@@ -885,4 +886,14 @@ describe("40-07: serie", () => {
       if (!old) expect(table(back)).toEqual({ Ola: 2, Ala: 1, Kuba: 0 });
     }
   });
+});
+
+test("Anonimowe wyznania we dwoje: zwykły koniec z miejscami obecnych, nie walkower", async () => {
+  const written = vi.spyOn(stats, "recordMatch");
+  const [a, b, c] = await match(3, "anonimowe-wyznania");
+  c.socket.drop(4000);
+  await tick(100);
+  expect(view(a)).toMatchObject({ phase: "over", game: { places: { [a.sessionId]: 1, [b.sessionId]: 1 } } });
+  expect(view(a).game!.result!.ranking!.sort()).toEqual([a.sessionId, b.sessionId].sort());
+  expect(written.mock.calls.at(-1)![0]).toMatchObject({ outcome: "completed" });
 });

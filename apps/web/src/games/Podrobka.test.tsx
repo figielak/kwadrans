@@ -92,13 +92,15 @@ describe("pisanie", () => {
   const writeForm = (s: S, me: string, draft: Draft, secondsLeft: number | null) =>
     renderToStaticMarkup(<WriteForm view={view(s, me)} color="#3b9eff" draft={draft} onText={() => {}} onMove={() => {}} secondsLeft={secondsLeft} />);
 
-  test("puste pole pod koniec czasu ostrzega, że runda przepadnie; z tekstem albo wcześniej nie", () => {
+  test("puste pole pod koniec czasu ostrzega, co się stanie; z tekstem albo wcześniej nie", () => {
     const s = writing();
     expect(text(writeForm(s, A, {}, EMPTY_WARN_SECONDS))).toContain("Bez odpowiedzi runda przepada dla wszystkich");
     expect(text(writeForm(s, A, { text: "  " }, 3))).toContain("Bez odpowiedzi runda przepada dla wszystkich");
     expect(text(writeForm(s, A, { text: "Mleko" }, 3))).not.toContain("przepada");
     expect(text(writeForm(s, A, {}, EMPTY_WARN_SECONDS + 1))).not.toContain("przepada");
     expect(text(writeForm(s, A, {}, null))).not.toContain("przepada");
+    // Od czterech osób milczenie odbiera rundę tylko milczącemu.
+    expect(text(writeForm(writing(FOUR), A, {}, 3))).toContain("Bez odpowiedzi nie zagrasz w tej rundzie");
   });
 
   test("z otwartą klawiaturą „Gotowe” stoi zaraz pod polem, bez paska przyklejonego do dołu, a komunikat znika", () => {
@@ -612,6 +614,14 @@ describe("odsłona", () => {
     expect(text(html(cancelRound(writing(THREE, 4)), A))).toContain("Brak odpowiedzi: Ania, Bartek, Celina");
   });
 
+  test("milczący w granej rundzie ma podpis „Brak odpowiedzi”, a nie wstrzymany głos", () => {
+    const { s, rest } = scene(SCENES[0]);
+    const base = view(s).history[0];
+    const record = { ...base, missing: [rest[0]], votes: { ...base.votes, [rest[0]]: null } };
+    expect(outcome(record, nickOf).title).not.toBe("Runda anulowana");
+    expect(outcome(record, nickOf).detail).not.toContain("Wstrzymali się");
+  });
+
   test("outcome: czyste rozstrzygnięcie ze stanu rundy", () => {
     const { s, imp, rest } = scene(SCENES[0]);
     const record = view(s).history[0];
@@ -855,8 +865,8 @@ describe("wyjście i powrót (40-08)", () => {
     const s0 = setup(FOUR);
     const [back, me] = plain(s0);
     const s = rejoin(leave(s0, back), back);
-    expect(board(s, back)).toContain("Wracasz do gry od następnej rundy.");
-    expect(board(writeAll(s), back)).toContain("Wracasz do gry od następnej rundy.");
+    expect(board(s, back)).toContain("Grasz od następnej rundy.");
+    expect(board(writeAll(s), back)).toContain("Grasz od następnej rundy.");
     expect(options(view(s, back), back, game.waitingFor(s)).writing).toBe(false);
     expect(options(view(s, me), me, game.waitingFor(s)).writing).toBe(true);
   });

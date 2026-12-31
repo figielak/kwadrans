@@ -84,9 +84,9 @@ describe("leaveEffect", () => {
     expect(leaveEffect(room(["Ala", "Ola"], [], { tournament: series }), "Ala")).toBe("Ta gra turnieju przepadnie bez punktów.");
     expect(leaveEffect(room(["Ala", "Ola"], [], { tournament: { cup: true } as unknown as RoomView["tournament"] }), "Ala")).toBe("Ta gra Igrzysk przepadnie bez punktów.");
   });
-  test("Podróbka we dwoje się kończy, więc nie ma do czego wracać", () => {
-    expect(leaveEffect(room(["Ala", "Ola", "Iga"], [], { gameId: "podrobka" }), "Ala")).toBe("Zostaną dwie osoby, więc partia skończy się z obecnymi punktami.");
-    expect(leaveEffect(room(["Ala", "Ola", "Iga", "Jan"], [], { gameId: "podrobka" }), "Ala")).toBe("Reszta gra dalej. Możesz wrócić kodem pokoju.");
+  test.each(["podrobka", "anonimowe-wyznania"])("%s we dwoje się kończy, więc nie ma do czego wracać", (gameId) => {
+    expect(leaveEffect(room(["Ala", "Ola", "Iga"], [], { gameId }), "Ala")).toBe("Zostaną dwie osoby, więc partia skończy się z obecnymi punktami.");
+    expect(leaveEffect(room(["Ala", "Ola", "Iga", "Jan"], [], { gameId }), "Ala")).toBe("Reszta gra dalej. Możesz wrócić kodem pokoju.");
   });
   test("obserwator nie zmienia partii", () => {
     expect(leaveEffect(room(["Ala", "Ola", "Iga"]), "Widz")).toBe("Partia potoczy się dalej bez Ciebie.");

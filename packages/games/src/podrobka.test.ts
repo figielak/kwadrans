@@ -23,7 +23,7 @@ import { PAIRS } from "./podrobka-dane.ts";
 // - szkic może być pusty, nie kończy pisania i nie odnawia czasu; „Gotowe” klienta wymaga tekstu,
 // - po limicie szkic zostaje odpowiedzią, pustą odpowiedź i wstrzymanie głosu zatwierdza tylko kontekst timeoutu,
 // - pole source w JSON ruchu nie daje uprawnień zegara,
-// - brak odpowiedzi anuluje rundę: wszyscy 0, bez głosowania, jawne missing, runda się zużywa,
+// - kto nic nie wpisał, odpada z rundy (jawne missing); runda jest anulowana, gdy to Podróbka albo zostają mniej niż trzy odpowiedzi,
 // - głos tylko na innego grającego, nieodwołalny i tajny do odsłony; jawne jest tylko, kto zagłosował,
 // - wykrycie to samodzielnie najwięcej głosów i co najmniej 2, remis i niewinny lider to brak wykrycia,
 // - trafny głos zwykłego gracza daje 2, Podróbka niewykryta z własnym głosem 3, reszta 0,
@@ -580,7 +580,7 @@ describe("anulowanie rundy", () => {
     expect(lastRecord(s).missing).toEqual([A]);
   });
 
-  test("pusta odpowiedź zwykłego gracza anuluje rundę", () => {
+  test("we troje pusta odpowiedź zwykłego gracza anuluje rundę, bo do głosowania zostają dwie osoby", () => {
     const s = cancelWith(THREE, A, [B]);
     expect(pub(s).phase).toBe("summary");
     expect(lastRecord(s).cancelled).toBe(true);
@@ -588,11 +588,11 @@ describe("anulowanie rundy", () => {
   });
 
   test("missing wymienia wszystkich bez odpowiedzi, w kolejności graczy", () => {
-    expect(lastRecord(cancelWith(SIX, A, [E, B, D])).missing).toEqual([B, D, E]);
+    expect(lastRecord(cancelWith(SIX, A, [E, B, F, D])).missing).toEqual([B, D, E, F]);
   });
 
   test("anulowana runda: wszyscy 0, bez głosowania", () => {
-    const s = cancelWith(FOUR, A, [B]);
+    const s = cancelWith(FOUR, A, [A]);
     const record = lastRecord(s);
     expect(record.gain).toEqual(zeroes(FOUR));
     expect(record.detected).toBe(false);
@@ -612,6 +612,29 @@ describe("anulowanie rundy", () => {
     expect(pub(after).phase).toBe("write");
     expect(pub(after).round).toBe(1);
     expect(pub(after).history).toHaveLength(1);
+  });
+
+  // Uśpiony telefon nie odbiera rundy reszcie.
+  test("bez odpowiedzi zwykłego gracza reszta gra rundę dalej, a on wraca w następnej", () => {
+    let s = cancelWith(FOUR, A, [B]);
+    expect(pub(s)).toMatchObject({ phase: "vote", out: [B] });
+    expect(Object.keys(pub(s).answers!)).toEqual([A, C, D]);
+    expect(waiting(s)).toEqual([A, C, D]);
+    rejects(s, B, vote(s, A));
+    rejects(s, C, vote(s, B));
+    s = voteAll(s, { [A]: C, [C]: A, [D]: A });
+    expect(lastRecord(s)).toMatchObject({ cancelled: false, missing: [B], detected: true, gain: { [A]: 0, [B]: 0, [C]: 2, [D]: 2 } });
+    expect(lastRecord(s).left).toBeUndefined();
+    expect(waiting(s)).toEqual([A, C, D]);
+    s = nextAll(s);
+    expect(pub(s)).toMatchObject({ phase: "write", round: 1 });
+    expect(pub(s).out).toBeUndefined();
+    expect(waiting(s)).toEqual(FOUR);
+  });
+
+  test("bez dwóch odpowiedzi z pięciu runda trwa, bez trzech jest anulowana", () => {
+    expect(pub(cancelWith(FIVE, A, [B, C])).phase).toBe("vote");
+    expect(lastRecord(cancelWith(FIVE, A, [B, C, D]))).toMatchObject({ cancelled: true, missing: [B, C, D] });
   });
 
   test("rundy bez pustej odpowiedzi nie są oznaczone jako anulowane", () => {
@@ -1367,6 +1390,16 @@ describe("wyjście i powrót", () => {
     expect(waiting(s)).toEqual([A, C, D]);
     s = voteAll(s, { [A]: C, [C]: A, [D]: A });
     expect(lastRecord(s)).toMatchObject({ cancelled: false, missing: [], detected: true, gain: { [A]: 0, [B]: 0, [C]: 2, [D]: 2 }, left: [B] });
+  });
+
+  test("jedna osoba wychodzi, druga milczy: w pięcioro runda trwa, we czworo jest anulowana", () => {
+    for (const players of [FIVE, FOUR]) {
+      let s = leave(startWith(players, A), B);
+      for (const p of players.filter((p) => ![B, C].includes(p))) s = send(s, p, write(s, defaultAnswer(p)));
+      s = timeoutPhase(s);
+      if (players === FIVE) expect(pub(s)).toMatchObject({ phase: "vote", out: [B, C] });
+      else expect(lastRecord(s)).toMatchObject({ cancelled: true, missing: [C], left: [B] });
+    }
   });
 
   test("wyjście ostatniej piszącej osoby otwiera głosowanie", () => {
