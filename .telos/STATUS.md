@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 43 closed: Ranking Znajomych for 3-6, a secret podium revealed on a gala stage, Normalne and 18+ questions
 - 42 closed: Anonimowe wyznania for 3-6, secret answers and guesses, Normalne and 18+ questions
 - 38 closed: Mafia for 7-15 at its own party table, a town with shared dawn and verdict reveals, action cards, optional sound, version 2.10.0
-- 41 closed: Bez filtra for 3-6 people, only the judge reads the answers, censor-bar reveals, version 2.9.0

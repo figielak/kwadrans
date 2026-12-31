@@ -26,6 +26,7 @@
      kinds: decision | phase | revert | remove | quick | profile | init
      ref: NN, NN-MM, ADR NNN, quick, telos
      Archive is installed first; after an interrupted write it may duplicate live Log rows. -->
+- 2026-12-31 phase 43: closed 43-ranking-znajomych: matches with 3 and 6 players finished in rooms at 360x640, Impreza points and privacy covered by tests, typecheck, tests and build pass, accepted by the owner
 - 2026-12-31 phase 42: closed 42-anonimowe-wyznania: matches with 3 and 6 players finished in rooms at 360x640, Impreza points and privacy covered by tests, typecheck, tests and build pass, accepted by the owner
 - 2026-12-30 phase 38: closed 38-mafia: matches of 7 with a spectator (mafia wins, runoff, host exit, rematch, server restart) and of 15 (town wins) finished in the browser at 360x640, reload in every phase; messages to phones, hall and TV carry no foreign roles; Mafia cannot be picked outside its party table; mafia and town wins, leavers, third match and a stopped match score as in the rules; build, types and tests pass; not checked on real phones; version 2.10.0
 - 2026-12-29 phase 41: closed 41-bez-filtra: full matches of 3 with a spectator and of 6 in the browser at 360x640, and one at a party table with a server restart mid-reading; 550 messages to listeners carried no answer text before the verdict; refresh and timeout in every phase, tie, rematch, leaving, ranking and party points checked; only the judge reads the answers (user); build, types and tests pass; version 2.9.0
@@ -55,4 +56,3 @@
 - 2026-12-21 phase 23: closed 23-kapsle: pełne partie 2 i 6 graczy na 360×640 z obserwatorem, bez wycieku strzałów w WebSockecie, symulacje balansu i czas partii w rozpisce, typecheck, 4013 testów i build bez błędów, wersja 1.9.0
 - 2026-12-21 decision 23: D-02..D-04: kapsle zostają na stole, na start wraca kto wypadł albo zdobył 5; luki 36 stopni; 5 pkt od 3/4 kapsla na polu, reszta od dotknięcia; w duecie odbicie 0,5
 - 2026-12-21 decision 23: D-01: Kapsle v1 przyjęte bez prób z ludźmi i na telefonie; symulacja balansu zaraz po 23-05
-- 2026-12-21 remove quick: Wyprawa była niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
