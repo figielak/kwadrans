@@ -366,10 +366,10 @@ export function BustParts({ look, color, talk, panic, bare, gaze = "own", mouth,
   );
 }
 
-/** Postać gracza: wspólna dla lobby, sali, TV i gier imprezowych. Kształty wybiera gracz, kolor daje pokój. */
-export function Bust({ className = "", ...parts }: BustProps & { className?: string }) {
+/** Postać gracza: wspólna dla lobby, sali, TV i gier imprezowych. Kształty wybiera gracz, kolor daje pokój. `crop`: zbliżenie na wycinek, w edytorze. */
+export function Bust({ className = "", crop, ...parts }: BustProps & { className?: string; crop?: string }) {
   return (
-    <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMax meet" className={className} aria-hidden>
+    <svg viewBox={crop ?? "0 0 120 120"} preserveAspectRatio={crop ? "xMidYMid slice" : "xMidYMax meet"} className={className} aria-hidden>
       <BustParts {...parts} />
     </svg>
   );

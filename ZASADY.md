@@ -374,7 +374,7 @@ animacja tylko go dogania na ekranie.
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
-  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość | `0.35s` |
+  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość; postać w lustrze edytora po zmianie | `0.35s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki, muśnięcie w Przytrzymaj); pola kodu pokoju i kodu karty wędkarskiej po błędzie; plansza Dziesiątek razem z `tile-miss` | `0.3s` |
   | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze i po Liczeniu działanie po działaniu; w Refleksie nowy słupek rundy po trafieniu; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru i imprezy dorasta ostatni, przerasta o włos i osiada | `0.6s` |

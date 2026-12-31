@@ -342,7 +342,9 @@ Na TV to samo podium na pół ekranu, obok tytuły; nazwisko mistrza wpada z kon
 Popiersie `Bust` (`screens/Bust.tsx`, układ 120×120) ma dziewięć wybieranych części, a całe jest w odcieniach jednego koloru: gracza z pokoju, a poza pokojem `fg-muted`. Własnych kolorów części nie mają.
 Każda część ma warianty zwykłe i kilka komicznie przesadzonych (siwa czupryna naukowca, kaczka na głowie, maska z rurką, dmuchane koło). Domyślna postać z nicku bierze tylko zwykłe.
 Najcieńsza kreska ma 3 jednostki, żeby rysunek był czytelny przy 36 px. Czapka przycina włosy na swojej linii, więc każda fryzura pasuje do każdej czapki.
-Edytor (`LookSheet.tsx`) to okno od dołu: duża postać, pięć zakładek, warianty narysowane od razu na własnej postaci (wybrany z obrysem `fg`), „Losuj” i „Gotowe”. Przewijają się same warianty. Każde zamknięcie zapisuje wybór.
+Edytor (`LookSheet.tsx`) to okno od dołu z lustrem w garderobie: osiem żarówek po bokach i cała postać, która podskakuje po każdym wyborze (`dot-hop`). W rogu lustra stoi „Losuj”, a po losowaniu po drugiej stronie „Cofnij”.
+Pod lustrem przewijany pasek dziewięciu części, każda z miniaturą tego, co mam teraz; wybrana jest wypełniona `fg`. Niżej nazwa wybranego wariantu i kafle 4 w rzędzie na tle `bg`.
+Kafel to zbliżenie samej części (`CLOSE`), bez rzeczy, które ją zasłaniają (`OVER`). Wybrany ma obrys `fg` i ptaszka. Przewijają się same kafle. Każde zamknięcie zapisuje wybór.
 Na podium osoby stoją na słupkach, pierwsza w akcencie. Na TV postacie są też w tabeli do 6 osób.
 Rekwizyt, który coś znaczy w grze, wygrywa z własnym (`bare`). Gdzie rysunek nie może wskazać osoby (odsłona Anonimowych wyznań), postacie są jednakowe.
 
