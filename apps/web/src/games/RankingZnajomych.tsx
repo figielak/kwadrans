@@ -6,7 +6,7 @@ import { plural } from "../screens/format.ts";
 import { calm } from "../screens/motion.ts";
 import { VIBRATE } from "../vibrate.ts";
 import { Frame, PAUSE_MS, type PollProps, Sealed } from "./Glosowanie.tsx";
-import { Spy } from "./PodPrzykrywkaPostac.tsx";
+import { Bust } from "../screens/Bust.tsx";
 
 /** Odsłona idzie od najniższego stopnia do pierwszego: rośnie stopień, a chwilę później wskakuje na niego osoba. Przed pierwszym miejscem reflektor szuka zwycięzcy. */
 const STEP_MS = 450;
@@ -82,7 +82,7 @@ function Stage({ v, ink, small, lights, seek, curtain, children }: { v: RankingZ
 }
 
 export function RankingZnajomych(props: PollProps & { view: RankingZnajomychView }) {
-  const { view: v, me, nick, color, waiting, canMove } = props;
+  const { view: v, me, nick, color, look, waiting, canMove } = props;
   const [order, setOrder] = useState<string[]>([]);
   // Pokaz tylko dla tych, którzy widzieli głosowanie; po odświeżeniu podium stoi od razu.
   const [live] = useState(() => v.phase === "vote" && !calm());
@@ -91,7 +91,7 @@ export function RankingZnajomych(props: PollProps & { view: RankingZnajomychView
   const tight = v.players.length > 3;
   const paint = (id: string) => color(id) ?? "var(--color-fg-muted)";
   const ink = color(me) ?? "var(--color-fg)";
-  const figure = (id: string, className: string, cheer = false) => <Spy shape={v.players.indexOf(id)} side="majority" talk={cheer} color={paint(id)} className={className} />;
+  const figure = (id: string, className: string, cheer = false) => <Bust look={look(id)} talk={cheer} color={paint(id)} className={className} />;
   const small = v.prompt.length > 36;
 
   const placed = result ? [...v.players].sort((a, b) => result.places[a] - result.places[b]) : [];

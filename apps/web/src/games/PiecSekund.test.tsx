@@ -1,5 +1,5 @@
 // Ekran 5 sekund: kto mówi, kto ocenia i kto potem; zadanie dopiero po starcie; sędzia ma swoje przyciski.
-import { createRng, piecSekund as g, type PiecSekundView } from "@kwadrans/games";
+import { createRng, defaultLook, piecSekund as g, type PiecSekundView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 
@@ -15,7 +15,7 @@ const step = (s: S, ok = true) => {
 };
 const html = (s: S, me: string, dropped = false, msLeft = 5000) =>
   renderToStaticMarkup(
-    <PiecSekund view={g.playerView(s, me) as PiecSekundView} me={me} nick={(id) => `Nick-${id}`} color={(id) => `#${id.repeat(6)}`} canMove={g.waitingFor(s).includes(me) && !dropped} msLeft={msLeft} onMove={() => {}} />,
+    <PiecSekund view={g.playerView(s, me) as PiecSekundView} me={me} nick={(id) => `Nick-${id}`} look={(id) => defaultLook(`Nick-${id}`)} color={(id) => `#${id.repeat(6)}`} canMove={g.waitingFor(s).includes(me) && !dropped} msLeft={msLeft} onMove={() => {}} />,
   );
 
 test("przed startem mówiący ma przycisk, a reszta widzi, kto ocenia; zadania nie ma nikt", () => {

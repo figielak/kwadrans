@@ -36,6 +36,7 @@ import { decisionKey, harmedNow, VIBRATE } from "../vibrate.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordPanel } from "./Records.tsx";
 import { eveningLine, heroResult, kampusByWealth, kampusReason, reducedMotion, resultModel, seriesHero, seriesLine, seriesTitle, shouldReveal, partyLine } from "./results.ts";
 import { myPhaseTitle, teamWaitingTitle, turnWords, waitingTitle } from "./header.ts";
+import { looksOf } from "./Bust.tsx";
 import { type GameDot, Glow, HeroSlot, IntroContext, LiveBoard, LiveGameDots, Moment, ReactionLayer, ReactionToggle, EveningTable, ResultDetails, ResultHero, Screen, Sheet, StickyBar, type Send, TimePill, TrayNote, VoteCards } from "./ui.tsx";
 import { RulesButton } from "./HowToPlay.tsx";
 import { Duels } from "./Duels.tsx";
@@ -894,15 +895,15 @@ export function Game({ room, view, me, dropped, send, onLeave }: Props) {
 
           {def.id === "anonimowe-wyznania" && (view.phase === "playing" || (game.view as WyznaniaView).phase === "over") && (
             <Wyznania key={(game.view as WyznaniaView).round} view={game.view as WyznaniaView} waiting={game.waitingFor}
-              me={me} nick={nick} color={colorOf} canMove={myTurn && !dropped} onMove={move => send("move", move)} />
+              me={me} nick={nick} color={colorOf} look={looksOf(people)} canMove={myTurn && !dropped} onMove={move => send("move", move)} />
           )}
           {def.id === "ranking-znajomych" && (view.phase === "playing" || (game.view as RankingZnajomychView).phase === "over") && (
             <RankingZnajomych key={(game.view as RankingZnajomychView).round} view={game.view as RankingZnajomychView} waiting={game.waitingFor}
-              me={me} nick={nick} color={colorOf} canMove={myTurn && !dropped} onMove={move => send("move", move)} />
+              me={me} nick={nick} color={colorOf} look={looksOf(people)} canMove={myTurn && !dropped} onMove={move => send("move", move)} />
           )}
           {def.id === "piec-sekund" && (view.phase === "playing" || (game.view as PiecSekundView).phase === "over") && (
             <PiecSekund msLeft={game.msLeft} view={game.view as PiecSekundView}
-              me={me} nick={nick} color={colorOf} canMove={myTurn && !dropped} onMove={move => send("move", move)} />
+              me={me} nick={nick} color={colorOf} look={looksOf(people)} canMove={myTurn && !dropped} onMove={move => send("move", move)} />
           )}
           {bezFiltra && view.phase === "playing" && (
             <BezFiltra view={bezFiltra} me={me} canMove={myTurn} dropped={dropped} nick={nick} color={colorOf}

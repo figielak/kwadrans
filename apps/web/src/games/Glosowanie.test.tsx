@@ -1,5 +1,5 @@
 // Ekran Anonimowych wyznań: zerwane połączenie to nie pas, a odsłona mówi tylko, ile osób odpowiedziało „Tak”.
-import { createRng, wyznania, type WyznaniaView } from "@kwadrans/games";
+import { createRng, defaultLook, wyznania, type WyznaniaView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 
@@ -13,7 +13,7 @@ type S = typeof start;
 const html = (s: S, me: string, dropped = false) => {
   const waiting = wyznania.waitingFor(s);
   return renderToStaticMarkup(
-    <Wyznania view={wyznania.playerView(s, me) as WyznaniaView} me={me} nick={(id) => `Nick-${id}`} color={(id) => colors[id]} waiting={waiting} canMove={waiting.includes(me) && !dropped} onMove={() => {}} />,
+    <Wyznania view={wyznania.playerView(s, me) as WyznaniaView} me={me} nick={(id) => `Nick-${id}`} look={(id) => defaultLook(`Nick-${id}`)} color={(id) => colors[id]} waiting={waiting} canMove={waiting.includes(me) && !dropped} onMove={() => {}} />,
   );
 };
 const move = (s: S, id: string, m: object) => wyznania.applyMove(s, id, { round: s.round, ...m } as never, createRng(1));

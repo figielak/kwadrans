@@ -2,6 +2,7 @@ import { ArrowCounterClockwise, ChatCircle, Check, DeviceRotate, SkipForward, Sp
 import { CZOLKO_COUNTDOWN_SECONDS, CZOLKO_PLAY_SECONDS, type CzolkoMove, type CzolkoTurn, type CzolkoView, type LobbyPlayer } from "@kwadrans/games";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../screens/format.ts";
+import { looksOf } from "../screens/Bust.tsx";
 import { StickyBar, TrayNote } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
 import { BigWord, Bubble, DeckBack, DeckCard, Pile, Stage } from "./CzolkoPostac.tsx";
@@ -325,6 +326,7 @@ function Clues({ view, left, color, guesserColor, seated, me, players, send }: {
   return (
     <>
       <Stage
+        look={looksOf(players)(view.guesser)}
         color={guesserColor}
         mood="talk"
         deck={view.deck}
@@ -484,7 +486,7 @@ export function Czolko({ view, me, players, turn, onMove, onePhone }: Props) {
       {view.phase === "ready" && (
         <>
           {last && (!mine || onePhone) && <LastTurn key={`last${view.turn}`} turn={last} nick={nick} colorOf={colorOf} />}
-          <Stage key={view.turn} color={guesserColor} mood="think" deck={view.deck} className="max-h-72 min-h-36 flex-1">
+          <Stage key={view.turn} look={looksOf(players)(view.guesser)} color={guesserColor} mood="think" deck={view.deck} className="max-h-72 min-h-36 flex-1">
             {onePhone ? (
               <h1 className="flex h-full animate-[row-in_0.22s_var(--ease-settle)] flex-col text-center">
                 <span className="text-sm font-semibold">Podaj telefon:</span>

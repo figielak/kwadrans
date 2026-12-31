@@ -10,6 +10,8 @@ export type TableProps = {
   me: string;
   nick: (id: string) => string;
   color: (id: string) => string | undefined;
+  /** Postać osoby; odsłona Anonimowych wyznań jej nie używa, bo rysunek nie może zdradzić, kto odpowiedział. */
+  look: (id: string) => string;
   canMove: boolean;
   onMove: (move: unknown) => void;
 };
@@ -127,15 +129,15 @@ function Crowd({ count, up, delay }: { count: number; up: number; delay?: (i: nu
 }
 
 /** Kto już skończył, zakłada ciemne okulary, tak samo po odpowiedzi i po pasie. */
-export function Sealed({ players, waiting, nick, color, size = "size-16" }: { players: string[]; size?: string } & Pick<PollProps, "waiting" | "nick" | "color">) {
+export function Sealed({ players, waiting, nick, color, look, size = "size-16" }: { players: string[]; size?: string } & Pick<PollProps, "waiting" | "nick" | "color" | "look">) {
   return (
     <ul className="grid grid-cols-3 gap-2">
-      {players.map((id, i) => {
+      {players.map((id) => {
         const done = !waiting.includes(id);
         return (
           <li key={id} className="flex min-w-0 flex-col items-center gap-1">
             <span key={String(done)} className={done ? "animate-[stone-pop_0.35s_var(--ease-settle)]" : "opacity-50"}>
-              <Spy shape={i} side={done ? undefined : "majority"} color={color(id) ?? "var(--color-fg-muted)"} className={size} />
+              <Spy look={look(id)} side={done ? undefined : "majority"} color={color(id) ?? "var(--color-fg-muted)"} className={size} />
             </span>
             <span className="w-full truncate text-sm font-semibold">{nick(id)}</span>
             <span className="sr-only">{done ? "gotowe" : "jeszcze wybiera"}</span>

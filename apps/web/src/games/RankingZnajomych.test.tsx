@@ -1,5 +1,5 @@
 // Ekran Rankingu Znajomych: postacie na podium, remisy na równych stopniach, cudze podia zostają tajne.
-import { createRng, rankingZnajomych, type RankingZnajomychView } from "@kwadrans/games";
+import { createRng, defaultLook, rankingZnajomych, type RankingZnajomychView } from "@kwadrans/games";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 
@@ -11,7 +11,7 @@ type S = ReturnType<typeof start>;
 const html = (s: S, me: string, dropped = false) => {
   const waiting = rankingZnajomych.waitingFor(s);
   return renderToStaticMarkup(
-    <RankingZnajomych view={rankingZnajomych.playerView(s, me) as RankingZnajomychView} me={me} nick={(id) => `Nick-${id}`} color={(id) => `#${id.repeat(6)}`} waiting={waiting} canMove={waiting.includes(me) && !dropped} onMove={() => {}} />,
+    <RankingZnajomych view={rankingZnajomych.playerView(s, me) as RankingZnajomychView} me={me} nick={(id) => `Nick-${id}`} look={(id) => defaultLook(`Nick-${id}`)} color={(id) => `#${id.repeat(6)}`} waiting={waiting} canMove={waiting.includes(me) && !dropped} onMove={() => {}} />,
   );
 };
 const play = (s: S, orders: (string | null)[]) =>

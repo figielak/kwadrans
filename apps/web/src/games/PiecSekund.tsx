@@ -7,7 +7,7 @@ import { VIBRATE } from "../vibrate.ts";
 import type { TableProps } from "./Glosowanie.tsx";
 import { nameSize } from "./MafiaTown.tsx";
 import { Holder } from "./PiecSekundWiezyczka.tsx";
-import { Spy } from "./PodPrzykrywkaPostac.tsx";
+import { Bust } from "../screens/Bust.tsx";
 
 /** Tyle „Start” czeka po ocenie: sędzia staje się mówiącym, a jego kciuk leży jeszcze tam, gdzie było „Zalicz”. */
 const GUARD_MS = 600;
@@ -53,7 +53,7 @@ function Digit({ left }: { left: number }) {
   );
 }
 
-export function PiecSekund({ view: v, me, color, nick, onMove, canMove, msLeft }: TableProps & { view: PiecSekundView; msLeft: number | null }) {
+export function PiecSekund({ view: v, me, color, look, nick, onMove, canMove, msLeft }: TableProps & { view: PiecSekundView; msLeft: number | null }) {
   const { phase, round, players, speaker, judge, queue } = v;
   const key = `${round}:${phase}`;
   // Animacje i drgania dotyczą tylko zmian widzianych na żywo; po odświeżeniu wszystko już stoi.
@@ -83,12 +83,12 @@ export function PiecSekund({ view: v, me, color, nick, onMove, canMove, msLeft }
   }, [guard]);
 
   const paint = (id: string) => color(id) ?? "var(--color-fg-muted)";
-  const figure = (id: string, className: string, talk = false) => <Spy shape={players.indexOf(id)} side="majority" talk={talk} color={paint(id)} className={className} />;
+  const figure = (id: string, className: string, talk = false) => <Bust look={look(id)} talk={talk} color={paint(id)} className={className} />;
   const ink = paint(speaker);
   const mine = speaker === me;
   /** Mówiący z wieżyczką; na jego świecącym telefonie postać jest ciemniejsza od tła. */
   const holder = (lit: boolean, extra: { msLeft?: number | null; flip?: boolean; talk?: boolean; panic?: boolean } = {}) => (
-    <Holder key={round} shape={players.indexOf(speaker)} color={lit ? `color-mix(in srgb, ${ink} 55%, var(--color-bg))` : ink} cap={lit ? "var(--color-raised)" : ink} className="h-full" {...extra} />
+    <Holder key={round} look={look(speaker)} color={lit ? `color-mix(in srgb, ${ink} 55%, var(--color-bg))` : ink} cap={lit ? "var(--color-raised)" : ink} className="h-full" {...extra} />
   );
   const turn = `Kolejka ${Math.ceil(round / players.length)} z ${PIEC_SEKUND_ROTATIONS}`;
   const judging = judge === me ? "ty" : nick(judge);
@@ -195,7 +195,7 @@ export function PiecSekund({ view: v, me, color, nick, onMove, canMove, msLeft }
         {/* Reszta stołu zagląda od dołu i patrzy na mówiącego. */}
         <div className="-mb-3 flex justify-center gap-1" aria-hidden>
           {players.filter((id) => id !== speaker && !v.absent.includes(id)).map((id) => (
-            <Spy key={id} shape={players.indexOf(id)} side="majority" color={lit ? `color-mix(in srgb, ${ink} 55%, var(--color-bg))` : paint(id)} className="size-14" />
+            <Bust key={id} look={look(id)} color={lit ? `color-mix(in srgb, ${ink} 55%, var(--color-bg))` : paint(id)} className="size-14" />
           ))}
         </div>
       </section>

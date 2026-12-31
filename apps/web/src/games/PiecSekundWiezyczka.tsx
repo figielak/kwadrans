@@ -1,7 +1,7 @@
 import { PIEC_SEKUND_SECONDS } from "@kwadrans/games";
 import { useEffect, useRef } from "react";
 import { WIEZYCZKA } from "./colors.ts";
-import { Spy } from "./PodPrzykrywkaPostac.tsx";
+import { Bust } from "../screens/Bust.tsx";
 import { reducedMotion } from "./rybyFx.ts";
 
 const TOTAL = PIEC_SEKUND_SECONDS.play * 1000;
@@ -79,13 +79,13 @@ export function Tube({ msLeft, cap, flip = false, className = "" }: { msLeft: nu
 }
 
 /**
- * Mówiący trzyma wieżyczkę. Postać to wspólny `Spy`, więc wybrany kiedyś wygląd gracza zadziała też tutaj.
+ * Mówiący trzyma wieżyczkę. Postać to wspólny `Bust`, więc wygląd wybrany przez gracza działa też tutaj.
  * Rodzic daje wysokość, scena ma stałe proporcje 2:3.
  */
-export function Holder({ color, cap, shape, msLeft = null, flip, talk, panic, className = "" }: { color: string; cap: string; shape: number; msLeft?: number | null; flip?: boolean; talk?: boolean; panic?: boolean; className?: string }) {
+export function Holder({ color, cap, look, msLeft = null, flip, talk, panic, className = "" }: { color: string; cap: string; look: string; msLeft?: number | null; flip?: boolean; talk?: boolean; panic?: boolean; className?: string }) {
   return (
     <div className={`relative aspect-[2/3] shrink-0 ${className}`}>
-      <Spy color={color} shape={shape} side="majority" talk={talk} panic={panic} className={`absolute bottom-0 left-0 w-[70%] ${panic ? "animate-[ps-panic_0.2s_linear_infinite]" : ""}`} />
+      <Bust color={color} look={look} talk={talk} panic={panic} className={`absolute bottom-0 left-0 w-[70%] ${panic ? "animate-[ps-panic_0.2s_linear_infinite]" : ""}`} />
       <Tube msLeft={msLeft} cap={cap} flip={flip} className="absolute inset-y-0 right-0 h-full w-[36%]" />
       <svg viewBox="0 0 200 300" className="absolute inset-0 size-full" aria-hidden>
         <path d="M112 291 Q142 282 146 226" fill="none" strokeWidth="25" strokeLinecap="round" style={{ stroke: `color-mix(in srgb, ${color} 62%, var(--color-bg))` }} />
