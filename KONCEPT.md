@@ -279,7 +279,7 @@ Wspólne pomocnicze w `core.ts`: `createRng` (mulberry32), `roomCode`, `rankResu
   tak samo gdy gra nie umie odczytać zapisanego stanu. Zepsuty zapis jednego pokoju nie blokuje pozostałych. Pokój zamknięty zwyczajnie kasuje swój zapis.
 - Po limicie tury serwer wykonuje `timeoutMove` (losowy ruch), nie przegraną. Limit odnawia się tylko,
   gdy zmienia się `waitingFor` (albo `key` z `turn`) lub ten sam gracz ma kolejny ruch.
-- Gracze bez miejsca oglądają partię. Nowy gracz dostaje miejsce sam, jeśli gra wybrana i jest wolne.
+- Gracze bez miejsca oglądają partię. Nowy gracz dostaje miejsce sam, jeśli gra wybrana i jest wolne. Po powrocie do lobby wolne miejsca dostają też obecni, którzy weszli w trakcie partii lub po niej albo byli rozłączeni przy rewanżu; kogo gospodarz posadził wśród oglądających, ten ogląda dalej.
 - Rewanż po zgodzie wszystkich obecnych grających, kolejność miejsc rotuje (poza mini-grami, gdzie wszyscy grają naraz); do lobby zabiera wszystkich tylko gospodarz.
   Rozłączony nie blokuje rewanżu: gdy obecnych starcza na grę, rewanż rusza bez niego, a on zostaje w pokoju jako obserwator. Gdy obecnych jest za mało na start gry, zamiast „Rewanżu” stoi notka, ilu osób brakuje. W turnieju „Dalej” też liczy tylko obecnych, ale miejsce rozłączonego zostaje.
 - **Powrót kodem**: kto wchodzi do pokoju kodem pod nickiem rozłączonego gracza (ten sam `nickKey`), przejmuje jego miejsce zamiast wejść jako druga osoba: kolor, rola gospodarza,

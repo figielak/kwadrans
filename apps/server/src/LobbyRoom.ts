@@ -128,6 +128,7 @@ interface Snapshot {
   eveningView: RoomView["evening"];
   vote: { options: string[]; votes: Record<string, string> } | null;
   wishes: Record<string, string>;
+  late?: string[];
   match: ({ stateVersion: number; state: unknown; result: GameResult | null } & Partial<MatchLog> & Pick<MatchLog, "players" | "nicks">) | null;
   /** Od fazy 17; starsze zapisy ich nie mają. */
   quick?: boolean;
@@ -260,6 +261,8 @@ export class LobbyRoom extends Room {
   private gameId: string | null = null;
   private mode: string | null = null;
   private seats: string[] = [];
+  /** Oglądają tylko dlatego, że weszli poza lobby albo rewanż ruszył bez nich: w lobby dostaną wolne miejsce. */
+  private late: string[] = [];
   /** Wybrany albo trwający turniej. W trakcie `gameId` wskazuje bieżącą grę, w lobby jest puste. */
   private tournament: Tournament | null = null;
   private markedBy: Record<string, string> = {};
@@ -628,6 +631,7 @@ export class LobbyRoom extends Room {
       gameId: this.gameId,
       mode: this.mode,
       seats: this.seats,
+      late: this.late,
       tournament: this.tournament,
       markedBy: this.markedBy,
       scores: this.scores,
@@ -660,6 +664,7 @@ export class LobbyRoom extends Room {
     this.gameId = saved.gameId;
     this.mode = saved.mode;
     this.seats = saved.seats;
+    this.late = saved.late ?? [];
     this.tournament = saved.tournament;
     this.markedBy = saved.markedBy;
     this.scores = saved.scores;
@@ -805,6 +810,7 @@ export class LobbyRoom extends Room {
     if (!this.hostId) this.hostId = client.sessionId;
     // Gra już wybrana i jest wolne miejsce: nowy gracz od razu gra, gospodarz nie musi go zaznaczać.
     if (!ghost && this.phase === "lobby" && this.seats.length < this.maxSeats()) this.seats = [...this.seats, client.sessionId];
+    else if (!ghost && this.phase !== "lobby" && !this.seats.includes(client.sessionId)) this.late = [...this.late, client.sessionId];
     if (this.solo) this.startMatch(GAMES[this.gameId!], INTRO_SECONDS, false, this.soloSource);
     this.update();
   }
@@ -817,6 +823,7 @@ export class LobbyRoom extends Room {
     this.players = new Map([...this.players].map(([key, p]) => (key === from ? [id, { ...p, id, nick, connected: true }] : [key, p])));
     this.hostId = swap(this.hostId);
     this.seats = swap(this.seats);
+    this.late = swap(this.late);
     this.tournament = swap(this.tournament);
     this.markedBy = swap(this.markedBy);
     this.scores = swap(this.scores);
@@ -899,6 +906,7 @@ export class LobbyRoom extends Room {
     this.liveCounts.delete(id);
     this.reactCounts.delete(id);
     delete this.wishes[id];
+    this.late = this.late.filter((p) => p !== id);
     // Nowy gospodarz to pierwszy obecny; na powrót rozłączonego pokój czekałby do 10 minut bez nikogo, kto może dać start.
     if (this.hostId === id) {
       const present = [...this.players.values()].find((p) => p.connected);
@@ -1035,6 +1043,10 @@ export class LobbyRoom extends Room {
 
   private toLobby() {
     this.phase = "lobby";
+    // Spóźnieni dostają wolne miejsca jak nowi gracze; kogo gospodarz posadził wśród oglądających, ten ogląda dalej.
+    const late = this.late.filter((id) => this.players.get(id)?.connected && !this.seats.includes(id));
+    this.seats = [...this.seats, ...late.slice(0, Math.max(0, this.maxSeats() - this.seats.length))];
+    this.late = [];
     this.vote = null;
     this.match = null;
     this.resetReady();
@@ -1106,6 +1118,7 @@ export class LobbyRoom extends Room {
     if (!present.every((id) => this.players.get(id)?.ready)) return;
     // W turnieju miejsce zostaje (punkty serii); w zwykłej grze rozłączony zjadałby limity tur, więc ogląda.
     if (this.tournament) return this.startTournamentGame();
+    this.late = [...this.late, ...this.seats.filter((id) => !present.includes(id))];
     this.seats = present;
     // Na zmianę: kto zaczynał, w rewanżu rusza się ostatni. W mini-grach (minPlayers 1) wszyscy grają naraz,
     // więc rotacja nic nie daje, a tylko przestawia graczy w nagłówku i tabeli.
