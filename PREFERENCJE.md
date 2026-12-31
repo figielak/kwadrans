@@ -26,6 +26,12 @@ Jeszcze niezrobione, do osobnego zaplanowania.
 
 ## Wpisy
 
+### 2026-12-31 · Pod przykrywką · tryb „Agent wie”
+
+**Życzenie: impostor ma wiedzieć, że nim jest, i móc zgadnąć słowo.** Po namyśle jako osobny tryb, a nie zamiast dotychczasowej gry.
+
+- Wniosek: dużą zmianę zasad lubianej gry proponować od razu jako tryb.
+
 ### 2026-12-31 · Pod przykrywką · pary słów
 
 **Ocena: słowa w parach były zbyt podobne do siebie** (np. Kawa i Herbata, Pszczoła i Osa).

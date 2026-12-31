@@ -4,6 +4,16 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.21.0",
+    title: "Pod przykrywką: Agent wie",
+    date: "2026-12-31",
+    changes: [
+      "Pod przykrywką ma nowy tryb „Agent wie”. Na karcie ze słowem widzisz też swoją stronę, więc agent od początku wie, że musi udawać",
+      "Agent, który odpadnie, raz zgaduje słowo większości. Jeśli trafi, wygrywa sam",
+      "Tryby Klasyczny i Z Pustym działają jak dotąd",
+    ],
+  },
+  {
     version: "2.20.0",
     title: "Kim jestem? przy dużym stole",
     date: "2026-12-31",

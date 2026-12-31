@@ -64,7 +64,7 @@ export function PodPrzykrywka({ view: v, me, players, canMove, clock, onMove }: 
         <Heading v={v} nick={nick} />
         {seated ? (
           <button type="button" className="relative mx-auto my-auto h-64 w-full max-w-72 touch-none overflow-hidden rounded-tile border-2 border-line-2 bg-raised select-none" aria-label="Przytrzymaj, żeby zobaczyć swoje słowo" {...peek.props}>
-            {peek.open ? <Word word={v.word!} className="absolute inset-x-0 top-0 p-5" /> : (
+            {peek.open ? <Word word={v.word!} role={v.role} className="absolute inset-x-0 top-0 p-5" /> : (
               <>
                 <span className="absolute inset-x-0 top-5 px-6 text-lg leading-snug font-bold">Osłoń kartę dłonią i przytrzymaj</span>
                 <Spy {...person(me)} className="absolute inset-x-0 bottom-0 mx-auto h-40 w-40" />
@@ -106,7 +106,7 @@ export function PodPrzykrywka({ view: v, me, players, canMove, clock, onMove }: 
       )}
       <StickyBar className="mt-auto">
         {/* Słowo uchyla się tuż nad kciukiem, ciemne i nieduże: drugą dłonią da się je osłonić. */}
-        {peek.open && <Word word={v.word!} className="pointer-events-none absolute bottom-full left-4 z-20 mb-2 w-60 rounded-tile border border-line-2 bg-bg p-4" />}
+        {peek.open && <Word word={v.word!} role={v.role} className="pointer-events-none absolute bottom-full left-4 z-20 mb-2 w-60 rounded-tile border border-line-2 bg-bg p-4" />}
         {seated && (
           <button type="button" className="grid h-13.5 w-13.5 shrink-0 touch-none place-items-center rounded-btn border-2 border-line-2 bg-raised select-none" aria-label="Przytrzymaj, żeby zobaczyć swoje słowo" {...peek.props}>
             <Fingerprint size={28} className="text-fg-muted" aria-hidden />
@@ -120,7 +120,7 @@ export function PodPrzykrywka({ view: v, me, players, canMove, clock, onMove }: 
                 : next === me ? <TrayNote><b>Zaraz ty.</b> Przygotuj skojarzenie</TrayNote>
                 : <TrayNote>{wait > 0 ? <>Mówisz za <b>{plural(wait + 1, "osobę", "osoby", "osób")}</b></> : "Masz to za sobą. Słuchaj"}</TrayNote>
             )
-            : v.phase === "guess" ? <TrayNote>Pusty wpisuje słowo</TrayNote>
+            : v.phase === "guess" ? <TrayNote>{v.log.at(-1)?.side === "agent" ? "Agent" : "Pusty"} wpisuje słowo</TrayNote>
             : !canMove ? <Sealed>{v.phase === "talk" ? "Czekamy, aż reszta będzie gotowa" : v.phase === "verdict" ? "Zaraz następna runda" : "Głos oddany"}</Sealed>
             : v.phase === "talk" ? <button type="button" className="btn btn-player w-full" style={primary} onClick={() => send("ready")}>Możemy głosować</button>
             : v.phase === "verdict" ? <button type="button" className="btn btn-player w-full" style={primary} onClick={() => send("ready")}>Dalej</button>
@@ -132,12 +132,18 @@ export function PodPrzykrywka({ view: v, me, players, canMove, clock, onMove }: 
   );
 }
 
-/** Treść karty. Agent i osoba z większości widzą to samo; tylko Pusty wie, kim jest. */
-function Word({ word, className }: { word: string | null; className: string }) {
+const ROLE_HINT: Record<PodPrzykrywkaRole, string> = {
+  majority: "Jesteś w większości. Znajdź agentów.",
+  agent: "Jesteś agentem. Większość ma inne słowo, ale z czymś wspólnym. Gdy odpadniesz, raz spróbujesz je zgadnąć.",
+  blank: "Grasz jako Pusty. Udawaj, że masz słowo. Gdy odpadniesz, raz spróbujesz je zgadnąć.",
+};
+
+/** Treść karty: słowo, a w trybie „Agent wie” też strona; bez niego tylko Pusty wie, kim jest. Układ i kolory są u wszystkich takie same, żeby strony nie było widać z daleka. */
+function Word({ word, role, className }: { word: string | null; role?: PodPrzykrywkaRole; className: string }) {
   return (
     <span role="status" className={`flex flex-col gap-1.5 text-left text-[13px] leading-snug text-fg-muted animate-[mafia-peek_0.16s_var(--ease-settle)] ${className}`}>
       <b className="text-2xl leading-none font-extrabold text-fg wrap-anywhere">{word ?? "Nie masz słowa"}</b>
-      <span>{word === null ? "Grasz jako Pusty. Udawaj, że masz słowo. Gdy odpadniesz, raz spróbujesz je zgadnąć." : "Nie wiesz, czy to słowo większości, czy agentów."}</span>
+      <span>{role ? ROLE_HINT[role] : word === null ? ROLE_HINT.blank : "Nie wiesz, czy to słowo większości, czy agentów."}</span>
     </span>
   );
 }
@@ -151,13 +157,13 @@ function Heading({ v, nick, late = false }: { v: View; nick: (id: string) => str
   const verdict = v.phase === "verdict" || v.phase === "guess";
   const out = verdict && last?.out ? nick(last.out) : null;
   const [small, title, text] = {
-    deal: ["", "Zapamiętaj słowo", `W grze: ${cast(v)}. Agenci mają inne słowo niż reszta i o tym nie wiedzą.`],
+    deal: ["", "Zapamiętaj słowo", `W grze: ${cast(v)}. Agenci mają inne słowo niż reszta i ${v.aware ? "wiedzą o tym" : "o tym nie wiedzą"}.`],
     clues: ["", "", ""],
     talk: ["", "Kto ma inne słowo?", "Rozmawiajcie na głos."],
     vote: ["", "Kto odpada?", "Głosujecie tajnie, zobaczycie tylko liczby głosów."],
     runoff: ["", "Remis", `Jeszcze raz, tylko: ${v.tied.map(nick).join(", ")}`],
-    guess: ["Odpada Pusty", out, "Ma jeden strzał w słowo większości. Nie podpowiadajcie."],
-    verdict: [out ? "Odpada" : "", out ?? "Nikt nie odpada", !last?.side ? "Głosy się nie rozstrzygnęły." : last.side === "agent" ? "To był agent." : last.side === "blank" ? "To był Pusty. Nie trafił w słowo większości." : "To była osoba z większości."],
+    guess: [last?.side === "agent" ? "Odpada agent" : "Odpada Pusty", out, "Ma jeden strzał w słowo większości. Nie podpowiadajcie."],
+    verdict: [out ? "Odpada" : "", out ?? "Nikt nie odpada", !last?.side ? "Głosy się nie rozstrzygnęły." : last.side === "agent" ? `To był agent.${v.aware ? " Nie trafił w słowo większości." : ""}` : last.side === "blank" ? "To był Pusty. Nie trafił w słowo większości." : "To była osoba z większości."],
     over: ["", "", ""],
   }[v.phase];
   return (
@@ -302,7 +308,7 @@ function Lineup({ v, me, nick, person, chosen, onPick }: { v: View; me: string; 
   );
 }
 
-/** Jedyny strzał Pustego. Z otwartą klawiaturą przycisk stoi pod polem, bo tacę zasłoniłaby na iOS klawiatura. */
+/** Jedyny strzał osoby, która odpadła. Z otwartą klawiaturą przycisk stoi pod polem, bo tacę zasłoniłaby na iOS klawiatura. */
 function Guess({ v, nick, color, onGuess }: { v: View; nick: (id: string) => string; color?: string; onGuess: (word: string) => void }) {
   const [word, setWord] = useState("");
   const keyboard = useKeyboardOpen();
@@ -352,10 +358,11 @@ export function PodPrzykrywkaSummary({ view: v, me, nick, color, look, live, onD
     return () => clearTimeout(done);
   }, []);
   const mine = v.roles?.[me];
-  const won = !!mine && (v.won === "blank" ? mine === "blank" : (mine === "majority") === (v.won === "majority"));
+  const shooter = v.won === "guess" ? v.log.at(-1)! : null;
+  const won = !!mine && (shooter ? shooter.out === me : (mine === "majority") === (v.won === "majority"));
   const few = v.blank ? "agenci i Pusty" : v.agents > 1 ? "agenci" : "agent";
-  const title = v.won === "blank" ? (won ? "Wygrywasz!" : "Wygrywa Pusty") : won ? (v.won === "minority" && !v.blank && v.agents === 1 ? "Wygrywasz!" : "Wygrywacie!") : v.won === "majority" ? "Wygrywa większość" : `${few === "agent" ? "Wygrywa" : "Wygrywają"} ${few}`;
-  const reason = v.won === "blank" ? "Pusty trafił w słowo większości."
+  const title = shooter ? (won ? "Wygrywasz!" : shooter.side === "agent" ? "Wygrywa agent" : "Wygrywa Pusty") : won ? (v.won === "minority" && !v.blank && v.agents === 1 ? "Wygrywasz!" : "Wygrywacie!") : v.won === "majority" ? "Wygrywa większość" : `${few === "agent" ? "Wygrywa" : "Wygrywają"} ${few}`;
+  const reason = shooter ? `${shooter.side === "agent" ? "Agent" : "Pusty"} trafił w słowo większości.`
     : v.won === "majority" ? "Odpadła cała mniejszość."
     : v.round >= POD_PRZYKRYWKA_ROUNDS ? `Większość nie zdążyła w ${POD_PRZYKRYWKA_ROUNDS} rund.` : "Większość nie ma już przewagi przy stole.";
   const groups = v.roles && (["agent", "blank", "majority"] as const).map((role) => ({ role, ids: v.players.filter((id) => v.roles![id] === role) })).filter((g) => g.ids.length > 0);
@@ -393,7 +400,9 @@ export function PodPrzykrywkaSummary({ view: v, me, nick, color, look, live, onD
                       </span>
                     ))}
                   </div>
-                  {role === "blank" && v.guess && <p className="text-sm text-fg-muted wrap-anywhere">Strzał: „{v.guess}”{v.won !== "blank" && ", pudło"}</p>}
+                  {ids.map((id) => v.guesses?.[id] && (
+                    <p key={id} className="text-sm text-fg-muted wrap-anywhere">{ids.length > 1 ? `Strzał, ${nick(id)}` : "Strzał"}: „{v.guesses[id]}”{shooter?.out !== id && ", pudło"}</p>
+                  ))}
                 </div>
               </li>
             );

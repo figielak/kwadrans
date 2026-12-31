@@ -10,12 +10,14 @@ vi.hoisted(() => {
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), useSyncExternalStore: (_: unknown, get: () => unknown) => get() }));
 const { Game } = await import("../screens/Game.tsx");
 
-// Telefon leży na stole: bez przytrzymania karty ekran nie zdradza słowa ani tego, że ktoś go nie ma.
+// Telefon leży na stole: bez przytrzymania karty ekran nie zdradza słowa ani strony.
 type S = ReturnType<typeof game.setup>;
 const ids = ["a", "b", "c", "d", "e", "f", "g"];
 const nick = (id: string) => `Nick-${id}`;
 const players = ids.map((id) => ({ id, nick: nick(id), color: "#3b9eff", connected: true })) as never;
 const setup = game.setup(ids, createRng(5), "pusty");
+/** Tryb „Agent wie”: Pusty nie gra, ale do ekranu wystarczy jawna strona. */
+const aware = { aware: true };
 /** Ta sama partia, w której `a` ma podaną rolę. */
 const as = (role: Role): S => {
   const swap = ids.find((id) => setup.roles[id] === role)!;
@@ -36,10 +38,10 @@ const phases: Partial<S>[] = [
 ];
 
 test("zakryty ekran jest taki sam u większości, agenta i Pustego, i nie ma na nim słów", () => {
-  for (const extra of phases) {
+  for (const extra of [...phases, ...phases.map((p) => ({ ...p, ...aware }))]) {
     const pages = (["majority", "agent", "blank"] as const).map((role) => html({ ...as(role), ...extra }, "a"));
     expect(new Set(pages).size, extra.phase).toBe(1);
-    expect(pages[0]).not.toMatch(new RegExp(`${setup.words.majority}|${setup.words.agent}|Nie masz słowa`));
+    expect(pages[0]).not.toMatch(new RegExp(`${setup.words.majority}|${setup.words.agent}|Nie masz słowa|Jesteś agentem|Jesteś w większości|Grasz jako Pusty`));
   }
 });
 
@@ -83,12 +85,12 @@ test("głosować można na innych żywych; odpadnięci i widz nie mają czym", (
   expect(html(s, "widz")).toContain("Słów nie widać");
 });
 
-test("strzał wpisuje tylko Pusty, reszta czeka", () => {
-  const s: S = { ...as("blank"), phase: "guess", round: 1, alive: ids.slice(1), log: [entry("a", "blank")] };
+test.each([["blank", "Odpada Pusty"], ["agent", "Odpada agent"]] as const)("strzał wpisuje tylko osoba, która odpadła (%s), reszta czeka", (role, text) => {
+  const s: S = { ...as(role), aware: role === "agent", phase: "guess", round: 1, alive: ids.slice(1), log: [entry("a", role)] };
   expect(html(s, "a")).toContain("<input");
   for (const me of ["b", "widz"]) {
     expect(html(s, me)).not.toContain("<input");
-    expect(html(s, me)).toContain("Odpada Pusty");
+    expect(html(s, me)).toContain(text);
   }
 });
 
@@ -112,22 +114,26 @@ test("cały ekran partii: nagłówek nazywa fazę i mówiącego, a nie pokazuje 
   const gone = screen({ ...s, phase: "vote", gone: ["c"] }, "a", ["c"]);
   expect(gone).toContain("Nick-c");
   expect(gone).toContain("poza stołem");
-  const over = screen({ ...as("blank"), phase: "over", round: 2, won: "blank", guess: "Rower", log: [entry("a", "blank")] }, "b");
+  const over = screen({ ...as("blank"), phase: "over", round: 2, won: "guess", guesses: { a: "Rower" }, log: [entry("a", "blank")] }, "b");
   for (const text of ["Wygrywa Pusty", setup.words.agent, "Rewanż", "Na salę"]) expect(over).toContain(text);
   // Gospodarz dużego stołu zmienia grę bez wracania na salę.
   expect(over).toContain("Inna gra");
 });
 
 test("wynik pokazuje słowa i role grającym, a widzowi tylko zwycięską stronę", () => {
-  const over = (won: "majority" | "minority" | "blank"): S => ({ ...as("blank"), phase: "over", round: 2, won, guess: "Rower", log: [entry("a", "blank")] });
+  const over = (won: "majority" | "minority" | "guess", role: Role = "blank"): S => ({ ...as(role), phase: "over", round: 2, won, guesses: { a: "Rower" }, log: [entry("a", role)] });
   const page = (s: S, me: string) => renderToStaticMarkup(
     <PodPrzykrywkaSummary view={game.playerView(s, me) as PodPrzykrywkaView} me={me} nick={nick} color={() => undefined} look={defaultLook} live={false} onDone={() => {}} />,
   );
   for (const word of [setup.words.majority, setup.words.agent, "Rower", "pudło"]) expect(page(over("majority"), "b")).toContain(word);
-  expect(page(over("blank"), "a")).toContain("Wygrywasz!");
-  expect(page(over("blank"), "a")).not.toContain("pudło");
+  expect(page(over("guess"), "a")).toContain("Wygrywasz!");
+  expect(page(over("guess", "agent"), "a")).toContain("Wygrywasz!");
+  // Pozostała mniejszość nie wygrywa razem ze strzelcem.
+  const other = ids.find((id) => id !== "a" && as("agent").roles[id] === "blank")!;
+  for (const text of ["Wygrywa agent", "Rower"]) expect(page(over("guess", "agent"), other)).toContain(text);
+  expect(page(over("guess"), "a")).not.toContain("pudło");
   expect(page(over("minority"), "a")).toContain("Wygrywacie!");
-  const watcher = page(over("blank"), "widz");
+  const watcher = page(over("guess"), "widz");
   expect(watcher).toContain("Wygrywa Pusty");
   expect(watcher).not.toMatch(new RegExp(`${setup.words.majority}|${setup.words.agent}|Rower|Nick-`));
 });

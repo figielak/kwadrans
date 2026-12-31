@@ -190,7 +190,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     ],
   },
   "pod-przykrywka": {
-    goal: "Większość ma to samo słowo i szuka agentów, którzy mają inne, ale z czymś wspólnym. Nikt nie wie, po której jest stronie.",
+    goal: "Większość ma to samo słowo i szuka agentów, którzy mają inne, ale z czymś wspólnym. Swoją stronę znacie tylko w trybie „Agent wie”.",
     flow: [
       "Przytrzymaj kartę, żeby zobaczyć słowo. Zajrzysz do niej w każdej chwili.",
       `Po kolei mówicie na głos po jednym skojarzeniu, do ${POD_PRZYKRYWKA_CLUE_SECONDS} s na osobę. Potem rozmowa.`,
@@ -200,6 +200,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     scoring: [
       `Większość wygrywa, gdy usunie agentów i Pustego. Oni wygrywają, gdy jest ich tylu, co reszty, albo po ${POD_PRZYKRYWKA_ROUNDS} rundach.`,
       "Pusty, który zgadnie, wygrywa sam.",
+      "W trybie „Agent wie” tak samo zgaduje i wygrywa agent, który odpadnie.",
     ],
     watch: ["Nie mów swojego słowa. Skojarzenie zbyt jasne pomaga agentom, a zbyt ogólne budzi podejrzenia.", "Kto odpadł, nie zdradza słowa do końca partii."],
   },
