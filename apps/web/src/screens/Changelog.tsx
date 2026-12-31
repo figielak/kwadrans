@@ -4,6 +4,18 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.14.0",
+    title: "Wyjście nie kończy gry",
+    date: "2026-12-31",
+    changes: [
+      "Gdy ktoś wyjdzie z gry na trzy osoby lub więcej, reszta gra dalej. Wcześniej partia zwykle się kończyła",
+      "Kto wyszedł, może wrócić na swoje miejsce z kartami i punktami: kodem pokoju pod tym samym nickiem, a na Imprezie przy tym samym stole",
+      "Uśpiony telefon nie traci miejsca do końca partii, dopóki gra choć jedna osoba",
+      "W Turnieju, Szybkiej serii i Igrzyskach można wrócić do końca serii. Za opuszczone gry nie ma punktów",
+      "Podróbka kończy się, gdy zostaną dwie osoby, bo we dwoje każdy wie, kto nią jest",
+    ],
+  },
+  {
     version: "2.13.0",
     title: "Własna postać",
     date: "2026-12-31",

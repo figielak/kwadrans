@@ -23,7 +23,7 @@ Pure game rules and registry.
 - `MINI_GAME_IDS` = `minPlayers: 1` without `long`: tournament, daily, random. `SOLO_GAME_IDS` adds `long` games: records, solo rooms.
 
 ## Decisions
-- `leave` (36): a game that has it goes on after somebody leaves, and keeps a disconnected seat to the end; `rejoin` (37) returns the old role.
+- `leave`/`rejoin` (40): both or neither; without them the clock plays for the person. Add every game with 3+ seats to `leave.test.ts` or `leave.turns.test.ts`; the `turn` key never holds a player id. Kampus Tour has no hook yet.
 - Team wins (37): `GameResult.winners` with `resultWinners`; a shared first place alone may be a draw. `stopped` ends a match without a result.
 - Bez filtra (41): only the judge gets answer texts, one card at a time, so the table listens (user). `next` carries `step` against double taps.
 - Mini-game limit: one deadline from the end of the intro (04).

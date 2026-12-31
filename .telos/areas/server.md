@@ -31,6 +31,7 @@ Room, SQLite, HTTP API.
 - Bez filtra (41): `viewFor` cuts `waitingFor` to the viewer in `submit`; the list shows who played.
 - Hall and TV get only the fields listed in `imprezaApi.ts` `visible` (37-16).
 - Mafia (38): `match.left` names leavers (`RoomView.game.left`); an admin release (`unseatMember`) clears only `member`, so nobody claims the seat.
+- Leaving (40): with 3+ seats at the start the match goes on. `playForLeft` plays the clock's move unless the game has `leave`; `reseat` gives the seat back; `away` keeps series leavers. Results are cut once, in `withoutLeft`.
 
 ## Rejected
 - `user_version` migrations
