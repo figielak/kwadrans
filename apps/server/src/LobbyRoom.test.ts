@@ -675,7 +675,7 @@ describe("07-17: pamięć wieczoru", () => {
   test.each([2, 3])("wyjście podczas gry przy %i grających nie dopisuje walkoweru ani przerwania", async (n) => {
     const { room, clients, snapshot } = await drawing(n, "stoper");
     await room.onLeave(clients[n - 1], CloseCode.CONSENTED);
-    expect(snapshot().phase).toBe("over");
+    expect(snapshot().phase).toBe(n === 2 ? "over" : "playing");
     expect(snapshot()).toHaveProperty("evening.games", 0);
   });
 
@@ -1016,12 +1016,18 @@ describe("07-09: wspólny start mini-gry", () => {
     expect(snapshot().game).toMatchObject({ intro: false, countdown: false, msLeft: 60_000 });
   });
 
-  test.each([2, 3])("wyjście w odliczaniu (%i grających) gasi timer i stary callback", async (n) => {
+  test.each([2, 3])("wyjście w odliczaniu (%i grających) zachowuje wspólny zegar tylko przy dalszej grze", async (n) => {
     const { room, send, snapshot, clients } = await drawing(n, "stoper", false);
     for (let i = 0; i < n; i++) send(i, "begin", {});
     const callback = vi.mocked(room.clock.setTimeout).mock.calls.find(([, ms]) => ms === 3000)![0];
     const timeout = vi.spyOn(GAMES.stoper, "timeoutMove");
     await room.onLeave(clients[n - 1], CloseCode.CONSENTED);
+    if (n === 3) {
+      expect(snapshot()).toMatchObject({ phase: "playing", game: { countdown: true } });
+      vi.advanceTimersByTime(3100);
+      expect(snapshot()).toMatchObject({ phase: "playing", game: { countdown: false, waitingFor: ["p1", "p2"] } });
+      return;
+    }
     expect(snapshot().phase).toBe("over");
     expect(snapshot().game).toMatchObject({ intro: false, countdown: false, msLeft: null, result: n === 2 ? { winner: "p1" } : {} });
     callback();
@@ -1527,12 +1533,11 @@ describe("pomiar: wpis room_games z pokoju", () => {
     expect(entries.mock.calls[0][0].outcome).toBe("completed");
   });
 
-  test("wyjście jednej osoby z trzech: aborted z players 3", async () => {
+  test("wyjście jednej osoby z trzech nie zamyka pomiaru", async () => {
     const entries = spyEntries();
     const { room, clients } = await drawing(3);
     await room.onLeave(clients[2], CloseCode.CONSENTED);
-    expect(entries).toHaveBeenCalledTimes(1);
-    expect(entries.mock.calls[0][0]).toMatchObject({ gameId: "kalambury", players: 3, outcome: "aborted" });
+    expect(entries).not.toHaveBeenCalled();
   });
 
   test("obserwator wychodzący w trakcie nie tworzy wpisu", async () => {
@@ -2053,21 +2058,15 @@ describe("Podróbka w pokoju", () => {
   });
 
   describe("wyjście i rewanż", () => {
-    test("wyjście gracza kończy partię bez zwycięzcy i bez kontynuacji z nowym składem", async () => {
-      const record = vi.spyOn(stats, "record");
-      const r = await open(3);
+    test("wyjście po pisaniu nie kończy gry pozostałym", async () => {
+      const r = await open(4);
       writeAll(r);
-      await r.room.onLeave(r.clients[2], CloseCode.CONSENTED);
+      await r.room.onLeave(r.clients[3], CloseCode.CONSENTED);
+      expect(r.snapshot().phase).toBe("playing");
+      expect(waiting(r)).not.toContain("p4");
+      runClock(r);
       expect(r.snapshot().phase).toBe("over");
-      expect(r.snapshot().game!.result?.winner).toBeUndefined();
-      expect(record).not.toHaveBeenCalled();
-      const frozen = viewOf(r);
-      vi.advanceTimersByTime(110);
-      r.send(0, "move", vote(r, "p2"));
-      vi.advanceTimersByTime(120_000);
-      expect(r.snapshot().phase).toBe("over");
-      expect(viewOf(r)).toEqual(frozen);
-      expect(record).not.toHaveBeenCalled();
+      expect(r.snapshot().game!.result?.ranking?.sort()).toEqual(["p1", "p2", "p3"]);
     });
 
     test("rewanż ma nowy nonce, a ruch ze starym stemplem odpada", async () => {
@@ -2400,14 +2399,14 @@ describe("Wyścig kurczaków w pokoju", () => {
     expect(view(r).results.p1).toBeDefined();
   });
 
-  test("wyjście w trakcie: we dwoje walkower, a we troje koniec bez zwycięzcy", async () => {
+  test("wyjście w trakcie: we dwoje walkower, a we troje gonitwa trwa", async () => {
     const duo = await drawing(2, "wyscig-kurczakow");
     await duo.room.onLeave(duo.clients[1], CloseCode.CONSENTED);
     expect(duo.snapshot()).toMatchObject({ phase: "over", game: { result: { winner: "p1" }, places: null } });
     const trio = await drawing(3, "wyscig-kurczakow");
     await trio.room.onLeave(trio.clients[1], CloseCode.CONSENTED);
-    expect(trio.snapshot().phase).toBe("over");
-    expect(trio.snapshot().game!.result?.winner).toBeUndefined();
+    expect(trio.snapshot().phase).toBe("playing");
+    expect(trio.snapshot().game!.waitingFor).not.toContain("p2");
   });
 
   test("po pięciu gonitwach bez ruchu jest remis, a rewanż zaczyna nową partię od pierwszej", async () => {

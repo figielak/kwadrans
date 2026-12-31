@@ -340,3 +340,56 @@ describe("restart, koniec i lista stołów", () => {
     expect(nicks(view(ala))).toEqual(["Ala"]);
   });
 });
+
+test("Kapsle po wyjściu: punkty Imprezy dostają tylko osoby, które zostały", async () => {
+  const p = party("Ala", "Ola", "Kuba");
+  const [a, b, c] = await table(p, "Ala", "Ola", "Kuba");
+  send(a, "pickGame", { gameId: "kapsle" });
+  for (const guest of [b, c]) send(guest, "ready", { ready: true });
+  send(a, "start");
+  c.socket.drop(CloseCode.CONSENTED);
+  await tick(300_000);
+  expect(p.points()).toEqual({ Ala: 1, Ola: 1, Kuba: 0 });
+});
+
+test.each(["wyszła", "zerwała połączenie"])("powrót do partii po siedzeniu przy innym stole, który osoba potem %s", async (how) => {
+  const p = party("Ala", "Ola", "Kuba", "Iga");
+  const seats = await table(p, "Ala", "Ola", "Kuba");
+  const [a, b, c] = seats;
+  send(a, "pickGame", { gameId: "kapsle" });
+  for (const guest of [b, c]) send(guest, "ready", { ready: true });
+  send(a, "start");
+  await tick(100);
+  // Bez wyjścia: samo zajęcie innego stołu zwalnia miejsce tutaj, ale nie w partii.
+  b.socket.drop();
+  await tick();
+  const [other] = await table(p, "Ola", "Iga");
+  await tick(100);
+  expect(view(a).game!.left).toMatchObject([{ id: b.sessionId, nick: "Ola" }]);
+  // Dopóki siedzi tam, nie może grać tu; inna osoba z imprezy nie zajmuje jej miejsca.
+  await expect(joinRoom(a.roomId, p.as("Ola"))).rejects.toThrow("Siedzisz już przy innym stole.");
+  other.socket.drop(how === "wyszła" ? CloseCode.CONSENTED : undefined);
+  await tick(100);
+  const back = await joinRoom(a.roomId, p.as("Ola"));
+  expect(view(back).seats).toEqual([a.sessionId, back.sessionId, c.sessionId]);
+  expect(view(back).game!.left).toBeUndefined();
+  expect(room.partyTables(p.id).filter((t) => t.members.includes(p.member("Ola"))).map((t) => t.code)).toEqual([a.roomId]);
+  await tick(300_000);
+  // Nikt nie strzelał, więc jest remis: po punkcie za udział, także dla osoby, która wróciła.
+  expect(p.points()).toEqual({ Ala: 1, Ola: 1, Kuba: 1, Iga: 0 });
+});
+
+test("kto przejął zwolniony nick, tylko ogląda partię poprzedniej osoby", async () => {
+  const p = party("Ala", "Ola", "Kuba");
+  const [a, b, c] = await table(p, "Ala", "Ola", "Kuba");
+  send(a, "pickGame", { gameId: "kapsle" });
+  for (const guest of [b, c]) send(guest, "ready", { ready: true });
+  send(a, "start");
+  await tick(100);
+  room.unseatMember(p.id, p.member("Ola"));
+  await tick(100);
+  const thief = await joinRoom(a.roomId, p.as("Ola"));
+  expect(view(thief).phase).toBe("playing");
+  expect(view(thief).seats).toEqual([a.sessionId, c.sessionId]);
+});
+

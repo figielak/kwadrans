@@ -355,6 +355,14 @@ describe("koniec i dogrywka", () => {
     expect(winner(t, [A, B, C])).toBe(A);
   });
 
+  test("kto opuścił grę, nie dostaje punktów ani ich nie daje, a wcześniejsze liczą się dalej", () => {
+    const t: Tournament = { ...create({ length: 2, must: [], skip: [] }), games: ["a", "b"], index: 1, points: [{ x: 2, y: 1, z: 0 }] };
+    const next = advance(t, ["y", "z", "x"], { y: 1, z: 2 }, ["a", "b", "c"], createRng(1));
+    expect(next.points[1]).toEqual({ y: 1, z: 0 });
+    expect(standings(next, ["y", "z", "x"]).map(({ id, total, wins }) => ({ id, total, wins }))).toEqual([
+      { id: "y", total: 2, wins: 1 }, { id: "x", total: 2, wins: 1 }, { id: "z", total: 0, wins: 0 },
+    ]);
+  });
   test("lider wyszedł przed końcem: liczą się tylko pozostali", () => {
     const t = play(started(["g1", "g2", "g3"]), [A, B, C], { [A]: 1, [B]: 2, [C]: 3 }, { [A]: 1, [B]: 2, [C]: 3 });
     const end = advance(t, [B, C], null, POOL, createRng(1));
