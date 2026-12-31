@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
+- 42 closed: Anonimowe wyznania for 3-6, secret answers and guesses, Normalne and 18+ questions
 - 38 closed: Mafia for 7-15 at its own party table, a town with shared dawn and verdict reveals, action cards, optional sound, version 2.10.0
 - 41 closed: Bez filtra for 3-6 people, only the judge reads the answers, censor-bar reveals, version 2.9.0
-- 37 closed: Tajniacy for 4-6 in a room and 10 at a party table, spoken clues, paper cards and reveals

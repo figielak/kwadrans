@@ -1,6 +1,7 @@
 # History archive
 
 ## Log
+- 2026-12-21 remove quick: Sabotaż był niewypałem (ocena użytkownika), gra usunięta w całości; ostatnia wersja kodu i zasad: 27c4a37
 - 2026-12-21 remove 12: Wspólny szyfr porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/WSPOLNY-SZYFR-PLAN.md
 - 2026-12-21 remove 09: Blef na kościach porzucony decyzją użytkownika przed implementacją; plan: git show 9107dc5:.planning/BLEF-NA-KOSCIACH-PLAN.md
 - 2026-12-19 phase 22: closed 22-uklad-gier-glownych: 13 gier głównych ze zrzutami 360×640 przed i po (2 i 4-6 osób), 138 zrzutów po przyjętych przez użytkownika, trzy drobiazgi poprawione, pnpm typecheck, test i build bez błędów, wersja 1.8.0 na gałęzi

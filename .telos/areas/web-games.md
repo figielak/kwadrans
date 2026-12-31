@@ -24,6 +24,7 @@ Per-game UI.
 
 - Czółko (36): `Czolko.tsx`, `CzolkoPostac.tsx` (guesser with a card, piles, bubbles, `fitWord`), `CzolkoLocal.tsx` with `czolkoLokalna.ts` (one phone), `czolkoSound.ts`.
 - Bez filtra (41): `BezFiltra.tsx`, one component per phase. Listeners see no texts, even their own. The author appears `AUTHOR_MS` after the answer; until then `onSecret` holds the old scores. The winner's phone floods with their colour (user likes it).
+- Anonimowe wyznania (42): `Glosowanie.tsx`; the chosen answer has only a neutral mark.
 - Wyścig kurczaków (`wyscigShow.ts` pure, `wyscigDraw.ts` canvas): ticks follow the wall clock from `sessionStorage` `wyscig:<me>`; rivals come from `live` about 0.7 s late, places only from the server.
 - Mafia (38): `Mafia.tsx`, `MafiaTown.tsx` (`Sky`, `Town`, `MafiaShow`), `mafiaShow.ts` (reveal timing). The phone lies on the table: a private pick never moves a house or names a nick; three houses stay dark to the end also on a quiet night, so nobody is hinted as saved.
 - Sound (38): `sound.ts` `createSound`; Czółko on, Mafia off by default.

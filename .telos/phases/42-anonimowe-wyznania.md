@@ -23,10 +23,11 @@ Anonimowe wyznania, a party game with secret answers and guesses about the group
 - [x] **42-04 Verification**
   Check min/max matches, timeouts, exits, privacy, reconnect and results per ZASADY.md §6.
   Accept: pnpm typecheck && pnpm test and web build pass, record any outstanding scenarios.
-- [ ] **42-05 Personal playtest**
+- [x] **42-05 Personal playtest**
   Owner plays, reports issues and reviews fixes. Only the owner accepts the game.
 
 ## Notes
 - Assumed: original Polish prompts, no new dependencies. Keep phase 40 as the current pointer.
 - Verified 2026-12-31: min/max matches in Chromium at 360×640 with reloads in every phase. Impreza points, rematch, lobby, spectator privacy, disconnect, leave and walkover covered by automated tests.
-- Typecheck, test suite and web build passed. Pending owner feedback before acceptance. Phase 40 still owns return by code after intentional departure.
+- Typecheck, test suite and web build passed. Phase 40 still owns return by code after intentional departure.
+- Accepted by the owner 2026-12-31 after adding Normalne and 18+ questions, the confession window and a discreet answer mark.
