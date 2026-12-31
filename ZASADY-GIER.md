@@ -17,6 +17,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
 | Anonimowe wyznania | `anonimowe-wyznania` | 3-6 | 30 s wybór, 8 s odsłona | tajne odpowiedzi |
+| Ranking Znajomych | `ranking-znajomych` | 3-6 | 30 s wybór, 8 s odsłona | tajne podium |
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
 | Mafia | `mafia` | 7-15, tylko stół Mafii na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
@@ -2351,3 +2352,12 @@ Przy mniej niż trzech odpowiedziach nie pokazujemy wyniku i nikt nie punktuje. 
 Serwer usuwa odpowiedzi po podliczeniu. Tylko ty widzisz swój typ. Przy jednomyślności można domyślić się odpowiedzi.
 Odsłona trwa 8 s lub do „Dalej” wszystkich. Po ostatniej zostaje wynik rundy i ranking. Najwięcej punktów wygrywa, równe sumy dają wspólne miejsce.
 Wyjście oznacza ruch zegara, oddany głos zostaje. Obserwator widzi pytanie i publiczną odsłonę.
+
+## 29. Ranking Znajomych (`ranking-znajomych`)
+
+Tak jak w §28 obowiązują oba rodzaje stołów, 6 losowych pytań bez powtórzeń, wspólne 30 s, pas po czasie, 8 s odsłony z „Dalej”, wyjścia i ranking końcowy.
+Gospodarz wybiera tryb: Normalne (domyślny, 60 pytań o charaktery i codzienne nawyki) albo 18+ (60 pytań o seks, randki i alkohol). Pule się nie mieszają, a zasady i punkty są te same.
+Wskaż po kolei trzy różne osoby z początkowego składu, możesz wybrać siebie. To jednocześnie głos i prognoza.
+Każde podium daje kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca w pytaniu. Remisy zajmują wspólne miejsce, np. 1, 1, 3.
+Dostajesz 1 pkt za każdą osobę na trafionym miejscu. Przy mniej niż dwóch oddanych podium nie ma punktów ani odsłony głosów.
+Widać tylko wspólne zestawienie oraz własny wybór, obserwator widzi wyłącznie zestawienie.

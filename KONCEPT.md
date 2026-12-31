@@ -98,6 +98,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | zamykanie kwadratów, kto zamknie, rusza jeszcze raz; tryby 3×3, 5×5 i 7×7 kwadratów |
 | Podróbka | `podrobka` | 3-6 | prywatne pytania, jedna tajna osoba z innym, podobnym; tajne głosowanie i odsłona, 6 rund, punkty 2/3 |
 | Anonimowe wyznania | `anonimowe-wyznania` | 3-6 | ile osób przyzna się do drobnego grzeszku? Typuj liczbę odpowiedzi „tak”; tryby Normalne i 18+ |
+| Ranking Znajomych | `ranking-znajomych` | 3-6 | układacie podium do pytania o was i porównujecie je z wyborem stołu; tryby Normalne i 18+ |
 | Bez filtra | `bez-filtra` | 3-6 | czarny humor na głos: sędzia odkrywa i czyta anonimowe odpowiedzi, które widzi tylko on, i wybiera najlepszą; reszta słucha |
 | Tajniacy | `tajniacy` | 4-6, do 10 na dużym stole | dwie drużyny, szefowie znają klucz do 25 słów, agenci odgadują swoje hasła i unikają zabójcy |
 | Mafia | `mafia` | 7-15, tylko na Imprezie | ukryte role: mafia w nocy wybiera ofiarę, miasto w dzień rozmawia i głosuje, a część osób ma jednorazową kartę akcji; telefon zastępuje prowadzącego |

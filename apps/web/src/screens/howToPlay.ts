@@ -45,6 +45,16 @@ import {
 export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch: string[] };
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
+  "ranking-znajomych": {
+    goal: "Traf jak najwięcej miejsc na wspólnym podium.",
+    flow: [
+      "Gospodarz wybiera pytania: Normalne albo 18+ (seks, randki, alkohol).",
+      `W każdej z ${POLL_ROUNDS} rund masz ${POLL_VOTE_SECONDS} s. Dotknij trzech osób w kolejności od pierwszego miejsca. Możesz wybrać siebie.`,
+      `Twój typ daje im kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca. Odsłona trwa do ${POLL_REVEAL_SECONDS} s.`,
+    ],
+    scoring: ["Każde trafione miejsce daje 1 pkt. Wygrywa największa suma. Remisy dają wspólne miejsce, np. 1, 1, 3."],
+    watch: ["Dotknij wybranej osoby ponownie, żeby usunąć ją z podium.", "Nie widać cudzych typów. Brak wyboru daje zero. Potrzeba przynajmniej dwóch zgłoszeń."],
+  },
   "anonimowe-wyznania": {
     goal: "Odgadnij, ile osób odpowie „Tak”.",
     flow: [

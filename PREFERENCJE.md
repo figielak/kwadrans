@@ -26,6 +26,14 @@ Jeszcze niezrobione, do osobnego zaplanowania.
 
 ## Wpisy
 
+### 2026-12-31 · Ranking Znajomych · scena z kurtyną
+
+**Ocena: tempo odsłony dobre, kurtyna „cały czas trochę boli w oczy”.**
+
+- Jak było: kurtyna rozsuwała się na początku każdej rundy i odsłony, a zasłona i boki miały kontrastowe pasy.
+- Zmiana: rozsuwa się tylko w odsłonie, a fałdy są prawie gładkie. Tempo bez zmian: do zwycięzcy około 2 s, z chwilą szukania reflektorem.
+- Wniosek: duży ruch zostawiać na jedną ważną chwilę, a tło, na które patrzy się całą rundę, robić bez ostrych, powtarzalnych wzorów.
+
 ### 2026-12-31 · Anonimowe wyznania · wybór odpowiedzi
 
 **Ocena: poprzedni wygląd był za płaski** („taki płaski jest”). W nowym kratka zostaje, a siła tła jest dobra („Jest teraz dobrze”).

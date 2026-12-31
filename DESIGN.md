@@ -245,6 +245,14 @@ Tło całej rundy ma 14% koloru gracza i nie zmienia się po odpowiedzi, więc n
 Typ wybiera się na postaciach: dotknięcie trzeciej podnosi trzy ręce. Zero to osobny klawisz „Nikt”. Nieczynny przycisk w tacy mówi, czego brakuje.
 Postacie bez twarzy i zawsze liczone od lewej, bo rysunek niesie tylko liczbę.
 
+### 3.4g Ranking Znajomych: gala
+
+Ekran partii to scena w kolorze gracza (`.rz-stage`). Runda i pytanie stoją na zasłonie z falbaną, pod nią podium między zebranymi połami kurtyny, a pod sceną reszta stołu.
+Fałdy są ledwo widoczne, bo patrzy się na nie całą rundę: łagodne przejścia i mała różnica jasności, bez ostrych pasów.
+Snop reflektora zawsze mówi, gdzie patrzeć: przy wyborze świeci na miejsce do obsadzenia, w odsłonie na wchodzącą osobę w jej kolorze, a przy remisie pierwszych miejsc na każdą z nich.
+Osoba z pierwszego miejsca ma otwarte usta i koronę `gold`. Kto stoi już na podium, w rzędzie do wyboru zostaje przygaszonym cieniem z numerem miejsca.
+Do końca odsłony nic nie zdradza wyniku: osoby spod podium, trafienia, punkty, konfetti i kolor tła pojawiają się dopiero po wskoczeniu zwycięzcy. Konfetti co rundę to świadomy wyjątek od §3.5, bo odsłona jest tu całą zabawą.
+
 ### 3.5 Wynik po partii
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px

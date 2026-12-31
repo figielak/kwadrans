@@ -22,6 +22,15 @@ const digit = (text: string) => (
 );
 
 export const SCENES: Record<string, ReactNode> = {
+  "ranking-znajomych": (
+    <>
+      {[BLUE, YELLOW, GREEN].map((ink,i) => <g key={ink} transform={`translate(${18+22*i} ${[28,17,33][i]})`}>
+        <circle cy="-9" r="6" fill={ink}/>
+        <rect width="20" x="-10" height={[21,32,16][i]} rx="3" fill={ink}/>
+        <text y="13" textAnchor="middle" fontSize="12" className="fill-bg font-mono tabular-nums font-bold">{[2,1,3][i]}</text>
+      </g>)}
+    </>
+  ),
   "anonimowe-wyznania": (
     <>
       {[BLUE, YELLOW, GREEN].map((ink, i) => <g key={ink} transform={`translate(${17+23*i} ${i===1?10:17})`}>

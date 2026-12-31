@@ -686,6 +686,7 @@ export function GameTile({ game: g, players, picked, color, wishes, onClick }: {
 
 export const ICONS: Record<string, Icon> = {
   "anonimowe-wyznania": Fingerprint,
+  "ranking-znajomych": Medal,
   "piec-w-rzedzie": GridNine,
   labirynt: Path,
   "kropki-i-kreski": DotsNine,
@@ -747,6 +748,7 @@ export function seats(g: { minPlayers: number; maxPlayers: number }, limit: numb
 /** Jedno zdanie o grze dla gościa, zanim zgłosi gotowość. */
 export const BLURBS: Record<string, string> = {
   "anonimowe-wyznania": "Odpowiedz w tajemnicy i zgadnij, ile osób przyzna się do tego samego.",
+  "ranking-znajomych": "Ułóż podium znajomych i sprawdź, ile miejsc pokrywa się z wyborem stołu.",
   "piec-w-rzedzie": "Na zmianę stawiacie kamienie na planszy 15×15, wygrywa pięć w linii.",
   "kropki-i-kreski": "Rysujecie kreski między kropkami, a kto zamknie kwadrat, bierze go i rysuje dalej.",
   labirynt: "W turze idziesz pionkiem albo stawiasz ściankę, wygrywa pierwszy po drugiej stronie.",

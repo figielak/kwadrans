@@ -18,6 +18,7 @@ const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "pomarańcza", "jabłk
  */
 const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string; tieGap?: (n: number) => string }> = {
   "anonimowe-wyznania": { value: points },
+  "ranking-znajomych": { value: points },
   refleks: { value: ms },
   stroop: { value: hits, tie: ms },
   liczenie: { value: hits, tie: ms },
