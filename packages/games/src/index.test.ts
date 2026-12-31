@@ -62,6 +62,13 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const plays = Object.values(cards).flatMap((card) => [[], ...order.map((id) => [id]), order.slice(0, 2)].map((targets) => ({ type: "play", nonce, rev, card, targets })));
     return [...(rng() < 0.5 ? plays : []), { type: "ready", nonce, rev }, ...order.map((target) => ({ type: "pick", nonce, rev, target }))];
   },
+  // Sam zegar nikogo nie wskaże ani nie zgadnie słowa.
+  "pod-przykrywka": (rng, state) => {
+    const { nonce, rev, players } = state as { nonce: number; rev: number; players: string[] };
+    const from = Math.floor(rng() * players.length);
+    const order = [...players.slice(from), ...players.slice(0, from)];
+    return [{ type: "ready", nonce, rev }, ...order.map((target) => ({ type: "pick", nonce, rev, target })), { type: "guess", nonce, rev, word: "pudło" }];
+  },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
   czolko: (_, state) => {
     const { nonce, turn } = state as { nonce: number; turn: number };
@@ -78,7 +85,7 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
 
 test("rejestr: id z sieci nie trafia w pola prototypu obiektu, a klucz to id gry", () => {
   for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty", "nie-ma-takiej"]) expect(GAMES[id], id).toBeUndefined();
-  expect(Object.keys(GAMES)).toHaveLength(54);
+  expect(Object.keys(GAMES)).toHaveLength(55);
   for (const [id, game] of Object.entries(GAMES)) expect(game.id).toBe(id);
 });
 
@@ -89,10 +96,10 @@ test("Bez filtra jest grą główną dla 3-6 osób dostępną na Imprezie", () =
   expect(MINI_GAME_IDS).not.toContain(bezFiltra.id);
 });
 
-test.each(["mafia"])("%s jest grą główną tylko przy dużym stole imprezy", (id) => {
+test.each(["mafia", "pod-przykrywka"])("%s jest grą główną tylko przy dużym stole imprezy", (id) => {
   expect(isMainGame(id)).toBe(true);
   expect(PARTY_GAME_IDS).not.toContain(id);
-  expect(LARGE_GAME_IDS).toEqual(["tajniacy", "mafia"]);
+  expect(LARGE_GAME_IDS).toEqual(["tajniacy", "mafia", "pod-przykrywka"]);
   for (const party of [null, {}]) expect(canPick(id, party)).toBe(false);
   expect(canPick(id, { large: true })).toBe(true);
   expect(roomColors(true)).toHaveLength(GAMES[id].maxPlayers);
@@ -294,6 +301,7 @@ test("losowe partie przeszły przez każdą fazę gier wielofazowych (timeoutMov
     podrobka: ["write", "vote", "summary"],
     tajniacy: ["teams", "clue", "guess"],
     mafia: ["deal", "night", "day", "vote", "runoff", "verdict"],
+    "pod-przykrywka": ["deal", "clues", "talk", "vote", "runoff", "guess", "verdict"],
     "anonimowe-wyznania": ["vote", "reveal"],
     "ranking-znajomych": ["vote", "reveal"],
     "piec-sekund": ["ready", "read", "play", "check"],
