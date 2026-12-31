@@ -1,6 +1,6 @@
 # Pomysły na gry do Kwadransa
 
-22 propozycje i 2 krótkie szkice na końcu. Wspólny cel to gra, którą chce się włączyć nawet po męczącym dniu.
+16 propozycji i krótki szkic na końcu. Gotowe gry mają tylko odnośnik do zasad; „Na ryby” zostawia tu pomysły na rozwinięcie. Wspólny cel to gra, którą chce się włączyć nawet po męczącym dniu.
 Ruch powinien być prosty, jego efekt od razu widoczny, a po chwili rozmowy ze znajomymi powinno dać się łatwo wrócić do gry.
 
 ## W co zagrać w zależności od nastroju?
@@ -10,9 +10,9 @@ Ruch powinien być prosty, jego efekt od razu widoczny, a po chwili rozmowy ze z
 | odpocząć przez pół godziny | [Na ryby](#na-ryby) | Można łowić we własnym tempie i uzupełniać album. |
 | zająć ręce na kilka minut | [Owocowy słoik](ZASADY-GIER.md#owocowy-słoik-sloik) | Jeden ruch potrafi uruchomić całą serię połączeń. |
 | zobaczyć, jak coś rośnie | [Gorączka złota](#gorączka-złota) | Każde ulepszenie pozwala dotrzeć głębiej. |
-| pogadać przy kartach | [Poprawka](#poprawka) | Do wykonania ruchu zwykle wystarczy spojrzeć na ostatnią kartę. |
-| pośmiać się ze znajomymi | [Kapsle](#kapsle) | Wszyscy strzelają jednocześnie i razem oglądają skutki. |
-| rozegrać dłuższy turniej | [Minigolf](#minigolf) | Każdy dołek daje kolejną szansę na świetne zagranie. |
+| pogadać przy kartach | [Poprawka](ZASADY-GIER.md#16-poprawka-poprawka) | Do wykonania ruchu zwykle wystarczy spojrzeć na ostatnią kartę. |
+| pośmiać się ze znajomymi | [Kapsle](ZASADY-GIER.md#14-kapsle-kapsle) | Wszyscy strzelają jednocześnie i razem oglądają skutki. |
+| rozegrać dłuższy turniej | [Minigolf](ZASADY-GIER.md#15-minigolf-minigolf) | Każdy dołek daje kolejną szansę na świetne zagranie. |
 | wygrać razem | [Obrona zamku](#obrona-zamku) | Każdy dokłada własne wieże do wspólnej obrony. |
 
 Czasy i liczba graczy to założenia do sprawdzenia podczas gry. Katalog projektu opisuje [KONCEPT.md](KONCEPT.md),
@@ -23,6 +23,9 @@ a obowiązujące reguły zawiera [ZASADY-GIER.md](ZASADY-GIER.md). Poniższe pom
 ### Na ryby
 
 **1–6 graczy · 15–30 min**
+
+Zrobione jako gra solo z zapisem postępu i połowem tygodnia: [zasady Na ryby](ZASADY-GIER.md#19-na-ryby-ryby).
+Poniżej pierwotny pomysł na wersję w pokoju, z pogodą i wspólnymi wydarzeniami.
 
 Zaczynasz nad stawem z prostą wędką. Gdy ryba bierze, przytrzymujesz i puszczasz palec, żeby utrzymać napięcie żyłki.
 Sprzedajesz połów, kupujesz lepszy kołowrotek, przynęty lub łódkę i odkrywasz kolejne łowiska.
@@ -199,9 +202,8 @@ Jedna osoba ścina drzewa, druga łowi ryby, a trzecia eksploruje jaskinię lub 
 Wspólny obóz stopniowo zyskuje ognisko, chatkę, magazyn, pomost i warsztat.
 Można spokojnie eksplorować wyspę bez walki o jedzenie i ryzyka śmierci postaci.
 
-## Dwa krótkie szkice
+## Krótki szkic
 
-- **Układanie klocków**. Zrobione jako dłuższa gra, także solo: [zasady Klocków](ZASADY-GIER.md#klocki-klocki).
 - **Rozbijanie cegiełek**. Odbijasz piłkę paletką i szukasz kąta, pod którym wpadnie za ścianę cegiełek
   i rozbije kilka z nich w jednym zagraniu.
 
@@ -211,5 +213,5 @@ W grach takich jak Na ryby, Farma czy Gorączka złota można zachowywać sprzę
 Przykładowo po kwadransie łowienia kupujesz wędkę i następnego dnia wracasz z nią nad jezioro.
 Znajomi mogą dołączyć ze swoim sprzętem albo rozpocząć 20-minutowe zawody, w których wszyscy dostają identyczny zestaw.
 
-Taki wariant wymaga trwałego zapisu i sposobu rozpoznawania właściciela postępów.
+Taki wariant wymaga trwałego zapisu i sposobu rozpoznawania właściciela postępów. „Na ryby” ma już jedno i drugie.
 Kwestie techniczne opisuje [sekcja o rozwoju stacku](README.md#kierunki-rozwoju-stacku).

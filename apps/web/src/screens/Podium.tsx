@@ -1,6 +1,7 @@
-import type { PartySummary, PartyTitle } from "@kwadrans/games";
+import { lookOr, type MemberId, type PartySummary, type PartyTitle } from "@kwadrans/games";
 import { Crown, GameController, HandFist, Handshake, type Icon, Medal, UsersThree } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import { Bust } from "./Bust.tsx";
 import { podium, titleView } from "./partySummary.ts";
 
 const RETRY_MS = 3000;
@@ -26,19 +27,23 @@ export function useSummary(load: () => Promise<PartySummary | null>) {
   return { summary, failed };
 }
 
-/** Podium imprezy: słupki rosną od trzeciego miejsca. Osoby nie mają tu kolorów, więc wyróżnia się tylko pierwsze miejsce: na końcu akcentem, a w trakcie (`live`) samą koroną. `still`: słupki stoją od razu. */
-export function Podium({ standings, live, still, className = "" }: { standings: PartySummary["standings"]; live?: boolean; still?: boolean; className?: string }) {
+/** Podium imprezy: słupki rosną od trzeciego miejsca. Osoby nie mają tu kolorów, więc wyróżnia się tylko pierwsze miejsce: na końcu akcentem, a w trakcie (`live`) samą koroną. `still`: słupki stoją od razu. `color`: kolory postaci na TV, te same co przez całą imprezę. */
+export function Podium({ standings, live, still, color, className = "" }: { standings: PartySummary["standings"]; live?: boolean; still?: boolean; color?: (id: MemberId) => string; className?: string }) {
   return (
     <ol className={`flex items-end justify-center gap-2 ${className}`} aria-label="Podium">
       {podium(standings).map(({ row, height }) => {
         const first = row.place === 1;
         return (
           <li key={row.id} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-            {live && first && <Crown size={18} weight="fill" className="shrink-0 text-gold" aria-hidden />}
             <span className={`w-full truncate text-center text-sm ${first ? "font-bold" : ""}`}>{row.nick}</span>
+            {/* Osoby stoją na słupkach. Korona wisi obok głowy, żeby nie zasłaniała czapki. */}
+            <span className="relative -mb-1 flex h-[26%] shrink-0 justify-center">
+              <Bust look={lookOr(row.look, row.nick)} color={color?.(row.id) ?? (first ? "var(--color-accent)" : "var(--color-fg-muted)")} className="h-full w-auto" />
+              {live && first && <Crown size={18} weight="fill" className="absolute -top-1 -right-3 text-gold" aria-hidden />}
+            </span>
             <span
-              className={`flex w-full origin-bottom flex-col items-center justify-center rounded-t-chip rounded-b-md ${still ? "" : first ? "animate-[bar-crown_0.6s_ease-out_backwards]" : "animate-[bar-grow_0.6s_ease-out_backwards]"} ${first ? (live ? "bg-raised" : "bg-accent text-accent-ink") : live ? "bg-surface" : "bg-raised"}`}
-              style={{ height: `${height * 0.78}%`, animationDelay: `${(3 - Math.min(3, row.place)) * 120}ms` }}
+              className={`flex min-h-12 w-full shrink-0 origin-bottom flex-col items-center justify-center rounded-t-chip rounded-b-md ${still ? "" : first ? "animate-[bar-crown_0.6s_ease-out_backwards]" : "animate-[bar-grow_0.6s_ease-out_backwards]"} ${first ? (live ? "bg-raised" : "bg-accent text-accent-ink") : live ? "bg-surface" : "bg-raised"}`}
+              style={{ height: `${height * 0.52}%`, animationDelay: `${(3 - Math.min(3, row.place)) * 120}ms` }}
             >
               <span className="font-mono text-2xl font-bold tabular-nums">{row.points}</span>
               <span className="text-xs">{row.place}. miejsce</span>

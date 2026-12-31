@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { resultWinners, byHitsThenAverage, byScoreThenAverage, compareRecords, createRng, dailyGame, dailySeed, dailyStreak, initials, tableRecord, nickKey, ranked, rankPlaces, rankResults, ROOM_CODE_ALPHABET, roomCode, shuffle, standing, withSum } from "./core.ts";
+import { withoutLeft, resultWinners, byHitsThenAverage, byScoreThenAverage, compareRecords, createRng, dailyGame, dailySeed, dailyStreak, initials, tableRecord, nextSeat, nickKey, ranked, rankPlaces, rankResults, ROOM_CODE_ALPHABET, roomCode, shuffle, standing, withSum } from "./core.ts";
 
 test("ten sam seed daje ten sam ciąg", () => {
   const a = createRng(42);
@@ -378,4 +378,42 @@ test("wygrana drużyny jest jawna, samo wspólne pierwsze miejsce to remis", () 
   expect(resultWinners({ winner: "a" })).toEqual(["a"]);
   expect(resultWinners({})).toEqual([]);
   expect(resultWinners(null)).toEqual([]);
+});
+
+describe("withoutLeft", () => {
+  test("po wyjściu zwycięzcy awansuje następna osoba", () => {
+    const result = { winner: "a", ranking: ["a", "b", "c"] };
+    expect(withoutLeft(result, null, ["a"])).toEqual({ winner: "b", ranking: ["b", "c"], places: { b: 1, c: 2 } });
+    expect(result.ranking).toEqual(["a", "b", "c"]);
+  });
+  test("remis po wyjściu lidera nie daje wygranej, miejsca za remisem przesuwają się", () => {
+    const result = { winner: "a", ranking: ["a", "b", "c", "d", "e"] };
+    expect(withoutLeft(result, { a: 1, b: 2, c: 2, d: 4, e: 5 }, ["a", "d"])).toEqual({
+      ranking: ["b", "c", "e"], places: { b: 1, c: 1, e: 3 },
+    });
+  });
+  test("jedyny pozostały lider wygrywa, drużynowa wygrana zostaje drużynowa", () => {
+    const tied = { ranking: ["a", "b", "c"], places: { a: 1, b: 1, c: 3 } };
+    expect(withoutLeft(tied, null, ["b"])).toEqual({ winner: "a", ranking: ["a", "c"], places: { a: 1, c: 2 } });
+    expect(withoutLeft({ ...tied, winners: ["a", "b"] }, null, ["b"])).toEqual({ winners: ["a"], ranking: ["a", "c"], places: { a: 1, c: 2 } });
+  });
+});
+
+describe("nextSeat", () => {
+  const players = ["a", "b", "c", "d"];
+  test("kolejne miejsce, po ostatnim pierwsze", () => {
+    expect(players.map((_, seat) => nextSeat(players, seat))).toEqual([1, 2, 3, 0]);
+  });
+  test("pomija nieobecnych, także kilku pod rząd i przez koniec listy", () => {
+    expect(nextSeat(players, 0, ["b"])).toBe(2);
+    expect(nextSeat(players, 1, ["c", "d"])).toBe(0);
+    expect(nextSeat(players, 2, ["d", "a"])).toBe(1);
+  });
+  test("liczy od miejsca nieobecnej osoby, gdy to ona miała ruch", () => {
+    expect(nextSeat(players, 1, ["b"])).toBe(2);
+  });
+  test("ostatnia obecna osoba rusza znowu, a bez nikogo kolejka stoi", () => {
+    expect(nextSeat(players, 2, ["a", "b", "d"])).toBe(2);
+    expect(nextSeat(players, 2, players)).toBe(2);
+  });
 });

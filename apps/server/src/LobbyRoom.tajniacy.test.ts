@@ -24,7 +24,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-const fixedGame = "tajniacy";
+const gameId = "tajniacy";
 let serial = 0;
 async function open(n: number, kind: "room" | "party" | "large" = "room") {
   const prefix = "G" + ++serial;
@@ -34,11 +34,11 @@ async function open(n: number, kind: "room" | "party" | "large" = "room") {
   const { party, code } = api.create({ name: "Urodziny", nick: nick(0), key: key(0) }, () => false);
   for (let i = 1; i < 12; i++) api.join(party, nick(i), key(i));
   const options = (i: number) => kind === "room" ? { nick: nick(i) } : { nick: nick(i), party: code, partyKey: key(i) };
-  const host = await createRoom({ ...options(0), ...(kind === "large" && { fixedGame }), maxClients: 30 });
+  const host = await createRoom({ ...options(0), ...(kind === "large" && { large: true }), maxClients: 30 });
   const join = (i: number) => joinRoom(host.roomId, options(i));
   const seats = [host];
   for (let i = 1; i < n; i++) seats.push(await join(i));
-  if (kind !== "large") send(host, "pickGame", { gameId: fixedGame });
+  send(host, "pickGame", { gameId });
   return { seats, host, join, options, nick, party, tables: () => server.partyTables(party), standings: () => api.standings(party) };
 }
 async function restart(seats: TestSeat[]) {
@@ -77,28 +77,19 @@ test.each(["room", "party"] as const)("%s zachowuje sześć miejsc przed i po re
   await restart(seats);
   await expect(join(6)).rejects.toThrow();
 });
-test("duży stół wymaga imprezy, obsługuje dziesięć kolorów, blokuje zmianę gry i serie", async () => {
-  await expect(createRoom({ nick: "A", fixedGame })).rejects.toThrow();
-  const { host, join, tables, options } = await open(9, "large");
-  await expect(createRoom({ ...options(10), fixedGame: "kapsle" })).rejects.toThrow();
+test("przy dużym stole do Tajniaków siada dziesięć osób, a reszta ogląda", async () => {
+  const { host, join, tables } = await open(9, "large");
   await expect(joinRoom(host.roomId, { nick: "X" })).rejects.toThrow();
-  expect(tables()[0].free).toBe(1);
+  expect(tables()[0].free).toBe(6);
   const joins = await Promise.allSettled([join(9), join(10)]);
-  expect(joins.filter(r => r.status === "fulfilled")).toHaveLength(1);
-  expect(view(host).party?.fixedGame).toBe(fixedGame);
+  expect(joins.filter(r => r.status === "fulfilled")).toHaveLength(2);
   const colors = view(host).players.map(p => p.color);
-  expect(new Set(colors).size).toBe(10);
+  expect(new Set(colors).size).toBe(11);
   expect(colors.every(Boolean)).toBe(true);
   send(host, "pickColor", { color: colors[8] });
   expect(view(host).players[0].color).toBe(colors[0]);
-  send(host, "pickGame", { gameId: null });
-  send(host, "pickGame", { gameId: "stoper" });
-  send(host, "pickTournament", { length: 5 });
-  send(host, "pickCup");
-  send(host, "quickSeries");
-  expect(view(host)).toMatchObject({ gameId: fixedGame, tournament: null, phase: "lobby" });
   expect(view(host).seats).toHaveLength(10);
-  expect(tables()[0].free).toBe(0);
+  expect(tables()[0].free).toBe(4);
 });
 test("tylko szefowie widzą klucz, strzał rozstrzyga raz, po restarcie trwa ta sama decyzja", async () => {
   const { seats, host, join, tables } = await open(6);
@@ -169,17 +160,14 @@ test("5 na 5: pięć wygranych w jednej partii, limit powtórek i brak duplikatu
         expect(server.stats.ranking().tajniacy.find(row => row.nick === nick(i))).toMatchObject({ played: 1, wins: Number(won) });
       }
     }
-    send(host,"otherGame");
-    expect(view(host).vote).toBeNull();
   }
   const scores = standings();
   const back = await restart(seats);
   expect(standings()).toEqual(scores);
   expect(view(back[0]).players).toHaveLength(10);
-  await expect(join(10)).rejects.toThrow();
   back[0].socket.drop(CloseCode.CONSENTED);
   await tick();
-  expect(tables()[0].free).toBe(1);
+  expect(tables()[0].free).toBe(6);
   expect(view(await join(10)).players).toHaveLength(10);
   expect(view(back[1]).hostId).toBe(back[1].sessionId);
 });
@@ -205,7 +193,7 @@ test("pełny stół i późny widz nie dostają klucza, role w rewanżu są nada
   expect(state(spectator)).toEqual(state(seats[2]));
   const room = matchMaker.getLocalRoomById(host.roomId) as InstanceType<typeof server.LobbyRoom>;
   const publicState = () => room["viewFor"]("kibic").game!.view;
-  for (let i = 5; i < 10; i++) await join(i);
+  for (let i = 5; i < 12; i++) await join(i);
   expect(publicState()).toEqual(state(spectator));
   move(acting(seats), "timeout");
   expect(state(host).phase).toBe("clue");

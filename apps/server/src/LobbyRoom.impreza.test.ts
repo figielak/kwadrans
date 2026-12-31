@@ -340,3 +340,97 @@ describe("restart, koniec i lista stołów", () => {
     expect(nicks(view(ala))).toEqual(["Ala"]);
   });
 });
+
+test("Kapsle po wyjściu: punkty Imprezy dostają tylko osoby, które zostały", async () => {
+  const p = party("Ala", "Ola", "Kuba");
+  const [a, b, c] = await table(p, "Ala", "Ola", "Kuba");
+  send(a, "pickGame", { gameId: "kapsle" });
+  for (const guest of [b, c]) send(guest, "ready", { ready: true });
+  send(a, "start");
+  c.socket.drop(CloseCode.CONSENTED);
+  await tick(300_000);
+  expect(p.points()).toEqual({ Ala: 1, Ola: 1, Kuba: 0 });
+});
+
+test.each(["wyszła", "zerwała połączenie"])("powrót do partii po siedzeniu przy innym stole, który osoba potem %s", async (how) => {
+  const p = party("Ala", "Ola", "Kuba", "Iga");
+  const seats = await table(p, "Ala", "Ola", "Kuba");
+  const [a, b, c] = seats;
+  send(a, "pickGame", { gameId: "kapsle" });
+  for (const guest of [b, c]) send(guest, "ready", { ready: true });
+  send(a, "start");
+  await tick(100);
+  // Bez wyjścia: samo zajęcie innego stołu zwalnia miejsce tutaj, ale nie w partii.
+  b.socket.drop();
+  await tick();
+  const [other] = await table(p, "Ola", "Iga");
+  await tick(100);
+  expect(view(a).game!.left).toMatchObject([{ id: b.sessionId, nick: "Ola" }]);
+  // Dopóki siedzi tam, nie może grać tu; inna osoba z imprezy nie zajmuje jej miejsca.
+  await expect(joinRoom(a.roomId, p.as("Ola"))).rejects.toThrow("Siedzisz już przy innym stole.");
+  other.socket.drop(how === "wyszła" ? CloseCode.CONSENTED : undefined);
+  await tick(100);
+  const back = await joinRoom(a.roomId, p.as("Ola"));
+  expect(view(back).seats).toEqual([a.sessionId, back.sessionId, c.sessionId]);
+  expect(view(back).game!.left).toBeUndefined();
+  expect(room.partyTables(p.id).filter((t) => t.members.includes(p.member("Ola"))).map((t) => t.code)).toEqual([a.roomId]);
+  await tick(300_000);
+  // Nikt nie strzelał, więc jest remis: po punkcie za udział, także dla osoby, która wróciła.
+  expect(p.points()).toEqual({ Ala: 1, Ola: 1, Kuba: 1, Iga: 0 });
+});
+
+test("kto przejął zwolniony nick, tylko ogląda partię poprzedniej osoby", async () => {
+  const p = party("Ala", "Ola", "Kuba");
+  const [a, b, c] = await table(p, "Ala", "Ola", "Kuba");
+  send(a, "pickGame", { gameId: "kapsle" });
+  for (const guest of [b, c]) send(guest, "ready", { ready: true });
+  send(a, "start");
+  await tick(100);
+  room.unseatMember(p.id, p.member("Ola"));
+  await tick(100);
+  const thief = await joinRoom(a.roomId, p.as("Ola"));
+  expect(view(thief).phase).toBe("playing");
+  expect(view(thief).seats).toEqual([a.sessionId, c.sessionId]);
+});
+
+describe.each(["anonimowe-wyznania", "ranking-znajomych", "piec-sekund"])("%s na Imprezie", (gameId) => {
+  test.each([gameId === "piec-sekund" ? 2 : 3, 6])("pełna partia dla %i osób, rewanż i powrót do lobby", async (n) => {
+    const people = ["Ala", "Ola", "Kuba", "Igor", "Iga", "Jan"].slice(0, n);
+    const p = party(...people);
+    const seats = await table(p, ...people);
+    const host = seats[0];
+    send(host, "pickGame", { gameId });
+    for (const seat of seats.slice(1)) send(seat, "ready", { ready: true });
+    send(host, "start");
+    for (let i = 0; i < 80 && view(host).phase === "playing"; i++) {
+      const game = view(host).game!;
+      const { phase, round } = game.view as { phase: string; round: number };
+      if (phase === "read" || phase === "play") {
+        await tick(phase === "read" ? 2000 : 5000);
+        continue;
+      }
+      for (const seat of seats.filter(s => game.waitingFor.includes(s.sessionId))) {
+        const move = phase === "vote"
+          ? gameId === "anonimowe-wyznania"
+            ? { type: "vote", round, yes: seat === host, guess: seat === host ? 1 : n }
+            : { type: "vote", round, order: seats.slice(0, 3).map(s => s.sessionId) }
+          : phase === "ready" ? { type: "start", round }
+          : phase === "check" ? { type: "mark", round, ok: true }
+          : { type: "next", round };
+        send(seat, "move", move);
+      }
+      await tick(1100);
+    }
+    expect(view(host).phase).toBe("over");
+    expect(view(host).game!.result?.ranking).toHaveLength(n);
+    const expected = gameId === "anonimowe-wyznania" ? 12 : gameId === "ranking-znajomych" ? 18 : 3;
+    expect((view(host).game!.view as { scores: Record<string, number> }).scores[host.sessionId]).toBe(expected);
+    expect(p.points().Ala).toBe(gameId === "anonimowe-wyznania" ? 4 : 1);
+    for (const seat of seats) send(seat, "rematch");
+    await tick(100);
+    expect(view(host).game!.view).toMatchObject({ round: 1, scores: { [host.sessionId]: 0 } });
+    send(host, "stopGame");
+    await tick(100);
+    expect(view(host).phase).toBe("lobby");
+  });
+});

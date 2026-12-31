@@ -23,7 +23,7 @@ import { PAIRS } from "./podrobka-dane.ts";
 // - szkic może być pusty, nie kończy pisania i nie odnawia czasu; „Gotowe” klienta wymaga tekstu,
 // - po limicie szkic zostaje odpowiedzią, pustą odpowiedź i wstrzymanie głosu zatwierdza tylko kontekst timeoutu,
 // - pole source w JSON ruchu nie daje uprawnień zegara,
-// - brak odpowiedzi anuluje rundę: wszyscy 0, bez głosowania, jawne missing, runda się zużywa,
+// - kto nic nie wpisał, odpada z rundy (jawne missing); runda jest anulowana, gdy to Podróbka albo zostają mniej niż trzy odpowiedzi,
 // - głos tylko na innego grającego, nieodwołalny i tajny do odsłony; jawne jest tylko, kto zagłosował,
 // - wykrycie to samodzielnie najwięcej głosów i co najmniej 2, remis i niewinny lider to brak wykrycia,
 // - trafny głos zwykłego gracza daje 2, Podróbka niewykryta z własnym głosem 3, reszta 0,
@@ -580,7 +580,7 @@ describe("anulowanie rundy", () => {
     expect(lastRecord(s).missing).toEqual([A]);
   });
 
-  test("pusta odpowiedź zwykłego gracza anuluje rundę", () => {
+  test("we troje pusta odpowiedź zwykłego gracza anuluje rundę, bo do głosowania zostają dwie osoby", () => {
     const s = cancelWith(THREE, A, [B]);
     expect(pub(s).phase).toBe("summary");
     expect(lastRecord(s).cancelled).toBe(true);
@@ -588,11 +588,11 @@ describe("anulowanie rundy", () => {
   });
 
   test("missing wymienia wszystkich bez odpowiedzi, w kolejności graczy", () => {
-    expect(lastRecord(cancelWith(SIX, A, [E, B, D])).missing).toEqual([B, D, E]);
+    expect(lastRecord(cancelWith(SIX, A, [E, B, F, D])).missing).toEqual([B, D, E, F]);
   });
 
   test("anulowana runda: wszyscy 0, bez głosowania", () => {
-    const s = cancelWith(FOUR, A, [B]);
+    const s = cancelWith(FOUR, A, [A]);
     const record = lastRecord(s);
     expect(record.gain).toEqual(zeroes(FOUR));
     expect(record.detected).toBe(false);
@@ -612,6 +612,29 @@ describe("anulowanie rundy", () => {
     expect(pub(after).phase).toBe("write");
     expect(pub(after).round).toBe(1);
     expect(pub(after).history).toHaveLength(1);
+  });
+
+  // Uśpiony telefon nie odbiera rundy reszcie.
+  test("bez odpowiedzi zwykłego gracza reszta gra rundę dalej, a on wraca w następnej", () => {
+    let s = cancelWith(FOUR, A, [B]);
+    expect(pub(s)).toMatchObject({ phase: "vote", out: [B] });
+    expect(Object.keys(pub(s).answers!)).toEqual([A, C, D]);
+    expect(waiting(s)).toEqual([A, C, D]);
+    rejects(s, B, vote(s, A));
+    rejects(s, C, vote(s, B));
+    s = voteAll(s, { [A]: C, [C]: A, [D]: A });
+    expect(lastRecord(s)).toMatchObject({ cancelled: false, missing: [B], detected: true, gain: { [A]: 0, [B]: 0, [C]: 2, [D]: 2 } });
+    expect(lastRecord(s).left).toBeUndefined();
+    expect(waiting(s)).toEqual([A, C, D]);
+    s = nextAll(s);
+    expect(pub(s)).toMatchObject({ phase: "write", round: 1 });
+    expect(pub(s).out).toBeUndefined();
+    expect(waiting(s)).toEqual(FOUR);
+  });
+
+  test("bez dwóch odpowiedzi z pięciu runda trwa, bez trzech jest anulowana", () => {
+    expect(pub(cancelWith(FIVE, A, [B, C])).phase).toBe("vote");
+    expect(lastRecord(cancelWith(FIVE, A, [B, C, D]))).toMatchObject({ cancelled: true, missing: [B, C, D] });
   });
 
   test("rundy bez pustej odpowiedzi nie są oznaczone jako anulowane", () => {
@@ -1344,5 +1367,157 @@ describe("stan", () => {
     expect(pub(s).phase).toBe("over");
     expect(pub(s).history).toHaveLength(ROUNDS);
     expect(JSON.parse(JSON.stringify(pub(s)))).toStrictEqual(pub(s));
+  });
+});
+
+// Wyjście z partii (40-08), przed implementacją:
+// - rundę kończą obecni; kto wyszedł w jej trakcie, siedzi do następnej rundy, także gdy zaraz wrócił,
+// - wyjście Podróbki przed odsłoną unieważnia rundę od razu, wyjście zwykłego gracza nie,
+// - osoba poza grą nie jest Podróbką w następnych rundach, a nową losuje się z rng,
+// - do głosowania trzeba trzech osób: gdy zostają dwie, partia kończy się dotychczasowymi punktami.
+describe("wyjście i powrót", () => {
+  const leave = (s: State, player: string, seed = 1) => deepFreeze(game.leave!(s, player, createRng(seed)));
+  const rejoin = (s: State, player: string) => deepFreeze(game.rejoin!(s, player));
+  const others = (s: State) => s.players.filter((p) => p !== impostor(s));
+
+  test("wyjście zwykłego gracza przed odpowiedzią: runda trwa bez niego", () => {
+    let s = leave(startWith(FOUR, A), B);
+    expect(pub(s).phase).toBe("write");
+    expect(waiting(s)).toEqual([A, C, D]);
+    s = writeAll(s);
+    expect(pub(s).phase).toBe("vote");
+    expect(Object.keys(pub(s).answers!)).toEqual([A, C, D]);
+    expect(waiting(s)).toEqual([A, C, D]);
+    s = voteAll(s, { [A]: C, [C]: A, [D]: A });
+    expect(lastRecord(s)).toMatchObject({ cancelled: false, missing: [], detected: true, gain: { [A]: 0, [B]: 0, [C]: 2, [D]: 2 }, left: [B] });
+  });
+
+  test("jedna osoba wychodzi, druga milczy: w pięcioro runda trwa, we czworo jest anulowana", () => {
+    for (const players of [FIVE, FOUR]) {
+      let s = leave(startWith(players, A), B);
+      for (const p of players.filter((p) => ![B, C].includes(p))) s = send(s, p, write(s, defaultAnswer(p)));
+      s = timeoutPhase(s);
+      if (players === FIVE) expect(pub(s)).toMatchObject({ phase: "vote", out: [B, C] });
+      else expect(lastRecord(s)).toMatchObject({ cancelled: true, missing: [C], left: [B] });
+    }
+  });
+
+  test("wyjście ostatniej piszącej osoby otwiera głosowanie", () => {
+    let s = startWith(FOUR, A);
+    for (const p of [A, C, D]) s = send(s, p, write(s, defaultAnswer(p)));
+    expect(pub(leave(s, B)).phase).toBe("vote");
+  });
+
+  test("niezatwierdzony szkic osoby, która wyszła, nie wychodzi na jaw", () => {
+    let s = startWith(FOUR, A);
+    s = leave(send(s, B, write(s, "sekretny szkic", false)), B);
+    s = writeAll(s);
+    for (const viewer of [...FOUR, OBSERVER]) if (viewer !== B) expect(JSON.stringify(seen(s, viewer))).not.toContain("sekretny");
+    s = abstainAll(s);
+    expect(JSON.stringify(pub(s))).not.toContain("sekretny");
+  });
+
+  test("wyjście z głosowania: nikt na tę osobę nie czeka i nie można jej już wskazać", () => {
+    let s = leave(votingWith(FOUR, A), B);
+    expect(waiting(s)).toEqual([A, C, D]);
+    expect(pub(s).answers![B]).toBe(defaultAnswer(B));
+    expect(pub(s).out).toEqual([B]);
+    rejects(s, C, vote(s, B));
+    for (const p of [A, C, D]) s = send(s, p, vote(s, p === D ? A : D));
+    expect(pub(s).phase).toBe("summary");
+  });
+
+  test("oddany głos liczy się dalej", () => {
+    let s = votingWith(FOUR, A);
+    s = leave(send(s, B, vote(s, A)), B);
+    s = voteAll(s, { [A]: C, [C]: A, [D]: C });
+    expect(lastRecord(s)).toMatchObject({ detected: false, tally: { [A]: 2, [C]: 2 } });
+  });
+
+  test.each(["write", "vote"] as const)("wyjście Podróbki w fazie %s unieważnia rundę bez punktów", (phase) => {
+    let s = phase === "write" ? startWith(FOUR, A) : votingWith(FOUR, A);
+    if (phase === "write") s = send(send(s, B, write(s, "gotowe")), C, write(s, "niedopisane", false));
+    else s = send(s, B, vote(s, A));
+    s = leave(s, A);
+    expect(pub(s).phase).toBe("summary");
+    expect(lastRecord(s)).toMatchObject({ cancelled: true, impostor: A, missing: [], left: [A], detected: false, gain: zeroes(FOUR) });
+    expect(pub(s).totals).toEqual(zeroes(FOUR));
+    expect(JSON.stringify(pub(s))).not.toContain("niedopisane");
+    expect(waiting(s)).toEqual([B, C, D]);
+    // Dalsze rundy nie wychodzą na jaw.
+    for (const viewer of [...FOUR, OBSERVER]) for (const d of s.deals.slice(1)) expect(JSON.stringify(seen(s, viewer))).not.toContain(d.majority);
+  });
+
+  test("wyjście w odsłonie nie rusza jej punktów", () => {
+    const s = voteAll(votingWith(FOUR, A), { [A]: B, [B]: A, [C]: B, [D]: B });
+    const after = leave(s, A);
+    expect(pub(after).phase).toBe("summary");
+    expect(pub(after).totals).toEqual(pub(s).totals);
+    expect(pub(after).history).toEqual(pub(s).history);
+    expect(waiting(after)).toEqual([B, C, D]);
+  });
+
+  test("osoba poza grą nie jest Podróbką, a rolę dostaje jednakowo często każdy z obecnych", () => {
+    const counts: Record<string, number> = zeroes(FOUR);
+    for (let seed = 1; seed <= 400; seed++) {
+      let s = leave(voteAll(writeAll(start(FOUR, seed)), cyclicVotes(FOUR)), B, seed);
+      for (const p of waiting(s)) s = deepFreeze(game.applyMove(s, p, next(s), createRng(seed)));
+      expect(pub(s).phase).toBe("write");
+      counts[impostor(s)]++;
+    }
+    expect(counts[B]).toBe(0);
+    for (const p of [A, C, D]) {
+      expect(counts[p], p).toBeGreaterThan(95);
+      expect(counts[p], p).toBeLessThan(175);
+    }
+  });
+
+  test("powrót: resztę tej rundy się ogląda, od następnej gra, punkty zostają, a zegar stoi", () => {
+    let s = voteAll(votingWith(FOUR, A), { [A]: B, [B]: A, [C]: B, [D]: B });
+    s = nextAll(s);
+    const quitter = others(s).find((p) => p === B) ?? others(s)[0];
+    const points = pub(s).totals[quitter];
+    s = leave(s, quitter);
+    const { key } = turn(s);
+    s = rejoin(s, quitter);
+    expect(turn(s).key).toBe(key);
+    expect(waiting(s)).not.toContain(quitter);
+    rejects(s, quitter, write(s, "x"));
+    expect(seen(s, quitter).myQuestion).toBeNull();
+    s = nextAll(abstainAll(writeAll(s)));
+    expect(waiting(s)).toContain(quitter);
+    expect(seen(s, quitter).myQuestion).not.toBeNull();
+    expect(pub(s).totals[quitter]).toBe(points);
+    expect(pub(s).out).toBeUndefined();
+  });
+
+  test.each(["write", "vote", "summary"] as const)("z trzech osób zostają dwie w fazie %s: koniec z dotychczasowymi punktami", (phase) => {
+    let s = nextAll(voteAll(votingWith(THREE, A), { [A]: B, [B]: A, [C]: B }));
+    const { totals } = pub(s);
+    if (phase !== "write") s = writeAll(s);
+    if (phase === "summary") s = abstainAll(s);
+    s = leave(s, others(s)[0]);
+    expect(pub(s).phase).toBe("over");
+    expect(waiting(s)).toEqual([]);
+    expect(game.isOver(s)).not.toBeNull();
+    expect(pub(s).totals).toEqual(totals);
+    expect(pub(s).history).toHaveLength(2);
+    expect(lastRecord(s).cancelled).toBe(phase !== "summary");
+  });
+
+  test("dwie osoby zostają, ale obie już zagłosowały: runda liczy się normalnie", () => {
+    let s = votingWith(THREE, A);
+    s = send(send(s, A, vote(s, C)), B, vote(s, A));
+    s = leave(s, C);
+    expect(pub(s).phase).toBe("over");
+    expect(lastRecord(s)).toMatchObject({ cancelled: false, gain: { [A]: 3, [B]: 2, [C]: 0 } });
+  });
+
+  test("ktoś wraca, a ktoś inny wychodzi w tej samej rundzie: do rozmowy zostają dwie osoby, więc przepada tylko runda", () => {
+    const s0 = startWith(FOUR, A);
+    const s = leave(rejoin(leave(s0, B), B), C);
+    expect(pub(s).phase).toBe("summary");
+    expect(lastRecord(s)).toMatchObject({ cancelled: true, missing: [], left: [B, C] });
+    expect(waiting(nextAll(s))).toEqual([A, B, D]);
   });
 });

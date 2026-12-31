@@ -3,6 +3,7 @@ import { ArrowLeft, Check, X } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { localId, type LocalOut, localUsed, saveLocal, saveLocalUsed, savedLocal, startLocal } from "../net.ts";
 import type { SavedParty } from "../party.ts";
+import { looksOf } from "../screens/Bust.tsx";
 import { plural } from "../screens/format.ts";
 import { personStatus } from "../screens/hall.ts";
 import { RulesButton } from "../screens/HowToPlay.tsx";
@@ -88,6 +89,7 @@ export function CzolkoLocal({ party, view, silent, results, onResult, onDone }: 
   return <Play match={match} update={update} onStop={stop} />;
 }
 
+const lookOf = (match: LocalMatch) => looksOf(match.people.map((p) => ({ ...p, id: String(p.id) })));
 const nickOf = (match: LocalMatch) => (id: string) => match.people.find((p) => String(p.id) === id)?.nick ?? "Gracz";
 
 function Play({ match, update, onStop }: { match: LocalMatch; update: (change: (match: LocalMatch) => LocalMatch) => void; onStop: () => void }) {
@@ -97,7 +99,7 @@ function Play({ match, update, onStop }: { match: LocalMatch; update: (change: (
   const view = czolko.playerView(state, "") as CzolkoView;
   const turn = useMemo(() => ({ msLeft: deadline === null ? null : deadline - Date.now() }), [deadline]);
   // Osób bywa więcej niż kolorów, więc nikt nie ma własnego.
-  const players = match.people.map((p) => ({ id: String(p.id), nick: p.nick, color: "var(--color-accent)", connected: true, ready: true }));
+  const players = match.people.map((p) => ({ id: String(p.id), nick: p.nick, look: p.look, color: "var(--color-accent)", connected: true, ready: true }));
   const totals = match.people.map((p) => ({ ...p, points: view.totals[String(p.id)] })).sort((a, b) => b.points - a.points);
   return (
     <Screen name="phone" dropped={false}>
@@ -206,7 +208,7 @@ function Pick({ view, silent, busy, toast, onStart, onBack }: { view: PartyView 
       </section>
       <StickyBar className="mt-auto flex-wrap">
         {chosen.length < LOCAL_MIN && <p className="basis-full text-center text-sm text-fg-muted">{people.length < LOCAL_MIN && view ? "Na imprezie muszą być co najmniej 3 osoby." : `Zaznacz od ${LOCAL_MIN} do ${CZOLKO_LOCAL_MAX} osób.`}</p>}
-        <button type="button" className="btn btn-primary flex-1" disabled={busy || chosen.length < LOCAL_MIN} onClick={() => onStart(chosen.map(({ id, nick }) => ({ id, nick })), deck)}>
+        <button type="button" className="btn btn-primary flex-1" disabled={busy || chosen.length < LOCAL_MIN} onClick={() => onStart(chosen.map(({ id, nick, look }) => ({ id, nick, look })), deck)}>
           Zaczynamy{chosen.length >= LOCAL_MIN && ` · ${plural(chosen.length, "osoba", "osoby", "osób")}`}
         </button>
       </StickyBar>
@@ -226,7 +228,7 @@ function Result({ match, answer, busy, toast, onAgain, onDone }: { match: LocalM
       <Toast text={toast} />
       <p className="text-center text-sm text-fg-muted">Czółko · koniec partii</p>
       {/* Zwycięzca nosi swoje punkty na czole; poniżej ta sama liczba stoi w tabeli dla porównania. */}
-      <Stage color="var(--color-accent)" mood="happy" deck={match.state.deck} className="-mb-3.5 h-48 shrink-0">
+      <Stage look={lookOf(match)(first[0])} color="var(--color-accent)" mood="happy" deck={match.state.deck} className="-mb-3.5 h-48 shrink-0">
         <BigWord word={first.length === 1 ? `${view.totals[first[0]]} pkt` : "Remis"} />
       </Stage>
       <h1 className="tile relative animate-[winner-in_0.45s_ease-out] p-3 text-center text-[28px] leading-tight font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">{first.length === 1 ? `Wygrywa ${nick(first[0])}` : `Remis: ${first.map(nick).join(", ")}`}</h1>

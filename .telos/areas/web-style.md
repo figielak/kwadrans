@@ -1,13 +1,13 @@
-<!-- telos-area: commit 72dd2c235986c2081a1387157b78d02d3d171064 · 2026-12-30 · paths: apps/web/src/index.css, apps/web/src/a11y.test.ts, apps/web/src/animations.test.ts, apps/web/src/tokens.test.ts, apps/web/src/words.test.ts, apps/web/src/states.test.ts, apps/web/src/hierarchy.test.ts, apps/web/src/descriptions.test.ts, apps/web/src/style-guard.test.ts, apps/web/src/games/colors.ts, apps/web/src/fresh.test.ts, apps/web/src/numbers.test.ts -->
+<!-- telos-area: commit 2ea23253fec43c6b8bcbf83f5aaee1366ecd9ec1 · 2026-12-31 · paths: apps/web/src/index.css, apps/web/src/a11y.test.ts, apps/web/src/animations.test.ts, apps/web/src/tokens.test.ts, apps/web/src/words.test.ts, apps/web/src/states.test.ts, apps/web/src/hierarchy.test.ts, apps/web/src/descriptions.test.ts, apps/web/src/style-guard.test.ts, apps/web/src/games/colors.ts, apps/web/src/fresh.test.ts, apps/web/src/numbers.test.ts -->
 # web-style
 
 ## Purpose
-Tokens, classes and keyframes in `index.css`, plus tests that enforce `ZASADY.md` §4-5.
+Tokens, classes, keyframes in `index.css`, plus tests that enforce `ZASADY.md` §4-5.
 
 ## Entry points
 - `apps/web/src/index.css` — tokens, `.tile .label .btn .field .tray .glow .paper-card .sheet`, keyframes
 - `apps/web/src/style-guard.test.ts` — no fixed colours, off-scale radii, blur or old names outside `index.css` and `games/colors.ts`
-- `apps/web/src/tokens.test.ts` (P4-050), `animations.test.ts` (keyframes vs `ZASADY.md` §5), `words.test.ts`, `numbers.test.ts`,
+- `apps/web/src/tokens.test.ts`, `animations.test.ts` (keyframes vs `ZASADY.md` §5), `words.test.ts`, `numbers.test.ts`,
   `a11y.test.ts`, `states.test.ts`, `hierarchy.test.ts`, `fresh.test.ts`, `descriptions.test.ts` in `apps/web/src/`
 
 ## Invariants
@@ -18,11 +18,11 @@ Tokens, classes and keyframes in `index.css`, plus tests that enforce `ZASADY.md
 - Style G (20): browns `bg`/`surface`/`raised`, peach `accent` with `accent-ink`, `warning` for bars, `warning-text` for text.
 - Fonts: Bricolage Grotesque for words, Martian Mono for numbers (1-2 px smaller, `tabular-nums`).
 - Radii named by role (`--radius-sheet … --radius-oval`); exceptions in `DESIGN.md` §6.
-- `record-pop` (`apps/web/src/index.css:1052`, 0.6 s, glow in the player colour) marks a personal reward; it sits in `ZASADY.md` §5 with `VIBRATE.record` (21-05). Since 22 it also rewards the winner of a main game, once, after the reveal.
+- `record-pop` (`apps/web/src/index.css:1187`, 0.6 s, glow in the player colour) marks a personal reward; it sits in `ZASADY.md` §5 with `VIBRATE.record` (21-05).
 - (31) curves `--ease-settle|travel|spring`, `.press` for every tappable tile, `.taps`/`.tap` for buttons without a background, hover only for a mouse, `--tray` keeps focus above the tray.
 - Chart colours `--color-series-*` validated on `surface` and `bg`.
-
-- Bez filtra (41): `--color-censor`, `.bf-*`.
+- Bez filtra (41): `--color-censor`, `.bf-*`. Prefixes: `pp-` Pod przykrywką, `wyz-` Anonimowe wyznania, `rz-` Ranking Znajomych, `ps-` 5 sekund, `tv-` TV.
+- Whole-screen player colour only in party games, no hard light/dark flashes elsewhere (`PREFERENCJE.md`).
 - Tajniacy (37): `.spy-cover` and `.spy-key` take the card colour from `--spy`.
 - Mafia (38): `MAFIA_SKY` colours the screen per phase; houses move with `element.animate` (`budge`, `quake`).
 
@@ -30,9 +30,9 @@ Tokens, classes and keyframes in `index.css`, plus tests that enforce `ZASADY.md
 - Light theme.
 
 ## Pitfalls
-- Entry keyframes that scale up (`title-pop`, `stone-pop`) reach past the screen; `#root` has `overflow-x: clip`. Not `hidden`: it would break sticky bars (31).
+- Entry keyframes that scale up (`title-pop`, `stone-pop`) reach past the screen; `#root` has `overflow-x: clip`.
 - `cqh` is 0 inside a `container-type: size` element stretched by flex in Chromium; put the container on an inner `absolute inset-0` layer (`.card-table`, 14).
-- `.still` (`apps/web/src/index.css:1413`) freezes frame 0; `.still-at` (`:1421`) uses a negative delay for games whose frame 0 is empty.
+- `.still` (`apps/web/src/index.css:1548`) freezes frame 0; `.still-at` (`:1556`) uses a negative delay for games whose frame 0 is empty.
 - A new keyframe or duration must be added to the table in `ZASADY.md` §5, or `animations.test.ts` fails (05-35).
 - A semi-transparent background disappears on a grid; use `color-mix` with the field background.
-- Martian Mono is wide: numbers need `whitespace-nowrap` and column padding (20-13).
+- Martian Mono is wide: use `whitespace-nowrap` (20-13).

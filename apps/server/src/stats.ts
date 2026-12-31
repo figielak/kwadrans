@@ -3,6 +3,7 @@ import { nickKey, type RecordOrder, type RecordRow } from "@kwadrans/games";
 import { localDay, median, openHistory } from "./history.ts";
 import { openHidden, visible } from "./hidden.ts";
 import { openImpreza } from "./impreza.ts";
+import { openKtoZNas } from "./ktoZNas.ts";
 import { openRyby } from "./ryby.ts";
 
 const TOP = 10;
@@ -125,10 +126,12 @@ export function openStats(path: string) {
     });
   }
 
+  const impreza = openImpreza(db, transaction);
   return {
     ...history,
     ryby: openRyby(db, transaction),
-    impreza: openImpreza(db, transaction),
+    impreza,
+    ktoZNas: openKtoZNas(db, impreza),
 
     record(gameId: string, nicks: string[], winner: string | string[]) {
       const at = Date.now();

@@ -1,5 +1,6 @@
 import { ChatCircle, Check, Flame, HandWaving, type Icon } from "@phosphor-icons/react";
 import type { CSSProperties, ReactNode } from "react";
+import { BustParts } from "../screens/Bust.tsx";
 
 /** Znak talii w rogach i na rewersie karty. */
 export const DECK_ICONS: Record<string, Icon> = { ogolne: ChatCircle, pokaz: HandWaving, dorosli: Flame };
@@ -60,31 +61,14 @@ export function DeckBack({ deck, className = "" }: { deck: string; className?: s
 
 export type Mood = "think" | "talk" | "happy";
 
-/** Popiersie w kolorze gracza, z opaską i oczami patrzącymi w górę, na kartę. Kartę kładzie na nim `Stage`. */
-function Person({ color, mood, style }: { color: string; mood: Mood; style: CSSProperties }) {
-  const shade = (percent: number) => ({ fill: `color-mix(in srgb, ${color} ${percent}%, var(--color-bg))` });
+/** Postać gracza z opaską i oczami patrzącymi w górę, na kartę. Własną czapkę i okulary chowa karta. Kartę kładzie na nim `Stage`. */
+function Person({ look, color, mood, style }: { look: string; color: string; mood: Mood; style: CSSProperties }) {
   return (
     <svg viewBox="0 0 240 200" className="absolute bottom-0 left-1/2 -translate-x-1/2" style={style} aria-hidden>
-      <path d="M8 200c2-36 34-46 76-50h72c42 4 74 14 76 50Z" style={shade(74)} />
-      <path d="M98 132h44v24a22 16 0 0 1-44 0Z" style={shade(60)} />
-      <circle cx="60" cy="96" r="12" style={shade(74)} />
-      <circle cx="180" cy="96" r="12" style={shade(74)} />
-      <rect x="60" y="14" width="120" height="136" rx="56" style={{ fill: color }} />
-      <path d="M60 58h120v22q-60 14-120 0Z" style={shade(74)} />
+      <g transform="translate(-13.3 -35) scale(2.222)">
+        <BustParts look={look} color={color} bare talk={mood === "talk"} gaze={mood === "happy" ? "happy" : "up"} mouth={mood === "happy" ? "M50 72 q10 9 20 0" : undefined} />
+      </g>
       <rect x="58" y="42" width="124" height="20" rx="4" className="fill-bg" />
-      {mood === "happy" ? (
-        <path d="M86 102q9-11 18 0M136 102q9-11 18 0" fill="none" className="stroke-bg" strokeWidth="5" strokeLinecap="round" />
-      ) : (
-        <>
-          <ellipse cx="95" cy="98" rx="11" ry="12" className="fill-fg" />
-          <ellipse cx="145" cy="98" rx="11" ry="12" className="fill-fg" />
-          <circle cx="97" cy="92" r="5.5" className="fill-bg" />
-          <circle cx="143" cy="92" r="5.5" className="fill-bg" />
-        </>
-      )}
-      {mood === "think" && <path d="M110 126q9-5 19 1" fill="none" className="stroke-bg" strokeWidth="5" strokeLinecap="round" />}
-      {mood === "talk" && <ellipse cx="120" cy="127" rx="9" ry="8" className="fill-bg" />}
-      {mood === "happy" && <path d="M100 118h40a20 18 0 0 1-40 0Z" className="fill-bg" />}
     </svg>
   );
 }
@@ -93,7 +77,7 @@ function Person({ color, mood, style }: { color: string; mood: Mood; style: CSSP
  * Osoba z kartą na czole. Rozmiar bierze z wysokości nadanej w `className`, więc ta sama scena mieści się nad tacą na każdym telefonie:
  * karta zawsze kończy się na opasce, tuż nad oczami. `wide`: karta na całą szerokość, gdy trzeba z niej czytać hasło.
  */
-export function Stage({ color, mood, deck, wide = false, className, children, aside }: { color: string; mood: Mood; deck: string; wide?: boolean; className: string; children: ReactNode; aside?: ReactNode }) {
+export function Stage({ look, color, mood, deck, wide = false, className, children, aside }: { look: string; color: string; mood: Mood; deck: string; wide?: boolean; className: string; children: ReactNode; aside?: ReactNode }) {
   // Kontener leży w rozciąganym elemencie, a nie jest nim: inaczej Chrome liczy `cqh` od wysokości sprzed rozciągnięcia, czyli od zera.
   const stage = "min(100cqh, 125cqw)";
   const person = `min(${stage} * ${wide ? 0.62 : 0.83}, 80cqw)`;
@@ -101,7 +85,7 @@ export function Stage({ color, mood, deck, wide = false, className, children, as
     <div className={`relative ${className}`}>
       <div className="absolute inset-0" style={{ containerType: "size" }}>
         <div className="absolute inset-x-0 bottom-0" style={{ height: stage }}>
-          <Person color={color} mood={mood} style={{ height: person, width: `calc(${person} * 1.2)` }} />
+          <Person look={look} color={color} mood={mood} style={{ height: person, width: `calc(${person} * 1.2)` }} />
           <DeckCard
             deck={deck}
             className={`absolute top-0 ${wide ? "inset-x-0" : "left-1/2 -translate-x-1/2 -rotate-2"}`}

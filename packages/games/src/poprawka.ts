@@ -65,14 +65,16 @@ export type State = {
   /** Karta dobrana w tej turze, w fazie `drawn` (tajna dla innych). */
   drawn: number | null;
   event: Event | null;
+  /** Osoby, które wyszły w trakcie: ich ręka czeka poza grą. Brak pola: nikt nie wyszedł. */
+  gone?: PlayerId[];
 };
-export type View = Pick<State, "players" | "nonce" | "phase" | "turn" | "dir" | "current" | "subject" | "drawn" | "event"> & {
+export type View = Pick<State, "players" | "nonce" | "phase" | "turn" | "dir" | "current" | "subject" | "drawn" | "event" | "gone"> & {
   top: number;
   deck: number;
   counts: Record<PlayerId, number>;
   /** Własna ręka; obserwator ma pustą. */
   hand: number[];
-  /** Pozostałe ręce wszystkich, dopiero po końcu. */
+  /** Pozostałe ręce tych, którzy są w grze, dopiero po końcu. */
   hands: Record<PlayerId, number[]> | null;
 };
 
@@ -105,12 +107,17 @@ export function fits(card: number, top: number, subject: Subject): boolean {
 export const swapTargets = (counts: Record<PlayerId, number>, players: PlayerId[], player: PlayerId) =>
   players.filter((p) => p !== player && counts[p] < counts[player] - 1);
 
+/** Osoby w grze, w kolejności miejsc: tylko one mają tury i tylko je trafiają karty. */
+export const inGame = ({ players, gone }: Pick<State, "players" | "gone">) => players.filter((p) => !gone?.includes(p));
+
+/** Osoba `steps` miejsc dalej w kierunku gry, licząc samych obecnych. `from` może właśnie wychodzić. */
+export function after(state: Pick<State, "players" | "gone" | "dir">, from: PlayerId, steps = 1): PlayerId {
+  const ring = state.players.filter((p) => p === from || !state.gone?.includes(p));
+  return ring[(ring.indexOf(from) + state.dir * steps + ring.length * steps) % ring.length];
+}
+
 const countsOf = (state: State) => Object.fromEntries(state.players.map((p) => [p, state.hands[p].length]));
 const topOf = (state: State) => state.pile[state.pile.length - 1];
-const after = (state: State, player: PlayerId, steps = 1) => {
-  const n = state.players.length;
-  return state.players[(state.players.indexOf(player) + state.dir * steps + n * steps) % n];
-};
 
 /** Dobiera do `count` kart (limit ręki, pusta talia to przetasowany stos) i dopisuje liczbę do zdarzenia. */
 function draw(state: State, player: PlayerId, count: number, rng: Rng): State {
@@ -166,7 +173,7 @@ function playCard(state: State, move: Move & { type: "play" }, rng: Rng): State 
       return skip(s);
     case "zmiana":
       s = { ...s, dir: s.dir === 1 ? -1 : 1 };
-      return s.players.length === 2 ? skip(s) : endTurn(s);
+      return inGame(s).length === 2 ? skip(s) : endTurn(s);
     case "termin":
       return s.hands[me].some((id) => fits(id, move.card, s.subject)) ? { ...s, phase: "extra" } : endTurn(s);
     case "przepisywanie":
@@ -177,7 +184,7 @@ function playCard(state: State, move: Move & { type: "play" }, rng: Rng): State 
         event: { ...s.event!, swap: [me, move.target] },
       });
     case "sesja":
-      for (let i = 1; i < s.players.length; i++) s = draw(s, after(s, me, i), 1, rng);
+      for (let i = 1; i < inGame(s).length; i++) s = draw(s, after(s, me, i), 1, rng);
       return endTurn(s);
     default:
       return endTurn(s);
@@ -243,7 +250,7 @@ export const poprawka: GameDefinition<State, Move> = {
     if (state.phase === "drawn" && move.card !== state.drawn) return false;
     const card = CARDS[move.card];
     if ((card.subject === null) !== (move.subject !== undefined)) return false;
-    const targets = card.symbol === "przepisywanie" ? swapTargets(countsOf(state), state.players, player) : [];
+    const targets = card.symbol === "przepisywanie" ? swapTargets(countsOf(state), inGame(state), player) : [];
     return targets.length ? move.target !== undefined && targets.includes(move.target) : move.target === undefined;
   },
 
@@ -271,8 +278,16 @@ export const poprawka: GameDefinition<State, Move> = {
     hand: Object.hasOwn(state.hands, player) ? state.hands[player] : [],
     drawn: player === state.current ? state.drawn : null,
     event: state.event,
-    hands: state.phase === "over" ? state.hands : null,
+    hands: state.phase === "over" ? Object.fromEntries(inGame(state).map((p) => [p, state.hands[p]])) : null,
+    ...(state.gone?.length && { gone: state.gone }),
   }),
+
+  // Wyjście w swojej turze kończy ją, także po dobraniu i po Terminie zerowym; karty zostają w ręce.
+  leave: (state, player) => {
+    const s = { ...state, gone: [...(state.gone ?? []), player] };
+    return state.phase !== "over" && state.current === player ? endTurn(s) : s;
+  },
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
 
   isOver: (state) => (state.phase === "over" ? rankResults(state.players, countsOf(state), compare) : null),
   places: (state) => rankPlaces(state.players, countsOf(state), compare),

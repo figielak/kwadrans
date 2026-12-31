@@ -12,7 +12,7 @@ import { rybyRouter } from "./rybyApi.ts";
 const port = Number(process.env.PORT ?? 2567);
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
 
-const impreza = imprezaRouter(stats.impreza, { list: partyTables, withTables: partiesWithTables, isRoomCode, close: closePartyTables, unseat: unseatMember });
+const impreza = imprezaRouter(stats.impreza, stats.ktoZNas, { list: partyTables, withTables: partiesWithTables, isRoomCode, close: closePartyTables, unseat: unseatMember });
 /** Błąd sprzątania nie może zatrzymać serwera; następna próba za godzinę. */
 const sweepParties = () => {
   try {
@@ -67,11 +67,11 @@ const server = new Server({
       const game = typeof req.query.game === "string" && GAMES[req.query.game] ? req.query.game : undefined;
       res.set("Access-Control-Allow-Origin", "*").json(stats.duels(keys, game));
     });
-    // Które z ostatnich pokoi gracza jeszcze istnieją i ile osób w nich siedzi: kod → liczba połączonych.
+    // Do których z ostatnich pokoi gracza da się teraz wejść i ile osób w nich siedzi: kod → liczba połączonych. Pełny pokój jest zamknięty (`locked`).
     app.get("/api/rooms", async (req, res) => {
       const codes = String(req.query.kody ?? "").split(",").filter(Boolean).slice(0, 3);
       const found = (await Promise.all(codes.map((roomId) => matchMaker.query({ roomId })))).flat();
-      res.set("Access-Control-Allow-Origin", "*").json(Object.fromEntries(found.map((r) => [r.roomId, r.clients])));
+      res.set("Access-Control-Allow-Origin", "*").json(Object.fromEntries(found.filter((r) => !r.locked).map((r) => [r.roomId, r.clients])));
     });
     // Profil gracza po nicku (nickKey), publiczny jak rankingi; 404, gdy nick nie ma żadnej partii.
     app.get("/api/profile/:nick", (req, res) => {

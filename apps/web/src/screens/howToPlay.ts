@@ -1,4 +1,5 @@
 import {
+  POLL_ROUNDS, POLL_VOTE_SECONDS, POLL_REVEAL_SECONDS, PIEC_SEKUND_ROTATIONS, PIEC_SEKUND_SECONDS,
   BEZ_FILTRA_HAND_SIZE,
   BEZ_FILTRA_PICK_SECONDS,
   BEZ_FILTRA_READ_SECONDS,
@@ -6,6 +7,7 @@ import {
   BEZ_FILTRA_SUBMIT_SECONDS,
   CZOLKO_PLAY_SECONDS,
   MAFIA_NIGHT_SECONDS, MAFIA_TALK_SECONDS, MAFIA_TALK_PLAYER_SECONDS, MAFIA_VOTE_SECONDS,
+  POD_PRZYKRYWKA_BLANK_FROM, POD_PRZYKRYWKA_CLUE_SECONDS, POD_PRZYKRYWKA_ROUNDS, POD_PRZYKRYWKA_VOTE_SECONDS,
   TAJNIACY_GUESS_SECONDS, TAJNIACY_CLUE_SECONDS,
   SLOIK_MAX_TICKS,
   SLOIK_QUEUE_LENGTH,
@@ -44,9 +46,41 @@ import {
 export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch: string[] };
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
+  "anonimowe-wyznania": {
+    goal: "Odgadnij, ile osób odpowie „Tak”.",
+    flow: [
+      "Gospodarz wybiera pytania: Normalne albo 18+ (seks, związki, alkohol).",
+      `W każdej z ${POLL_ROUNDS} rund masz ${POLL_VOTE_SECONDS} s na odpowiedź i typ. Wlicz siebie. Możesz spasować.`,
+      `Zobaczycie wspólny wynik przez ${POLL_REVEAL_SECONDS} s. Gdy wszyscy wybiorą „Dalej”, od razu gracie dalej.`,
+    ],
+    scoring: ["Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt. Pas i brak odpowiedzi dają zero. Wygrywa największa suma, remisy dzielą miejsce."],
+    watch: ["Przy mniej niż trzech odpowiedziach wynik zostaje ukryty i nikt nie punktuje. Gdy zostaną dwie osoby, partia się kończy.", "Widać tylko sumę, ale przy jednomyślności można odgadnąć odpowiedzi."],
+  },
+  "ranking-znajomych": {
+    goal: "Traf jak najwięcej miejsc na wspólnym podium.",
+    flow: [
+      "Gospodarz wybiera pytania: Normalne albo 18+ (seks, randki, alkohol).",
+      `W każdej z ${POLL_ROUNDS} rund masz ${POLL_VOTE_SECONDS} s. Dotknij trzech osób w kolejności od pierwszego miejsca. Możesz wybrać siebie.`,
+      `Twój typ daje im kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca. Odsłona trwa do ${POLL_REVEAL_SECONDS} s.`,
+    ],
+    scoring: ["Każde trafione miejsce daje 1 pkt. Wygrywa największa suma. Remisy dają wspólne miejsce, np. 1, 1, 3."],
+    watch: ["Dotknij wybranej osoby ponownie, żeby usunąć ją z podium.", "Nie widać cudzych typów. Brak wyboru daje zero. Potrzeba przynajmniej dwóch zgłoszeń."],
+  },
+  "piec-sekund": {
+    goal: "Wymień na głos trzy różne przykłady, zanim minie czas.",
+    flow: [
+      "Gospodarz wybiera zadania: Normalne albo 18+ (seks, randki, alkohol).",
+      `Każdy gra ${PIEC_SEKUND_ROTATIONS} razy. Dotknij „Start” lub poczekaj ${PIEC_SEKUND_SECONDS.ready} s.`,
+      `Wszyscy zobaczą zadanie. Masz ${PIEC_SEKUND_SECONDS.read} s na przeczytanie i ${PIEC_SEKUND_SECONDS.play} s na odpowiedź.`,
+      `Następna osoba ma ${PIEC_SEKUND_SECONDS.check} s na ocenę. Potem sama odpowiada.`,
+    ],
+    scoring: ["Zaliczona odpowiedź daje 1 pkt. Wygrywa największa suma, remisy dzielą miejsce."],
+    watch: ["Musicie się słyszeć. Telefon nie nagrywa odpowiedzi.", "Brak oceny oznacza zero punktów."],
+  },
   "bez-filtra": {
     goal: "Rozbaw sędziego, dobierając do pytania najlepszą odpowiedź ze swojej ręki.",
     flow: [
+      "Gospodarz wybiera talię: Oryginalna albo Talia AI (nowe karty, ostrzej, 18+, także zdania z luką).",
       `Dostajesz ${BEZ_FILTRA_HAND_SIZE} kart. Poza sędzią każdy ma ${BEZ_FILTRA_SUBMIT_SECONDS} s na zatwierdzenie jednej odpowiedzi.`,
       `Sędzia czyta pytanie, a potem odkrywa i czyta na głos po jednej odpowiedzi (do ${BEZ_FILTRA_READ_SECONDS} s na kartę). Tylko on widzi teksty, reszta słucha.`,
       `Ma ${BEZ_FILTRA_PICK_SECONDS} s na wybór najlepszej. Wtedy wszyscy widzą wygraną odpowiedź, a po chwili jej autora.`,
@@ -56,7 +90,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Po czasie serwer losuje kartę z ręki osoby, która nie odpowiedziała. Jeśli sędzia nie wybierze, nikt nie punktuje.",
       "Grajcie w jednym pokoju albo na rozmowie głosowej, bo odpowiedzi trzeba słyszeć.",
-      "W talii jest czarny humor i niezręczne sytuacje.",
+      "W obu taliach jest czarny humor i niezręczne sytuacje.",
     ],
   },
   kapsle: {
@@ -121,7 +155,8 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     ],
     watch: [
       "Podróbka jest wykryta tylko wtedy, gdy ma samodzielnie najwięcej głosów i co najmniej 2. Remis na prowadzeniu oznacza ucieczkę.",
-      "Broń odpowiedzi, nie cytuj swojego pytania. Brak odpowiedzi od kogokolwiek anuluje rundę: wszyscy dostają 0.",
+      "Broń odpowiedzi, nie cytuj swojego pytania. Kto nic nie wpisze, nie gra w tej rundzie. Gdy milczy Podróbka albo zostają mniej niż trzy odpowiedzi, runda przepada.",
+      "Gdy z gry wyjdzie Podróbka, runda też przepada. Gdy zostaną dwie osoby, partia się kończy.",
     ],
   },
   tajniacy: {
@@ -153,6 +188,20 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Kto odpadł, ogląda w ciszy.",
       "Lekarz nie ochroni tej samej osoby dwie noce z rzędu.",
     ],
+  },
+  "pod-przykrywka": {
+    goal: "Większość ma to samo słowo i szuka agentów, którzy mają podobne. Nikt nie wie, po której jest stronie.",
+    flow: [
+      "Przytrzymaj kartę, żeby zobaczyć słowo. Zajrzysz do niej w każdej chwili.",
+      `Po kolei mówicie na głos po jednym skojarzeniu, do ${POD_PRZYKRYWKA_CLUE_SECONDS} s na osobę. Potem rozmowa.`,
+      `Tajne głosowanie, ${POD_PRZYKRYWKA_VOTE_SECONDS} s. Odpada osoba z największą liczbą głosów i widać jej stronę. Remis daje dogrywkę, a drugi remis nikogo nie usuwa.`,
+      `W trybie „Z Pustym”, od ${POD_PRZYKRYWKA_BLANK_FROM} osób, jedna osoba nie ma słowa. Gdy odpadnie, raz próbuje zgadnąć słowo większości.`,
+    ],
+    scoring: [
+      `Większość wygrywa, gdy usunie agentów i Pustego. Oni wygrywają, gdy jest ich tylu, co reszty, albo po ${POD_PRZYKRYWKA_ROUNDS} rundach.`,
+      "Pusty, który zgadnie, wygrywa sam.",
+    ],
+    watch: ["Nie mów swojego słowa. Skojarzenie zbyt jasne pomaga agentom, a zbyt ogólne budzi podejrzenia.", "Kto odpadł, nie zdradza słowa do końca partii."],
   },
   czolko: {
     goal: "Zgadnij jak najwięcej haseł, których nie widzisz, i dobrze podpowiadaj innym.",
@@ -190,6 +239,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     watch: [
       "Równe karty się znoszą: nagrodę bierze najlepsza karta, której nikt nie powtórzył. Gdy takiej nie ma, nagroda przechodzi do następnej rundy.",
       "Zagrana karta przepada, także zniesiona. Ostatnia runda rozgrywa się sama, a po limicie czasu karta wybiera się losowo.",
+      "Kto wyjdzie i wróci, traci losową kartę za każdą opuszczoną rundę.",
     ],
   },
   sloik: {
@@ -291,6 +341,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     scoring: ["Wygrywa ten, kto pierwszy stanie na polu celu. Remisu nie ma."],
     watch: [
       "Ścianka nie może nikomu całkiem zamknąć drogi do celu ani nachodzić na inną.",
+      "Gdy ktoś wyjdzie z gry, jego pionek zostaje, ale można wejść na jego pole.",
       "Ścianek w puli jest mało i się kończą. Po czasie na ruch pionek robi losowy krok.",
     ],
   },

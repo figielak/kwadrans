@@ -411,6 +411,17 @@ html {
   .bf-tape {
     border-radius: 3px;
   }
+  /* Zdanie z luką: pusta kreska, a po wybraniu karty podkreślona odpowiedź. */
+  .bf-gap {
+    display: inline-block;
+    width: 3.5em;
+    border-bottom: 0.12em solid currentColor;
+  }
+  .bf-filled {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.14em;
+  }
   .bf-strip {
     transform-origin: right;
     animation: bf-uncensor 0.32s var(--ease-travel) both;
@@ -464,8 +475,112 @@ html {
     z-index: -1;
     pointer-events: none;
   }
+  /* Pod przykrywką: ściana z miarką wzrostu za graczami, jak na okazaniu. */
+  .pp-wall {
+    background: repeating-linear-gradient(to bottom, transparent 0 26px, color-mix(in srgb, var(--color-fg) 9%, transparent) 26px 28px);
+  }
   .bf-flood-in {
     animation: bf-flood 0.5s var(--ease-settle);
+  }
+
+  /* Anonimowe wyznania: okienko z kratką jak w konfesjonale, w kolorze gracza (`--pc`). Kratka gaśnie pod tekstem. */
+  .wyz-window {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 50% 50% var(--radius-tile) var(--radius-tile) / 56px 56px var(--radius-tile) var(--radius-tile);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--pc) 34%, var(--color-bg)), color-mix(in srgb, var(--pc) 16%, var(--color-bg)));
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--pc) 45%, var(--color-bg)),
+      0 5px 0 color-mix(in srgb, var(--pc) 26%, var(--color-bg));
+  }
+  .wyz-window .label {
+    color: var(--color-fg);
+  }
+  .wyz-window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      repeating-linear-gradient(45deg, transparent 0 13px, color-mix(in srgb, var(--pc) 55%, var(--color-bg)) 13px 16px),
+      repeating-linear-gradient(-45deg, transparent 0 13px, color-mix(in srgb, var(--pc) 55%, var(--color-bg)) 13px 16px);
+    mask-image: radial-gradient(ellipse 62% 78% at 50% 55%, transparent 55%, var(--color-bg));
+  }
+  /* Ranking Znajomych: scena gali w kolorze gracza (`--pc`), kolor stopnia daje `--step`, a światła `--beam`. */
+  .rz-stage {
+    border-radius: var(--radius-tile) var(--radius-tile) 0 0;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--pc) 7%, var(--color-bg)), color-mix(in srgb, var(--pc) 20%, var(--color-bg)));
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--pc) 34%, var(--color-bg));
+  }
+  /* Zasłona z pytaniem: fałdy i falbana na dole. */
+  .rz-valance {
+    border-radius: var(--radius-tile) var(--radius-tile) 0 0;
+    background:
+      repeating-linear-gradient(to right, transparent, color-mix(in srgb, var(--color-bg) 14%, transparent) 5%, transparent 10%),
+      color-mix(in srgb, var(--pc) 26%, var(--color-bg));
+    mask:
+      linear-gradient(var(--color-bg), var(--color-bg)) top / 100% calc(100% - 11px) no-repeat,
+      radial-gradient(ellipse 50% 100% at 50% 0, var(--color-bg) 96%, transparent) bottom left / 10% 12px repeat-x;
+  }
+  .rz-valance .label {
+    color: var(--color-fg);
+  }
+  .rz-curtain {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    transform: scaleX(0.06);
+    background: repeating-linear-gradient(to right, color-mix(in srgb, var(--pc) 28%, var(--color-bg)), color-mix(in srgb, var(--pc) 22%, var(--color-bg)) 10%, color-mix(in srgb, var(--pc) 28%, var(--color-bg)) 20%);
+  }
+  .rz-light {
+    position: absolute;
+    inset: 0;
+    transition: transform 320ms var(--ease-travel);
+  }
+  .rz-beam {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 0;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--beam) 55%, transparent), color-mix(in srgb, var(--beam) 14%, transparent));
+    clip-path: polygon(46% 0, 54% 0, 69% 100%, 31% 100%);
+  }
+  .rz-step {
+    --step: var(--color-raised);
+    border-radius: var(--radius-chip) var(--radius-chip) 0 0;
+    background: var(--step);
+    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--step) 82%, var(--color-fg));
+    transition: background-color 180ms;
+  }
+  /* Wypukły klawisz: wybrany zostaje wciśnięty i ma tylko neutralną kreskę, żeby sąsiad nie poznał odpowiedzi. */
+  .wyz-key {
+    position: relative;
+    border-radius: var(--radius-btn);
+    background: var(--color-raised);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-2),
+      0 5px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
+    transition:
+      transform 180ms var(--ease-settle),
+      box-shadow 180ms var(--ease-settle);
+  }
+  .wyz-key:is(:active, [aria-pressed="true"]) {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 1px 0 var(--color-line),
+      0 1px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
+  }
+  .wyz-key[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--color-fg-muted);
+    transform: translateX(-50%);
   }
 
   /* Tajniacy: karta agenta na odkrytym haśle, kolor daje `--spy`; ta sama grubość co papier pod nią. */
@@ -676,6 +791,26 @@ html {
   from {
     transform: translateY(var(--from));
     opacity: 0;
+  }
+}
+
+/* Ekran TV: zwycięzca partii wskakuje spod dolnej krawędzi w światło reflektora. */
+@keyframes tv-jump {
+  from {
+    transform: translateY(110%);
+  }
+  55% {
+    transform: translateY(-9%) scale(0.97, 1.04);
+  }
+  80% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+}
+
+/* Ekran TV: kto awansował, podskakuje na nowym miejscu. */
+@keyframes tv-hop {
+  40% {
+    transform: translateY(-18%);
   }
 }
 
@@ -1486,6 +1621,14 @@ html {
   }
 }
 
+/* Pod przykrywką: okulary zsuwają się z twarzy osoby, która odpadła. */
+@keyframes pp-unmask {
+  to {
+    transform: translateY(46px) rotate(14deg);
+    opacity: 0;
+  }
+}
+
 /* Mafia: imię osoby, która odpadła, uderza w ciemny ekran po pauzie. */
 @keyframes mafia-name {
   from {
@@ -1699,4 +1842,72 @@ html {
 @keyframes kapsle-out {
   to { transform: translate(var(--out-x), var(--out-y)) scale(0.8); opacity: 0; }
 }
-
+/* Anonimowe wyznania: jednakowa postać podnosi rękę, przy typowaniu i po kolei w odsłonie. */
+@keyframes wyz-hand {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+/* Ranking Znajomych: postać wskakuje na swój stopień podium i ugina się przy lądowaniu. */
+@keyframes rz-hop {
+  from {
+    transform: translateY(45%) scale(0.92, 1.06);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(-14%) scale(0.95, 1.07);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1.08, 0.9);
+  }
+}
+/* Ranking Znajomych: kurtyna rozsuwa się na boki na początku odsłony. */
+@keyframes rz-curtain {
+  from {
+    transform: none;
+  }
+}
+/* Ranking Znajomych: reflektor szuka zwycięzcy tuż przed pierwszym miejscem. */
+@keyframes rz-seek {
+  25% {
+    transform: rotate(38deg);
+  }
+  70% {
+    transform: rotate(-38deg);
+  }
+}
+/* Ranking Znajomych: korona spada na głowę osoby z pierwszego miejsca. */
+@keyframes rz-crown {
+  from {
+    transform: translateY(-26px) rotate(-24deg);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(3px) rotate(6deg);
+    opacity: 1;
+  }
+}
+/* 5 sekund: po „Start” wieżyczka obraca się do góry dnem i kulki ruszają w dół. */
+@keyframes ps-flip {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+/* 5 sekund: w ostatnich 2 s odpowiedzi mówiąca postać trzęsie się z paniki. */
+@keyframes ps-panic {
+  25% {
+    transform: translateX(-2%) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(2%) rotate(1.5deg);
+  }
+}
+/* 5 sekund: po ocenie bez punktu postać opuszcza głowę i wraca. Zaliczona podskakuje (`rz-hop`). */
+@keyframes ps-droop {
+  40%,
+  70% {
+    transform: translateY(8%) rotate(-7deg);
+  }
+}

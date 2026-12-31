@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GameDefinition, PlayerId, Rng } from "./core.ts";
+import { type GameDefinition, nextSeat, type PlayerId, type Rng } from "./core.ts";
 
 export const TRACK = 40;
 /** Ostatnia pozycja: 40-43 to domek końcowy. */
@@ -64,9 +64,11 @@ export interface State {
   tries: number;
   ranking: PlayerId[];
   last: Last | null;
+  /** Osoby, które wyszły w trakcie: kolejka je omija, a pionki zostają na planszy. Brak pola: nikt nie wyszedł. */
+  gone?: PlayerId[];
 }
 
-export type View = Omit<State, "turn" | "sixes"> & {
+export type View = Omit<State, "turn" | "sixes" | "gone"> & {
   turn: PlayerId | null;
   /** Pionki gracza na turze, którymi można się teraz ruszyć. */
   movable: number[];
@@ -135,12 +137,20 @@ export function legalMoves(s: State): number[] {
   return s.phase === "move" && s.dice !== null ? movablePawns(s, current(s), s.dice) : [];
 }
 
-/** Tura przechodzi na następnego gracza, który jeszcze nie skończył. */
+/** Tura przechodzi na następną obecną osobę, która jeszcze nie skończyła. */
 function endTurn(s: State): State {
-  let turn = s.turn;
-  do turn = (turn + 1) % s.players.length;
-  while (s.ranking.includes(s.players[turn]));
+  const turn = nextSeat(s.players, s.turn, [...s.ranking, ...(s.gone ?? [])]);
   return { ...s, turn, phase: "roll", sixes: 0, tries: 3 };
+}
+
+/** Pełny ranking, gdy gra już najwyżej jedna obecna osoba bez kompletu: jest przed nieobecnymi, bo oni nie dokończą. */
+function closeRanking(s: State): State | null {
+  if (!rules(s).untilRanking) return null;
+  const { gone = [] } = s;
+  const open = s.players.filter((p) => !s.ranking.includes(p));
+  const playing = open.filter((p) => !gone.includes(p));
+  if (playing.length > 1) return null;
+  return { ...s, ranking: [...s.ranking, ...playing, ...open.filter((p) => gone.includes(p))], phase: "over" };
 }
 
 function movePawn(s: State, player: PlayerId, pawn: number): State {
@@ -169,10 +179,8 @@ function movePawn(s: State, player: PlayerId, pawn: number): State {
       const rest = s.players.filter((p) => p !== player).sort(byProgress(pawns));
       return { ...next, ranking: [player, ...rest], phase: "over" };
     }
-    const ranking = [...s.ranking, player];
-    const left = s.players.filter((p) => !ranking.includes(p));
-    if (left.length <= 1) return { ...next, ranking: [...ranking, ...left], phase: "over" };
-    return endTurn({ ...next, ranking });
+    const done = { ...next, ranking: [...s.ranking, player] };
+    return closeRanking(done) ?? endTurn(done);
   }
   // Szóstka (a w trybie z premią także zbicie i wejście do domku końcowego): kolejny rzut tego samego gracza.
   const again = s.dice === 6 || (bonus && (captured.length > 0 || (from < TRACK && to >= TRACK)));
@@ -251,6 +259,13 @@ export const chinczyk: GameDefinition<State, Move> = {
 
   // Limit od nowa po każdym rzucie i ruchu; klient woła to samo na widoku (liczy się tylko `seconds`).
   turn: (s) => ({ key: `${s.turn}:${s.phase}:${s.last?.roll ?? 0}`, seconds: rules(s).seconds }),
+
+  // Wyjście w swojej turze oddaje ją razem z wyborem pionka i dodatkowym rzutem. Kto już skończył, zachowuje miejsce.
+  leave(s, player) {
+    const next = { ...s, gone: [...(s.gone ?? []), player] };
+    return closeRanking(next) ?? (current(s) === player ? endTurn(next) : next);
+  },
+  rejoin: (s, player) => ({ ...s, gone: (s.gone ?? []).filter((p) => p !== player) }),
 
   waitingFor: (s) => (s.phase === "over" ? [] : [current(s)]),
 

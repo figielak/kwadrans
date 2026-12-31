@@ -1,3 +1,6 @@
+import { piecSekund } from "./piec-sekund.ts";
+import { rankingZnajomych } from "./ranking-znajomych.ts";
+import { wyznania } from "./anonimowe-wyznania.ts";
 import type { GameDefinition } from "./core.ts";
 import { bezFiltra } from "./bez-filtra.ts";
 import { balon } from "./balon.ts";
@@ -33,6 +36,7 @@ import { sudoku } from "./sudoku.ts";
 import { simon } from "./simon.ts";
 import { kubki } from "./kubki.ts";
 import { mafia } from "./mafia.ts";
+import { podPrzykrywka } from "./pod-przykrywka.ts";
 import { tajniacy } from "./tajniacy.ts";
 import { czolko } from "./czolko.ts";
 import { podrobka } from "./podrobka.ts";
@@ -51,15 +55,21 @@ import { zakupy } from "./zakupy.ts";
 import { wyscigKurczakow } from "./wyscig-kurczakow.ts";
 import { zaslona } from "./zaslona.ts";
 
+export { piecSekund, type View as PiecSekundView } from "./piec-sekund.ts";
+export { rankingZnajomych, type View as RankingZnajomychView } from "./ranking-znajomych.ts";
+export { wyznania, type View as WyznaniaView } from "./anonimowe-wyznania.ts";
+export { ROUNDS as POLL_ROUNDS, VOTE_SECONDS as POLL_VOTE_SECONDS, REVEAL_SECONDS as POLL_REVEAL_SECONDS } from "./glosowanie.ts";
+export { ROTATIONS as PIEC_SEKUND_ROTATIONS, SECONDS as PIEC_SEKUND_SECONDS } from "./piec-sekund.ts";
 export * from "./core.ts";
 export * from "./lobby.ts";
+export * from "./look.ts";
 export {
   bezFiltra, type View as BezFiltraView, type Move as BezFiltraMove,
   HAND_SIZE as BEZ_FILTRA_HAND_SIZE, ROTATIONS as BEZ_FILTRA_ROTATIONS,
   SUBMIT_SECONDS as BEZ_FILTRA_SUBMIT_SECONDS, READ_SECONDS as BEZ_FILTRA_READ_SECONDS, PICK_SECONDS as BEZ_FILTRA_PICK_SECONDS,
   REVEAL_SECONDS as BEZ_FILTRA_REVEAL_SECONDS,
 } from "./bez-filtra.ts";
-export { ANSWERS as BEZ_FILTRA_ANSWERS } from "./bez-filtra-deck.ts";
+export { ANSWERS as BEZ_FILTRA_ANSWERS, GAP as BEZ_FILTRA_GAP, fillGap as bezFiltraFillGap } from "./bez-filtra-deck.ts";
 export {
   tajniacy, teamsReady as tajniacyTeamsReady,
   type View as TajniacyView, type Team as TajniacyTeam, type Card as TajniacyCard,
@@ -72,11 +82,20 @@ export {
   DEAL_SECONDS as MAFIA_DEAL_SECONDS, NIGHT_SECONDS as MAFIA_NIGHT_SECONDS, TALK_SECONDS as MAFIA_TALK_SECONDS, TALK_PLAYER_SECONDS as MAFIA_TALK_PLAYER_SECONDS,
   VOTE_SECONDS as MAFIA_VOTE_SECONDS, RUNOFF_SECONDS as MAFIA_RUNOFF_SECONDS,
 } from "./mafia.ts";
+export {
+  podPrzykrywka, type View as PodPrzykrywkaView, type Role as PodPrzykrywkaRole, type Won as PodPrzykrywkaWon,
+  ROUNDS as POD_PRZYKRYWKA_ROUNDS, BLANK_FROM as POD_PRZYKRYWKA_BLANK_FROM, GUESS_MAX as POD_PRZYKRYWKA_GUESS_MAX,
+  CLUE_SECONDS as POD_PRZYKRYWKA_CLUE_SECONDS, TALK_SECONDS as POD_PRZYKRYWKA_TALK_SECONDS, TALK_PLAYER_SECONDS as POD_PRZYKRYWKA_TALK_PLAYER_SECONDS,
+  VOTE_SECONDS as POD_PRZYKRYWKA_VOTE_SECONDS,
+} from "./pod-przykrywka.ts";
 export * from "./nick.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
 export * from "./profil.ts";
 export * from "./impreza.ts";
+// Gra sali bez `GameDefinition`: jej zasady woła wprost serwer, więc cały moduł idzie pod jedną nazwą zamiast trzydziestu z przedrostkiem.
+export * as ktoZNas from "./kto-z-nas.ts";
+export * as tajnaMisja from "./tajna-misja.ts";
 export { TRACK as CHINCZYK_TRACK, type View as ChinczykView } from "./chinczyk.ts";
 export {
   ALLOWANCE as KAMPUS_ALLOWANCE,
@@ -382,12 +401,14 @@ export {
   type View as PodrobkaView,
 } from "./podrobka.ts";
 export {
+  after as poprawkaAfter,
   arrange as poprawkaArrange,
   CARDS as POPRAWKA_CARDS,
   fits as poprawkaFits,
   GRADES as POPRAWKA_GRADES,
   HAND_BIG as POPRAWKA_HAND_BIG,
   HAND_SMALL as POPRAWKA_HAND_SMALL,
+  inGame as poprawkaInGame,
   KOLOKWIUM_DRAW as POPRAWKA_KOLOKWIUM_DRAW,
   MAX_HAND as POPRAWKA_MAX_HAND,
   MIN_TURNS as POPRAWKA_MIN_TURNS,
@@ -456,6 +477,10 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [czolko.id]: czolko,
   [tajniacy.id]: tajniacy,
   [mafia.id]: mafia,
+  [podPrzykrywka.id]: podPrzykrywka,
+  [wyznania.id]: wyznania,
+  [rankingZnajomych.id]: rankingZnajomych,
+  [piecSekund.id]: piecSekund,
   [bezFiltra.id]: bezFiltra,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
@@ -473,15 +498,21 @@ export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
 export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
 
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
-export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, wyznania.id, rankingZnajomych.id, piecSekund.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
-/** Gry z własnym stołem na imprezie: otwiera się go z sali, a gry nie da się przy nim zmienić. */
-export const FIXED_GAME_IDS: string[] = [tajniacy.id, mafia.id];
+/** Gry dużego stołu imprezy: ludzie siadają raz, a gospodarz wybiera i zmienia grę przy stole. */
+export const LARGE_GAME_IDS: string[] = [tajniacy.id, mafia.id, podPrzykrywka.id];
 
-/** Czy grę można wybrać w tym pokoju. Mafia ma tylko własny stół, bo sama liczba osób nie zatrzymałaby wyboru w lobby. */
-export function canPick(gameId: string, party: { fixedGame?: string } | null): boolean {
-  if (party?.fixedGame) return party.fixedGame === gameId;
-  return Object.hasOwn(GAMES, gameId) && gameId !== mafia.id && (!party || PARTY_GAME_IDS.includes(gameId));
+/** Miejsca przy dużym stole. */
+export const LARGE_SEATS = Math.max(...LARGE_GAME_IDS.map((id) => GAMES[id].maxPlayers));
+
+/** Gry, w które gra się wyłącznie przy dużym stole; Tajniacy działają też w zwykłym pokoju. */
+const LARGE_ONLY: string[] = [mafia.id, podPrzykrywka.id];
+
+/** Czy grę można wybrać w tym pokoju. Sama liczba osób nie zatrzymałaby w lobby wyboru gry, która działa tylko przy dużym stole. */
+export function canPick(gameId: string, party: { large?: true } | null): boolean {
+  if (party?.large) return LARGE_GAME_IDS.includes(gameId);
+  return Object.hasOwn(GAMES, gameId) && !LARGE_ONLY.includes(gameId) && (!party || PARTY_GAME_IDS.includes(gameId));
 }
 
 /** Klucz licznika powtórek na imprezie: wszystkie mini-gry to jedna gra, reszta i serie mają własne id. */

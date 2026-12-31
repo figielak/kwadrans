@@ -503,10 +503,17 @@ describe("restart poza partią", () => {
     const { roomId, seats: [p1, p2, p3] } = await open(3);
     send(p1, "quickSeries");
     expect(view(p1)).toMatchObject({ phase: "playing", tournament: { index: 0 } });
-    // Wyjście jednego gracza kończy bieżącą grę bez punktów, turniej trwa.
+    // Wyjście nie kończy gry. Pozostali zaczynają we dwoje i kończą pierwszą grę na zegarze.
     p3.socket.drop(CloseCode.CONSENTED);
     await tick();
+    expect(view(p1).phase).toBe("playing");
+    send(p1, "begin");
+    send(p2, "begin");
+    await tick(3100);
+    expect(view(p1).game!.intro).toBe(false);
+    await tick(view(p1).game!.msLeft! + 100);
     expect(view(p1).phase).toBe("over");
+    expect(view(p1).game!.result!.ranking).toHaveLength(2);
     const tournament = view(p1).tournament!;
     await restart([roomId], [p1, p2]);
     const b1 = await back(roomId, p1);

@@ -9,6 +9,8 @@ import {
   bezFiltra,
   type BezFiltraView,
   cleanConfig,
+  cleanLook,
+  lookOr,
   cleanNick,
   rudeNick,
   COUNTDOWN_SECONDS,
@@ -42,13 +44,14 @@ import {
   nickKey,
   PARTY_ENDED_CLOSE_CODE,
   canPick,
-  FIXED_GAME_IDS,
+  LARGE_SEATS,
   PARTY_MAX_TABLES,
   type PartyMine,
   type PartyRoom,
   type Phase,
   roomColors,
   resultWinners,
+  withoutLeft,
   placesFromResult,
   REMATCH_INTRO_SECONDS,
   renameId,
@@ -135,8 +138,12 @@ interface Snapshot {
   /** Od fazy 39. */
   entry?: string;
   /** Od fazy 35: stół imprezy i czas dotychczasowych gier serii. */
-  party?: { id: number; code: string; name: string; fixedGame?: string };
+  /** `fixedGame`: stół sprzed wspólnego dużego stołu, przypięty do jednej gry. */
+  party?: { id: number; code: string; name: string; large?: true; fixedGame?: string };
   seriesSeconds?: number;
+  /** Od fazy 40. */
+  away?: LeftSeat[];
+  late?: string[];
   intro: boolean;
   countdown: boolean;
   skipIntro: boolean;
@@ -208,11 +215,22 @@ export function unseatMember(party: number, member: MemberId) {
 const newRng = () => createRng(crypto.getRandomValues(new Uint32Array(1))[0]);
 const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find((m) => m.default) ?? def.modes?.[0])?.id ?? null;
 
+/** Kto wyszedł z trwającej partii albo serii i może wrócić na swoje miejsce. */
+interface LeftSeat {
+  id: string;
+  /** Miejsce w kolejności początkowej partii. */
+  at?: number;
+  key: string;
+  member?: MemberId;
+  nick?: string;
+  color: string;
+}
+
 /** To, co o partii trafia do historii (`stats.recordMatch`); żyje razem z partią i jej zapisem. */
 interface MatchLog {
-  /** Tylko gry z rejoin. Kolejność na starcie nie zmienia się po kilku wyjściach. */
+  /** Kolejność początkowa. Starsze zapisy bez rejoin jej nie mają. */
   order?: string[];
-  left?: { id: string; key: string; member?: MemberId; nick?: string; color: string }[];
+  left?: LeftSeat[];
   /** Stan przy starcie: onLeave zmienia `seats` jeszcze przed `finish`, a pomiar liczy osoby od początku partii. */
   players: number;
   nicks: string[];
@@ -241,10 +259,14 @@ export class LobbyRoom extends Room {
   private players = new Map<string, LobbyPlayer>();
   private hostId = "";
   /** Impreza, do której należy stół, i osoby przy nim: id sesji → id uczestnika. */
-  private party: { id: number; code: string; name: string; fixedGame?: string } | null = null;
+  private party: { id: number; code: string; name: string; large?: true } | null = null;
   private members = new Map<string, MemberId>();
   /** Czas dotychczasowych gier serii: na imprezie seria to jedna partia. */
   private seriesSeconds = 0;
+  /** Osoby poza trwającą serią; ich punkty czekają w `tournament.points`. Kto już wrócił, ale nie ma miejsca w bieżącej grze, zostaje tu do przerwy pod nowym id. */
+  private away: LeftSeat[] = [];
+  /** Oglądają tylko dlatego, że weszli poza lobby albo rewanż ruszył bez nich: w lobby dostaną wolne miejsce. */
+  private late: string[] = [];
   /** Wynik trafił do imprezy: pokój zapisujemy od razu, żeby po awarii ta sama partia nie policzyła się drugi raz. */
   private saveNow = false;
   /** Punkty imprezy za skończoną partię; null w trakcie i gdy partia się nie liczyła. */
@@ -301,7 +323,7 @@ export class LobbyRoom extends Room {
   /** Kto już otworzył „Jak grać” której gry (nickKey:gameId), żeby jedna osoba liczyła się raz. */
   private howToSeen = new Set<string>();
 
-  async onCreate(options?: { solo?: unknown; from?: unknown; entry?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown; fixedGame?: unknown }) {
+  async onCreate(options?: { solo?: unknown; from?: unknown; entry?: unknown; restore?: unknown; party?: unknown; partyKey?: unknown; large?: unknown }) {
     const saved = typeof options?.restore === "string" ? pendingRestore.get(options.restore) : undefined;
     if (saved) {
       const found = saved.party && stats.impreza.find(saved.party.code);
@@ -320,10 +342,12 @@ export class LobbyRoom extends Room {
       this.roomId = code;
       // Po ostatnim await: dwa stoły zakładane naraz nie przejdą razem przez limit.
       if (options?.party !== undefined) this.party = this.openParty(options.party, options.partyKey);
-      if (options?.fixedGame !== undefined) {
-        if (!this.party || typeof options.fixedGame !== "string" || !FIXED_GAME_IDS.includes(options.fixedGame)) throw new ServerError(400, "Nie można otworzyć tego stołu.");
-        this.gameId = this.party.fixedGame = options.fixedGame;
-        this.maxClients = GAMES[this.gameId].maxPlayers;
+      if (options?.large === true) {
+        if (!this.party) throw new ServerError(400, "Nie można otworzyć tego stołu.");
+        // Dwie osoby dotknęły naraz: grupa ma się zebrać przy jednym stole, nie rozejść na dwa.
+        if (tablesOf(this.party.id).some((room) => room.gathering)) throw new ServerError(409, "Duży stół już stoi. Dosiądź się.");
+        this.party.large = true;
+        this.maxClients = LARGE_SEATS;
       }
     }
     liveRooms.add(this);
@@ -331,7 +355,6 @@ export class LobbyRoom extends Room {
 
     // gameId null: powrót z ekranu gry do listy gier.
     this.on("pickGame", (client, { gameId }) => {
-      if (this.party?.fixedGame) return;
       const def = gameId === null ? undefined : GAMES[gameId];
       if (!this.isHost(client) || this.phase !== "lobby" || (gameId !== null && (!def || !this.allows(gameId)))) return;
       if (gameId !== this.picked) {
@@ -350,7 +373,7 @@ export class LobbyRoom extends Room {
 
     // Wybór turnieju albo zmiana liczby gier; jak zmiana trybu, kasuje gotowość gości. Zaznaczone gry zostają.
     this.on("pickTournament", (client, { length }) => {
-      if (this.party?.fixedGame) return;
+      if (this.party?.large) return;
       // Igrzyska mają własne gry, więc przejście z nich zaczyna Turniej od czystych ustawień.
       const { must = [], skip = [] } = (this.tournament?.cup ? null : this.tournament?.config) ?? {};
       const config = cleanConfig({ length, must, skip }, MINI_GAME_IDS);
@@ -367,7 +390,7 @@ export class LobbyRoom extends Room {
 
     // Igrzyska: wszystkie Zawody po kolei w skróconej wersji. Ustawień nie ma, zostają miejsca i gotowość.
     this.on("pickCup", (client) => {
-      if (this.party?.fixedGame) return;
+      if (this.party?.large) return;
       if (!this.isHost(client) || this.phase !== "lobby") return;
       this.dropPicked();
       this.quick = false;
@@ -381,7 +404,7 @@ export class LobbyRoom extends Room {
 
     // Szybka seria: zwykły turniej o stałej długości, bez ekranu ustawień i gotowości; grają wszyscy w pokoju.
     this.on("quickSeries", (client) => {
-      if (this.party?.fixedGame) return;
+      if (this.party?.large) return;
       const config = cleanConfig({ length: QUICK_SERIES_LENGTH, must: [], skip: [] }, MINI_GAME_IDS);
       if (!this.isHost(client) || this.phase !== "lobby" || !config) return;
       this.seats = [...this.players.keys()].slice(0, MAX_PLAYERS);
@@ -442,8 +465,18 @@ export class LobbyRoom extends Room {
     this.on("pickColor", (client, { color }) => {
       const player = this.players.get(client.sessionId);
       if (!player || this.phase === "playing") return;
-      if (!roomColors(this.party?.fixedGame).some(c => c === color) || [...this.players.values()].some(p => p.color === color)) return;
+      if (!roomColors(this.party?.large).some(c => c === color) || [...this.players.values()].some(p => p.color === color)) return;
       player.color = color;
+    });
+
+    // Postać, jak kolor, zmienia się poza partią; przy stole imprezy także na sali i na TV.
+    this.on("pickLook", (client, { look: raw }) => {
+      const player = this.players.get(client.sessionId);
+      const look = cleanLook(raw);
+      if (!player || !look || this.phase === "playing") return;
+      player.look = look;
+      const member = this.members.get(client.sessionId);
+      if (this.party && member !== undefined) stats.impreza.setLook(this.party.id, member, look);
     });
 
     this.on("start", (client) => {
@@ -510,6 +543,14 @@ export class LobbyRoom extends Room {
 
     // Inna gra: każdy grający może rozpocząć głosowanie, poza pokojem solo i trwającym turniejem. Dotychczasowa zgoda na rewanż przepada.
     this.on("otherGame", (client) => {
+      // Duży stół ma trzy gry, a część osób mogła oglądać: zamiast głosowania gospodarz zabiera wszystkich do wyboru.
+      if (this.party?.large) {
+        if (!this.isHost(client) || this.phase !== "over") return;
+        this.gameId = this.mode = null;
+        this.toLobby();
+        this.seats = [];
+        return;
+      }
       if (this.phase !== "over" || this.solo || this.vote || !this.seats.includes(client.sessionId)) return;
       if (this.tournament && !isDone(this.tournament)) return;
       const options = voteOptions(Object.values(GAMES).filter((game) => this.allows(game.id)), this.seats.length, this.gameId!, this.eveningView.played, newRng());
@@ -577,7 +618,13 @@ export class LobbyRoom extends Room {
       elapsedMs: this.phase === "playing" && this.match ? Date.now() - this.match.startedAt : null,
       players: players.map(({ nick, color, connected }) => ({ nick, color, connected })),
       members: players.flatMap(({ id }) => this.members.get(id) ?? []),
+      ...(this.party?.large && { large: true as const }),
     };
+  }
+
+  /** Duży stół, przy którym ktoś jest i można jeszcze usiąść przed partią. */
+  get gathering() {
+    return !!this.party?.large && this.phase !== "playing" && this.players.size < this.maxClients && [...this.players.values()].some((p) => p.connected);
   }
 
   /** Czy osoba siedzi przy tym stole z żywym połączeniem. */
@@ -588,7 +635,10 @@ export class LobbyRoom extends Room {
   /** `forget`: administrator zwolnił nick albo usunął osobę. Następny telefon z tym nickiem nie może wrócić na miejsce z cudzą rolą. */
   unseat(member: MemberId, forget = false) {
     this.release(member);
-    if (forget && this.match?.left) this.match.left = this.match.left.map((p) => (p.member === member ? { ...p, member: undefined } : p));
+    if (!forget) return;
+    const nobody = (p: LeftSeat) => (p.member === member ? { ...p, member: undefined } : p);
+    if (this.match?.left) this.match.left = this.match.left.map(nobody);
+    this.away = this.away.map(nobody);
   }
 
   private release(member: MemberId) {
@@ -641,6 +691,8 @@ export class LobbyRoom extends Room {
       entry: this.entry ?? undefined,
       party: this.party ?? undefined,
       seriesSeconds: this.seriesSeconds,
+      away: this.away,
+      late: this.late,
       intro: this.intro,
       countdown: this.countdown,
       skipIntro: this.skipIntro,
@@ -675,11 +727,16 @@ export class LobbyRoom extends Room {
     this.quick = saved.quick ?? false;
     this.soloSource = saved.soloSource ?? "list";
     this.entry = saved.entry ?? null;
-    this.party = saved.party ?? null;
-    if (this.party?.fixedGame) this.maxClients = GAMES[this.party.fixedGame].maxPlayers;
+    if (saved.party) {
+      const { fixedGame, ...party } = saved.party;
+      this.party = { ...party, ...(fixedGame && { large: true as const }) };
+    }
+    if (this.party?.large) this.maxClients = LARGE_SEATS;
     this.seriesSeconds = saved.seriesSeconds ?? 0;
+    this.away = saved.away ?? [];
+    this.late = saved.late ?? [];
     for (const { token: _, member, ...player } of saved.players) {
-      this.players.set(player.id, { ...player, connected: false });
+      this.players.set(player.id, { ...player, connected: false, look: lookOr(player.look, player.nick) });
       if (member !== undefined) this.members.set(player.id, member);
     }
 
@@ -741,7 +798,7 @@ export class LobbyRoom extends Room {
     }
   }
 
-  onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown }, context: AuthContext) {
+  onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown; look?: unknown }, context: AuthContext) {
     // Liczy się dopiero pokój, do którego ktoś wszedł: same rezerwacje nie zapełnią serwera, a dołączanie i powroty działają zawsze.
     if (this.players.size === 0 && [...liveRooms].filter((room) => room.players.size > 0).length >= MAX_ROOMS) throw new ServerError(503, "Serwer jest teraz pełny. Spróbuj za kilka minut.");
     if (this.party) return this.partyAuth(this.party.id, options?.partyKey);
@@ -756,7 +813,7 @@ export class LobbyRoom extends Room {
       roomsByIp.set(ip, count + 1);
       this.creatorIp = ip;
     }
-    return { nick };
+    return { nick, look: cleanLook(options.look) };
   }
 
   /** Stół imprezy wpuszcza jej uczestnika pod nickiem z imprezy; jedna osoba siedzi w jednym miejscu. */
@@ -764,10 +821,10 @@ export class LobbyRoom extends Room {
     const member = typeof key === "string" ? stats.impreza.member(party, key) : null;
     if (!member) throw new ServerError(403, STRANGER);
     if (tablesOf(party).some((room) => room.holds(member.id))) throw new ServerError(409, "Siedzisz już przy innym stole.");
-    return { nick: member.nick, member: member.id };
+    return { nick: member.nick, member: member.id, look: stats.impreza.looks(party)[member.id] };
   }
 
-  onJoin(client: Client, _options: unknown, auth: { nick: string; member?: MemberId }) {
+  onJoin(client: Client, _options: unknown, auth: { nick: string; member?: MemberId; look?: string | null }) {
     const key = nickKey(auth.nick);
     if (this.party && auth.member !== undefined) {
       // Miejsce zostawione przy innym stole zwalnia się od razu, nie po 10 minutach.
@@ -777,20 +834,18 @@ export class LobbyRoom extends Room {
     // Powrót kodem po utracie tokenu: rozłączony o tym samym nicku to ta sama osoba, więc nowa sesja bierze jego miejsce.
     // Obecnego gracza nikt tak nie zastąpi; pokój solo nie ma kodu.
     const ghost = this.solo ? undefined : [...this.players.values()].find((p) => !p.connected && nickKey(p.nick) === key);
-    if (ghost) this.takeOver(ghost, client.sessionId, auth.nick);
+    if (ghost) this.takeOver(ghost, client.sessionId, auth.nick, auth.look ?? ghost.look);
     else {
       const taken = new Set([...this.players.values()].map((p) => p.color));
-      const match = this.phase === "playing" ? this.match : null;
-      const left = match?.left?.find(p => this.party ? p.member === auth.member : p.key === key);
-      const color = left && !taken.has(left.color) ? left.color : roomColors(this.party?.fixedGame).find(c => !taken.has(c))!;
-      if (left && match?.def.rejoin && match.order) {
-        const id = client.sessionId;
-        match.left = match.left!.filter(p => p !== left);
-        match.order = match.order.map(p => p === left.id ? id : p);
-        this.seats = match.order.filter(p => p === id || this.seats.includes(p));
-        match.state = match.def.rejoin(renameId(match.state, left.id, id), id);
-      }
-      this.players.set(client.sessionId, { id: client.sessionId, nick: auth.nick, color, connected: true, ready: false });
+      const mine = (p: LeftSeat) => !this.players.has(p.id) && (this.party ? p.member === auth.member : p.key === key);
+      const left = this.phase === "playing" ? this.match?.left?.find(mine) : undefined;
+      const away = this.away.find(mine);
+      const old = left ?? away;
+      const color = old && !taken.has(old.color) ? old.color : roomColors(this.party?.large).find(c => !taken.has(c))!;
+      // Błąd w zasadach gry nie blokuje wejścia: osoba ogląda, a partia trwa bez niej.
+      if (left) this.guarded("powrót do partii", () => this.reseat(this.match!, left.id, client.sessionId));
+      this.players.set(client.sessionId, { id: client.sessionId, nick: auth.nick, color, connected: true, ready: false, look: lookOr(auth.look, auth.nick) });
+      if (away) this.backToSeries(away.id, client.sessionId);
     }
     // Powrót pod nową sesją odświeża pisownię także bez rozegrania kolejnej partii.
     const previousNick = this.evening.nicks[key];
@@ -805,17 +860,45 @@ export class LobbyRoom extends Room {
     if (!this.hostId) this.hostId = client.sessionId;
     // Gra już wybrana i jest wolne miejsce: nowy gracz od razu gra, gospodarz nie musi go zaznaczać.
     if (!ghost && this.phase === "lobby" && this.seats.length < this.maxSeats()) this.seats = [...this.seats, client.sessionId];
+    else if (!ghost && this.phase !== "lobby" && !this.seats.includes(client.sessionId)) this.late = [...this.late, client.sessionId];
     if (this.solo) this.startMatch(GAMES[this.gameId!], INTRO_SECONDS, false, this.soloSource);
     this.update();
   }
 
-  /** Nowa sesja zamiast rozłączonej: to samo miejsce w pokoju i w partii, kolor, rola gospodarza, punkty i głosy pod nowym id. */
-  private takeOver(ghost: LobbyPlayer, id: string, nick: string) {
-    const from = ghost.id;
+  /** Powrót po świadomym wyjściu na to samo miejsce w kolejności. Zegar zostaje: kolejka nie zmienia się przez sam powrót. */
+  private reseat(match: Match, from: string, id: string) {
+    const { def, order } = match;
+    // Gra z `leave`, ale bez `rejoin`, dalej pomijałaby tę osobę, także w wynikach. Najstarsze zapisy nie znają kolejności.
+    if (!order || (def.leave && !def.rejoin)) return;
+    // Najpierw stan: gdy `rejoin` rzuci wyjątek, nic się jeszcze nie zmieniło.
+    if (def.rejoin) match.state = def.rejoin(renameId(match.state, from, id), id);
+    match.left = match.left!.filter((p) => p.id !== from);
+    this.rename(from, id);
+    this.seats = match.order!.filter((p) => p === id || this.seats.includes(p));
+  }
+
+  /** Powrót do serii: punkty od razu, miejsce w bieżącej grze (po `reseat`), a bez niego w najbliższej przerwie. */
+  private backToSeries(from: string, id: string) {
+    if (this.seats.includes(id)) this.away = this.away.filter((p) => p.id !== id);
+    else this.rename(from, id);
+    if (this.phase === "over") this.seatReturned();
+  }
+
+  private returnedIds() {
+    return this.away.filter((p) => this.players.has(p.id)).map((p) => p.id);
+  }
+
+  /** Przerwa w serii: miejsce dostają ci, którzy wrócili w trakcie gry. Zawsze się mieszczą, bo seria i pokój mają ten sam limit osób. */
+  private seatReturned() {
+    const back = this.returnedIds();
+    if (!back.length) return;
+    this.away = this.away.filter((p) => !back.includes(p.id));
+    this.seats = [...this.seats, ...back];
+  }
+
+  /** Nowa sesja tej samej osoby: jej miejsce, punkty, głosy i stan partii pod nowym id. */
+  private rename(from: string, id: string) {
     const swap = <T>(value: T) => renameId(value, from, id);
-    // Mapa od nowa, żeby kolejność graczy została.
-    this.players = new Map([...this.players].map(([key, p]) => (key === from ? [id, { ...p, id, nick, connected: true }] : [key, p])));
-    this.hostId = swap(this.hostId);
     this.seats = swap(this.seats);
     this.tournament = swap(this.tournament);
     this.markedBy = swap(this.markedBy);
@@ -824,11 +907,22 @@ export class LobbyRoom extends Room {
     this.wishes = swap(this.wishes);
     this.liveValues = swap(this.liveValues);
     this.began = new Set(swap([...this.began]));
-    if (this.match) {
-      if (this.match.order) this.match.order = swap(this.match.order);
-      this.match.state = swap(this.match.state);
-      this.match.result = swap(this.match.result);
-    }
+    this.away = swap(this.away);
+    this.late = swap(this.late);
+    if (!this.match) return;
+    if (this.match.left) this.match.left = swap(this.match.left);
+    if (this.match.order) this.match.order = swap(this.match.order);
+    this.match.state = swap(this.match.state);
+    this.match.result = swap(this.match.result);
+  }
+
+  /** Nowa sesja zamiast rozłączonej: to samo miejsce w pokoju i w partii, kolor, rola gospodarza, punkty i głosy pod nowym id. */
+  private takeOver(ghost: LobbyPlayer, id: string, nick: string, look?: string) {
+    const from = ghost.id;
+    // Mapa od nowa, żeby kolejność graczy została.
+    this.players = new Map([...this.players].map(([key, p]) => (key === from ? [id, { ...p, id, nick, look, connected: true }] : [key, p])));
+    if (this.hostId === from) this.hostId = id;
+    this.rename(from, id);
     this.members.delete(from);
     this.messageCounts.delete(from);
     this.liveCounts.delete(from);
@@ -879,7 +973,8 @@ export class LobbyRoom extends Room {
   }
 
   private holdsSeat(id: string) {
-    return !this.closing && this.phase === "playing" && this.seats.includes(id) && !!this.match?.def.leave;
+    return !this.closing && this.phase === "playing" && (this.match?.players ?? 0) >= 3 &&
+      this.seats.includes(id) && this.seats.some((seat) => this.players.get(seat)?.connected);
   }
 
   /** Zamknięcie serwera: kod, po którym SDK klienta samo próbuje wrócić, zamiast pokazać koniec połączenia. */
@@ -890,8 +985,11 @@ export class LobbyRoom extends Room {
   /** Usuwa gracza z pokoju i rozlicza jego miejsce; drugie wywołanie dla tej samej osoby nic nie zmienia. */
   private removePlayer(id: string) {
     const player = this.players.get(id);
-    if (player && this.phase === "playing" && this.match?.def.rejoin && this.seats.includes(id)) {
-      (this.match.left ??= []).push({ id, key: nickKey(player.nick), member: this.members.get(id), nick: player.nick, color: player.color });
+    if (player && this.phase !== "lobby" && this.match && this.seats.includes(id)) {
+      const order = this.match.order ??= [...this.seats];
+      const seat: LeftSeat = { id, at: order.indexOf(id), key: nickKey(player.nick), member: this.members.get(id), nick: player.nick, color: player.color };
+      if (this.phase === "playing" && this.match.players >= 3) (this.match.left ??= []).push(seat);
+      if (this.tournament && !isDone(this.tournament)) this.away = [...this.away, seat];
     }
     this.players.delete(id);
     this.members.delete(id);
@@ -899,6 +997,7 @@ export class LobbyRoom extends Room {
     this.liveCounts.delete(id);
     this.reactCounts.delete(id);
     delete this.wishes[id];
+    this.late = this.late.filter((p) => p !== id);
     // Nowy gospodarz to pierwszy obecny; na powrót rozłączonego pokój czekałby do 10 minut bez nikogo, kto może dać start.
     if (this.hostId === id) {
       const present = [...this.players.values()].find((p) => p.connected);
@@ -917,21 +1016,44 @@ export class LobbyRoom extends Room {
     }
   }
 
-  /** Partia toczy się dalej bez osoby, która wyszła, gdy gra to umie i zostały co najmniej dwie. */
+  /** Wyjście zwalnia miejsce w pokoju, ale nie usuwa kart ani pionków z partii. */
   private goOn(id: string) {
     const { match } = this;
-    if (!match?.def.leave || this.seats.length < 2) return false;
-    let done = false;
+    if (!match || match.players < 3 || this.seats.length < 2) return false;
     this.guarded("wyjście z trwającej partii", () => {
-      const keyBefore = match.def.turn?.(match.state).key;
-      const state = match.def.leave!(match.state, id, match.rng);
-      const result = match.def.isOver(state);
-      match.state = state;
-      done = true;
-      if (result) this.finish(result);
-      else if (match.def.turn?.(state).key !== keyBefore) this.startTurnTimer();
-    });
-    return done;
+      const { def } = match;
+      const key = def.turn?.(match.state).key;
+      const waiting = def.waitingFor(match.state).includes(id);
+      if (def.leave) match.state = def.leave(match.state, id, match.rng);
+      if (this.intro) {
+        if (this.seats.every((seat) => this.began.has(seat))) this.startCountdown();
+        return;
+      }
+      if (this.playForLeft(match)) return;
+      if (def.turn ? def.turn(match.state).key !== key : waiting && def.minPlayers > 1) this.startTurnTimer();
+    }, () => this.finish({}, "aborted"));
+    return true;
+  }
+
+  /** Domyka kolejne decyzje nieobecnych. Zwraca true, gdy zakończyła się partia.
+   * Gra z leave sama rozstrzyga, co zrobić z nieobecnym (np. Tajniacy zachowują czas szefa). */
+  private playForLeft(match: Match): boolean {
+    const { def, left } = match;
+    const limit = match.players * 4;
+    for (let moves = 0; ; moves++) {
+      const result = def.isOver(match.state);
+      if (result) {
+        this.finish(result);
+        return true;
+      }
+      if (!left?.length || def.leave) return false;
+      const player = def.waitingFor(match.state).find((id) => left.some((p) => p.id === id));
+      if (!player) return false;
+      if (moves >= limit || !def.timeoutMove) throw new Error("Nie można zakończyć kolejki nieobecnych");
+      const move = def.timeoutMove(match.state, player, match.rng);
+      if (!def.validateMove(match.state, player, move, { source: "timeout" })) throw new Error("Niedozwolony ruch za nieobecnego");
+      match.state = def.applyMove(match.state, player, move, match.rng);
+    }
   }
 
   /** Wyłączenie serwera (onBeforeShutdown) i bezczynność (touch) zamykają pokój tędy. Kto wtedy odpada, nie wyszedł:
@@ -1035,6 +1157,12 @@ export class LobbyRoom extends Room {
 
   private toLobby() {
     this.phase = "lobby";
+    this.seatReturned();
+    this.away = [];
+    // Spóźnieni dostają wolne miejsca jak nowi gracze; kogo gospodarz posadził wśród oglądających, ten ogląda dalej.
+    const late = this.late.filter((id) => this.players.get(id)?.connected && !this.seats.includes(id));
+    this.seats = [...this.seats, ...late.slice(0, Math.max(0, this.maxSeats() - this.seats.length))];
+    this.late = [];
     this.vote = null;
     this.match = null;
     this.resetReady();
@@ -1106,6 +1234,7 @@ export class LobbyRoom extends Room {
     if (!present.every((id) => this.players.get(id)?.ready)) return;
     // W turnieju miejsce zostaje (punkty serii); w zwykłej grze rozłączony zjadałby limity tur, więc ogląda.
     if (this.tournament) return this.startTournamentGame();
+    this.late = [...this.late, ...this.seats.filter((id) => !present.includes(id))];
     this.seats = present;
     // Na zmianę: kto zaczynał, w rewanżu rusza się ostatni. W mini-grach (minPlayers 1) wszyscy grają naraz,
     // więc rotacja nic nie daje, a tylko przestawia graczy w nagłówku i tabeli.
@@ -1122,7 +1251,7 @@ export class LobbyRoom extends Room {
     this.match = {
       // Ziarno dnia tylko dla `setup`: układ jest wspólny, a ruchy losują dalej z rng partii.
       def, state: def.setup(this.seats, daily ? createRng(dailySeed(dailyDay().day, def.id)) : rng, this.mode ?? undefined), rng, result: null,
-      ...(def.rejoin && { order: [...this.seats] }),
+      order: [...this.seats],
       players: this.seats.length, nicks, startedAt: Date.now(), source, kind: this.matchKind(), observers: this.players.size - this.seats.length,
       started: def.minPlayers > 1, timeouts: {}, reactions: 0, daily,
     };
@@ -1214,7 +1343,7 @@ export class LobbyRoom extends Room {
     this.countdown = false;
     this.skipIntro = false;
     this.began = new Set(this.seats);
-    this.startTurnTimer();
+    if (this.match && !this.playForLeft(this.match)) this.startTurnTimer();
   }
 
   private play(player: string, move: unknown, context: MoveContext) {
@@ -1227,8 +1356,12 @@ export class LobbyRoom extends Room {
     const before = match.def.waitingFor(match.state).join();
     const keyBefore = match.def.turn?.(match.state).key;
     match.state = match.def.applyMove(match.state, player, move, match.rng);
-    const result = match.def.isOver(match.state);
-    if (result) return this.finish(result);
+    try {
+      if (this.playForLeft(match)) return;
+    } catch (error) {
+      this.logError("ruch za nieobecnego", error);
+      return this.finish({}, "aborted");
+    }
     // Mini-gra ma jeden termin od końca odliczania: wynik ani próba nikomu go nie przesuwa.
     if (match.def.minPlayers === 1) return;
     if (match.def.turn) {
@@ -1247,6 +1380,10 @@ export class LobbyRoom extends Room {
       this.measure("stopped");
       this.toLobby();
       return;
+    }
+    if (this.match.left?.length && outcome === "completed") {
+      const places = result.ranking && !result.places ? this.match.def.places?.(this.match.state) : null;
+      result = withoutLeft(result, places ?? null, this.match.left.map((p) => p.id));
     }
     const winners = resultWinners(result).filter(id => this.seats.includes(id));
     this.match.result = result;
@@ -1295,9 +1432,11 @@ export class LobbyRoom extends Room {
       return;
     }
     this.seriesSeconds = (this.tournament.index === 0 ? 0 : this.seriesSeconds) + seconds;
+    this.seatReturned();
     // Turniej: punkty z miejsc (gra przerwana nie ma rankingu, więc nie daje punktów); wygrana w pokoju liczy się za cały turniej.
     this.tournament = advance(this.tournament, this.seats, gamePlaces, this.tournamentPool(), rng);
     if (isDone(this.tournament)) {
+      this.away = [];
       const rows = standings(this.tournament, this.seats);
       const seriesPlaces = tablePlaces(rows);
       this.score(this.tournament.cup ? CUP_ID : TOURNAMENT_ID, Object.fromEntries(rows.map((row, i) => [row.id, seriesPlaces[i]])), this.seriesSeconds);
@@ -1357,10 +1496,11 @@ export class LobbyRoom extends Room {
       roomKey: this.roomKey, gameId: this.gameId!, mode: this.mode, kind: match.kind, source: match.source,
       startedAt: match.startedAt, endedAt: Date.now(), started: match.started, observers: match.observers, outcome, reactions: match.reactions,
       daily: match.daily ?? false,
-      players: nicks.map((nick) => {
+      players: nicks.map((nick, index) => {
         const key = nickKey(nick);
-        const id = seatOf.get(key);
-        // Dwie osoby o tym samym nicku w jednej partii: druga nie znajdzie już miejsca, jak w rankingu wygranych.
+        const original = match.order?.[index];
+        const id = original === undefined ? seatOf.get(key) : this.seats.includes(original) ? original : undefined;
+        // W starszych zapisach bez kolejności jedno miejsce przypisujemy najwyżej raz.
         seatOf.delete(key);
         const score = id !== undefined && record ? record.score(match.state, id) : null;
         const tie = id !== undefined && record?.tie ? record.tie.score(match.state, id) : null;
@@ -1423,8 +1563,8 @@ export class LobbyRoom extends Room {
 
   private viewFor(id: string): RoomView {
     const match = this.match;
-    // Obserwator dostaje widok gracza "", czyli bez czyichkolwiek ukrytych informacji.
-    const gameView = match?.def.playerView(match.state, this.seats.includes(id) ? id : "");
+    // Obserwator dostaje widok gracza "", czyli bez czyichkolwiek ukrytych informacji. W przerwie serii siedzi też ktoś, kto w tę grę nie grał.
+    const gameView = match?.def.playerView(match.state, this.seats.includes(id) && (match.order?.includes(id) ?? true) ? id : "");
     const waitingFor = match?.def.waitingFor(match.state) ?? [];
     // Licznik zgłoszeń jest publiczny. Lista oczekujących zdradziłaby kolejność składania kart.
     const privateWaiting = match?.def === bezFiltra && (gameView as BezFiltraView).phase === "submit";
@@ -1434,11 +1574,12 @@ export class LobbyRoom extends Room {
       players: [...this.players.values()],
       phase: this.phase,
       solo: this.solo,
-      party: this.party && { code: this.party.code, name: this.party.name, ...(this.party.fixedGame && { fixedGame: this.party.fixedGame }), mine: this.partyMine(id) },
+      party: this.party && { code: this.party.code, name: this.party.name, ...(this.party.large && { large: true as const }), mine: this.partyMine(id) },
       gameId: this.gameId,
       mode: this.mode,
       seats: this.seats,
       tournament: this.tournament,
+      ...(this.returnedIds().length && { returning: this.returnedIds() }),
       markedBy: this.markedBy,
       scores: this.scores,
       evening: this.eveningView,

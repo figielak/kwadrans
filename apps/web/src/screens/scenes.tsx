@@ -22,6 +22,34 @@ const digit = (text: string) => (
 );
 
 export const SCENES: Record<string, ReactNode> = {
+  "anonimowe-wyznania": (
+    <>
+      {[BLUE, YELLOW, GREEN].map((ink, i) => <g key={ink} transform={`translate(${17+23*i} ${i===1?10:17})`}>
+        <circle r="10" cy="5" fill={ink} />
+        <path d="M-10 30 Q-10 11 0 17 Q10 11 10 30Z" fill={ink}/>
+        <text y="10" textAnchor="middle" className="fill-bg font-bold" fontSize="14">?</text>
+      </g>)}
+    </>
+  ),
+  "ranking-znajomych": (
+    <>
+      {[BLUE, YELLOW, GREEN].map((ink,i) => <g key={ink} transform={`translate(${18+22*i} ${[28,17,33][i]})`}>
+        <circle cy="-9" r="6" fill={ink}/>
+        <rect width="20" x="-10" height={[21,32,16][i]} rx="3" fill={ink}/>
+        <text y="13" textAnchor="middle" fontSize="12" className="fill-bg font-mono tabular-nums font-bold">{[2,1,3][i]}</text>
+      </g>)}
+    </>
+  ),
+  "piec-sekund": (
+    <>
+      <g transform="rotate(14 40 25)">
+        {[8, 17, 26].map((y) => <path key={y} d={`M33 ${y} Q40 ${y + 6} 47 ${y + 5}`} fill="none" stroke={YELLOW} strokeWidth="3.5" strokeLinecap="round" />)}
+        <rect x="31" y="4" width="18" height="42" rx="3" fill="none" className="stroke-fg-muted" strokeWidth="1.5" />
+        {[[43, 9], [37, 19], [36, 40], [44, 40], [40, 34]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3" className="fill-fg" />)}
+        {[1, 44].map((y) => <rect key={y} x="27" y={y} width="26" height="5" rx="2.5" fill={BLUE} />)}
+      </g>
+    </>
+  ),
   kapsle: (
     <>
       {[22, 15, 8].map((r, i) => <circle key={r} cx="52" cy="25" r={r} className={i % 2 ? "fill-raised" : "fill-line"} />)}
@@ -185,6 +213,19 @@ export const SCENES: Record<string, ReactNode> = {
         </g>
       ))}
       <rect y="48" width="80" height="2" className="fill-bg" />
+    </>
+  ),
+  "pod-przykrywka": (
+    <>
+      <path d="M12 4 h56 a3 3 0 0 1 3 3 v9 a3 3 0 0 1 -3 3 h-12 l-3 4 l-3 -4 h-38 a3 3 0 0 1 -3 -3 v-9 a3 3 0 0 1 3 -3 Z" className="fill-fg" />
+      <path d="M16 11.5 h14 M34 11.5 h12 M50 11.5 h14" className="stroke-bg" strokeWidth="3" strokeLinecap="round" />
+      {[BLUE, YELLOW, GREEN, VIOLET].map((color, i) => (
+        <g key={color} transform={`translate(${13 + i * 18} 0)`}>
+          <path d="M-8 50 a8 9 0 0 1 16 0 Z" fill={color} />
+          <circle cy="33" r="6.5" fill={color} />
+          {i === 2 && <path d="M-6.5 30.5 h13 v2 a3 3 0 0 1 -6 0.6 h-1 a3 3 0 0 1 -6 -0.6 Z" className="fill-bg" />}
+        </g>
+      ))}
     </>
   ),
   czolko: (

@@ -11,9 +11,9 @@ export const PLAYER_COLORS = ["#3b9eff", "#ffc53d", "#46a758", "#8e7cff", "#0ac5
 export const MAX_PLAYERS = PLAYER_COLORS.length;
 /** Dodatkowe kolory są dostępne wyłącznie przy dużym stole. */
 export const TABLE_COLORS = [...PLAYER_COLORS, "#e690ff", "#97d444", "#5ed7ff", "#e7d6a5"] as const;
-/** Stół Mafii: piętnaście miejsc. */
+/** Duży stół: piętnaście miejsc. */
 export const MAFIA_COLORS = [...TABLE_COLORS, "#ff9650", "#b9bec9", "#a5f2cf", "#b3a52f", "#ffb5a8"] as const;
-export const roomColors = (fixedGame?: string): readonly string[] => fixedGame === "mafia" ? MAFIA_COLORS : fixedGame ? TABLE_COLORS : PLAYER_COLORS;
+export const roomColors = (large?: boolean): readonly string[] => (large ? MAFIA_COLORS : PLAYER_COLORS);
 export const NICK_MAX = 16;
 /** Limit instrukcji mini-gry przy 2+ grających; jedna osoba czeka na Start bez odliczania. */
 export const INTRO_SECONDS = 15;
@@ -29,6 +29,8 @@ export interface LobbyPlayer {
   connected: boolean;
   /** Gość potwierdził, że jest gotów do wybranej gry. Gospodarza nie dotyczy: on daje start. */
   ready: boolean;
+  /** Wygląd postaci (`look.ts`); serwer wypełnia go zawsze. */
+  look?: string;
 }
 
 export type Phase = "lobby" | "playing" | "over";
@@ -41,7 +43,7 @@ export interface RoomView {
   /** Pokój gry solo z ekranu głównego: jeden gracz, od razu mini-gra, bez lobby, kodu i wpisu w ostatnich pokojach. */
   solo: boolean;
   /** Impreza, do której należy stół; null w zwykłym pokoju. */
-  party: { code: string; name: string; fixedGame?: string; mine: PartyMine | null } | null;
+  party: { code: string; name: string; large?: true; mine: PartyMine | null } | null;
   gameId: string | null;
   /** Tryb wybranej gry (id z `modes`); null, gdy gra nie ma trybów. */
   mode: string | null;
@@ -49,6 +51,8 @@ export interface RoomView {
   seats: PlayerId[];
   /** Wybrany albo trwający turniej mini-gier; w trakcie `gameId` to bieżąca gra turnieju. */
   tournament: Tournament | null;
+  /** Wrócili do serii w trakcie gry, w której nie mają miejsca: oglądają ją, a miejsce dostaną w przerwie. */
+  returning?: PlayerId[];
   /** Kto ostatni zaznaczył grę turnieju („na pewno” albo „bez”): id gry → id gracza. */
   markedBy: Record<string, PlayerId>;
   /** Wygrane partie w tym pokoju. */
@@ -119,6 +123,8 @@ export const ROOM_MESSAGES = {
   toggleSeat: z.object({ id: z.string() }),
   kick: z.object({ id: z.string() }),
   pickColor: z.object({ color: z.enum(MAFIA_COLORS) }),
+  // Własna postać; zepsuty wygląd odrzuca cleanLook.
+  pickLook: z.object({ look: z.string().max(32) }),
   ready: z.object({ ready: z.boolean() }),
   start: z.unknown(),
   // „Start” na ekranie instrukcji mini-gry.

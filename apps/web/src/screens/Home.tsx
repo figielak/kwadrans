@@ -1,10 +1,11 @@
 import { ArrowLeft, CaretRight, ClockCounterClockwise, Confetti, Fire, Info, Play, Plus, Shuffle, SignIn, Trophy, Warning } from "@phosphor-icons/react";
-import { cleanNick, GAMES, initials, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, rudeNick, SOLO_GAME_IDS } from "@kwadrans/games";
+import { cleanNick, GAMES, lookOr, MINI_GAME_IDS, NICK_MAX, type RecordRow, type RybyTileView, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, rudeNick, SOLO_GAME_IDS } from "@kwadrans/games";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Room } from "@colyseus/sdk";
 import { ICONS } from "./Lobby.tsx";
 import { MiniGameGrid } from "./MiniGames.tsx";
 import { PartyReturn, PartySheet } from "./PartySheet.tsx";
+import { Bust } from "./Bust.tsx";
 import { Profile } from "./Profile.tsx";
 import { formatBest, plural, Records } from "./Records.tsx";
 import { Screen, StickyBar, useFresh } from "./ui.tsx";
@@ -12,7 +13,7 @@ import { dailyStreakText } from "./profile.ts";
 import { dailyStatus, goalText, homeGoals, rybyTile } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { Ryba } from "../games/RybyRyba.tsx";
-import { codeFromUrl, createParty, createRoom, createRoomWith, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, gameFromUrl, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, saveNick, savedNick } from "../net.ts";
+import { codeFromUrl, createParty, createRoom, createRoomWith, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, gameFromUrl, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, savedLook, saveNick, savedNick } from "../net.ts";
 import type { SavedParty } from "../party.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
@@ -98,7 +99,7 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
   /** „Na ryby” to osobny plik, pobierany dopiero przy wejściu do gry. */
   const [Ryby, setRyby] = useState<ComponentType<{ onExit: () => void }> | null>(null);
   const [recent, setRecent] = useState(recentRooms);
-  /** Które z ostatnich pokoi jeszcze istnieją (kod → liczba graczy); dopóki serwer nie odpowie, sekcji nie ma. */
+  /** Do których z ostatnich pokoi da się wrócić (kod → liczba graczy); dopóki serwer nie odpowie, sekcji nie ma. */
   const [alive, setAlive] = useState<Record<string, number>>({});
   const [daily, setDaily] = useState<Daily | null>(null);
   /** Rekordy do podpowiedzi i kafli; undefined do odpowiedzi serwera, null, gdy nie odpowie. */
@@ -515,8 +516,8 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
         </a>
         {!editing && (
           <button type="button" data-spot="profil" className="grid size-12 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label={`Twój profil: ${nick}`} disabled={!!busy} onClick={() => setScreen("profile")}>
-            <span className="grid size-9 place-items-center rounded-full bg-raised text-[15px] font-extrabold" aria-hidden>
-              {initials([nick])[0]}
+            <span className="flex size-10 items-end justify-center overflow-hidden rounded-full bg-raised">
+              <Bust look={lookOr(savedLook(), nick)} color="var(--color-fg-muted)" className="size-9" />
             </span>
           </button>
         )}

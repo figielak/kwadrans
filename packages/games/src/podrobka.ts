@@ -7,6 +7,8 @@ export const WRITE_SECONDS = 30;
 export const VOTE_SECONDS = 60;
 export const SUMMARY_SECONDS = 15;
 export const ANSWER_MAX = 30;
+/** Przy dwóch osobach każda zna Podróbkę, więc nie ma na co głosować. */
+const MIN_PLAYERS = 3;
 const DETECTION_MIN_VOTES = 2;
 const CORRECT_VOTE_POINTS = 2;
 const ESCAPE_POINTS = 3;
@@ -31,6 +33,8 @@ export type RoundRecord = {
   missing: PlayerId[];
   detected: boolean;
   gain: Record<PlayerId, number>;
+  /** Kto wyszedł w trakcie rundy albo przed nią i w niej nie grał. Brak pola: nikt. */
+  left?: PlayerId[];
 };
 export type State = {
   players: PlayerId[];
@@ -44,6 +48,10 @@ export type State = {
   ready: PlayerId[];
   totals: Record<PlayerId, number>;
   history: RoundRecord[];
+  /** Osoby poza partią. */
+  gone?: PlayerId[];
+  /** Osoby poza bieżącą rundą: nieobecni, ci, którzy w jej trakcie wrócili, i ci bez odpowiedzi. Zagrają od następnej. */
+  out?: PlayerId[];
 };
 /** Ukryte w danej fazie albo przed danym widzem pola to null. */
 export type View = {
@@ -62,6 +70,8 @@ export type View = {
   majorityQuestion: string | null;
   answers: Record<PlayerId, string> | null;
   myVote: PlayerId | null;
+  /** Osoby poza bieżącą rundą; brak pola, gdy grają wszyscy. */
+  out?: PlayerId[];
 };
 
 const SECONDS: Record<Phase, number> = { write: WRITE_SECONDS, vote: VOTE_SECONDS, summary: SUMMARY_SECONDS, over: 0 };
@@ -94,12 +104,22 @@ function deal(players: PlayerId[], rng: Rng): Deal[] {
   });
 }
 
-/** Wejście w odsłonę: tu i tylko tu liczą się punkty. Brak odpowiedzi to brak głosów, więc wszyscy mają 0. */
-function reveal(state: State): State {
+/** Osoby, na które czeka bieżąca runda. */
+const active = (state: State) => state.players.filter((p) => !state.out?.includes(p));
+/** Kto dotrwał do końca pisania bez odpowiedzi, np. z uśpionym telefonem. */
+const silent = (state: State) => state.players.filter((p) => state.done.includes(p) && !state.drafts[p]);
+const isPlayable = (state: State) => state.players.length - (state.gone?.length ?? 0) >= MIN_PLAYERS;
+
+/**
+ * Wejście w odsłonę: tu i tylko tu liczą się punkty. W anulowanej rundzie głosy przepadają, więc wszyscy mają 0.
+ * Niezatwierdzone szkice zostają tajne.
+ */
+function reveal(state: State, cancelled = false): State {
   const current = state.deals[state.round];
-  const answers = Object.fromEntries(state.players.map((p) => [p, state.drafts[p] ?? ""]));
-  const missing = state.players.filter((p) => answers[p] === "");
-  const votes: Votes = Object.fromEntries(state.players.map((p) => [p, state.votes[p] ?? null]));
+  const answers = Object.fromEntries(state.players.map((p) => [p, state.done.includes(p) ? (state.drafts[p] ?? "") : ""]));
+  const missing = silent(state);
+  const left = state.players.filter((p) => state.out?.includes(p) && !missing.includes(p));
+  const votes: Votes = Object.fromEntries(state.players.map((p) => [p, cancelled ? null : (state.votes[p] ?? null)]));
   const { tally, detected, gain } = resolveVotes(state.players, current.impostor, votes);
   const record: RoundRecord = {
     round: state.round,
@@ -110,17 +130,47 @@ function reveal(state: State): State {
     answers,
     votes,
     tally,
-    cancelled: missing.length > 0,
+    cancelled,
     missing,
     detected,
     gain,
+    ...(left.length && { left }),
   };
   return {
     ...state,
-    phase: state.round === ROUNDS - 1 ? "over" : "summary",
+    phase: state.round === ROUNDS - 1 || !isPlayable(state) ? "over" : "summary",
     totals: Object.fromEntries(state.players.map((p) => [p, state.totals[p] + gain[p]])),
     history: [...state.history, record],
   };
+}
+
+/** Rolę wylosowaną na początku partii osobie, której nie ma, dostaje ktoś z obecnych. */
+function nextRound(state: State, rng: Rng): State {
+  const round = state.round + 1;
+  const gone = state.gone ?? [];
+  const present = state.players.filter((p) => !gone.includes(p));
+  const deals = gone.includes(state.deals[round].impostor)
+    ? state.deals.map((d, i) => (i === round ? { ...d, impostor: present[Math.floor(rng() * present.length)] } : d))
+    : state.deals;
+  return { ...state, deals, round, phase: "write", drafts: {}, done: [], votes: {}, ready: [], ...(state.out && { out: gone }) };
+}
+
+/** Kończy fazę, gdy nie ma już na kogo czekać albo wyjście odebrało rundzie sens. */
+function settle(state: State, rng: Rng): State {
+  const playing = active(state);
+  if (state.phase === "summary") {
+    if (!isPlayable(state)) return { ...state, phase: "over" };
+    return playing.every((p) => state.ready.includes(p)) ? nextRound(state, rng) : state;
+  }
+  const { impostor } = state.deals[state.round];
+  if (!playing.includes(impostor)) return reveal(state, true);
+  if (state.phase === "vote" && playing.every((p) => Object.hasOwn(state.votes, p))) return reveal(state);
+  if (playing.length < MIN_PLAYERS) return reveal(state, true);
+  if (state.phase === "vote" || !playing.every((p) => state.done.includes(p))) return state;
+  // Milczący odpadają z rundy, żeby reszta mogła zagrać. Bez Podróbki albo trzech odpowiedzi nie ma na co głosować.
+  const missing = silent(state);
+  if (missing.includes(impostor) || playing.filter((p) => !missing.includes(p)).length < MIN_PLAYERS) return reveal(state, true);
+  return { ...state, phase: "vote", ...(missing.length && { out: [...(state.out ?? []), ...missing.filter((p) => !state.out?.includes(p))] }) };
 }
 
 // Limit długości przez refine: `.max` w zod 4 nie liczy jednostek UTF-16 (emoji), a zasada i maxLength na ekranie tak.
@@ -134,7 +184,7 @@ const moveSchema = z.discriminatedUnion("type", [
 export const podrobka: GameDefinition<State, Move> = {
   id: "podrobka",
   name: "Podróbka",
-  minPlayers: 3,
+  minPlayers: MIN_PLAYERS,
   maxPlayers: 6,
   moveSchema,
 
@@ -153,7 +203,7 @@ export const podrobka: GameDefinition<State, Move> = {
   }),
 
   validateMove: (state, player, move, context) => {
-    if (!state.players.includes(player) || !moveSchema.safeParse(move).success) return false;
+    if (!active(state).includes(player) || !moveSchema.safeParse(move).success) return false;
     if (move.nonce !== state.nonce || move.round !== state.round) return false;
     const fromClock = context?.source === "timeout";
     if (move.type === "write") {
@@ -162,33 +212,29 @@ export const podrobka: GameDefinition<State, Move> = {
     }
     if (move.type === "vote") {
       if (state.phase !== "vote" || Object.hasOwn(state.votes, player)) return false;
-      return move.target === null ? fromClock : move.target !== player && state.players.includes(move.target);
+      return move.target === null ? fromClock : move.target !== player && active(state).includes(move.target);
     }
     return state.phase === "summary" && !state.ready.includes(player);
   },
 
-  applyMove: (state, player, move) => {
+  applyMove: (state, player, move, rng) => {
     if (move.type === "write") {
-      const drafts = { ...state.drafts, [player]: cleanAnswer(move.answer) };
-      if (!move.done) return { ...state, drafts };
-      const done = [...state.done, player];
-      const next = { ...state, drafts, done };
-      if (done.length < state.players.length) return next;
-      return state.players.every((p) => drafts[p]) ? { ...next, phase: "vote" } : reveal(next);
+      const next = { ...state, drafts: { ...state.drafts, [player]: cleanAnswer(move.answer) } };
+      return move.done ? settle({ ...next, done: [...state.done, player] }, rng) : next;
     }
-    if (move.type === "vote") {
-      const next = { ...state, votes: { ...state.votes, [player]: move.target } };
-      return Object.keys(next.votes).length < state.players.length ? next : reveal(next);
-    }
-    const ready = [...state.ready, player];
-    if (ready.length < state.players.length) return { ...state, ready };
-    return { ...state, round: state.round + 1, phase: "write", drafts: {}, done: [], votes: {}, ready: [] };
+    if (move.type === "vote") return settle({ ...state, votes: { ...state.votes, [player]: move.target } }, rng);
+    return settle({ ...state, ready: [...state.ready, player] }, rng);
   },
+
+  // Ruch zegara nie wystarcza: pusta odpowiedź nieobecnego anulowałaby każdą następną rundę.
+  leave: (state, player, rng) =>
+    settle({ ...state, gone: [...(state.gone ?? []), player], out: [...(state.out ?? []).filter((p) => p !== player), player] }, rng),
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
 
   // Jawna lista pól: role, pary i cudze szkice zostają w stanie, a odsłonięte rundy są w publicznej historii.
   playerView: (state, player): View => {
     const current = state.deals[state.round];
-    const playing = state.players.includes(player) && (state.phase === "write" || state.phase === "vote");
+    const playing = active(state).includes(player) && (state.phase === "write" || state.phase === "vote");
     const voting = state.phase === "vote";
     return {
       players: state.players,
@@ -204,8 +250,9 @@ export const podrobka: GameDefinition<State, Move> = {
       myQuestion: playing ? (player === current.impostor ? current.other : current.majority) : null,
       myDraft: playing ? (state.drafts[player] ?? "") : null,
       majorityQuestion: voting ? current.majority : null,
-      answers: voting ? Object.fromEntries(state.players.map((p) => [p, state.drafts[p]])) : null,
+      answers: voting ? Object.fromEntries(state.done.filter((p) => state.drafts[p]).map((p) => [p, state.drafts[p]])) : null,
       myVote: playing ? (state.votes[player] ?? null) : null,
+      ...(state.out?.length && { out: state.out }),
     };
   },
 
@@ -213,9 +260,9 @@ export const podrobka: GameDefinition<State, Move> = {
   places: (state) => rankPlaces(state.players, state.totals, compare),
 
   waitingFor: (state) => {
-    if (state.phase === "write") return state.players.filter((p) => !state.done.includes(p));
-    if (state.phase === "vote") return state.players.filter((p) => !Object.hasOwn(state.votes, p));
-    if (state.phase === "summary") return state.players.filter((p) => !state.ready.includes(p));
+    if (state.phase === "write") return active(state).filter((p) => !state.done.includes(p));
+    if (state.phase === "vote") return active(state).filter((p) => !Object.hasOwn(state.votes, p));
+    if (state.phase === "summary") return active(state).filter((p) => !state.ready.includes(p));
     return [];
   },
 

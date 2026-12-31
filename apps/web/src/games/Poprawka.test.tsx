@@ -288,6 +288,59 @@ describe("co się stało", () => {
   });
 });
 
+describe("osoba poza grą", () => {
+  const leave = (s: S, id: string) => game.leave!(s, id, createRng(1)) as S;
+  const id = card("przepisywanie");
+  const s = table({ [A]: [id, ...fill(4)], [B]: fill(1, 4), [C]: fill(2, 5), [D]: fill(6, 7) });
+
+  test("Przepisywanie nie proponuje jej jako celu, a szkic innych osób zostaje", () => {
+    const draft: Draft = { card: id, subject: "chemia" };
+    expect(actions(s, A, draft).labels.join()).toContain("Bartek");
+    const left = leave(s, B);
+    expect(draftKey(view(left, A))).toBe(draftKey(view(s, A)));
+    const { labels, press, onMove } = actions(left, A, draft);
+    expect(labels.join()).not.toContain("Bartek");
+    press(/Celina/);
+    expect(game.validateMove(left, A, onMove.mock.calls[0][0])).toBe(true);
+  });
+
+  test("wyszła jedyna osoba do zamiany po wyborze przedmiotu: „Zagraj” wysyła sam przedmiot", () => {
+    const left = leave(leave(s, B), C);
+    const draft: Draft = { card: id, subject: "chemia" };
+    expect(hint(view(left, A), A, draft, nick)).toBe("Przepisywanie: nikt nie ma mniej kart, zmieniasz sam przedmiot");
+    const { press, onMove } = actions(left, A, draft);
+    press(/Zagraj/);
+    expect(game.validateMove(left, A, onMove.mock.calls[0][0])).toBe(true);
+  });
+
+  test("podpowiedzi mówią o następnej obecnej osobie, a przy dwóch o straconej turze", () => {
+    const [exam, change] = [card("kolokwium", "matma"), card("zmiana", "matma")];
+    const t = table({ [A]: [exam, change, ...fill(2)], [B]: fill(3, 2), [C]: fill(3, 5), [D]: fill(3, 8) });
+    const say = (x: S, c: number) => hint(view(x, A), A, { card: c }, nick);
+    expect(say(leave(t, B), exam)).toContain("Celina dobiera 2");
+    expect(say(leave({ ...t, dir: -1 }, D), exam)).toContain("Celina dobiera 2");
+    expect(say(leave(t, B), change)).toContain("gramy w drugą stronę");
+    expect(say(leave(leave(t, B), D), change)).toContain("Celina traci turę");
+  });
+
+  test("miejsce przy stole jest podpisane, bez liczby i znaku ostatniej karty", () => {
+    expect(board(s, A)).toContain(`data-last="${B}"`);
+    const html = board(leave(s, B), A);
+    expect(html).toContain("poza grą");
+    expect(html).not.toContain(`data-last="${B}"`);
+  });
+
+  test("wynik: na końcu, bez miejsca i bez kart", () => {
+    const last = card("2", "matma");
+    const over = play(leave(table({ [A]: [last], [B]: fill(1), [C]: fill(4, 1) }), B), last);
+    const html = renderToStaticMarkup(<PoprawkaBoard view={view(over, A)} me={A} players={PLAYERS} onMove={vi.fn()} places={{ [A]: 1, [C]: 2 }} draft={{}} onDraft={vi.fn()} />);
+    expect([...html.matchAll(/data-player="(\w+)"/g)].map((m) => m[1])).toEqual([A, C, B]);
+    expect(html).not.toContain("undefined");
+    expect(html).toContain("poza grą");
+    expect(html).not.toContain(`data-left="${fill(1)[0]}"`);
+  });
+});
+
 test("plik bez em-dashy i własnych wibracji", () => {
   const source = readFileSync(new URL("./Poprawka.tsx", import.meta.url), "utf8");
   expect(source).not.toContain("—");

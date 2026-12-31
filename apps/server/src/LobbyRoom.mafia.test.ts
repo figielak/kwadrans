@@ -24,7 +24,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-const fixedGame = "mafia";
+const gameId = "mafia";
 let serial = 0;
 async function open(n: number) {
   const prefix = "M" + ++serial;
@@ -34,7 +34,8 @@ async function open(n: number) {
   const { party, code } = api.create({ name: "Urodziny", nick: nick(0), key: key(0) }, () => false);
   for (let i = 1; i < 17; i++) api.join(party, nick(i), key(i));
   const options = (i: number) => ({ nick: nick(i), party: code, partyKey: key(i) });
-  const host = await createRoom({ ...options(0), fixedGame, maxClients: 30 });
+  const host = await createRoom({ ...options(0), large: true, maxClients: 30 });
+  send(host, "pickGame", { gameId });
   const join = (i: number) => joinRoom(host.roomId, options(i));
   const seats = [host];
   for (let i = 1; i < n; i++) seats.push(await join(i));
@@ -75,34 +76,29 @@ function lynch(seats: TestSeat[], target: string) {
   everyone(seats, (s) => ({ type: "pick", target: s.sessionId === target ? state(s).alive.find((id) => id !== target)! : target }));
 }
 
-test("stół Mafii ma piętnaście miejsc i kolorów, wymaga imprezy, siedmiu osób i nie zmienia gry", async () => {
-  await expect(createRoom({ nick: "A", fixedGame })).rejects.toThrow();
-  const { host, seats, join, tables, options } = await open(6);
-  for (const wrong of ["kapsle", "nie-ma", 7, null]) await expect(createRoom({ ...options(16), fixedGame: wrong })).rejects.toThrow();
+test("Mafia przy dużym stole ma piętnaście miejsc i kolorów i wymaga siedmiu osób", async () => {
+  const { host, seats, join, tables } = await open(6);
   start(seats);
   expect(view(host).phase).toBe("lobby");
   for (let i = 6; i < 14; i++) seats.push(await join(i));
-  expect(tables()[0]).toMatchObject({ gameId: fixedGame, free: 1 });
+  expect(tables()[0]).toMatchObject({ gameId, free: 1 });
   const last = await Promise.allSettled([join(14), join(15)]);
   expect(last.filter((r) => r.status === "fulfilled")).toHaveLength(1);
   expect(new Set(view(host).players.map((p) => p.color)).size).toBe(15);
-  for (const [type, data] of [["pickGame", { gameId: "tajniacy" }], ["pickGame", { gameId: null }], ["pickTournament", { length: 5 }], ["pickCup"], ["quickSeries"]] as const) send(host, type, data);
-  expect(view(host)).toMatchObject({ gameId: fixedGame, tournament: null, phase: "lobby" });
   expect(view(host).seats).toHaveLength(15);
 });
 
-test("Mafii nie da się wybrać ani życzyć w zwykłym pokoju, przy zwykłym stole i przy stole Tajniaków", async () => {
+test("Mafii nie da się wybrać ani życzyć w zwykłym pokoju ani przy zwykłym stole", async () => {
   const { options } = await open(1);
   const room = await createRoom({ nick: "Zwykły" });
   const guest = await joinRoom(room.roomId, { nick: "Gość" });
   const table = await createRoom(options(1));
-  const large = await createRoom({ ...options(2), fixedGame: "tajniacy" });
-  for (const s of [room, table, large]) send(s, "pickGame", { gameId: fixedGame });
-  send(guest, "wish", { id: fixedGame });
-  expect([view(room).gameId, view(table).gameId, view(large).gameId]).toEqual([null, null, "tajniacy"]);
+  for (const s of [room, table]) send(s, "pickGame", { gameId });
+  send(guest, "wish", { id: gameId });
+  expect([view(room).gameId, view(table).gameId]).toEqual([null, null]);
   expect(view(guest).wishes).toEqual({});
   expect(view(room).players.every((p) => (PLAYER_COLORS as readonly string[]).includes(p.color))).toBe(true);
-  await expect(createRoom({ nick: "Sam", solo: fixedGame }).then((s) => view(s).solo)).resolves.toBe(false);
+  await expect(createRoom({ nick: "Sam", solo: gameId }).then((s) => view(s).solo)).resolves.toBe(false);
 });
 
 const PUBLIC = ["alive", "day", "done", "gone", "log", "nonce", "phase", "players", "plays", "rev", "tied", "won"];

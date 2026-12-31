@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng, type Rng } from "./core.ts";
+import { createRng, renameId, type Rng, withoutLeft } from "./core.ts";
 import {
   arrange,
   CARDS,
@@ -845,5 +845,177 @@ describe("limit czasu", () => {
       for (const p of s.players) expect(s.hands[p].length).toBeLessThanOrEqual(MAX_HAND);
     }
     expect(steps).toBe(turnLimit(n));
+  });
+});
+
+// Kolejka i efekty kart widzą tylko obecnych. Ręka osoby, która wyszła, leży poza grą i czeka na nią bez zmian.
+describe("wyjście i powrót", () => {
+  const leave = (s: State, id: string) => deepFreeze(game.leave!(s, id, createRng(3)));
+  /** Powrót pod nowym id sesji, jak robi to serwer. */
+  const back = (s: State, id: string) => deepFreeze(game.rejoin!(renameId(s, id, `${id}-nowe`), `${id}-nowe`));
+  const pass = (s: State) => send(s, turnOf(s), game.timeoutMove!(s, turnOf(s), createRng(1)), createRng(1), "timeout");
+  const four = (mine: number[], over = {}) => table({ [A]: [...mine, ...fill(3)], [B]: fill(3, 3), [C]: fill(3, 6), [D]: fill(3, 9) }, over);
+  const reversed = (s: State) => deepFreeze({ ...s, dir: -1 as const });
+
+  test("wyjście w swojej turze oddaje ją następnej osobie z nowym zegarem, w cudzej nic nie zmienia", () => {
+    const s = four([]);
+    const mine = leave(s, A);
+    expect(mine).toMatchObject({ current: B, turn: 2, phase: "play" });
+    expect(game.turn!(mine).key).not.toBe(game.turn!(s).key);
+    const other = leave(s, C);
+    expect(other).toMatchObject({ current: A, turn: 1 });
+    expect(game.turn!(other).key).toBe(game.turn!(s).key);
+    expect(leave(reversed(s), A).current).toBe(D);
+  });
+
+  test("kolejka omija nieobecnych w obu kierunkach, także dwoje obok siebie", () => {
+    const order = (s: State) => Array.from({ length: 4 }, () => { const p = turnOf(s); s = pass(s); return p; });
+    expect(order(leave(four([]), B))).toEqual([A, C, D, A]);
+    expect(order(reversed(leave(four([]), D)))).toEqual([A, C, B, A]);
+    expect(order(leave(leave(four([]), B), C))).toEqual([A, D, A, D]);
+    expect(order(reversed(leave(leave(four([]), D), C)))).toEqual([A, B, A, B]);
+  });
+
+  test.each([1, -1] as const)("Kolokwium, Dziekanka i Sesja trafiają tylko obecnych, kierunek %i", (dir) => {
+    const [gone, next, last] = dir === 1 ? [B, C, D] : [D, C, B];
+    const setup = (id: number) => leave(deepFreeze({ ...four([id]), dir }), gone);
+    const exam = card("kolokwium", "matma");
+    let s = send(setup(exam), A, play(setup(exam), exam));
+    expect(s.event!.drew).toEqual({ [next]: 2 });
+    expect(turnOf(s)).toBe(next);
+    const skip = card("dziekanka", "matma");
+    s = send(setup(skip), A, play(setup(skip), skip));
+    expect(s.event!.skipped).toBe(next);
+    expect(turnOf(s)).toBe(last);
+    const sesja = card("sesja");
+    s = send(setup(sesja), A, play(setup(sesja), sesja, { subject: "matma" }));
+    expect(s.event!.drew).toEqual({ [next]: 1, [last]: 1 });
+    expect(turnOf(s)).toBe(next);
+    expect(s.hands[gone]).toHaveLength(3);
+    expectWhole(s);
+  });
+
+  test("Zmiana planu przy trojgu obecnych odwraca kolejkę obok osoby poza grą", () => {
+    const id = card("zmiana", "matma");
+    const s = leave(four([id]), D);
+    const next = send(s, A, play(s, id));
+    expect(next.event!.skipped).toBeUndefined();
+    expect(turnOf(next)).toBe(C);
+  });
+
+  test("zostają dwie osoby: Zmiana planu i Dziekanka zabierają rywalowi turę, Kolokwium i Sesja trafiają jego", () => {
+    const two = (id: number) => leave(leave(four([id]), B), D);
+    for (const symbol of ["zmiana", "dziekanka"] as const) {
+      const id = card(symbol, "matma");
+      const s = two(id);
+      const next = send(s, A, play(s, id));
+      expect(next.event!.skipped).toBe(C);
+      expect(turnOf(next)).toBe(A);
+      expect(game.turn!(next).key).not.toBe(game.turn!(s).key);
+    }
+    const exam = card("kolokwium", "matma");
+    expect(send(two(exam), A, play(two(exam), exam)).event!.drew).toEqual({ [C]: 2 });
+    const sesja = card("sesja");
+    expect(send(two(sesja), A, play(two(sesja), sesja, { subject: "matma" })).event!.drew).toEqual({ [C]: 1 });
+  });
+
+  test("Przepisywanie: ręki osoby poza grą nie można wskazać, a po powrocie znowu można", () => {
+    const id = card("przepisywanie");
+    const s = table({ [A]: [id, ...fill(4)], [B]: fill(1, 4), [C]: fill(2, 5), [D]: fill(6, 7) });
+    const left = leave(s, B);
+    rejects(left, A, play(left, id, { subject: "matma", target: B }));
+    rejects(left, A, play(left, id, { subject: "matma" }));
+    const swapped = send(left, A, play(left, id, { subject: "matma", target: C }));
+    expect(swapped.hands[A]).toEqual(s.hands[C]);
+    expect(swapped.hands[B]).toEqual(s.hands[B]);
+    const again = back(left, B);
+    expect(send(again, A, play(again, id, { subject: "matma", target: `${B}-nowe` })).hands[A]).toEqual(s.hands[B]);
+  });
+
+  test("Przepisywanie, gdy wyszła jedyna osoba z mniejszą ręką: karta zmienia sam przedmiot", () => {
+    const id = card("przepisywanie");
+    const s = leave(table({ [A]: [id, ...fill(3)], [B]: fill(1, 3), [C]: fill(5, 4) }), B);
+    const next = send(s, A, play(s, id, { subject: "chemia" }));
+    expect(next).toMatchObject({ subject: "chemia", current: C });
+    expect(next.event!.swap).toBeUndefined();
+  });
+
+  test("wyjście w trakcie wyboru po dobraniu i po Terminie zerowym: karta zostaje w ręce, następna osoba gra od początku", () => {
+    const termin = card("termin", "matma");
+    const s = four([termin, card("2", "matma")]);
+    for (const open of [send(s, A, at(s, { type: "draw" })), send(s, A, play(s, termin))]) {
+      const next = leave(open, A);
+      expect(next).toMatchObject({ phase: "play", drawn: null, current: B, turn: open.turn + 1 });
+      expect(next.hands[A]).toEqual(open.hands[A]);
+      expectWhole(next);
+    }
+  });
+
+  test("wyjście celu Kolokwium zostawia mu dobrane karty, a ruch przechodzi dalej", () => {
+    const id = card("kolokwium", "matma");
+    const s = four([id]);
+    const next = leave(send(s, A, play(s, id)), B);
+    expect(turnOf(next)).toBe(C);
+    expect(next.hands[B]).toHaveLength(5);
+  });
+
+  test("ostatnia karta: zagrana wygrywa bez efektu, a ręka z jedną kartą czeka poza grą", () => {
+    const id = card("kolokwium", "matma");
+    const s = leave(table({ [A]: [id], [B]: fill(1), [C]: fill(4, 1) }), B);
+    const over = send(s, A, play(s, id));
+    expect(over).toMatchObject({ phase: "over", event: { drew: {} } });
+    const cut = withoutLeft(game.isOver(over)!, game.places!(over), [B]);
+    expect(cut).toMatchObject({ winner: A, ranking: [A, C], places: { [A]: 1, [C]: 2 } });
+  });
+
+  test("pusta talia: tasuje się tylko stos, karty osoby poza grą nie wracają do obiegu", () => {
+    const id = card("kolokwium", "matma");
+    const s = leave(table({ [A]: [id, ...fill(3)], [B]: fill(3, 3), [C]: fill(3, 6) }, { deck: [FILL[20]] }), B);
+    const next = send(s, A, play(s, id));
+    expect(next.event!.drew).toEqual({ [C]: 2 });
+    expect(next.pile).toEqual([id]);
+    expect(next.hands[B]).toEqual(s.hands[B]);
+    expect(next.deck.some((c) => s.hands[B].includes(c))).toBe(false);
+    expectWhole(next);
+  });
+
+  test("nie ma czego dobrać, bo karty leżą w rękach: tura po prostu mija", () => {
+    const s = leave(four([]), B);
+    const empty = deepFreeze({ ...s, deck: [], pile: s.pile.slice(-1) });
+    const next = send(empty, A, at(empty, { type: "draw" }));
+    expect(next).toMatchObject({ phase: "play", current: C, event: { drew: {} } });
+  });
+
+  test("powrót: ta sama ręka, ta sama tura i zegar, a kolejka znów dochodzi do tej osoby", () => {
+    const s = four([]);
+    const left = pass(leave(s, C));
+    const r = back(left, C);
+    const id = `${C}-nowe`;
+    expect(r.hands[id]).toEqual(s.hands[C]);
+    expect(r.current).toBe(B);
+    expect(game.turn!(r).key).toBe(game.turn!(left).key);
+    expect(turnOf(pass(r))).toBe(id);
+  });
+
+  test("ręki osoby poza grą nie widzi nikt: w trakcie, po powrocie i po końcu", () => {
+    const s = leave(four([]), C);
+    const ids = (value: unknown) => JSON.stringify(value);
+    for (const p of [A, B, D, OBSERVER, STRANGER]) {
+      expect(view(s, p).hands).toBeNull();
+      expect(ids(view(s, p))).not.toContain(ids(s.hands[C]));
+      expect(view(s, p)).toMatchObject({ gone: [C], hand: p in s.hands ? s.hands[p] : [] });
+      expect(view(back(s, C), p).hand).toEqual(p in s.hands ? s.hands[p] : []);
+    }
+    // Stare id po powrocie nie otwiera już żadnej ręki.
+    expect(view(back(s, C), C).hand).toEqual([]);
+    expect(view(back(s, C), `${C}-nowe`).hand).toEqual(s.hands[C]);
+    let end = s;
+    while (end.phase !== "over") end = pass(end);
+    expect(Object.keys(view(end, A).hands!).sort()).toEqual([A, B, D]);
+    expect(view(end, A).counts[C]).toBe(3);
+  });
+
+  test("wyjście w ostatniej turze limitu kończy partię", () => {
+    expect(leave(four([], { turn: turnLimit(4) }), A).phase).toBe("over");
   });
 });

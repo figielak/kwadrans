@@ -3,6 +3,7 @@
 Opis zasad tak, jak działają w kodzie (`packages/games/src/<id>.ts`). Przeczytaj sekcję gry, zanim ją zmienisz;
 po zmianie zasad popraw też ten plik. Źródłem prawdy jest kod i testy (`<id>.test.ts`), tu jest skrót.
 Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.md`, sekcja 3.
+„Ktoś znika” opisuje świadome wyjście przy co najmniej dwóch pozostałych osobach. Samo rozłączenie zostawia gracza w partii i wynikach.
 
 | Nazwa w UI | `id` / plik | Gracze | Limit tury | Typ |
 |---|---|---|---|---|
@@ -16,9 +17,15 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
+| Anonimowe wyznania | `anonimowe-wyznania` | 3-6 | 30 s wybór, 8 s odsłona | tajne odpowiedzi |
+| Ranking Znajomych | `ranking-znajomych` | 3-6 | 30 s wybór, 8 s odsłona | tajne podium |
+| 5 sekund | `piec-sekund` | 2-6 | 15 s start, 2 s czytanie, 5 s odpowiedź, 12 s ocena | na głos |
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
-| Mafia | `mafia` | 7-15, tylko stół Mafii na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
+| Mafia | `mafia` | 7-15, tylko duży stół na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
+| Tajna misja | `tajna-misja` | 5-30, sala Imprezy | przez cały wieczór | sekretne zadania i demaskowanie |
+| Kto z nas? | `kto-z-nas` | 4-30, sala Imprezy | 8 pytań po 30 s, po każdym 10 s wyniku | anonimowe głosowanie i typowanie |
+| Pod przykrywką | `pod-przykrywka` | 4-15, tylko duży stół na Imprezie | 30 s słowo, 30 s na każde skojarzenie, 60 s + 5 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 45 s strzał, 10 s werdykt | ukryte słowa i role |
 | Czółko | `czolko` | 3-6 | 45 s start, 63 s zgadywanie, 30 s poprawki | po kolei, ukryty stan |
 | Licytacja na ślepo | `licytacja` | 2-6 | 20 s wybór, 10 s odsłona | równoczesna, ukryty stan |
 | Kapsle | `kapsle` | 2-6 | 25 s celowanie, 10 s odsłona | równoczesna, ukryty stan |
@@ -63,6 +70,8 @@ Nazwy w UI zmieniały się (2026-10-10), `id`, nazwy plików i typów zostały s
 Odcień = `kolor`, Gomoku = `piec-w-rzedzie`. Ranking w SQLite jest po `id`, więc `id` nie wolno zmieniać.
 
 ## 1. Mini-gry (wspólny schemat)
+
+**Ktoś znika.** W mini-grach, Klockach i Owocowym słoiku serwer od razu domyka brakujący wynik ruchem zegara. Osobie poza grą nie zapisuje rekordu.
 
 - Wyzwanie losuje serwer w `setup` (to samo dla wszystkich) i od razu wysyła w widoku. `playerView` zwraca cały stan,
   więc nic nie jest ukryte (da się podejrzeć; świadoma decyzja, komentarze `ponytail:`).
@@ -950,6 +959,10 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ## 4. Chińczyk (`chinczyk`)
 
+**Ktoś znika.** Kolejka omija osobę, która wyszła. W jej turze przepada też wybór pionka i dodatkowy rzut. Przygaszone pionki zostają na planszy i czekają na powrót na zwykłych zasadach:
+można je zbić, a na jej polu startowym dalej są bezpieczne. Po powrocie rzuca, gdy przyjdzie jej kolej. Miejsca na końcu dzielą obecni: gdy pierwszy skończył ktoś, kto potem wyszedł i nie wrócił,
+wygrywa następna w rankingu obecna osoba. Klasyczny kończy się, gdy najwyżej jedna obecna osoba nie ma jeszcze kompletu; staje ona w rankingu za tymi, którzy skończyli.
+
 - 2-4 graczy, każdy ma 4 pionki. Tor ma 40 pól, potem 4 pola domku końcowego.
 - Pozycje liczone od własnego startu: −1 domek startowy, 0-39 tor, 40-43 domek końcowy. Starty co 10 pól; przy dwóch graczach
   naprzeciw siebie (0 i 20).
@@ -980,6 +993,10 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
 
 ## 5. Państwa-miasta (`panstwa-miasta`)
 
+**Ktoś znika.** Na osobę, która wyszła, nie czekamy w żadnej fazie. Jej wyjście nie oznacza STOP, ale STOP dany wcześniej zostaje.
+To, co wpisała w bieżącej rundzie (także nieoddany szkic), idzie do głosowania i liczy się do powtórzeń. Oddany głos zostaje, a bez głosu nie wlicza się do progu większości.
+Po powrocie odzyskuje punkty, szkic i głos i gra od bieżącej fazy. Za rundy, w których nic nie wpisała, ma 0 punktów.
+
 - 2-6 graczy, 5 rund. Każda runda na inną literę z `ABCDEFGHIJKLMNOPRSTUWZ` (bez powtórek w partii). Ł nie losuje się:
   z państw jest na nią tylko Łotwa, więc kategoria Państwo byłaby w tej rundzie systemowo słabsza. Dawne partie z Ł zostają bez zmian.
   `playerView` wysyła litery przyszłych rund jako puste; `nonce` w stanie służy tylko do montowania komponentu od nowa przy rewanżu.
@@ -988,15 +1005,17 @@ Wynik, walidacja, ranking i tabela końcowa jak w Kolorze liter (`quiz.ts`, `Res
   Pierwsze oddanie kartki (z kompletem albo bez) to STOP: licznik reszty startuje od nowa na 7 s.
   Po czasie serwer oddaje za gracza jego ostatni szkic.
 - **Głosowanie (`vote`, 45 s)**: każdy raz wysyła listę odrzucanych odpowiedzi (nie swoich). Odpowiedź odpada, gdy odrzuci ją
-  ponad połowa pozostałych graczy. Odpowiedź pusta albo na złą literę odpada sama (Ł to inna litera niż L). Limit czasu: nic nie odrzucam.
+  ponad połowa pozostałych głosujących (kto nie zdążył przed limitem, głosuje „nic nie odrzucam”). Odpowiedź pusta albo na złą literę odpada sama (Ł to inna litera niż L). Limit czasu: nic nie odrzucam.
 - **Punkty za kategorię**: 15 jedyna ważna odpowiedź w kategorii, 10 ważna i unikalna, 5 powtórzona, 0 brak lub odrzucona.
   Powtórki porównuje `normalize`: bez wielkości liter, polskich znaków i nadmiarowych spacji.
 - **Podsumowanie (`summary`, 20 s)**: następna runda, gdy wszyscy klikną „Dalej” (`next`) albo minie czas. Po 5. rundzie od razu koniec.
 - Wygrywa suma punktów; przy remisie na górze nie ma zwycięzcy.
 - **Ukrywanie stanu**: w pisaniu każdy widzi tylko swój szkic, w głosowaniu tylko swój głos; potem wszystko jest jawne.
-- Limit przez `turn(state)`: klucz `faza:runda:stop`, więc licznik startuje od nowa przy zmianie fazy, rundy i przy STOP.
+- Limit przez `turn(state)`: klucz `faza:runda:stop`, więc licznik startuje od nowa przy zmianie fazy, rundy i przy STOP. W kluczu nie ma id gracza, bo po powrocie jest nowe.
 
 ## 6. Kampus Tour (`kampus-tour`)
+
+**Ktoś znika.** Tury osoby, która wyszła, od razu rozgrywa zegar: rzuca, odkrywa karty i płaci, ale niczego nie kupuje ani nie rozbudowuje, a przy długu sprzedaje najtańsze pola. Jej pola działają jak dotąd: płaci się na nich czynsz i można je wykupić. Kto wróci, gra dalej tym, co mu zostało.
 
 2-4 graczy (limit 4 to decyzja, nie przeoczenie), 6 postaci do wyboru. Balans ekonomii i jego historia: podsekcja „Balans” na końcu tej sekcji.
 
@@ -1104,6 +1123,9 @@ Druga nazwa w grupie „Rano” jest robocza (Automat z przekąskami).
 
 ## 7. Memory (`memory`)
 
+**Ktoś znika.** Kolejka omija osobę, która wyszła, a karta, którą odkryła bez pary, od razu wraca na odwrót. Zebrane pary zostają na planszy i czekają na powrót.
+Pudło leży do następnego odkrycia jak zwykle, także gdy wyjdzie jego autor albo osoba, na którą przeszła tura. Wyjście w swojej turze daje następnej osobie pełny limit; wyjście kogoś innego i powrót nie zmieniają kolejki ani zegara.
+
 - 2-6 graczy, wspólna plansza zakrytych kart, na każdej jeden z 18 symboli (`SYMBOLS`), każdy symbol dokładnie na dwóch kartach.
 - Tryb wybiera gospodarz w lobby (`MODES` w `memory.ts`); nieznany albo brak = `srednia`. Ranking liczy wszystkie tryby razem.
 
@@ -1129,7 +1151,7 @@ Druga nazwa w grupie „Rano” jest robocza (Automat z przekąskami).
 Seria mini-gier puszczana po kolei w jednym pokoju. To nie jest gra z rejestru `GAMES`: każda gra turnieju to zwykła partia mini-gry
 (instrukcja, limit, wynik i ranking jak w sekcji 1), a pokój sumuje punkty. Zasady w `turniej.ts`, przebieg w `LobbyRoom.ts`.
 
-- Gracze: wszyscy z miejscem (1-6). Skład jest stały na cały turniej; kto dołączy w trakcie, ogląda.
+- Gracze: wszyscy z miejscem (1-6). Nowa osoba dołączająca w trakcie ogląda. Powrót uczestnika serii opisuje §2.4 KONCEPT.md.
 - Konfiguracja `{ length, must, skip }` (sprawdza ją `cleanConfig`). Liczbę gier ustawia gospodarz (wiadomość pokoju `pickTournament`),
   a gry zaznacza **każdy w pokoju**, także oglądający (wiadomość `markGame`: jedna gra na raz, `must`, `skip` albo `any`, funkcja `mark`).
   Lista jest wspólna i wygrywa ostatnie zaznaczenie; spory gracze rozstrzygają między sobą, aplikacja ich nie rozsądza.
@@ -1140,18 +1162,27 @@ Seria mini-gier puszczana po kolei w jednym pokoju. To nie jest gra z rejestru `
   - nieznane `id`, gra jednocześnie w `must` i `skip` albo niecałkowita długość: konfiguracja odrzucona.
 - Losowanie na starcie (`draw`): wszystkie `must` i losowe z reszty puli, bez powtórzeń, w potasowanej kolejności.
 - Punkty za grę (`gamePoints`): liczba graczy ze ściśle gorszym miejscem. Przy 4 graczach bez remisów 3/2/1/0, remisujący dostają tyle samo.
-  Miejsca z remisami podaje `places` mini-gry (`rankPlaces` w core.ts). Gra przerwana (ktoś wyszedł, błąd) daje wszystkim 0.
+  Miejsca z remisami podaje `places` mini-gry (`rankPlaces` w core.ts). Gra przerwana (np. przez błąd) daje wszystkim 0.
 - Tabela (`standings`): suma punktów malejąco, potem liczba wygranych gier. Wygrana gra to samodzielne 1. miejsce przy 2+ graczach.
   Numer miejsca (`tablePlaces`): identyczna para punkty/wygrane to to samo miejsce (np. remis po dogrywce: 1., 1.); punktów to nie zmienia.
 - Między grami: wyniki gry i tabela; następna gra rusza, gdy wszyscy grający klikną „Dalej”, najpóźniej po `NEXT_SECONDS` (15 s).
 - Koniec po ostatniej grze. Zwycięzcą jest samodzielny lider tabeli (punkty, potem wygrane gry). Przy remisie na szczycie dolosowywana jest
   jedna gra dogrywki: spoza rozegranych i wykluczonych, a gdy takich nie ma, dowolna niewykluczona. Po dogrywce remis zostaje bez zwycięzcy.
   Turniej solo nie ma zwycięzcy ani dogrywki.
-- Wyjście gracza: bieżąca gra kończy się bez punktów, gracz znika z tabeli, turniej trwa dalej z pozostałymi.
+- **Ktoś znika.** Przy dwóch lub więcej pozostałych osobach bieżąca gra trwa dalej, przy jednej przepada bez punktów. Kto opuścił grę, nie dostaje za nią punktów i nie daje ich innym.
+  Do końca serii może wrócić z wcześniejszymi punktami: do tej samej gry od razu, w przerwie od następnej, a w trakcie gry, która ruszyła bez niego, najpierw ją ogląda. Nie blokuje „Dalej”.
+  Tabela, dogrywka i zwycięzca dotyczą obecnych, więc nieobecny lider nie wygrywa. Kto wrócił w trakcie ostatniej gry, stoi w tabeli końcowej z tym, co zdobył wcześniej.
 - Zakończyć turniej przed czasem może tylko gospodarz. Rewanż po turnieju losuje gry od nowa z tą samą konfiguracją.
 - Ranking w SQLite: pojedyncze gry zapisują się jak poza turniejem, zwycięzca turnieju dodatkowo pod `id` `turniej`.
 
 ## 9. Kalambury (`kalambury`)
+
+**Ktoś znika.** Osoba, która wyszła, nie zgaduje i nikt na nią nie czeka: runda kończy się, gdy zgadli albo spasowali wszyscy obecni. Punkty za wcześniejsze trafienie zostają, także rysującemu.
+
+- Wyjście rysującego w trakcie rysowania kończy rundę odsłoną bez punktów dla kogokolwiek (`broken`), także za wcześniejsze trafienia. Przed wyborem hasła nie ma czego odsłaniać, więc od razu wybiera następna osoba.
+- Kolejka omija nieobecnych. Każda kolejka mija raz: kto wróci przed swoją, rysuje normalnie, a opuszczona albo przerwana przepada. Partia nigdy nie ma więcej rund niż na starcie.
+- „Runda 2/3” liczy tylko rundy, które się odbywają (`playerView`), a w stanie `round` dalej wskazuje kolejkę i jej hasła. Gdy nikt obecny nie ma już kolejki, partia się kończy.
+- Wracający w trakcie rysowania zgaduje dalej i nie poznaje hasła.
 
 - 2-6 graczy. Rysuje się po kolei: w rundzie `r` rysuje `players[r % n]`, reszta zgaduje. Tryb wybiera gospodarz w lobby
   (`MODES` w `kalambury.ts`): `krotka` (Krótka, każdy rysuje raz, domyślna) albo `dluga` (Długa, każdy rysuje dwa razy).
@@ -1190,6 +1221,10 @@ Seria mini-gier puszczana po kolei w jednym pokoju. To nie jest gra z rejestru `
 
 ## 10. Labirynt (`labirynt`)
 
+**Ktoś znika.** Kolejka omija osobę, która wyszła. Jej ścianki i przygaszony pionek zostają na swoich miejscach i czekają na powrót, ale pionek nie zajmuje pola:
+wchodzi się na nie zwykłym krokiem, a nie przeskakuje, bo pionek, którym nikt nie ruszy, mógłby zamknąć reszcie jedyną drogę. Po powrocie znów zajmuje pole. Jeśli stoi na nim już ktoś inny,
+oba pionki stoją razem, dopóki jeden się nie ruszy. Ścianka nadal musi zostawić tej osobie drogę do celu. Gdy ktoś dojdzie do mety, reszta obecnych dzieli drugie miejsce.
+
 - Tryb wybiera gospodarz w lobby (`MODES` w `labirynt.ts`); nieznany albo brak = `klasyczny`.
 
   | Tryb | Plansza | Ścianki na gracza (2 / 3 / 4 os.) |
@@ -1214,6 +1249,12 @@ Seria mini-gier puszczana po kolei w jednym pokoju. To nie jest gra z rejestru `
   (kierunek tak, jak widzi go gracz) albo drugie dotknięcie tego samego pola. Ścianka jak dotąd: podgląd, „Obróć”, „Postaw”.
 
 ## 11. Podróbka (`podrobka`)
+
+**Ktoś znika.** Kto wyszedł, nie gra do końca bieżącej rundy: nikt na niego nie czeka, brak jego odpowiedzi nie anuluje rundy, a niezatwierdzony tekst zostaje tajny.
+Odpowiedź i głos zatwierdzone przed wyjściem zostają, ale tej osoby nie można już wskazać. Wyjście Podróbki przed odsłoną od razu anuluje rundę i ją odsłania.
+W następnych rundach osoba poza grą nie jest Podróbką: jej rolę losuje się spośród obecnych. Kto wrócił, gra od następnej rundy z dawnymi punktami.
+Do głosowania trzeba trzech osób. Gdy w rundzie zostają dwie i nie obie zagłosowały, runda jest anulowana, a gdy tylko dwie zostają w partii, kończy się ona od razu z dotychczasowymi punktami (to zwykły wynik, nie walkower).
+Rozłączony bez wyjścia zostaje w partii. Bez odpowiedzi odpada tylko z bieżącej rundy, a od następnej gra dalej; na jego odpowiedź czekamy co rundę do końca limitu.
 
 Gra w wykrywanie osoby z innym pytaniem. Każdy odpowiada na prywatne pytanie, jedna losowa osoba (Podróbka) dostaje inne, ale podobne.
 Po ujawnieniu pytania większości i wszystkich odpowiedzi gracze tajnie głosują na podejrzanego. Wersja 1 bez czatu, głosu, własnych pytań, AI, drużyn,
@@ -1253,7 +1294,8 @@ Klucz `turn()` to `nonce:runda:faza`. Po końcu `waitingFor = []`, limit 0.
   i po przyjęciu blokuje edycję; pustej odpowiedzi klient zatwierdzić nie może.
 - Lokalny tekst, którego klient nie wysłał, nie jest ruchem. Po limicie serwer zatwierdza ostatni zapisany szkic (timeout, `source: "timeout"`);
   puste zatwierdzenie jest legalne wyłącznie z tym kontekstem, klient nie może się pod nie podszyć. Niewysłane ostatnie znaki mogą przepaść.
-- Gdy wszyscy zatwierdzili: przejście do `vote`. Jeśli choć jedna odpowiedź jest pusta (także Podróbki), **runda jest anulowana**: wszyscy 0 pkt,
+- Gdy wszyscy zatwierdzili: przejście do `vote`. Kto ma pustą odpowiedź (np. uśpiony telefon), odpada z tej rundy: nie głosuje i nie można go wskazać.
+  Jeśli pusta jest odpowiedź Podróbki albo zostają mniej niż trzy odpowiedzi, **runda jest anulowana**: wszyscy 0 pkt,
   bez głosowania, od razu `summary` z jawnym powodem „Brak odpowiedzi: …”. Anulowana runda zużywa jedną z `ROUNDS`.
 - Po wysłaniu gracz widzi własne pytanie i odpowiedź oraz „Czekamy na: …”.
 
@@ -1291,13 +1333,13 @@ Klucz `turn()` to `nonce:runda:faza`. Po końcu `waitingFor = []`, limit 0.
 
 ### Limity i skończoność
 
-- `timeoutMove`: w `write` zatwierdzenie ostatniego zapisanego szkicu (może być puste, wtedy runda zostanie anulowana), w `vote` wstrzymanie
+- `timeoutMove`: w `write` zatwierdzenie ostatniego zapisanego szkicu (może być puste, wtedy ta osoba odpada z rundy), w `vote` wstrzymanie
   (`target: null`), w `summary` `next`. Wszystkie trzy przechodzą przez `validateMove` z kontekstem timeoutu.
 - `waitingFor`: w `write` osoby bez zatwierdzonej odpowiedzi (szkice listy nie zmieniają), w `vote` osoby bez zatwierdzonej decyzji,
   w `summary` osoby bez `next`, w `over` pusto.
 - Górna granica czekania: `6 × (30 + 60) + 5 × 15 = 615 s` (10 min 15 s), bez opóźnień sieci i pracy serwera. To tylko granica,
   **nie obiecujemy typowej długości partii**; zwykła gra jest krótsza.
-- Wyjście gracza w trakcie partii: reguły platformy (`KONCEPT.md` sekcja 3). Partia nie toczy się dalej z nowymi rolami po zmianie składu.
+- Wyjście gracza w trakcie partii: „Ktoś znika” na początku sekcji.
   Chwilowe rozłączenie uruchamia zwykłe timeouty.
 
 ### Widoki (`playerView`)
@@ -1326,6 +1368,9 @@ Nie jest potwierdzony. Do sprawdzenia w próbie z ludźmi dla 3, 4 i 6 osób: d�
 pary zbyt oczywiste lub nierozróżnialne oraz punktacja 2/3.
 
 ## 12. Kropki i kreski (`kropki-i-kreski`)
+
+**Ktoś znika.** Kolejka omija osobę, która wyszła, a kolejny ruch należny za zamknięty kwadrat przepada. Jej kreski i kwadraty zostają na planszy i czekają na powrót.
+Partia trwa do ostatniej kreski, a wygrywa najwięcej kwadratów wśród osób, które są w grze.
 
 Gra w zamykanie kwadratów. Gracze po kolei dorysowują kreski między sąsiednimi kropkami; kto zamknie kwadrat, dostaje punkt i rusza jeszcze raz.
 
@@ -1362,6 +1407,10 @@ Gra w zamykanie kwadratów. Gracze po kolei dorysowują kreski między sąsiedni
 - Ekran: pion, mieści się na 360×640. Dotknięcie kreski tylko ją wybiera (podgląd), ruch wysyła przycisk potwierdzenia; pola dotykowe min. 48 px.
 
 ## 13. Licytacja na ślepo (`licytacja`)
+
+**Ktoś znika.** Na osobę, która wyszła, nie czekamy ani przy wyborze, ani przy odsłonie. Nie wykłada karty, więc nie znosi cudzej oferty. Karta zatwierdzona przed wyjściem jest nieodwołalna:
+zostaje w swojej rundzie, może się znieść i może zdobyć pulę. Za każdą rundę bez karty odpada jej przy odsłonie jedna losowa karta z ręki, więc po powrocie wszyscy mają ich tyle samo.
+Punkty czekają. Kto wróci przed odsłoną, wybiera jeszcze w tej rundzie, w czasie, który został. Ostatnią rundę rozgrywają karty samych obecnych.
 
 Licytacja o nagrody zakrytymi kartami. W każdej rundzie odkrywa się nagroda, a wszyscy naraz kładą jedną kartę z ręki.
 Równe karty się znoszą, nagrodę bierze najlepsza karta bez pary. Nazwy i oprawa są własne, gra nie ma trybów (`modes` brak).
@@ -1421,7 +1470,6 @@ i brak wcześniejszego zatwierdzenia; duplikat odpada. Obserwator nigdy nie rusz
 - Klucz `turn()`: `nonce:runda:faza`. Ruch innego gracza terminu nie odnawia; nowa runda liczy 20 s od nowa.
 - `waitingFor`: w `choose` osoby bez zatwierdzonej karty, w `reveal` osoby bez `next`, w `over` pusto.
 - Górna granica czekania: `14 × 20 + 14 × 10 = 420 s` (7 min), bez opóźnień sieci i serwera.
-- Wyjście gracza w trakcie partii: walkower według reguł platformy (`KONCEPT.md` sekcja 3). Chwilowe rozłączenie uruchamia zwykłe timeouty.
 
 ### Widoki (`playerView`)
 
@@ -1441,6 +1489,8 @@ i brak wcześniejszego zatwierdzenia; duplikat odpada. Obserwator nigdy nie rusz
 Nie jest potwierdzony. Do obserwacji: częstość przenoszenia puli przy 2 osobach i to, czy 20 s wystarcza przy 6.
 
 ## 14. Kapsle (`kapsle`)
+
+**Ktoś znika.** Serwer od razu pasuje i potwierdza odsłonę. Kapsel zostaje na stole, można go zbić, a po wypadnięciu wraca na start jak każdy.
 
 Zręcznościowa gra na okrągłym stole. W każdej rundzie wszyscy potajemnie ustawiają strzał swoim kapslem, potem wszystkie ruszają naraz,
 zderzają się i zatrzymują. Punkty daje pole, na którym kapsel stanął. Następna runda zaczyna się z tych samych miejsc, ale z innym układem pól,
@@ -1608,6 +1658,8 @@ Zmierzony symulacją 600 pełnych partii botów na każdą liczbę graczy, z bł
 
 ## 15. Minigolf (`minigolf`)
 
+**Ktoś znika.** Serwer od razu pasuje za tę osobę i przechodzi dalej przy odsłonie. Po powrocie gra od następnego dołka, a opuszczone liczą się jak nieukończone.
+
 Wszyscy grają naraz ten sam dołek, każdy własną piłką i we własnym tempie. Gdy skończą wszyscy, pokój ogląda odsłonę i przechodzi do następnego dołka.
 Wygrywa najmniejsza suma uderzeń. Piłki przenikają przez siebie, trybów (`modes`) nie ma.
 
@@ -1742,6 +1794,9 @@ Każdy ruch niesie `nonce` i numer dołka `hole` (od 1); ruch z innym odpada.
 
 ## 16. Poprawka (`poprawka`)
 
+**Ktoś znika.** Kolejka omija osobę, która wyszła, a wyjście w swojej turze od razu ją kończy, także po dobraniu i po Terminie zerowym. Jej ręka leży zakryta poza grą, nie wraca do talii i czeka bez zmian na powrót.
+Kolokwium, Dziekanka, Sesja i Przepisywanie dotyczą tylko obecnych, w obu kierunkach. Gdy zostają dwie osoby, Zmiana planu działa jak w duecie. Limit tur się nie zmienia, a po końcu tej ręki się nie odkrywa.
+
 Studencka gra karciana z ukrytymi rękami i własną talią. Dokładasz kartę pasującą przedmiotem albo symbolem lub dobierasz jedną.
 Kto pierwszy zostanie bez kart, wygrywa. Nazwy, karty i oprawa są własne, gra nie ma trybów (`modes` brak), rekordu ani `live`.
 
@@ -1824,10 +1879,10 @@ Fazy: `play`, `drawn` (po dobraniu), `extra` (po Terminie zerowym), `over`. Każ
 ### Widoki (`playerView`)
 
 - **Wszyscy**: liczby kart, wierzchnia karta, obowiązujący przedmiot, kierunek, liczba kart w talii, faza, kto ma turę, numer tury i ostatnie zdarzenie
-  (kto, co zrobił, zagrana karta, ile kart kto dobrał, para zamiany, kto stracił turę).
+  (kto, co zrobił, zagrana karta, ile kart kto dobrał, para zamiany, kto stracił turę) i osoby poza grą.
 - **Gracz** dodatkowo: własna ręka i własna dobrana karta w fazie `drawn`.
 - **Obserwator** (`""`, także nieznane id): to samo bez ręki.
-- Żaden widok nie niesie cudzych kart ani ich id, kolejności talii, kart spod wierzchu stosu ani cudzej dobranej karty. Po końcu widać wszystkie pozostałe ręce.
+- Żaden widok nie niesie cudzych kart ani ich id, kolejności talii, kart spod wierzchu stosu ani cudzej dobranej karty. Po końcu widać pozostałe ręce wszystkich, którzy są w grze.
 - Tura kończąca się sama po Terminie zerowym zdradza, że żadna karta nie pasowała; to świadomy koszt braku zbędnego dotknięcia.
 
 ### Ekran i odbiór
@@ -1840,6 +1895,8 @@ Fazy: `play`, `drawn` (po dobraniu), `extra` (po Terminie zerowym), `over`. Każ
 - Odbiór w `/dev`: pełne partie 2 i 6 graczy, obserwator, odświeżenie w `drawn`, limit czasu, zamiana, tasowanie stosu, limit tur, rewanż i wyjście rywala.
 
 ## 17. Wyścig kurczaków (`wyscig-kurczakow`)
+
+**Ktoś znika.** Serwer od razu kończy jej bieg i potwierdza przejście dalej, a kurczak znika z toru. Po powrocie biegnie od następnej gonitwy, a za opuszczone ma 0 punktów.
 
 Wszyscy biegną naraz tym samym torem, każdy swoim kurczakiem. Kurczak biegnie sam, a palec skacze: trzymanie to przykuc i ładowanie skoku, puszczenie to wybicie.
 Każda przeszkoda pyta o co innego, czyste lądowania dają coraz większy zryw, a na końcu wali się most.
@@ -1936,6 +1993,8 @@ Liczby liczone od początku odcinka (`SECTION = 130` j.), trzy poziomy trudnośc
 
 ## 18. Zawody i Igrzyska (`igrzyska`)
 
+**Ktoś znika.** Przy dwóch pozostałych zawodnikach zawody trwają dalej. Opuszczone gry nie dają punktów. W Igrzyskach można wrócić do ich końca z wcześniejszymi punktami, tak samo jak w Turnieju (§8).
+
 **Zawody** to gry, w których wszyscy grają naraz i widzą się nawzajem, a liczy się pokonanie innych, nie rekord: Kapsle, Minigolf i Wyścig kurczaków (`ZAWODY_IDS` w `index.ts`).
 Każda jest zwykłą grą główną dla 2-6 osób z własnymi zasadami; Zawody to grupa kafli w lobby. Nowa gra trafia do niej, gdy gra się w nią równocześnie i bez rekordu.
 
@@ -1944,7 +2003,7 @@ Każda jest zwykłą grą główną dla 2-6 osób z własnymi zasadami; Zawody t
 - Kolejność gier jest losowa. Skrócona wersja to tryb `CUP_ID = "igrzyska"` podany do `setup`, niewidoczny w lobby:
   Kapsle mają 4 rundy zamiast 8 (pierwsze cztery z wylosowanej kolejności układów), Minigolf 3 dołki (po jednym z każdej trudności), Wyścig kurczaków 3 gonitwy.
 - Po każdej grze punkty jak w Turnieju: 1 za każdą osobę ze ściśle gorszym miejscem. Remis na szczycie po trzech grach dolosowuje jedną dogrywkę z tych samych gier.
-- Ustawień nie ma. Gospodarz wybiera Igrzyska, goście potwierdzają gotowość. Między grami „Dalej” albo 15 s. Gdy zostanie jedna osoba, pokój wraca do lobby.
+- Ustawień nie ma. Gospodarz wybiera Igrzyska, goście potwierdzają gotowość. Między grami „Dalej” albo 15 s. Gdy zostanie jedna osoba i nikt nie wróci w przerwie, pokój wraca do lobby.
 - Zwycięzca ma osobny ranking pod `igrzyska`; pojedyncze gry zapisują się jak zwykle, także do punktów wieczoru.
 - Najdłużej trwają około 11 minut (Kapsle 2,3, Minigolf 3,6, Wyścig 3,4 i przerwy), zwykle 6-8.
 
@@ -2129,7 +2188,7 @@ Przykład: Ala, Ola i Kuba grają trzy razy w Kapsle i za każdym razem wygrywa 
 
 ### Kto z kim
 
-- Ekran TV pokazuje pary, które grały ze sobą najczęściej, i bilans: w ilu wspólnych partiach która osoba była wyżej. Liczą się tylko partie tej imprezy.
+- Serwer liczy pary, które grały ze sobą najczęściej, i ich bilans; ekran TV go nie pokazuje, a najczęstsza para dostaje tytuł w podsumowaniu. Bilans mówi, w ilu wspólnych partiach która osoba była wyżej. Liczą się tylko partie tej imprezy.
 - Równe miejsce nikomu nie daje punktu bilansu, ale partia liczy się jako wspólna. Turniej, Szybka seria i Igrzyska to jedna partia.
 - Kolejność par: najwięcej wspólnych partii, a przy remisie kolejność tabeli. W parze pierwsza stoi osoba z lepszym bilansem, przy równym ta wyżej w tabeli.
 
@@ -2174,7 +2233,7 @@ Fazy: `ready`, `play`, `check`, a po ostatniej turze `over`. Każdy ruch niesie 
 
 - **Zablokowany telefon albo inna aplikacja**: miejsce, punkty i kolejność zostają do końca partii, bez limitu 10 minut. Tura takiej osoby przepada po 45 s z zerem, a premię za podpowiedzi dalej może dostać. Po powrocie gra na swoim miejscu.
 - **Celowe wyjście** (`leave`): partia toczy się dalej, dopóki zostają dwie osoby. Tury tej osoby znikają, nie da się jej wskazać i nie ma jej w wynikach, a premie, które przyznała, zostają. Gdy wychodzi zgadujący, zaczyna się tura następnej osoby;
-  gdy klikający, przyciski dostaje następna obecna osoba. Gdy zostaje jedna osoba, wygrywa walkowerem.
+  gdy klikający, przyciski dostaje następna obecna osoba. Powrót kodem przywraca punkty, ale nie opuszczone tury: kto wraca w trakcie swojej dawnej tury, czeka na następną. Gdy zostaje jedna osoba, wygrywa walkowerem.
 
 ### Punkty
 
@@ -2237,17 +2296,24 @@ W zwykłym pokoju i przy zwykłym stole gra 4-6 osób, przy dużym stole Imprezy
 
 - Wybór karty lub pas ma 60 s (`GUESS_SECONDS`) na każdą decyzję. `waitingFor` obejmuje niepotwierdzonych podczas ustalania składów, potem aktywnego szefa albo agentów. Zegar zmienia się przy przejściu do nowej fazy, tury lub kolejnego strzału. Zmiana składu nie odnawia czasu.
 - Tylko zegar może wykonać `timeout`. Brak wskazówki lub strzału oddaje turę bez losowego odkrycia karty. To wyjątek od obowiązku oddania strzału. Nieustalony skład po limicie lub 4 kolejne tury bez odkrycia (`IDLE_TURNS`) przerywają partię bez wyniku.
-- Rozłączony zachowuje miejsce. Po wyjściu można wrócić na swoją pozycję do końca partii, jeśli jest miejsce. Pozostali agenci mogą zgadywać. Gdy brakuje szefa lub wszystkich agentów, zegar dalej działa. Nikt nie przejmuje klucza. Wychodzący bez powrotu nie dostaje miejsca ani punktów. Gdy zostaje jedna osoba, obowiązuje walkower.
+- **Ktoś znika.** Rozłączony zachowuje miejsce. Po wyjściu można wrócić na swoją pozycję do końca partii, jeśli jest miejsce. Pozostali agenci mogą zgadywać. Gdy brakuje szefa lub wszystkich agentów, zegar dalej działa. Nikt nie przejmuje klucza. Wychodzący bez powrotu nie dostaje miejsca ani punktów. Gdy zostaje jedna osoba, obowiązuje walkower.
 
 ## 23. Bez filtra (`bez-filtra`)
 
 Gra główna dla 3-6 osób w pokoju i przy zwykłym stole Imprezy. Każdy gra na swoim telefonie, w pionie.
 Przed dołączeniem lobby zapowiada czarny humor, niezręczne sytuacje i absurdy polskiej codzienności.
-Jeden zestaw kart z tekstami własnymi i wybranymi z bezpłatnej wersji „Kart Dżentelmenów”, bez trybów, własnych talii i wpisywania tekstu.
+Gospodarz wybiera w lobby jedną z dwóch talii, które się nie mieszają. Nie ma własnych talii ani wpisywania tekstu.
+
+| Talia | `id` trybu | Pytania | Odpowiedzi | Zawartość |
+|---|---|---|---|---|
+| Oryginalna (domyślna) | `oryginalna` | 40 | 120 | teksty wybrane z bezpłatnej wersji „Kart Dżentelmenów” i dopisane do nich |
+| Talia AI | `ai` | 80, w tym 30 zdań z luką | 150 | nowe teksty napisane przez AI, ostrzejsze: seks i wulgaryzmy, 18+ |
+
+Zdanie z luką (`____`, najwyżej jedna) działa jak pytanie, też na jedną kartę. Odpowiedź wchodzi w lukę w mianowniku, bez kropki i małą literą w środku zdania (`fillGap`). Gracz widzi całe zdanie po wybraniu karty, a sędzia po jej odkryciu.
 
 ### Rozdanie i kolejność
 
-- Serwer tasuje przez `rng` osobno 40 pytań (`PROMPTS`), 120 odpowiedzi (`ANSWERS`) i miejsca. Wyjątek od startu pierwszego gracza pozwala losowo przydzielić również rolę pierwszego sędziego, która wyklucza zdobycie punktu w rundzie.
+- Serwer tasuje przez `rng` osobno pytania i odpowiedzi wybranej talii (`DECKS`) oraz miejsca. Wyjątek od startu pierwszego gracza pozwala losowo przydzielić również rolę pierwszego sędziego, która wyklucza zdobycie punktu w rundzie.
 - Każdy zaczyna z 0 punktów i 6 prywatnymi odpowiedziami (`HAND_SIZE`). Wylosowana kolejność sędziów obowiązuje przez 2 pełne obiegi (`ROTATIONS`). W każdej rundzie pada nowe pytanie. Karty dobieramy bez zwracania. Przy sześciu osobach potrzeba 12 pytań i 36 + 12 × 5 = 96 odpowiedzi.
 
 ### Runda
@@ -2262,7 +2328,8 @@ Każdy ruch zawiera bieżący numer rundy `round` od 1. Klucz zegara zmienia si�
 ### Prywatność i wynik
 
 - Publiczne są kolejność miejsc, sędzia, punkty, runda, faza, pytanie, liczba zgłoszeń i liczba odkrytych kart. Teksty odpowiedzi serwer wysyła przed werdyktem tylko sędziemu, i to dopiero po odkryciu karty. Po werdykcie wszyscy dostają zwycięską odpowiedź, a przegrane nie trafiają do nikogo więcej. Przypisanie numerów do graczy, identyfikatory cudzych kart, talie i kolejność nadsyłania pozostają na serwerze. Przy trzech osobach odpowiadający rozpoznają autora drugiej karty przez eliminację. Sędzia poznaje tylko zwycięzcę rundy, dopiero przy werdykcie.
-- Obserwator i TV dostają wyłącznie widok publiczny. Gracz widzi też swoją rękę, sędzia nie ma przycisków zagrywania kart. Powrót po rozłączeniu zachowuje rękę, wybór i kolejność odpowiedzi. Zegar biegnie dalej. Bez obsługi `leave` obowiązuje §3 KONCEPT.md. Wyjście lub brak powrotu przez 10 minut kończy partię bez zwycięzcy, przy jednym pozostałym graczu walkowerem. Przy dwóch osobach sędzia miałby tylko jedną odpowiedź.
+- Obserwator i TV dostają wyłącznie widok publiczny. Gracz widzi też swoją rękę, sędzia nie ma przycisków zagrywania kart. Powrót po rozłączeniu zachowuje rękę, wybór i kolejność odpowiedzi. Zegar biegnie dalej.
+- **Ktoś znika.** Po wyjściu przy dwóch lub więcej pozostałych osobach serwer od razu wykonuje ruch zegara za nieobecnego.
 - Dopiero po ostatniej odsłonie gra się kończy. Nikt już nie czeka na ruch. Wyniki pokazują ostatnią odsłonę i pełną tabelę punktów malejąco, bez ujawniania rąk rywali. Miejsce to 1 plus liczba osób z lepszym wynikiem. Remis na szczycie nie daje wygranej.
 - Przykład dla kolejności Ala, Bartek, Celina. Sędziują kolejno A, B, C, A, B, C. Punkty zdobywają B, A, B, C, A, a w szóstej rundzie mija czas wyboru. Po odsłonie Ala i Bartek mają po 2 punkty i pierwsze miejsce, Celina 1 punkt i trzecie miejsce.
 
@@ -2333,9 +2400,135 @@ Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z naz
 
 - Stałe w `mafia.ts` (w `index.ts` z przedrostkiem `MAFIA_`): `DEAL_SECONDS = 30`, `NIGHT_SECONDS = 30`, `TALK_SECONDS = 60`, `TALK_PLAYER_SECONDS = 10`, `VOTE_SECONDS = 30`, `RUNOFF_SECONDS = 20`, `VERDICT_SECONDS = 10`, `IDLE_DAYS = 2`.
 - `waitingFor` to żywi i obecni, którzy jeszcze nie potwierdzili, w nocy razem z mieszkańcami, więc lista nie zdradza ról. Ruch niesie `nonce` partii i numer fazy `rev`; spóźniony nie trafi do następnej fazy. `timeout`, tylko od zegara, rozstrzyga całą fazę naraz.
-- Rozłączony zachowuje miejsce, a zegar idzie dalej. Po celowym wyjściu osoba dalej żyje w grze: można ją wskazać i liczy się do przewagi, więc wyjściem nie da się wymusić wygranej. Dom zachowuje nick i kolor oraz dostaje znak „poza stołem”. Jej potwierdzony wybór zostaje, a do kolejnych nikt na nią nie czeka.
+- **Ktoś znika.** Rozłączony zachowuje miejsce, a zegar idzie dalej. Po celowym wyjściu osoba dalej żyje w grze: można ją wskazać i liczy się do przewagi, więc wyjściem nie da się wymusić wygranej. Dom zachowuje nick i kolor oraz dostaje znak „poza stołem”. Jej potwierdzony wybór zostaje, a do kolejnych nikt na nią nie czeka.
   Do końca partii może wrócić na swoje miejsce z tą samą rolą. Kto nie wrócił, nie dostaje miejsca ani punktów. Gdy któraś strona nie ma już przy stole nikogo, partia kończy się bez punktów.
 - `playerView`: własna rola; mafia także wspólnicy, detektyw swoje sprawdzenia, lekarz osobę chronioną ostatniej nocy. Każdy widzi swoją kartę akcji i wyniki kart, które sam zagrał. Poza Śladem wskazań z nocy nie dostaje nikt, a pojedynczych głosów nigdy. Widz (`""`) widzi tylko żywych, historię odpadnięć, liczby głosów i zagrane karty.
 - Telefon pokazuje rolę tylko podczas przytrzymania karty. Poza nią ekrany wszystkich ról wyglądają tak samo, a wibracje są wspólne. Ekran nie gaśnie do końca partii, jeśli przeglądarka to umie.
 - Skutek nocy i głosowania każdy telefon odsłania przez około 4 s, w czasie najbliższej fazy: imię pada u wszystkich naraz. Gdy to odpadnięcie kończy partię, zwycięską stronę i role widać dopiero po nim.
 - Dźwięk (dzwon o zmroku i świcie, stuk głosu, imię, koniec) jest domyślnie wyłączony i włącza się osobno na każdym telefonie. Jest taki sam w każdej roli.
+
+## 25. Pod przykrywką (`pod-przykrywka`)
+
+Gra słowna dla 4-15 osób, każda na swoim telefonie. Większość dostaje jedno słowo, agenci drugie, podobne. Nikt nie wie, po której jest stronie. Telefon rozdaje słowa, pilnuje kolejki i liczy głosy, a skojarzenia i rozmowa idą na głos.
+Gra się wyłącznie przy osobnym stole na Imprezie, tak jak w Mafię: nie ma jej w zwykłym pokoju, przy zwykłym stole, w głosowaniu, linku `/?gra=` ani w seriach. Oglądający też zajmują miejsca z 15.
+
+### Składy i słowa
+
+| Osoby | Agenci | W trybie „Z Pustym” |
+|---|---|---|
+| 4-6 | 1 | 1, bez Pustego |
+| 7-10 | 2 | 1 i Pusty |
+| 11-15 | 3 | 2 i Pusty |
+
+- Tryby: `klasyczny` (domyślny) i `pusty`. Pusty zastępuje jednego agenta i działa od 7 osób (`BLANK_FROM`); przy mniejszej liczbie partia toczy się jak klasyczna.
+- Serwer losuje parę słów z `PAIRS` w `pod-przykrywka-dane.ts` (co najmniej 60), które z nich ma większość, oraz role. Rewanż losuje wszystko od nowa.
+- Agent i osoba z większości widzą to samo: samo słowo, bez strony. Pusty widzi, że słowa nie ma, więc zna swoją rolę. Liczba agentów i obecność Pustego są jawne.
+
+### Przebieg
+
+Partia ma najwyżej 5 rund (`ROUNDS`).
+
+1. **Słowo (`deal`, 30 s)**: każdy zagląda do karty i potwierdza (`ready`). Po czasie gra rusza, jeśli potwierdziła choć jedna osoba, bo do karty można zajrzeć w każdej chwili. Gdy nikt nie potwierdził albo ktoś wyszedł, partia kończy się bez punktów.
+2. **Skojarzenia (`clues`, 30 s na osobę)**: żywi mówią po kolei na głos po jednym skojarzeniu ze swoim słowem, bez podawania samego słowa. Mówiący potwierdza (`ready`), po czasie kolejka idzie dalej. Nic się nie wpisuje.
+   Pierwszą osobę losuje serwer, nigdy Pustego, bo nie miałby na czym się oprzeć. To wyjątek od startu od pierwszego gracza i reguła znana wszystkim. W następnej rundzie zaczyna kolejna żywa osoba z listy.
+3. **Rozmowa (`talk`, 60 s + 5 s na każdą żywą osobę)**: szukacie, kto ma inne słowo. Gdy wszyscy zgłoszą gotowość (`ready`), głosowanie zaczyna się od razu.
+4. **Głosowanie (`vote`, 30 s)**: każdy żywy tajnie wskazuje inną żywą osobę (`pick`). Koniec czasu to wstrzymanie się. Jawne są tylko liczby głosów. Odpada osoba, która ma ich najwięcej.
+5. **Dogrywka (`runoff`, 20 s)**: przy remisie na szczycie głosują ci sami, tylko na remisujących i nie na siebie. Kolejny remis albo brak głosów: nikt nie odpada.
+6. **Strzał Pustego (`guess`, 45 s)**: gdy odpada Pusty, raz wpisuje słowo większości (`guess`, do 40 znaków). Wielkość liter, polskie znaki i spacje na brzegach nie mają znaczenia. Trafienie kończy grę jego samodzielną wygraną. Strzela także wtedy, gdy jego odpadnięcie i tak kończyłoby partię.
+   Treść chybionego strzału zostaje tajna do końca, bo agent, który zobaczyłby w nim swoje słowo, poznałby swoją stronę.
+7. **Werdykt (`verdict`, 10 s)**: kto odpadł i po której był stronie, bez słów. „Dalej” od wszystkich żywych skraca go. Potem następna runda.
+
+Kto odpadł, zostaje na miejscu, ogląda w ciszy i nie zdradza słowa.
+
+Przykłady: przy 4 osobach agent wygrywa, gdy odpadną dwie osoby z większości i zostanie jeden na jednego. Przy 7 osobach z Pustym odpada Pusty i pisze „kawa”, a większość ma „Kawa”: wygrywa tylko on.
+
+### Koniec i punkty
+
+- Sprawdzany po każdym głosowaniu, a gdy odpada Pusty, po jego strzale. Większość wygrywa, gdy nie żyje żaden agent ani Pusty. Mniejszość (agenci i Pusty razem) wygrywa, gdy jest jej co najmniej tylu co reszty żywych albo gdy ktoś z niej przetrwa 5. rundę.
+- Cała zwycięska strona, także osoby, które odpadły, zajmuje pierwsze miejsce, reszta miejsce po wszystkich zwycięzcach. Pusty, który chybił, wygrywa razem z agentami, jeśli oni wygrają. Po trafieniu pierwszy jest tylko Pusty, a reszta druga. Na Imprezie to 4 i 1 punkt, od trzeciej partii w tym samym składzie po 1 (§20).
+- Po zwykłym końcu uczestnicy widzą oba słowa, role i strzał Pustego. Oglądający, sala i TV ich nie dostają; TV pokazuje sam wynik.
+- Dwie kolejne rundy bez żadnego głosu (`IDLE_ROUNDS`) przerywają partię bez punktów, także gdy druga z nich jest ostatnia.
+
+### Limity, wyjście i widoki
+
+- Stałe w `pod-przykrywka.ts` (w `index.ts` z przedrostkiem `POD_PRZYKRYWKA_`, gdy używa ich ekran): `DEAL_SECONDS = 30`, `CLUE_SECONDS = 30`, `TALK_SECONDS = 60`, `TALK_PLAYER_SECONDS = 5`, `VOTE_SECONDS = 30`, `RUNOFF_SECONDS = 20`, `GUESS_SECONDS = 45`, `VERDICT_SECONDS = 10`, `ROUNDS = 5`, `BLANK_FROM = 7`, `IDLE_ROUNDS = 2`, `GUESS_MAX = 40`.
+- `waitingFor`: w skojarzeniach mówiący, w strzale Pusty, w pozostałych fazach obecni, którzy jeszcze nie potwierdzili. Ruch niesie `nonce` partii i numer kroku `rev`; spóźniony nie trafi do następnego. `timeout`, tylko od zegara, rozstrzyga całą fazę, a w skojarzeniach jedną osobę.
+- **Ktoś znika.** Rozłączony zachowuje miejsce i słowo, a zegar idzie dalej. Po celowym wyjściu osoba dalej jest w grze: można na nią głosować i liczy się do przewagi, a jej kolejka i strzał przepadają od razu. Do końca partii może wrócić na swoje miejsce z tym samym słowem.
+  Kto nie wrócił, nie dostaje miejsca ani punktów. Gdy na końcu któraś strona nie ma już przy stole nikogo, partia kończy się bez punktów.
+- `playerView`: własne słowo (`null` u Pustego). Nikt przed końcem nie dostaje cudzego słowa, żywej osobie nie mówimy o jej stronie, a pojedynczych głosów nie dostaje nikt nigdy. Widz (`""`) widzi kolejkę, żywych, liczby głosów i strony osób, które odpadły.
+- Telefon pokazuje słowo tylko podczas przytrzymania karty. Zakryte ekrany większości, agentów i Pustego są takie same, a wibracje wspólne.
+
+## 26. Kto z nas? (`kto-z-nas`)
+
+Na sali Imprezy może trwać jedna taka gra. Każdy może zebrać chętnych. Dołącza się samodzielnie przed startem, poza trwającą partią przy stole lub w Czółko na jednym telefonie. Zajętych osób nie można zapraszać do stołów ani wybrać do Czółka.
+
+### Zbiórka i pytania
+
+- Prowadzący wybiera kategorię i zaczyna przy 4-30 osobach. Kategorie to Na rozgrzewkę, Absurdalne, Imprezowe, Bez cenzury (dla dorosłych) i Sylwestrowe. Mieszane czerpią ze wszystkich pięciu, także z Bez cenzury. W każdej puli najpierw padają nowe pytania, potem najdawniej użyte na tej imprezie.
+- Każde z 8 pytań trwa do 30 sekund. Wskaż, kto najbardziej pasuje do pytania, i wytypuj, kto dostanie najwięcej głosów. Możesz wskazać siebie i wybrać tę samą osobę dwa razy.
+- „Gotowe” wysyła oba wybory. Telefon ukrywa odpowiedź, ale można ją zmienić, dopóki trwa pytanie. Na 2 sekundy przed końcem telefon próbuje wysłać komplet wyborów automatycznie. Komplet odpowiedzi wszystkich osób od razu zamyka pytanie.
+
+### Wynik i prywatność
+
+- Przez 10 sekund telefony i TV pokazują wynik zbiorczy. Trafny typ daje 1 punkt. Przy remisie dwóch lub trzech osób na czele każda z nich jest trafnym typem. Przy większym remisie nikt nie punktuje. Przy mniej niż 3 ważnych głosach nie ma zwycięzcy ani punktów.
+- W trakcie gry tylko ty widzisz swoją odpowiedź, trafienie i sumę punktów. Po zamknięciu pytania serwer usuwa indywidualne odpowiedzi. Wynik pokazuje liderów i liczbę głosów, bez listy głosujących.
+- Wygrywa największa suma punktów, równe wyniki dają wspólne miejsce. Do tabeli trafiają osoby, które zostały do końca i odpowiedziały choć raz. Potrzeba przynajmniej dwóch takich osób. Impreza nalicza punkty raz za całą partię według §20. TV pokazuje finał przez 20 sekund. Rewanż zaczyna nową zbiórkę.
+
+### Powrót i przerwanie
+
+- Odświeżenie przywraca grę. Wyjście usuwa osobę i jej odpowiedź, a głosy na nią nie liczą się przy zamknięciu pytania. Prowadzenie przejmuje pierwsza pozostała osoba. Po starcie spadek poniżej 4 osób przerywa grę. Prowadzący lub administrator może ją przerwać. Przerwana gra nie daje punktów.
+- Zbiórka wygasa po 10 minutach bez zmian. Jeśli przez ponad 10 minut od terminu nikt nie odczyta gry ani nie wykona ruchu, gra przepada, z wyjątkiem gotowego wyniku po ostatnim pytaniu. Wynik jest dostępny do następnej zbiórki, najwyżej 30 minut.
+
+## 27. Tajna misja (`tajna-misja`)
+
+Każdy gra na swoim telefonie, a zadania wykonuje wśród gości. Gra działa w tle. „Na salę” chowa zadanie i pozwala usiąść przy stole, przyjąć zaproszenie albo dołączyć do innej gry. Do zadania wraca się przez „Tajna misja” na sali.
+
+### Start i zadania
+
+- Dowolna osoba tworzy grę. Pozostali dołączają dobrowolnie. Dołączenie oznacza gotowość. Prowadzący lub administrator rozdaje zadania przy 5-30 osobach. Można dołączyć również w trakcie.
+- Każdy dostaje trzy różne zadania, po jednym do wglądu. Najpierw serwer rozdaje te, które w tej grze padały najrzadziej. Przytrzymaj kartę, żeby przeczytać zadanie. Gdy je wykonasz, wybierz „Zgłoś wykonanie” i wskaż inną osobę z gry jako świadka.
+- Świadek zobaczy zadanie i może je potwierdzić lub odrzucić. Potwierdzenie daje wykonawcy 2 punkty, odmowa lub brak odpowiedzi do finału daje 0. Od chwili zgłoszenia zadanie jest chronione i od razu dostajesz następne. Świadka można zmienić tylko wtedy, gdy opuścił grę przed odpowiedzią.
+
+### Demaskowanie
+
+- Masz trzy próby na partię. Wybierz inną osobę i wskaż jej bieżące zadanie spośród trzech. Wszyscy zgadujący widzą ten sam zestaw dla danego zadania. Po wybraniu osoby nie można jej zmienić, ale można odłożyć zgadywanie.
+- Próba zużywa się przy wskazaniu zadania. Trafienie daje 1 punkt, pali zadanie i odsłania jego właścicielowi następne. Pudło pozostaje tajne. Nie można ponownie zgadywać tego samego zadania tej osoby.
+- Liczy się kolejność ruchów na serwerze. Jeśli przed wyborem zadanie zostanie zgłoszone, spalone lub jego właściciel odejdzie, próba pozostaje do wykorzystania.
+
+### Wyjście i finał
+
+- W zbiórce można wyjść i dołączyć ponownie. Po starcie „Opuść grę” oznacza utratę własnych zadań i punktów bez powrotu do tej partii. To samo dzieje się po usunięciu z imprezy lub zwolnieniu nicku. Punkty innych osób zostają. Prowadzenie przejmuje pierwsza pozostała osoba.
+- Prowadzący lub administrator może odwołać zbiórkę albo ogłosić finał. Gra kończy się również po spadku poniżej trzech osób lub przy zakończeniu imprezy. Aby obejrzeć zadania, ogłoście finał przed zakończeniem imprezy.
+- Do tabeli wchodzą osoby nadal w grze, które zgłosiły zadanie lub wykorzystały próbę. Potrzeba przynajmniej dwóch takich osób. Wygrywa największa suma punktów, remis daje wspólne miejsce. Punkty Imprezy liczą się raz za partię według §20.
+- W finale uczestnicy mogą sprawdzić zadania, które inni dostali do wykonania. Nie widać, kto odmówił potwierdzenia. Telewizor pokazuje przez 20 sekund do dziesięciu pierwszych wyników, bez treści zadań. „Jeszcze raz” zastępuje finał nową zbiórką.
+
+## 28. Anonimowe wyznania (`anonimowe-wyznania`)
+
+W pokoju i przy stole Imprezy. Gospodarz wybiera tryb: Normalne (domyślny, 24 pytania o drobne wpadki) albo 18+ (60 pytań o seks, związki i alkohol).
+Pule się nie mieszają, a zasady i punkty są te same. Serwer tasuje pytania z wybranej puli bez powtórzeń w partii. W każdej z 6 rund wszyscy mają wspólne 30 s.
+Wyślij razem „Tak” albo „Nie” i przewidywaną liczbę „Tak” od zera do liczby graczy, wliczając siebie. Możesz spasować. Brak ruchu to pas.
+Przy co najmniej trzech odpowiedziach odsłaniamy tylko liczbę „Tak” i liczbę odpowiedzi. Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt.
+Przy mniej niż trzech odpowiedziach nie pokazujemy wyniku i nikt nie punktuje. Pas zawsze daje zero.
+Serwer usuwa odpowiedzi po podliczeniu. Tylko ty widzisz swój typ. Przy jednomyślności można domyślić się odpowiedzi.
+Odsłona trwa 8 s lub do „Dalej” wszystkich. Po ostatniej zostaje wynik rundy i ranking. Najwięcej punktów wygrywa, równe sumy dają wspólne miejsce.
+**Ktoś znika.** Na osobę, która wyszła, nikt nie czeka, a jej oddany głos zostaje. Po powrocie gra od następnej rundy z dawnymi punktami.
+Gdy zostają dwie osoby, partia kończy się z dotychczasowymi punktami: od razu, gdy w rundzie nie zbiorą się już trzy odpowiedzi, a inaczej po jej odsłonie.
+Obserwator widzi pytanie i publiczną odsłonę.
+
+## 29. Ranking Znajomych (`ranking-znajomych`)
+
+Tak jak w §28 obowiązują oba rodzaje stołów, 6 losowych pytań bez powtórzeń, wspólne 30 s, pas po czasie, 8 s odsłony z „Dalej”, wyjścia i ranking końcowy.
+Gospodarz wybiera tryb: Normalne (domyślny, 60 pytań o charaktery i codzienne nawyki) albo 18+ (60 pytań o seks, randki i alkohol). Pule się nie mieszają, a zasady i punkty są te same.
+Wskaż po kolei trzy różne osoby z początkowego składu, możesz wybrać siebie. To jednocześnie głos i prognoza.
+Każde podium daje kolejno 3, 2 i 1 głos. Suma głosów ustala miejsca w pytaniu. Remisy zajmują wspólne miejsce, np. 1, 1, 3.
+Dostajesz 1 pkt za każdą osobę na trafionym miejscu. Przy mniej niż dwóch oddanych podium nie ma punktów ani odsłony głosów.
+Widać tylko wspólne zestawienie oraz własny wybór, obserwator widzi wyłącznie zestawienie.
+
+## 30. 5 sekund (`piec-sekund`)
+
+W pokoju i przy stole Imprezy serwer tasuje kolejkę i zadania bez powtórzeń. Każdy odpowiada trzy razy.
+Gospodarz wybiera tryb: Normalne (domyślny, 48 zadań o codziennych rzeczach) albo 18+ (60 zadań o seksie, randkach i alkoholu). Pule się nie mieszają, a zasady i punkty są te same.
+Mówiący uruchamia turę przyciskiem „Start” albo po 15 s zaczyna się ona sama. Dopiero wtedy wszyscy, także obserwator, widzą zadanie.
+Przez 2 s jest czas na przeczytanie, potem odliczanie rusza samo i przez 5 s wymieniasz na głos trzy różne przykłady. Tylko zegar kończy odpowiedź. Następna osoba w kolejce ma 12 s na zaliczenie (1 pkt) lub odrzucenie (0 pkt).
+Brak oceny oznacza zero. Po ocenie sędzia zostaje mówiącym, poza ostatnią turą. Po świadomym wyjściu pomijamy tury nieobecnego, a ocenę przejmuje kolejna obecna osoba i zatrzymuje ją do końca tury, także gdy nieobecny wróci. Przerwana odpowiedź przepada. Najwięcej punktów wygrywa, remisy mają wspólne miejsce.
+Po partii widać ostatnie zadanie, werdykt i ranking.

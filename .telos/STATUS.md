@@ -1,9 +1,9 @@
 # Status
 <!-- ≤ 40 lines. Maintained by `telos status set <key>=<value>`; never edit by hand.
      Holds pointers only: phase state lives in ROADMAP, task state in the task file. -->
-Phase: 40-bez-konca-partii
+Phase: 46-statystyki
 Task: none
-Next: /telos:plan 40
+Next: 46-01 Owner session on the server
 Blockers: none
 Awaiting user: none
 <!-- Blockers: "NN-MM: reason". Awaiting user: IDs only, e.g. "02:Q-01, 02:D-03" -->
@@ -15,6 +15,6 @@ Awaiting user: none
 
 ## Recent
 <!-- max 3, newest first: "- NN-MM done: one line" -->
-- 38 closed: Mafia for 7-15 at its own party table, a town with shared dawn and verdict reveals, action cards, optional sound, version 2.10.0
-- 41 closed: Bez filtra for 3-6 people, only the judge reads the answers, censor-bar reveals, version 2.9.0
-- 37 closed: Tajniacy for 4-6 in a room and 10 at a party table, spoken clues, paper cards and reveals
+- 45 closed: own character from nine parts, shown in the lobby, party games, hall and TV, version 2.13.0
+- 40 closed: leaving no longer ends a match for 3+ people and the seat waits, version 2.14.0
+- 44 closed: 5 sekund for 2-6, spoken answers against a ball tower clock, two seconds to read, Normalne and 18+ prompts

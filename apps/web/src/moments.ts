@@ -1,7 +1,8 @@
 import { KUBKI_ROUNDS, SLEDZENIE_ROUNDS, W_PAMIECI_ROUNDS, WIEZA_LEVELS } from "@kwadrans/games";
 import { announce } from "./games/mafiaKarty.ts";
 
-export type MomentData = { text: string; playerId: string };
+/** `ms`: komunikat ważniejszy niż chwile z gry, stoi tyle i nie czeka na odstęp od poprzedniego. */
+export type MomentData = { text: string; playerId: string; ms?: number };
 type Nick = (id: string) => string;
 
 /** Czy gracz przeszedł całą grę przeżycia: taki wynik to nie odpadnięcie. */
@@ -115,7 +116,7 @@ export function createMomentStore() {
     },
     show(moment: MomentData) {
       const now = Date.now();
-      if (!canShowMoment(lastAt, now)) return;
+      if (!moment.ms && !canShowMoment(lastAt, now)) return;
       lastAt = now;
       current = { ...moment, id: ++id };
       notify();
@@ -123,7 +124,7 @@ export function createMomentStore() {
       timer = setTimeout(() => {
         current = null;
         notify();
-      }, MOMENT_MS);
+      }, moment.ms ?? MOMENT_MS);
     },
   };
 }

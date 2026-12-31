@@ -1,6 +1,8 @@
+import type { Tile as MissionTile, TvView as MissionTv } from "./tajna-misja.ts";
 import { z } from "zod";
 import { rankPlaces } from "./core.ts";
 import { LOCAL_MAX, MAX_WORDS, scoreTurns, turnsFor } from "./czolko.ts";
+import type { Tile } from "./kto-z-nas.ts";
 import type { Phase } from "./lobby.ts";
 
 /** Impreza: wspólna punktacja wielu stołów (`ZASADY-GIER.md` §20). Stół to zwykły pokój, tu są tylko punkty i kształty danych. */
@@ -177,12 +179,16 @@ export interface PartyRoom {
   elapsedMs: number | null;
   /** Partia na jednym telefonie: nie ma pokoju, więc nie da się do niej wejść, a osoby nie mają kolorów. */
   phone?: true;
+  /** Duży stół: do 15 osób, gra wybierana przy stole. */
+  large?: true;
 }
 
 export interface PartyPerson extends PartyMember {
   admin: boolean;
-  /** Przy stole, na sali albo bez kontaktu. */
-  status: "table" | "hall" | "away";
+  /** Wygląd postaci (`look.ts`). */
+  look?: string;
+  /** Przy stole, w „Kto z nas?”, na sali albo bez kontaktu. */
+  status: "table" | "game" | "hall" | "away";
   table: string | null;
 }
 
@@ -197,6 +203,9 @@ export interface PartyView {
   standings: PartyTableRow[];
   matches: number;
   invites: { id: number; from: string; table: string; gameId: string | null; msLeft: number }[];
+  /** „Kto z nas?”, gra całej sali; null, gdy nikt jej nie założył. */
+  ktoZNas: Tile | null;
+  tajnaMisja: MissionTile | null;
 }
 
 export interface PartyLastResult {
@@ -211,10 +220,12 @@ export interface PartyLastResult {
 /** Wiersz tabeli z miejscem sprzed ostatniej partii, do pokazania awansu. */
 export interface PartyTvRow extends PartyTableRow {
   was: number;
+  look?: string;
 }
 
 /** Ekran TV: tylko do odczytu, dla każdego, kto zna kod. */
 export interface PartyTvView {
+  tajnaMisja?: MissionTv;
   code: string;
   name: string;
   people: number;
@@ -231,7 +242,7 @@ export interface PartySummary {
   name: string;
   /** Null, gdy pyta TV, a nie uczestnik. */
   me: MemberId | null;
-  standings: PartyTableRow[];
+  standings: (PartyTableRow & { look?: string })[];
   titles: PartyTitle[];
   matches: number;
   /** Łączny czas partii. */
@@ -246,8 +257,9 @@ const member = z.number().int().positive();
 
 /** Treść żądań `/api/impreza`; nick czyści dalej `cleanNick`, a prawa sprawdza serwer. */
 export const PARTY_ACTIONS = {
-  create: z.object({ nick: z.string(), name: z.string().trim().max(PARTY_NAME_MAX).optional() }),
-  join: z.object({ nick: z.string() }),
+  // Zepsuty wygląd nie zatrzymuje wejścia, więc sprawdza go dopiero cleanLook.
+  create: z.object({ nick: z.string(), name: z.string().trim().max(PARTY_NAME_MAX).optional(), look: z.unknown().optional() }),
+  join: z.object({ nick: z.string(), look: z.unknown().optional() }),
   admin: z.discriminatedUnion("type", [
     z.object({ type: z.literal("grant"), member }),
     z.object({ type: z.literal("remove"), member }),

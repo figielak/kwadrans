@@ -58,6 +58,9 @@ const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) =
   podrobka: { value: points },
   czolko: { value: points },
   licytacja: { value: points },
+  "anonimowe-wyznania": { value: points },
+  "ranking-znajomych": { value: points },
+  "piec-sekund": { value: points },
   "bez-filtra": { value: points },
   // Bez różnicy: zwycięzca ma zwykle zero kart, więc powtarzałaby tę samą liczbę.
   poprawka: { value: (n) => (n ? plural(n, "karta", "karty", "kart") : "bez kart"), gap: () => "" },

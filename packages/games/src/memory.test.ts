@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createRng } from "./core.ts";
+import { createRng, renameId } from "./core.ts";
 import { memory as game, MODES, type Move, type State, SYMBOLS, type View } from "./memory.ts";
 
 // Testy napisane przed implementacją. Ustalają zasady:
@@ -14,6 +14,7 @@ import { memory as game, MODES, type Move, type State, SYMBOLS, type View } from
 const A = "ania";
 const B = "bartek";
 const C = "celina";
+const D = "darek";
 const rng = createRng(1);
 
 function send(state: State, player: string, move: Move): State {
@@ -320,4 +321,85 @@ describe("stan", () => {
 
 test("P4-030/F4-038: pula zawiera 18 symboli", () => {
   expect(SYMBOLS).toBe(18);
+});
+
+describe("wyjście i powrót", () => {
+  /** Powrót pod nowym id sesji, jak robi to serwer. */
+  const back = (state: State, id: string) => game.rejoin!(renameId(state, id, `${id}-nowe`), `${id}-nowe`);
+
+  test("wyjście w swojej turze oddaje ruch, w cudzej kolejka stoi", () => {
+    const state = game.setup([A, B, C, D], createRng(5), "mala");
+    expect(turnOf(game.leave!(state, A, rng))).toBe(B);
+    expect(turnOf(game.leave!(state, C, rng))).toBe(A);
+  });
+
+  test("wychodzą dwie osoby: kolejka omija obie", () => {
+    let state = game.leave!(game.leave!(game.setup([A, B, C, D], createRng(5), "mala"), B, rng), C, rng);
+    const order = [];
+    for (let i = 0; i < 4; i++) {
+      order.push(turnOf(state));
+      state = miss(state);
+    }
+    expect(order).toEqual([A, D, A, D]);
+  });
+
+  test("powrót w cudzej turze nie przesuwa kolejki, a najbliższa tura jest już własna", () => {
+    let state = game.leave!(game.setup([A, B, C, D], createRng(5), "mala"), B, rng);
+    // Tuż przed swoją turą: rusza A, a B jest następna.
+    state = back(state, B);
+    expect(turnOf(state)).toBe(A);
+    state = miss(state);
+    expect(turnOf(state)).toBe(`${B}-nowe`);
+    // Osoba, która wyszła na ruchu, czeka na następną kolejkę.
+    state = back(game.leave!(state, `${B}-nowe`, rng), `${B}-nowe`);
+    expect(turnOf(state)).toBe(C);
+  });
+
+  test("wyjście i powrót nie zmieniają poprzedniego stanu", () => {
+    const state = game.setup([A, B, C, D], createRng(5), "mala");
+    const copy = structuredClone(state);
+    const left = game.leave!(state, A, rng);
+    const leftCopy = structuredClone(left);
+    game.rejoin!(left, A);
+    expect([state, left]).toEqual([copy, leftCopy]);
+  });
+
+  test("jedna odkryta karta wraca na odwrót i nikt już nie widzi jej symbolu", () => {
+    const state = send(game.setup([A, B, C, D], createRng(5)), A, { card: 3 });
+    expect(view(state, B).faces[3]).toBe(state.cards[3]);
+    const left = game.leave!(state, A, rng);
+    expect(left).toMatchObject({ first: null, miss: null });
+    for (const id of [A, B, ""]) expect(view(left, id).faces.every((face) => face === null)).toBe(true);
+    // Następna osoba zaczyna od pierwszej karty, także od tej samej.
+    expect(send(left, B, { card: 3 }).first).toBe(3);
+  });
+
+  test("odkryta karta osoby na ruchu zostaje, gdy wychodzi ktoś inny", () => {
+    const state = send(game.setup([A, B, C, D], createRng(5)), A, { card: 3 });
+    const left = game.leave!(state, B, rng);
+    expect(left.first).toBe(3);
+    expect(turnOf(left)).toBe(A);
+  });
+
+  test("leży pudło: wyjście jego autora nic nie zmienia, wyjście następnej osoby oddaje ruch, a karty znikają z pierwszym odkryciem", () => {
+    const state = miss(game.setup([A, B, C, D], createRng(5)));
+    const author = game.leave!(state, A, rng);
+    expect(author.miss).toEqual(state.miss);
+    expect(turnOf(author)).toBe(B);
+    const next = game.leave!(state, B, rng);
+    expect(next.miss).toEqual(state.miss);
+    expect(turnOf(next)).toBe(C);
+    const free = next.cards.findIndex((_, i) => !next.miss!.includes(i));
+    const after = send(next, C, { card: free });
+    expect(view(after).faces.flatMap((face, i) => (face === null ? [] : [i]))).toEqual([free]);
+  });
+
+  test("zebrane pary zostają i czekają na powrót", () => {
+    const state = hit(game.setup([A, B, C, D], createRng(5), "mala"));
+    const left = game.leave!(state, A, rng);
+    expect(left.owner).toEqual(state.owner);
+    const again = back(left, A);
+    expect(again.owner.filter((o) => o === `${A}-nowe`)).toHaveLength(2);
+    expect(again.owner).not.toContain(A);
+  });
 });

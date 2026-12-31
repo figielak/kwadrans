@@ -109,10 +109,11 @@ export function winner(t: Tournament, players: PlayerId[]): PlayerId | undefined
 
 /**
  * Zapisuje wynik bieżącej gry (`places` z mini-gry albo null, gdy gra została przerwana) i przechodzi do następnej.
+ * Kto nie ma miejsca (opuścił tę grę), nie dostaje wpisu, ale z wcześniejszymi punktami liczy się w tabeli.
  * Remis na szczycie po ostatniej grze dolosowuje jedną dogrywkę.
  */
 export function advance(t: Tournament, players: PlayerId[], places: Record<PlayerId, number> | null, pool: string[], rng: Rng): Tournament {
-  const next = { ...t, index: t.index + 1, points: [...t.points, places ? gamePoints(places, players) : {}] };
+  const next = { ...t, index: t.index + 1, points: [...t.points, places ? gamePoints(places, players.filter((p) => p in places)) : {}] };
   if (!isDone(next) || next.extra || players.length < 2 || winner(next, players)) return next;
   const allowed = pool.filter((id) => !t.config.skip.includes(id));
   const fresh = allowed.filter((id) => !t.games.includes(id));

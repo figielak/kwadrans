@@ -18,9 +18,10 @@
 ## Co to jest
 
 - **Bez kont i instalacji.** Wpisujesz nick i czteroznakowy kod pokoju. Stronę można dodać do ekranu głównego jako PWA.
-- **Do 6 graczy w pokoju**, kilka pokoi równolegle; kto nie ma miejsca przy stole, ogląda.
-- **Impreza do 30 osób.** Jeden kod, wspólna sala, kilka stołów naraz i jedna tabela punktów, także na telewizorze.
-- **Tryb cichy.** Ciemny motyw, bez dźwięku, wibracje zamiast powiadomień, limit czasu na turę.
+- **Do 6 graczy w pokoju**, kilka pokoi równolegle (limit zależy od gry); kto nie ma miejsca przy stole, ogląda.
+- **Impreza do 30 osób.** Jeden kod, wspólna sala, kilka stołów naraz, w tym duży do 15 osób, i jedna tabela punktów, także na telewizorze.
+- **Własna postać.** Wybierasz fryzurę, twarz i dodatki, a potem widać cię tak w lobby, w grach towarzyskich, na sali i na telewizorze.
+- **Tryb cichy.** Ciemny motyw, domyślnie bez dźwięku (wyjątki: metronom w Rytmie i sygnały w Czółku), wibracje zamiast powiadomień, limit czasu na turę.
 - **Odporność na słabe Wi-Fi.** Stan gry żyje na serwerze, klient łączy się ponownie sam, a po odświeżeniu strony wracasz do partii.
 - **Także w pojedynkę.** Wyzwanie dnia (jedna mini-gra dziennie, ta sama dla wszystkich) i rekordy wszech czasów w każdej mini-grze.
 
@@ -33,11 +34,32 @@
 | **Gomoku** | 2 | pięć w rzędzie na planszy 15×15 |
 | **Chińczyk** | 2-4 | tryb klasyczny i szybki |
 | **Memory** | 2-6 | trzy rozmiary planszy |
+| **Labirynt** | 2-4 | krok albo ścianka na drodze rywala, plansza 9×9 lub 7×7 |
+| **Kropki i kreski** | 2-4 | zamykasz kwadraty, a kto zamknie, rusza jeszcze raz |
 | **Poprawka** | 2-6 | studencka karcianka: dokładasz kartę z tym samym przedmiotem albo symbolem, wygrywa pusta ręka |
 | **Państwa-miasta** | 2-6 | 5 rund, wszyscy piszą naraz, odpowiedzi ocenia głosowanie |
+| **Kalambury** | 2-6 | rysowanie palcem i zgadywanie |
+| **Licytacja na ślepo** | 2-6 | wszyscy naraz kładą zakrytą kartę, a równe się znoszą |
+| **Kapsle** | 2-6 | równoczesne strzały i zderzenia na wspólnym stole |
+| **Minigolf** | 2-6 | ten sam dołek, każdy własną piłką i we własnym tempie |
+| **Wyścig kurczaków** | 2-6 | wspólny tor z przeszkodami, na końcu wali się most |
+| **Podróbka** | 3-6 | jedna osoba dostała inne pytanie i trzeba ją znaleźć |
+| **Czółko** | 3-6 | telefon przy czole, reszta podpowiada |
+| **Bez filtra** | 3-6 | czarny humor na głos, dwie talie dla dorosłych |
+| **Anonimowe wyznania** | 3-6 | zgadujesz, ile osób przyzna się do drobnego grzeszku |
+| **Ranking Znajomych** | 3-6 | układasz podium do pytania o was i porównujesz je z wyborem stołu |
+| **5 sekund** | 2-6 | trzy przykłady na głos, zanim spadną kulki |
+| **Tajniacy** | 4-6, na Imprezie do 10 | dwie drużyny i szefowie, którzy znają klucz do 25 słów |
+| **Mafia** | 7-15, tylko Impreza | ukryte role, noc i głosowania, a telefon zastępuje prowadzącego |
+| **Pod przykrywką** | 4-15, tylko Impreza | większość ma jedno słowo, agenci podobne |
+| **Kto z nas?** | 4-30, tylko Impreza | cała sala głosuje, kto najbardziej pasuje do pytania |
+| **Tajna misja** | 5-30, tylko Impreza | sekretne zadania, które trwają w tle całego wieczoru |
+| **Owocowy słoik** | 1-6 | łączysz jednakowe owoce w coraz większe |
+| **Klocki** | 1-6 | układasz klocki na planszy 7×7 i czyścisz rzędy |
 | **Mini-gry** (30) | 1-6 | krótkie wyzwania na refleks, pamięć, oko i liczenie: Refleks, Sekwencja, Narysuj koło, Mapa, Wieża, Rytm, Sudoku i inne |
 | **Na ryby** | 1 | łowienie z zapisem postępu: album 24 gatunków, trzy łowiska, sprzęt za monety |
 | **Turniej** | 1-6 | seria mini-gier w jednym pokoju ze wspólną tabelą punktów |
+| **Igrzyska** | 2-6 | Kapsle, Minigolf i Wyścig kurczaków po kolei, w krótszych wersjach |
 
 Dokładne zasady każdej gry: [ZASADY-GIER.md](ZASADY-GIER.md).
 
@@ -79,8 +101,8 @@ Owocowy słoik ma własną fizykę kół w `packages/games/src/sloik.ts`: serwer
 Matter.js albo Rapier 2D warto rozważyć dopiero przy innych kształtach niż koła.
 Nowe zależności wymagają zgody. Większe biblioteki graficzne warto ładować dopiero po wybraniu danej gry.
 
-**Postęp i wydajność.** Ekwipunek zachowywany między partiami wymaga osobnego zapisu w SQLite i sposobu rozpoznawania
-właściciela niezależnie od nicku. Obecny zapis pokoju znika po jego zamknięciu. Przed zmianą limitu pamięci kontenera
+**Postęp i wydajność.** Postęp zachowywany między sesjami ma dziś „Na ryby”: osobne tabele w SQLite i losowy klucz urządzenia zamiast nicku.
+Kolejna taka gra może pójść tą samą drogą, bo zapis pokoju znika po jego zamknięciu. Przed zmianą limitu pamięci kontenera
 (`256m`) warto zmierzyć zużycie RAM, czas symulacji i rozmiar wiadomości przy kilku równoległych pokojach na Raspberry Pi.
 
 ## Uruchomienie
@@ -117,6 +139,8 @@ apps/web/src/         frontend: screens/ (platforma), games/ (interfejs każdej 
 | [ZASADY-GIER.md](ZASADY-GIER.md) | dokładne zasady każdej gry |
 | [ZASADY.md](ZASADY.md) | proces dodawania gry, obowiązkowe testy, spójność wyglądu i animacji |
 | [DESIGN.md](DESIGN.md) | styl wizualny: tokeny, wzorcowe sekcje, stany |
+| [PREFERENCJE.md](PREFERENCJE.md) | oceny wyglądu i zabawy zebrane po kolejnych grach |
+| [POMYSLY-NA-GRY.md](POMYSLY-NA-GRY.md) | pomysły na następne gry |
 | [AGENTS.md](AGENTS.md) | instrukcje dla agentów AI |
 
 ## Deploy (Raspberry Pi)

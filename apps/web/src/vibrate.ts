@@ -53,6 +53,8 @@ export const VIBRATE = {
   guessed: 40,
   passed: 15,
   timeUp: 400,
+  /** 5 sekund, telefon mówiącego: koniec czasu, żeby nie musiał patrzeć na zegar. */
+  buzzer: 120,
   /** Mafia, na wszystkich telefonach naraz: dwa uderzenia serca przed imieniem i imię w werdykcie. */
   heart: [18, 130, 30],
   fall: 40,
@@ -76,10 +78,13 @@ export function decisionKey(gameId: string, view: unknown, me: string, waitingFo
   if (!waitingFor.includes(me)) return null;
   if (gameId === "tajniacy") return `${v.nonce}:${v.phase}:${v.phase === "teams" ? 0 : (view as { rev: number }).rev}`;
   // Mafia: każda faza to nowa decyzja u wszystkich żywych naraz, więc wibracja nie zdradza roli; werdykt tylko się czyta.
-  if (gameId === "mafia") return v.phase === "verdict" ? null : `${v.nonce}:${(view as { rev: number }).rev}`;
+  // Pod przykrywką tak samo: ani słowo, ani strona nie zmieniają wibracji.
+  if (gameId === "mafia" || gameId === "pod-przykrywka") return v.phase === "verdict" ? null : `${v.nonce}:${(view as { rev: number }).rev}`;
   // Podróbka: każda faza i runda to nowa decyzja; cudze zatwierdzenie i szkic klucza nie zmieniają, a po moim zatwierdzeniu go nie ma.
   // Wykrycie i nietrafiony głos są wynikiem rundy, nie szkodą od rywala: nie wibrują.
-  if (gameId === "bez-filtra") return `${v.round}:${v.phase}`;
+  // 5 sekund: start odpowiedzi czuje cały stół naraz (robi to ekran gry), więc nie jest osobną decyzją mówiącego.
+  if (gameId === "piec-sekund" && (v.phase === "read" || v.phase === "play")) return null;
+  if (["anonimowe-wyznania", "ranking-znajomych", "piec-sekund", "bez-filtra"].includes(gameId)) return `${v.round}:${v.phase}`;
   if (gameId === "podrobka") return `${v.nonce}:${v.round}:${v.phase}`;
   // Licytacja i Kapsle: każda runda i odsłona to nowa decyzja; cudze zatwierdzenie jej nie zmienia, a po moim i w over klucza nie ma.
   if (gameId === "licytacja" || gameId === "kapsle") return `${v.nonce}:${v.round}:${v.phase}`;

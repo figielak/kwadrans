@@ -1,9 +1,11 @@
-import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play, Trophy } from "@phosphor-icons/react";
-import { GAMES, type HistoryRow, initials, SOLO_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
+import { ArrowLeft, CaretRight, Crown, Fire, PencilSimple, Play, SmileySticker, Trophy } from "@phosphor-icons/react";
+import { GAMES, type HistoryRow, initials, lookOr, SOLO_GAME_IDS, nickKey, type Profile as ProfileData, type RecordRow, standing } from "@kwadrans/games";
 import { useEffect, useState } from "react";
-import { fetchHistory, fetchProfile, fetchRecords } from "../net.ts";
+import { fetchHistory, fetchProfile, fetchRecords, savedLook, saveLook } from "../net.ts";
+import { Bust } from "./Bust.tsx";
 import { Changelog, VERSION } from "./Changelog.tsx";
 import { ICONS } from "./Lobby.tsx";
+import { useLookEditor } from "./LookSheet.tsx";
 import { highlight, historyLine, matchesWord, resultOf, since } from "./profile.ts";
 import { formatBest, plural, ShowAll } from "./Records.tsx";
 import { Screen } from "./ui.tsx";
@@ -59,6 +61,12 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
   const [allRecords, setAllRecords] = useState(false);
   /** „Co nowego” otwarte z profilu: dane i doczytana historia zostają na powrót. */
   const [news, setNews] = useState(false);
+  const [look, setLook] = useState(() => lookOr(savedLook(), nick));
+  // Kolor należy do pokoju, więc tutaj postać jest szara.
+  const [editor, editLook] = useLookEditor(look, "var(--color-fg-muted)", (next) => {
+    saveLook(next);
+    setLook(next);
+  });
 
   useEffect(() => {
     fetchProfile(nick).then(setProfile);
@@ -95,9 +103,15 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
         Wróć
       </button>
       <header className="flex items-center gap-3">
-        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-[28px] font-extrabold" aria-hidden>
-          {initials([shownNick])[0]}
-        </span>
+        {own ? (
+          <span className="flex size-16 shrink-0 items-end justify-center overflow-hidden rounded-full bg-raised">
+            <Bust look={look} color="var(--color-fg-muted)" className="size-14" />
+          </span>
+        ) : (
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-[28px] font-extrabold" aria-hidden>
+            {initials([shownNick])[0]}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <h1 className="screen-title wrap-anywhere">{shownNick}</h1>
           {profile && (
@@ -113,6 +127,14 @@ function ProfileView({ visit, nick, own, dropped, onBack, onEditNick, changelog,
           </button>
         )}
       </header>
+      {editor}
+      {/* Tylko z ekranu głównego: w pokoju postać zmienia się w lobby, żeby reszta od razu ją widziała. */}
+      {onEditNick && (
+        <button type="button" className="btn btn-ghost w-full" onClick={editLook}>
+          <SmileySticker size={20} aria-hidden />
+          Zmień postać
+        </button>
+      )}
 
       {profile === undefined && (
         <p role="status" aria-busy className="text-fg-muted">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
+import { type GameDefinition, type PlayerId, rankPlaces, rankResults, type Rng, shuffle } from "./core.ts";
 
 export const ROUNDS = 15;
 export const HAND = 15;
@@ -36,8 +36,10 @@ export type State = {
   ready: PlayerId[];
   score: Record<PlayerId, number>;
   history: RoundRecord[];
+  /** Osoby, które wyszły w trakcie: nikt nie czeka na ich kartę. Brak pola: nikt nie wyszedł. */
+  gone?: PlayerId[];
 };
-export type View = Omit<State, "prizes" | "choices"> & { prizesLeft: number[]; myCard: number | null };
+export type View = Omit<State, "prizes" | "choices" | "gone"> & { prizesLeft: number[]; myCard: number | null };
 
 const stamp = { nonce: z.number().int().min(0).max(2 ** 32 - 1), round: z.number().int().min(1).max(ROUNDS) };
 const moveSchema = z.discriminatedUnion("type", [
@@ -65,7 +67,15 @@ export function arrange(state: State, order: number[]): State {
   return { ...state, pot: order.slice(0, 1), prizes: order.slice(1) };
 }
 
-function resolve(state: State, plays: Record<PlayerId, number>): State {
+const presentOf = (state: State) => state.players.filter((p) => !state.gone?.includes(p));
+
+/** Ręka po rundzie. Kto był poza grą i nie położył karty, traci losową, więc po powrocie ma ich tyle samo co reszta. */
+function handAfter(hand: number[], played: number | undefined, rng: Rng): number[] {
+  const card = played ?? hand[Math.floor(rng() * hand.length)];
+  return hand.filter((c) => c !== card);
+}
+
+function resolve(state: State, plays: Record<PlayerId, number>, rng: Rng): State {
   const { winner, cancelled } = judge(state.pot, plays);
   const value = sum(state.pot);
   const last = state.round === ROUNDS;
@@ -74,7 +84,7 @@ function resolve(state: State, plays: Record<PlayerId, number>): State {
     ...state,
     phase: last ? "over" : "reveal",
     pot: winner !== null || last ? [] : state.pot,
-    hands: Object.fromEntries(state.players.map((p) => [p, state.hands[p].filter((card) => card !== plays[p])])),
+    hands: Object.fromEntries(state.players.map((p) => [p, handAfter(state.hands[p], plays[p], rng)])),
     choices: {},
     ready: [],
     score: winner === null ? state.score : { ...state.score, [winner]: state.score[winner] + value },
@@ -83,7 +93,7 @@ function resolve(state: State, plays: Record<PlayerId, number>): State {
 }
 
 /** Następna runda; w ostatniej każdy ma jedną kartę, więc rozstrzyga się od razu. */
-function nextRound(state: State): State {
+function nextRound(state: State, rng: Rng): State {
   const s: State = {
     ...state,
     phase: "choose",
@@ -93,7 +103,16 @@ function nextRound(state: State): State {
     choices: {},
     ready: [],
   };
-  return s.round === ROUNDS ? resolve(s, Object.fromEntries(s.players.map((p) => [p, s.hands[p][0]]))) : s;
+  return s.round === ROUNDS ? resolve(s, Object.fromEntries(presentOf(s).map((p) => [p, s.hands[p][0]])), rng) : s;
+}
+
+/** Rusza dalej, gdy nie ma już na kogo czekać: odsłona po kartach obecnych, następna runda po ich „Dalej”. */
+function advance(state: State, rng: Rng): State {
+  const present = presentOf(state);
+  if (!present.length) return state;
+  if (state.phase === "choose" && present.every((p) => Object.hasOwn(state.choices, p))) return resolve(state, state.choices, rng);
+  if (state.phase === "reveal" && present.every((p) => state.ready.includes(p))) return nextRound(state, rng);
+  return state;
 }
 
 export const licytacja: GameDefinition<State, Move> = {
@@ -121,7 +140,7 @@ export const licytacja: GameDefinition<State, Move> = {
   },
 
   validateMove: (state, player, move) => {
-    if (!state.players.includes(player) || !moveSchema.safeParse(move).success) return false;
+    if (!presentOf(state).includes(player) || !moveSchema.safeParse(move).success) return false;
     if (move.nonce !== state.nonce || move.round !== state.round) return false;
     if (move.type === "play") {
       return state.phase === "choose" && !Object.hasOwn(state.choices, player) && state.hands[player].includes(move.card);
@@ -129,13 +148,9 @@ export const licytacja: GameDefinition<State, Move> = {
     return state.phase === "reveal" && !state.ready.includes(player);
   },
 
-  applyMove: (state, player, move) => {
-    if (move.type === "play") {
-      const choices = { ...state.choices, [player]: move.card };
-      return state.players.every((p) => Object.hasOwn(choices, p)) ? resolve(state, choices) : { ...state, choices };
-    }
-    const ready = state.players.filter((p) => p === player || state.ready.includes(p));
-    return ready.length === state.players.length ? nextRound(state) : { ...state, ready };
+  applyMove: (state, player, move, rng) => {
+    if (move.type === "play") return advance({ ...state, choices: { ...state.choices, [player]: move.card } }, rng);
+    return advance({ ...state, ready: state.players.filter((p) => p === player || state.ready.includes(p)) }, rng);
   },
 
   playerView: (state, player): View => ({
@@ -152,11 +167,15 @@ export const licytacja: GameDefinition<State, Move> = {
     myCard: state.phase === "choose" && Object.hasOwn(state.choices, player) ? state.choices[player] : null,
   }),
 
+  // Zatwierdzona karta jest nieodwołalna, więc zostaje w swojej rundzie także po wyjściu.
+  leave: (state, player, rng) => advance({ ...state, gone: [...(state.gone ?? []), player] }, rng),
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
+
   isOver: (state) => (state.phase === "over" ? rankResults(state.players, state.score, compare) : null),
   places: (state) => rankPlaces(state.players, state.score, compare),
   waitingFor: (state) => {
-    if (state.phase === "choose") return state.players.filter((p) => !Object.hasOwn(state.choices, p));
-    if (state.phase === "reveal") return state.players.filter((p) => !state.ready.includes(p));
+    if (state.phase === "choose") return presentOf(state).filter((p) => !Object.hasOwn(state.choices, p));
+    if (state.phase === "reveal") return presentOf(state).filter((p) => !state.ready.includes(p));
     return [];
   },
   turn: (state) => ({

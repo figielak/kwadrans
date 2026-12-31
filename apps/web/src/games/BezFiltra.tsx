@@ -1,4 +1,4 @@
-import { BEZ_FILTRA_ANSWERS, BEZ_FILTRA_ROTATIONS, type BezFiltraMove, type BezFiltraView } from "@kwadrans/games";
+import { BEZ_FILTRA_ANSWERS, BEZ_FILTRA_GAP, BEZ_FILTRA_ROTATIONS, bezFiltraFillGap, type BezFiltraMove, type BezFiltraView } from "@kwadrans/games";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm } from "../screens/motion.ts";
 import { StickyBar } from "../screens/ui.tsx";
@@ -26,11 +26,30 @@ export const beforeVerdict = (view: BezFiltraView): BezFiltraView =>
 /** Im krótszy żart, tym większy; najdłuższe teksty (69 znaków) mieszczą się na 360 px. */
 const heroSize = (text: string) => (text.length <= 18 ? "text-4xl" : text.length <= 42 ? "text-3xl" : "text-2xl");
 
-/** Czarna karta z pytaniem. `hero`: główny element ekranu, inaczej pasek nad odpowiedziami; `tight`: samo pytanie, gdy pod nim musi się zmieścić pięć odpowiedzi. */
-function Prompt({ view, nick, hero = false, tight = false }: { view: BezFiltraView; nick: Props["nick"]; hero?: boolean; tight?: boolean }) {
+/** Zdanie z odpowiedzią w luce albo sama odpowiedź, gdy pytanie nie ma luki. */
+const fullText = (prompt: string, answer: string) => bezFiltraFillGap(prompt, answer)?.join("") ?? answer;
+
+function Full({ prompt, answer }: { prompt: string; answer: string }) {
+  const parts = bezFiltraFillGap(prompt, answer);
+  if (!parts) return answer;
+  return <>{parts[0]}<span className="bf-filled">{parts[1]}</span>{parts[2]}</>;
+}
+
+/** Pytanie, a w zdaniu z luką pusta kreska albo wybrana właśnie karta. */
+function PromptText({ prompt, answer }: { prompt: string; answer?: string }) {
+  if (!prompt.includes(BEZ_FILTRA_GAP)) return prompt;
+  if (answer) return <Full prompt={prompt} answer={answer} />;
+  const [before, after] = prompt.split(BEZ_FILTRA_GAP);
+  // Kropka albo przecinek po luce nie może spaść do nowego wiersza.
+  const mark = after.match(/^[^\s\p{L}\p{N}]*/u)![0];
+  return <>{before}<span className="whitespace-nowrap"><span className="bf-gap"><span className="sr-only">luka</span></span>{mark}</span>{after.slice(mark.length)}</>;
+}
+
+/** Czarna karta z pytaniem. `hero`: główny element ekranu, inaczej pasek nad odpowiedziami; `tight`: samo pytanie, gdy pod nim musi się zmieścić pięć odpowiedzi albo ręka i całe zdanie z luką. */
+function Prompt({ view, nick, answer, hero = false, tight = false }: { view: BezFiltraView; answer?: string; nick: Props["nick"]; hero?: boolean; tight?: boolean }) {
   return (
     <section className={`bf-black flex flex-col justify-between gap-3 px-4 ${tight ? "py-2.5" : "py-3.5"} ${hero ? "min-h-56 -rotate-1" : ""}`} aria-label="Pytanie">
-      <h2 className={`font-extrabold tracking-tight text-balance wrap-break-word ${hero ? `${heroSize(view.prompt)} leading-[1.1]` : tight ? "text-lg leading-tight" : "text-xl leading-tight"}`}>{view.prompt}</h2>
+      <h2 className={`font-extrabold tracking-tight text-balance wrap-break-word ${hero ? `${heroSize(view.prompt)} leading-[1.1]` : tight ? "text-lg leading-tight" : "text-xl leading-tight"}`}><PromptText prompt={view.prompt} answer={answer} /></h2>
       {!tight && <p className="flex items-baseline justify-between gap-3 text-xs font-semibold opacity-70">
         <span className="shrink-0">Runda {view.round} z {view.players.length * BEZ_FILTRA_ROTATIONS}</span>
         <span className="min-w-0 truncate">Sędzia: {nick(view.judge)}</span>
@@ -40,10 +59,10 @@ function Prompt({ view, nick, hero = false, tight = false }: { view: BezFiltraVi
 }
 
 /** Papierowa karta na środku ekranu. `fresh`: czarny pasek cofa się z tekstu wiersz po wierszu. */
-function Answer({ text, fresh = false }: { text: string; fresh?: boolean }) {
+function Answer({ prompt, text, fresh = false }: { prompt: string; text: string; fresh?: boolean }) {
   return (
     <div className="paper-card relative flex min-h-36 rotate-1 items-center px-5 py-5">
-      <p className={`font-extrabold tracking-tight text-balance wrap-break-word leading-[1.1] ${heroSize(text)}`}>{text}</p>
+      <p className={`font-extrabold tracking-tight text-balance wrap-break-word leading-[1.1] ${heroSize(fullText(prompt, text))}`}><Full prompt={prompt} answer={text} /></p>
       {fresh && (
         <span className="absolute inset-2.5 flex flex-col overflow-hidden rounded-pip" aria-hidden>
           {[0, 1, 2].map(row => <span key={row} className="bf-strip flex-1" style={{ animationDelay: `${100 + row * 130}ms` }} />)}
@@ -95,7 +114,7 @@ export function BezFiltraVerdict({ view, nick, color }: Pick<Props, "view" | "ni
       <Prompt view={view} nick={nick} />
       {winner === null ? <Missed /> : (
         <>
-          <p className="paper-card px-4 py-3.5 text-lg leading-tight font-bold wrap-break-word">{answers[0]}</p>
+          <p className="paper-card px-4 py-3.5 text-lg leading-tight font-bold wrap-break-word"><Full prompt={view.prompt} answer={answers[0]} /></p>
           <p className="px-1 text-sm font-semibold"><span style={{ color: color(winner) }}>{nick(winner)}</span> zdobywa punkt</p>
         </>
       )}
@@ -117,7 +136,7 @@ function Submit({ view, me, canMove, nick, color, onMove, dropped }: Props) {
   if (canMove && view.submitted === null) {
     return (
       <>
-        <Prompt view={view} nick={nick} />
+        <Prompt view={view} nick={nick} answer={card ? BEZ_FILTRA_ANSWERS[card] : undefined} tight={view.prompt.includes(BEZ_FILTRA_GAP)} />
         <div className="grid flex-1 grid-cols-2 gap-2.5 pb-1" role="group" aria-label="Twoja ręka">
           {view.hand.map(id => (
             <button
@@ -194,10 +213,10 @@ function Read({ view, me, nick, color, onMove, dropped }: Props) {
     <>
       <Prompt view={view} nick={nick} hero={opened === 0} />
       <div className="flex flex-1 flex-col justify-center gap-4 pb-1">
-        {opened > 0 && <Answer key={opened} text={view.answers[opened - 1]} fresh={opened !== mounted} />}
+        {opened > 0 && <Answer key={opened} prompt={view.prompt} text={view.answers[opened - 1]} fresh={opened !== mounted} />}
         <Table total={total} filled={total} current={opened - 1} done={opened - 1} />
         <p className={opened === 0 ? "text-center text-sm font-semibold text-fg-muted" : "sr-only"} role="status">
-          {opened === 0 ? "Przeczytaj pytanie na głos. Odpowiedzi widzisz tylko ty." : `Karta ${opened} z ${total}`}
+          {opened === 0 ? `Przeczytaj ${view.prompt.includes(BEZ_FILTRA_GAP) ? "zdanie na głos, a w luce zrób pauzę" : "pytanie na głos"}. Odpowiedzi widzisz tylko ty.` : `Karta ${opened} z ${total}`}
         </p>
       </div>
       <Action color={color(me) ?? "var(--color-fg)"} disabled={sent || dropped} onClick={() => {
@@ -284,7 +303,7 @@ function Verdict({ view, me, canMove, nick, color, onMove, dropped, onSecret, li
       <div className="flex flex-1 flex-col justify-center gap-3 pb-1">
         {winner === null ? <Missed /> : (
           <>
-            <Answer text={view.answers[0]} fresh={show} />
+            <Answer prompt={view.prompt} text={view.answers[0]} fresh={show} />
             <div className="flex min-h-20 flex-col items-center justify-center gap-1.5 text-center" role="status">
               {secret ? (
                 <span className="rounded-btn bg-raised px-5 py-3.5" aria-hidden><span className="bf-tape block h-8 w-48" /></span>

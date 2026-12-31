@@ -204,3 +204,24 @@ describe("koniec", () => {
     expect(impreza.endStale(new Set(), T + 9 * idle)).toEqual([]);
   });
 });
+
+it("Tajna misja przeżywa restart z zadaniem i prośbą, zwolnienie nicku odcina nowy telefon od sekretów", () => {
+  const path = file();
+  const { impreza, party } = setup(["Ala", "Ola", "Kuba", "Jan", "Iga"], path);
+  const [host, witness, ...rest] = impreza.members(party);
+  const game = impreza.missions;
+  game.act(party, host, { type: "open" }, T);
+  const { id } = game.view(party, host)!;
+  for (const me of [witness, ...rest]) game.act(party, me, { type: "join", id }, T);
+  game.act(party, host, { type: "start", id }, T);
+  game.act(party, host, { type: "report", id, mission: 0, witness: witness.id }, T);
+  const before = game.view(party, witness)!;
+  expect(before.asks).toHaveLength(1);
+  const restored = openStats(path).impreza;
+  expect(restored.missions.view(party, witness)).toEqual(before);
+  expect(restored.admin(party, host.id, { type: "release", member: witness.id }, T)).toBeNull();
+  joined(restored, party, witness.nick, "inny-telefon");
+  const other = restored.member(party, "inny-telefon")!;
+  expect(restored.missions.view(party, other)).toMatchObject({ mission: null, asks: [], joined: false });
+  expect(restored.missions.view(party, host)?.past[0].lost).toBe(true);
+});

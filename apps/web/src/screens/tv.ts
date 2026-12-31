@@ -1,6 +1,5 @@
-import type { PartyRoom, PartyTvView } from "@kwadrans/games";
+import type { PartyTvView } from "@kwadrans/games";
 import { END_MS } from "../games/mafiaShow.ts";
-import { plural } from "./format.ts";
 import { hoursMinutes } from "./report.ts";
 import { joinNicks, playedName } from "./partySummary.ts";
 
@@ -12,6 +11,10 @@ export interface TvShow {
   id: number;
   title: string;
   sub: string;
+  /** Kto stoi na ekranie; przy remisie wszyscy. */
+  winners: string[];
+  /** Ktoś wygrał, więc leci konfetti; przy remisie nie. */
+  party: boolean;
   leader?: string;
 }
 
@@ -28,9 +31,9 @@ export function showsAfter(before: PartyTvView | null, now: PartyTvView): TvShow
   const shows = now.last.filter((result) => result.id > seen).reverse().map(({ id, gameId, players }): TvShow => {
     const game = playedName(gameId);
     const winners = players.filter((row) => row.place === 1).map((row) => row.nick);
-    if (winners.length === players.length) return { id, title: "Remis", sub: `${game} · ${joinNicks(winners)}` };
-    if (winners.length > 3) return { id, title: game, sub: `Wygrywają ${joinNicks(winners)}` };
-    return { id, title: `${joinNicks(winners)} ${winners.length === 1 ? "wygrywa" : "wygrywają"}`, sub: game };
+    if (winners.length === players.length) return { id, title: "Remis", sub: `${game} · ${joinNicks(winners)}`, winners, party: false };
+    if (winners.length > 3) return { id, title: game, sub: `Wygrywają ${joinNicks(winners)}`, winners, party: true };
+    return { id, title: `${joinNicks(winners)} ${winners.length === 1 ? "wygrywa" : "wygrywają"}`, sub: game, winners, party: true };
   });
   const leader = leaderOf(now);
   // Kilka wyników naraz: nie wiadomo, który zmienił prowadzenie, więc mówi o tym ostatni.
@@ -72,33 +75,27 @@ export function nextShow(state: TvState): TvState {
   return { ...state, queue, leaving: false, board: queue.length ? state.board : state.view };
 }
 
-/** `big` i `row`: obrazek obok opisu; `stack`: obrazek pod nazwą; `text`: bez obrazka; `dense` i `line`: tylko gra i nicki, w dwóch liniach albo w jednej. */
+/** `seats`: ludzie za blatem z tabliczkami; `heads`: ludzie bez tabliczek, nicki pod blatem; `line`: sam blat i nicki. */
 export interface TvLayout {
-  cols: 1 | 2 | 3;
-  tile: "big" | "row" | "stack" | "text" | "dense" | "line";
-  /** Ile wierszy mają „Historia” i „Kto z kim”; przed pierwszą partią to samo miejsce zajmuje kod QR. */
-  rows: number;
+  cols: 1 | 2;
+  tile: "seats" | "heads" | "line";
+  /** W ilu liniach stoją nicki pod blatem. */
+  lines: 1 | 2;
 }
-/** Im więcej stołów, tym mniejsze kafle i krótsza historia; wszystkie stoły zawsze są w kadrze. */
+/** Im więcej stołów, tym mniej z nich widać; wszystkie zawsze są w kadrze. */
 export function tvLayout(tables: number): TvLayout {
-  if (tables === 0) return { cols: 1, tile: "big", rows: 2 };
-  if (tables === 1) return { cols: 1, tile: "big", rows: 5 };
-  if (tables === 2) return { cols: 2, tile: "row", rows: 5 };
-  if (tables === 3) return { cols: 3, tile: "stack", rows: 4 };
-  if (tables === 4) return { cols: 2, tile: "row", rows: 3 };
-  if (tables <= 6) return { cols: 3, tile: "text", rows: 3 };
-  return { cols: 3, tile: tables <= 9 ? "dense" : "line", rows: 2 };
+  if (tables <= 3) return { cols: 1, tile: "seats", lines: 2 };
+  if (tables <= 6) return { cols: 2, tile: "heads", lines: 2 };
+  return { cols: 2, tile: "line", lines: tables <= 8 ? 2 : 1 };
 }
 
-const PAGE = 5;
-/** Do dziesięciu osób cała tabela; przy większej piątka stoi, a pod nią idą strony po pięć osób. */
-export function tvPages<T>(rows: T[]): { fixed: T[]; pages: T[][] } {
-  if (rows.length <= 2 * PAGE) return { fixed: rows, pages: [] };
-  const rest = rows.slice(PAGE);
-  return { fixed: rows.slice(0, PAGE), pages: Array.from({ length: Math.ceil(rest.length / PAGE) }, (_, i) => rest.slice(i * PAGE, (i + 1) * PAGE)) };
+const PODIUM = 3;
+const PAGE = 12;
+/** Podium stoi zawsze (bez osób bez punktów), a reszta idzie pod nim stronami po dwanaście osób. */
+export function tvPages<T extends { points: number }>(rows: T[]): { fixed: T[]; pages: T[][] } {
+  const fixed = rows.slice(0, PODIUM).filter((row) => row.points > 0);
+  const rest = rows.slice(fixed.length);
+  return { fixed, pages: Array.from({ length: Math.ceil(rest.length / PAGE) }, (_, i) => rest.slice(i * PAGE, (i + 1) * PAGE)) };
 }
 
-/** Stan stołu tam, gdzie na zdanie nie ma miejsca. */
-export const shortStatus = ({ phase, free, elapsedMs }: PartyRoom) =>
-  phase === "playing" ? `${Math.floor((elapsedMs ?? 0) / 60_000)} min` : free ? plural(free, "wolne", "wolne", "wolnych") : "komplet";
 export const ago = (ms: number) => (ms < 60_000 ? "przed chwilą" : `${hoursMinutes(Math.floor(ms / 60_000) * 60)} temu`);

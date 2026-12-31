@@ -5,7 +5,9 @@ import {
   POPRAWKA_KOLOKWIUM_DRAW,
   POPRAWKA_MAX_HAND,
   POPRAWKA_SUBJECTS,
+  poprawkaAfter,
   poprawkaFits,
+  poprawkaInGame,
   type PoprawkaEvent,
   type PoprawkaMove,
   type PoprawkaSubject,
@@ -69,11 +71,8 @@ export function cardName(id: number): string {
 export const draftKey = (view: PoprawkaView) => `${view.nonce}:${view.turn}:${view.phase}`;
 export const currentDraft = (stored: Stored, view: PoprawkaView): Draft => (stored.key === draftKey(view) ? stored.draft : {});
 
-/** Następna osoba w bieżącym kierunku. */
-export const nextPlayer = (view: PoprawkaView) => {
-  const n = view.players.length;
-  return view.players[(view.players.indexOf(view.current) + view.dir + n) % n];
-};
+/** Następna osoba w bieżącym kierunku, z pominięciem osób poza grą. */
+export const nextPlayer = (view: PoprawkaView) => poprawkaAfter(view, view.current);
 
 /** Co wolno teraz zrobić z ręką: ekran tylko podpowiada, o legalności decyduje serwer. */
 export function options(view: PoprawkaView, me: string, draft: Draft) {
@@ -83,7 +82,7 @@ export function options(view: PoprawkaView, me: string, draft: Draft) {
   const wanted = view.phase === "drawn" ? (draft.card ?? view.drawn) : draft.card;
   const card = wanted !== undefined && wanted !== null && fitting.includes(wanted) ? wanted : null;
   const wild = card !== null && POPRAWKA_CARDS[card].subject === null;
-  const targets = card !== null && POPRAWKA_CARDS[card].symbol === "przepisywanie" ? poprawkaSwapTargets(view.counts, view.players, me) : [];
+  const targets = card !== null && POPRAWKA_CARDS[card].symbol === "przepisywanie" ? poprawkaSwapTargets(view.counts, poprawkaInGame(view), me) : [];
   return { active, fitting, card, wild, targets };
 }
 
@@ -138,13 +137,14 @@ export function hint(view: PoprawkaView, me: string, draft: Draft, nick: Nick): 
   const name = cardName(card);
   if (subject && view.hand.length === 1) return `${name}: ostatnia karta, wygrywasz`;
   if (symbol === "kolokwium") return `${name}: ${next} dobiera ${POPRAWKA_KOLOKWIUM_DRAW}`;
-  if (symbol === "dziekanka" || (symbol === "zmiana" && view.players.length === 2)) return `${name}: ${next} traci turę`;
+  if (symbol === "dziekanka" || (symbol === "zmiana" && poprawkaInGame(view).length === 2)) return `${name}: ${next} traci turę`;
   if (symbol === "zmiana") return `${name}: gramy w drugą stronę`;
   if (symbol === "termin") return `${name}: grasz jeszcze raz`;
   if (symbol === "warunek") return "Warunek: wybierz przedmiot, dobierzesz 1";
   if (symbol === "sesja") return "Sesja: wybierz przedmiot, reszta dobierze po 1";
   if (symbol === "przepisywanie") {
-    if (!targets.length) return "Przepisywanie: nikt nie ma mniej kart, wybierz sam przedmiot";
+    // Przedmiot bywa już wybrany, gdy jedyna osoba do zamiany właśnie wyszła.
+    if (!targets.length) return `Przepisywanie: nikt nie ma mniej kart, ${draft.subject ? "zmieniasz" : "wybierz"} sam przedmiot`;
     return draft.subject ? "Przepisywanie: z kim zamieniasz się rękami?" : "Przepisywanie: najpierw przedmiot";
   }
   return name;
@@ -195,11 +195,12 @@ function Fan({ count, last }: { count: number; last: boolean }) {
 /** Rywal przy stole: wachlarz, nick i liczba kart; w swojej turze w pigułce swojego koloru. */
 function Seat({ id, at, view, player, hit, asleep }: { id: string; at: Spot; view: PoprawkaView; player: LobbyPlayer | undefined; hit: boolean; asleep: boolean }) {
   const count = view.counts[id];
-  const last = count === 1;
+  const out = !!view.gone?.includes(id);
+  const last = count === 1 && !out;
   const turn = view.current === id;
   return (
     <div data-seat={id} className="absolute w-19 -translate-x-1/2 -translate-y-1/2" style={{ ...place(at), "--pc": player?.color } as CSSProperties}>
-      <div className={`flex flex-col items-center ${asleep ? "opacity-50" : ""} ${hit ? "animate-[poprawka-hit_0.4s_ease-out]" : ""}`} style={hit ? { animationDelay: `${LAND_MS}ms` } : undefined}>
+      <div className={`flex flex-col items-center ${asleep || out ? "opacity-50" : ""} ${hit ? "animate-[poprawka-hit_0.4s_ease-out]" : ""}`} style={hit ? { animationDelay: `${LAND_MS}ms` } : undefined}>
         <span className="relative">
           <Fan count={count} last={last} />
           {/* Na karcie, nie pod nickiem: przy niskim stole stos zasłoniłby napis. */}
@@ -211,9 +212,10 @@ function Seat({ id, at, view, player, hit, asleep }: { id: string; at: Spot; vie
         </span>
         <span className={`relative flex max-w-full items-center gap-1 rounded-full px-1.5 text-xs leading-4.5 ${turn ? "font-bold text-bg" : "bg-surface text-fg"}`} style={turn ? { backgroundColor: player?.color } : undefined}>
           <span className="truncate">{player?.nick ?? "?"}</span>
-          <span className="font-mono tabular-nums">{count}</span>
+          {!out && <span className="font-mono tabular-nums">{count}</span>}
         </span>
       </div>
+      {out && <span className="block text-center text-[11px] leading-4">poza grą</span>}
     </div>
   );
 }
@@ -533,7 +535,8 @@ export function HandControls(props: HandProps) {
 
 /** Koniec: komu co zostało w ręce, od najmniejszej. */
 function Final({ view, players, me, nick, places }: { view: PoprawkaView; players: LobbyPlayer[]; me: string; nick: Nick; places?: Props["places"] }) {
-  const rows = [...view.players].sort((a, b) => view.counts[a] - view.counts[b]);
+  const out = (id: string) => !!view.gone?.includes(id);
+  const rows = [...view.players].sort((a, b) => Number(out(a)) - Number(out(b)) || view.counts[a] - view.counts[b]);
   return (
     <ul className="tile flex flex-col gap-3 p-3">
       {rows.map((id) => (
@@ -541,13 +544,13 @@ function Final({ view, players, me, nick, places }: { view: PoprawkaView; player
           <span className="flex items-center gap-2 text-sm">
             <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">
-              {places ? `${places[id]}. ` : ""}
+              {places?.[id] ? `${places[id]}. ` : ""}
               {nick(id)}
               {id === me && <span className="text-fg-muted"> (ty)</span>}
             </span>
-            <span className="text-fg-muted">{view.counts[id] ? cards(view.counts[id]) : "bez kart"}</span>
+            <span className="text-fg-muted">{out(id) ? "poza grą" : view.counts[id] ? cards(view.counts[id]) : "bez kart"}</span>
           </span>
-          {!!view.hands?.[id].length && (
+          {!!view.hands?.[id]?.length && (
             <span className="grid grid-cols-6 gap-1.5">
               {[...view.hands[id]].sort((a, b) => a - b).map((card) => (
                 <span key={card} data-left={card} role="img" aria-label={cardName(card)} className="paper-card flex h-13 items-center justify-center">

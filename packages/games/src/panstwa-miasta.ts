@@ -36,21 +36,27 @@ export interface State {
   /** Punkty ostatniej rundy, po kategorii. */
   roundScores: Record<PlayerId, number[]>;
   totals: Record<PlayerId, number>;
+  /** Kto wyszedł z partii: nikt na niego nie czeka. Odpowiedzi i głos z bieżącej rundy zostają. */
+  gone?: PlayerId[];
 }
 
 export type View = State;
 
 const SECONDS = { write: 90, stop: 7, vote: 45, summary: 20 };
 const EMPTY = CATEGORIES.map(() => "");
+const present = (s: State) => s.players.filter((p) => !s.gone?.includes(p));
 
 /** Niepusta i na właściwą literę (Ł to inna litera niż L). */
 export const fits = (letter: string, answer: string) => answer.trim().slice(0, 1).toLocaleUpperCase("pl") === letter;
 
 function score(state: State): Record<PlayerId, number[]> {
-  const { players, answers, votes } = state;
+  const { players, votes } = state;
   const letter = state.letters[state.round];
-  const flags = (p: PlayerId, c: number) => players.filter((v) => votes[v].some((x) => x.player === p && x.category === c)).length;
-  const valid = (p: PlayerId, c: number) => fits(letter, answers[p][c]) && flags(p, c) <= (players.length - 1) / 2;
+  // Kto wyszedł, zanim cokolwiek napisał, nie ma wpisu, a kto wyszedł bez głosu, nie podnosi progu większości.
+  const answers = Object.fromEntries(players.map((p) => [p, state.answers[p] ?? EMPTY]));
+  const voters = players.filter((p) => p in votes);
+  const flags = (p: PlayerId, c: number) => voters.filter((v) => votes[v].some((x) => x.player === p && x.category === c)).length;
+  const valid = (p: PlayerId, c: number) => fits(letter, answers[p][c]) && flags(p, c) <= voters.filter((v) => v !== p).length / 2;
   const scores = Object.fromEntries(players.map((p) => [p, CATEGORIES.map(() => 0)]));
   CATEGORIES.forEach((_, c) => {
     const ok = players.filter((p) => valid(p, c));
@@ -64,6 +70,19 @@ function score(state: State): Record<PlayerId, number[]> {
 
 function newRound(state: State, round: number): State {
   return { ...state, round, phase: "write", answers: {}, done: [], stop: null, votes: {}, ready: [] };
+}
+
+/** Następna faza, gdy bieżącą skończyli wszyscy obecni. */
+function settle(s: State): State {
+  const all = (list: PlayerId[]) => present(s).every((p) => list.includes(p));
+  if (s.phase === "write" && all(s.done)) return { ...s, phase: "vote", stop: null };
+  if (s.phase === "vote" && all(Object.keys(s.votes))) {
+    const roundScores = score(s);
+    const totals = Object.fromEntries(s.players.map((p) => [p, s.totals[p] + roundScores[p].reduce((a, b) => a + b, 0)]));
+    return { ...s, roundScores, totals, phase: s.round === ROUNDS - 1 ? "over" : "summary" };
+  }
+  if (s.phase === "summary" && all(s.ready)) return newRound(s, s.round + 1);
+  return s;
 }
 
 export const panstwaMiasta: GameDefinition<State, Move> = {
@@ -88,7 +107,7 @@ export const panstwaMiasta: GameDefinition<State, Move> = {
   },
 
   validateMove: (state, player, move) => {
-    if (!state.players.includes(player)) return false;
+    if (!present(state).includes(player)) return false;
     switch (move.type) {
       case "write":
         return state.phase === "write" && !state.done.includes(player);
@@ -110,23 +129,18 @@ export const panstwaMiasta: GameDefinition<State, Move> = {
         if (!move.done) return s;
         s.done = [...s.done, player];
         s.stop ??= player;
-        // Kto nic nie wysłał, nie ma też wpisu w answers.
-        if (s.done.length === s.players.length) return { ...s, phase: "vote", stop: null };
-        return s;
+        return settle(s);
       }
-      case "vote": {
-        const s = { ...state, votes: { ...state.votes, [player]: move.rejected } };
-        if (Object.keys(s.votes).length < s.players.length) return s;
-        const roundScores = score(s);
-        const totals = Object.fromEntries(s.players.map((p) => [p, s.totals[p] + roundScores[p].reduce((a, b) => a + b, 0)]));
-        return { ...s, roundScores, totals, phase: s.round === ROUNDS - 1 ? "over" : "summary" };
-      }
-      case "next": {
-        const ready = [...state.ready, player];
-        return ready.length === state.players.length ? newRound(state, state.round + 1) : { ...state, ready };
-      }
+      case "vote":
+        return settle({ ...state, votes: { ...state.votes, [player]: move.rejected } });
+      case "next":
+        return settle({ ...state, ready: [...state.ready, player] });
     }
   },
+
+  // Szkic zostaje w `answers`, ale kartki nikt nie oddaje, więc wyjście nie daje STOP.
+  leave: (state, player) => settle({ ...state, gone: [...(state.gone ?? []), player] }),
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
 
   // W pisaniu każdy widzi tylko swój szkic, w głosowaniu tylko swój głos; potem wszystko jest jawne.
   // Litery przyszłych rund są puste (długość tablicy to dalej liczba rund), żeby nie dało się przygotować odpowiedzi.
@@ -142,15 +156,16 @@ export const panstwaMiasta: GameDefinition<State, Move> = {
   places: (state) => rankPlaces(state.players, state.totals, (a, b) => b - a),
 
   waitingFor: (state) => {
-    const not = (list: PlayerId[]) => state.players.filter((p) => !list.includes(p));
+    const not = (list: PlayerId[]) => present(state).filter((p) => !list.includes(p));
     if (state.phase === "write") return not(state.done);
     if (state.phase === "vote") return not(Object.keys(state.votes));
     if (state.phase === "summary") return not(state.ready);
     return [];
   },
 
+  // Bez id w kluczu: kto dał STOP i wrócił po wyjściu, ma nowe id, a licznik biegnie dalej.
   turn: (state) => ({
-    key: `${state.phase}:${state.round}:${state.stop ?? ""}`,
+    key: `${state.phase}:${state.round}:${state.stop ? "stop" : ""}`,
     seconds: state.phase === "write" ? (state.stop ? SECONDS.stop : SECONDS.write) : state.phase === "over" ? 0 : SECONDS[state.phase],
   }),
 

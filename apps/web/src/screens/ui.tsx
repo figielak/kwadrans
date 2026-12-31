@@ -280,6 +280,8 @@ export interface GameDot {
   /** Jeszcze czyta zasady. */
   reading: boolean;
   connected: boolean;
+  /** Wyszedł z trwającej partii: przygaszony. */
+  left?: boolean;
   /** Stan słownie, do `aria-label`. */
   status?: string;
   /** Na żywo w grach na punkty: dekoracja, wynik liczy serwer. */
@@ -301,7 +303,7 @@ export function GameDots({ dots, square, open, onToggle, compact = false }: { do
           role="img"
           aria-label={`${d.nick}${d.me ? " (ty)" : ""}${d.status ? `, ${d.status}` : ""}${d.badge ? `, ${square ? "punkty w turnieju" : "punkty wieczoru"}: ${d.badge}` : ""}${d.score !== undefined ? `, wynik: ${d.score}` : ""}`}
           // Rozłączony ma przerywany obrys zamiast pierścienia: samo przygaszenie znaczy „czyta zasady”.
-          className={`relative grid size-9 place-items-center rounded-full ${d.connected ? "" : "border border-dashed border-fg-muted"}`}
+          className={`relative grid size-9 place-items-center rounded-full ${d.connected ? "" : "border border-dashed border-fg-muted"} ${d.left ? "opacity-50" : ""}`}
           style={d.connected ? { background: `conic-gradient(${d.color} ${d.fraction * 100}%, var(--color-line) 0)` } : undefined}
         >
           <span key={d.hop} className={`grid size-8 place-items-center rounded-full bg-bg ${d.hop ? "animate-[dot-hop_0.35s_ease-out]" : ""}`} aria-hidden>
@@ -512,7 +514,7 @@ export function Moment({ store, color }: { store: MomentStore; color: (id: strin
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--top)-0.75rem)] z-50 flex justify-center px-4" role="status">
       {moment && (
-        <span key={moment.id} className="animate-[moment-in_1.2s_ease-out_forwards] rounded-icon bg-raised px-4 py-1.5 text-sm font-semibold" style={{ color: color(moment.playerId) }}>
+        <span key={moment.id} className="animate-[moment-in_1.2s_ease-out_forwards] rounded-icon bg-raised px-4 py-1.5 text-sm font-semibold" style={{ color: color(moment.playerId), animationDuration: moment.ms ? `${moment.ms}ms` : undefined }}>
           {moment.text}
         </span>
       )}

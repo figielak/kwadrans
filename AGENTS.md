@@ -13,6 +13,7 @@ serwer Colyseus (Node 24), frontend Vite + React, zasady gier jako czyste funkcj
 | `ZASADY-GIER.md` | dokładne zasady każdej gry | przed zmianą gry (jej sekcja) |
 | `ZASADY.md` | proces dodawania gry, obowiązkowe testy, spójność zasad, wyglądu, animacji i wibracji | przed nową grą albo zmianą ekranu gry |
 | `DESIGN.md` | styl wizualny: tokeny, wzorcowe sekcje, stany (przy sprzeczności wygrywa `ZASADY.md`) | przed zmianą wyglądu |
+| `PREFERENCJE.md` | co się użytkownikowi podoba, a co nie (materiał na przyszły skill) | przed projektowaniem ekranu gry (skrót) |
 | `README.md` | dev i deploy | przy pracy z infrastrukturą |
 
 Te pliki są źródłem prawdy. Nie powielaj ich treści tutaj; po zmianie zasad lub architektury popraw właściwy plik.
@@ -44,6 +45,8 @@ Przed zgłoszeniem zmiany jako gotowej: `pnpm typecheck && pnpm test` bez błęd
 - Zmiana zasad gry = aktualizacja `ZASADY-GIER.md` w tym samym zadaniu; `KONCEPT.md` tylko przy zmianie katalogu gier albo reguł platformy.
   Zmiana zasad gry głównej poprawia też jej kartę „Jak grać” w `apps/web/src/screens/howToPlay.ts`.
 - Przed publikacją na `master` zmian widocznych dla graczy dodaj jeden wpis na początku `CHANGELOG` w `apps/web/src/screens/Changelog.tsx`, opisujący całość językiem gracza: nowy numer (same poprawki: trzecia liczba, nowość: druga), data i krótki `title` z tematem, najlepiej nazwą gry. Publikacja bez widocznych zmian nie zmienia numeru.
+- Po nowej grze albo większej zmianie wyglądu sam zadaj użytkownikowi 2-4 krótkie pytania o konkretne szczegóły (co się podoba, co przeszkadza, czego mógł nie zauważyć), bez czekania na przypomnienie.
+  Odpowiedzi i każdą inną ocenę wyglądu od razu dopisz do `PREFERENCJE.md`. Przy drobnych poprawkach nie pytaj.
 - Commity po angielsku, Conventional Commits (format niżej). Commit i push tylko na prośbę użytkownika.
 - Push na `master` buduje i publikuje obraz produkcyjny, więc pracuj na gałęzi.
 

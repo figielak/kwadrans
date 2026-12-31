@@ -51,6 +51,8 @@ Nagłówek pliku to komentarz z listą zasad, które testy ustalają (wzór: `st
 
 ### Testy obowiązkowe w każdej grze
 
+- W grach na co najmniej trzy osoby sprawdź rozłączenie i świadome wyjście w każdej fazie, dalszą grę bez czekania na tę osobę, powrót do zachowanych kart i punktów, wynik bez osoby, która nie wróciła, oraz walkower po wyjściu przedostatniej osoby.
+
 - **Definicja**: `minPlayers`, `maxPlayers`, `turnSeconds` albo `turn()`; świeża gra nie jest skończona.
 - **Setup**: stan początkowy, kto zaczyna (`waitingFor`), dwa różne seedy dają różne losowania, ten sam seed to samo.
 - **Walidacja**, każdy przypadek osobno:
@@ -96,7 +98,7 @@ Te rzeczy działają tak samo w każdej grze. Odstępstwo wymaga wpisu w `ZASADY
   bez `places` mini-gra nie przejdzie testu kontraktu, bo turniej liczy z niego punkty.
   Świadomy remis po osiągnięciu kompletu jest dopuszczalny: zasady gry opisują powód, a wspólny komparator zachowuje
   ten sam remis w wyniku i miejscach. Sam osiągalny sufit nie wymusza nowego `tie`, pomiaru szybkości ani dodatkowych rund.
-- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama. W Tajniakach zaczyna drużyna z dziewięcioma hasłami, którą wyznacza klucz.
+- **Kto zaczyna**: pierwszy z `players`. Kolejność miejsc rotuje platforma przy rewanżu, gra nie losuje startu sama. W Tajniakach zaczyna drużyna z dziewięcioma hasłami, którą wyznacza klucz, a w Pod przykrywką losowa osoba, ale nigdy Pusty (`ZASADY-GIER.md` §25).
 - **Losowość tylko z `rng`** przekazanego do `setup` i `applyMove`. Żadnego `Math.random` ani `Date.now` w zasadach.
   Losowość czysto klienckiej dekoracji lub wyboru gry nie ustala wyzwania, punktacji ani stanu zasad i nie podlega tej regule.
 - **Stan to zwykły obiekt** dający się zapisać do JSON, a `applyMove` zwraca nowy.
@@ -152,8 +154,9 @@ Ekran gry to jeden plik `apps/web/src/games/<Gra>.tsx`. Dostaje `view`, `me`, `p
   czekając na kilka osób w zwiniętym nagłówku krótko „Jeszcze 5 osób” z `waitingTitle`, a kto, mówią kropki; ikony zostają w pierwszej linii), pasek czasu w kolorze gracza z ruchem, lista graczy z liczbą wygranych partii (puchar i podpis „wygrane” przed liczbą; po partii z bohaterem pigułek nie ma, bo powtarzałyby jego wiersze),
   w aktywnej partii zamiast pigułek rząd kropek przy liczniku (`GameDots` w ui.tsx): inicjał z `initials`,
   w mini-grach pierścień postępu z ruchu `progress` (pełny po oddaniu wyniku), w grach po kolei pełny pierścień u gracza z ruchem,
-  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach, Licytacji i Poprawce (liczba kart) w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
+  przygaszenie u czytającego zasady, przerywany obrys u rozłączonego, u osoby, która wyszła z partii, ten sam obrys z przygaszeniem na końcu rzędu („poza grą”), kreska pod własną kropką (zawsze pierwszą), odznaka z wygranymi (w turnieju prostokątna, z punktami; zera nie widać; w Kropkach i kreskach, Kapslach, Licytacji i Poprawce (liczba kart) w trakcie partii wynik gry zamiast osobnego rzędu wyników, `SCORE_ON_DOTS`);
   dotknięcie kropek rozwija pigułki z nickami i dokładnym postępem. W grze solo kropek nie ma.
+  Nick i kolor gracza plansza bierze z `players` przekazanego przez `Game.tsx` (`peopleOf` w `left.ts`): są tam też osoby, które wyszły. Wyjście i powrót ogłasza krótki komunikat, raz i nigdy po odświeżeniu.
   „Oglądasz”, komunikat o rozłączeniu, przyciski „Inna gra” i wypełniony „Rewanż” obok siebie (prośba rywala stoi w „Rewanżu”) oraz małe „Do lobby” pod nimi (tylko gospodarz); oglądający gość ma w tacy notkę „Oglądasz. Gracze decydują, co dalej”. To wszystko daje `screens/Game.tsx`.
 - Wynik po partii z ludźmi: `ResultHero` (ui.tsx) z `heroResult` (`screens/results.ts`), liczony wyłącznie ze stanu. Tytuł to największy tekst ekranu, pod nim miejsca, nicki,
   jedna liczba z `record` i różnica do osoby wyżej (bez liczby w grach bez `record`, po wyniku nieskończonym i w walkowerze; bez różnicy przy remisie). Wynik gry (pary, pionki w domu, kwadraty, punkty) stoi tylko w wierszu bohatera. U mnie różnica jest nazwana („Do miejsca wyżej · 1 pkt”), u innych to strzałka. Od drugiej partii jedna karta „Wieczór”: linia o mnie (`eveningLine` w `results.ts`: „Prowadzisz w wieczorze o 2 pkt”, „Do lidera wieczoru: 3 pkt”) i tabela.
@@ -273,9 +276,18 @@ animacja tylko go dogania na ekranie.
   |---|---|---|
   | `bf-uncensor` | Bez filtra: czarny pasek cofa się z odpowiedzi wiersz po wierszu (opóźnienia 100, 230 i 360 ms), u sędziego przy każdej karcie, u wszystkich przy werdykcie; karta zastana po odświeżeniu stoi odkryta | `0.32s` |
   | `bf-deal` | Bez filtra: zagrana karta kładzie się na stole, u słuchających podchodzi następna ocenzurowana karta | `0.35s` |
-  | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora) | `0.5s` |
-  | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, premia za podpowiedzi w Czółku, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
-  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
+  | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora); Pod przykrywką i 5 sekund: kolor mówiącego zalewa jego telefon | `0.5s` |
+  | `pp-unmask` | Pod przykrywką, werdykt: okulary zsuwają się z twarzy osoby, która odpadła, 0,8 s po jej imieniu; agent zamiast tego dostaje kapelusz (`mafia-name`); po odświeżeniu i przy `prefers-reduced-motion` widać od razu twarz | `0.4s` |
+  | `wyz-hand` | Anonimowe wyznania: jednakowa postać podnosi rękę, od razu przy typowaniu, a w odsłonie po 0,6 s ciszy co 0,16 s, zawsze od lewej, na końcu liczba (`row-in`); „Dalej” działa od początku, każdy telefon drga tak samo (`place`) na każdą rękę; po odświeżeniu i przy `prefers-reduced-motion` wynik stoi od razu | `0.35s` |
+  | `rz-hop` | Ranking Znajomych: postać wskakuje na stopień podium i ugina się przy lądowaniu; przy wyborze od razu po dotknięciu, w odsłonie od najniższego stopnia do pierwszego co 0,45 s, razem ze stopniem (`bar-grow`), a przed pierwszym miejscem 0,7 s przerwy (`rz-seek`). Na końcu korona (`rz-crown`), konfetti samodzielnego zwycięzcy, reszta stołu, trafienia i punkty (`row-in`); wszystkie telefony barwią się jego kolorem (`bf-flood`, 14%), a jego własny mocniej (30%). „Dalej” działa od początku; po odświeżeniu i przy `prefers-reduced-motion` podium stoi od razu | `0.45s` |
+  | `rz-curtain` | Ranking Znajomych: kurtyna rozsuwa się tylko na początku odsłony, nie co rundę (męczyła wzrok); „Dalej” działa od razu | `0.6s` |
+  | `rz-seek` | Ranking Znajomych: reflektor waha się i szuka zwycięzcy tuż przed pierwszym miejscem; przy wyborze snop przejeżdża na następne wolne miejsce (`transition`, 0,32 s) | `0.7s` |
+  | `rz-crown` | Ranking Znajomych: korona spada na głowę każdej osoby z pierwszego miejsca | `0.4s` |
+  | `ps-panic` | 5 sekund: w ostatnich 2 s mówiąca postać trzęsie się, ma wytrzeszczone oczy i krople potu; wieżyczka i cyfra stoją | `0.2s` |
+  | `ps-flip` | 5 sekund: 2 s po „Start”, po przeczytaniu zadania, wieżyczka obraca się do góry dnem, a kulki ruszają w dół; tylko na żywo | `0.45s` |
+  | `ps-droop` | 5 sekund, werdykt na ekranie następnej tury: postać bez punktu opuszcza głowę i wraca, zaliczona podskakuje (`rz-hop`), obie po 0,2 s; podczas odpowiedzi do ostatnich 2 s rusza się tylko zegar (wieżyczka z kulkami, `PiecSekundWiezyczka.tsx`: pętla klatek z czasu serwera, ostatnia kulka ląduje z końcem czasu, przy `prefers-reduced-motion` kulki przeskakują z góry na dół bez toczenia), a cyfra tyka (`mafia-tick`) w ostatnich 3 s; po odświeżeniu stoi od razu | `0.9s` |
+  | `stone-pop` | gość wchodzi na salę imprezy, a żarówki girlandy zapalają się raz od lewej (co 12 ms, razem 0,6 s), gdy ktoś dojdzie albo skończy się partia; coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, premia za podpowiedzi w Czółku, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
+  | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; Pod przykrywką: nagłówek nowego kroku, strona osoby, która odpadła (po 0,9 s), w wyniku słowa i role co 0,3 s; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
   | `chair-in` | sala imprezy: zajęte krzesło dosuwa się do stołu od zewnątrz, gdy ktoś właśnie usiadł; zastani goście i przesiadka po czyimś wyjściu bez animacji | `0.22s` |
   | `klocki-clear` | Klocki: pole pełnego rzędu albo kolumny błyska i znika, falą od klocka (do 0,2 s opóźnienia); następny klocek można łapać od razu | `0.4s` |
   | `simon-tap` | Sekwencja: znak na dotkniętym polu odbija się pod palcem, od nowa przy każdym dotknięciu; tak samo przedmiot na półce w Zakupach (pierścień zaznaczenia jest od razu) | `0.2s` |
@@ -297,10 +309,10 @@ animacja tylko go dogania na ekranie.
   | `kapsle-x` | ruch kapsla w poziomie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-y` |
   | `kapsle-y` | ruch kapsla w pionie według próbek serwera | prawdziwy czas ruchu, najwyżej 3 s, jak `kapsle-x` |
   | `kapsle-aim` | strzałki wszystkich graczy stoją przed ruchem kapsli i gasną | `0.4s` |
-  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; w wyniku zwycięska strona i na końcu mafia; odświeżenie jej nie powtarza | `0.5s` |
+  | `mafia-name` | Mafia, odsłona świtu i werdyktu: imię osoby, która odpadła, albo „Wszyscy przeżyli” uderza po pauzie, u wszystkich naraz; w wyniku zwycięska strona i na końcu mafia; odświeżenie jej nie powtarza; Pod przykrywką: kapelusz agenta | `0.5s` |
   | `mafia-smoke` | Mafia: dym z komina domu, w którym na oczach stołu zgasło światło; trzy obłoki co 130 ms, zastany pusty dom nie dymi | `1.2s` |
   | `mafia-tick` | Mafia: ostatnie 10 s rozmowy, każda sekunda uderza na wielkim zegarze | `0.3s` |
-  | `mafia-peek` | Mafia: karta z rolą wysuwa się spod kciuka, w każdej roli tak samo | `0.16s` |
+  | `mafia-peek` | Mafia: karta z rolą wysuwa się spod kciuka, w każdej roli tak samo; w Pod przykrywką karta ze słowem | `0.16s` |
   | `spy-cover` | Tajniacy: karta agenta spada na właśnie odkryte hasło, u wszystkich naraz; zastane odkrycia leżą od razu. W wyniku tak samo na hasło, które rozstrzygnęło, po 0,45 s ciszy | `0.4s` |
   | `spy-flood` | Tajniacy, wynik na moich oczach: kolor zwycięzców rozlewa się od karty, która rozstrzygnęła, po jej uderzeniu; po odświeżeniu i przy `prefers-reduced-motion` stoi od razu | `0.45s` |
   | `poprawka-land` | Poprawka: zagrana karta leci z miejsca grającego, uderza w stos i osiada | `0.4s` |
@@ -324,7 +336,7 @@ animacja tylko go dogania na ekranie.
   | `kapsle-jolt` | stół (sam SVG, nie ekran) drga o około 2,5 px: najmocniejsze zderzenie rundy powyżej progu i pierwsze wypadnięcie, razem najwyżej dwa razy; pole Balonu, gdy balon pęka | `0.18s` |
   | `kapsle-out` | kapsel wylatuje przez lukę i gaśnie | `0.35s` |
   | `dice-tumble` | rzut kośćmi, pętla na czas pokazu rzutu | `0.3s` |
-  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania albo grę, której kafla gość nie widział, ogłoszenie wyniku na ekranie TV imprezy (tło wchodzi i całość gaśnie przez 200 ms) | `0.35s` |
+  | `card-in` | karta lub okno na środku ekranu (Karta Dziekanatu, oferty, podsumowanie), karta gry u gościa, gdy gospodarz wybierze w trakcie przeglądania albo grę, której kafla gość nie widział, w Pod przykrywką werdykt i nowa osoba mówiąca | `0.35s` |
   | `float-up` | zmiana liczby (kwota, „+1”, punkty Balonu) | `1.6s` |
   | `float-still` | zamiennik `float-up` przy `prefers-reduced-motion`: bez ruchu, gaśnie | `1.6s` |
   | `set-glow` | świeże osiągnięcie: komplet wielu różnych pól (grupa w Kampus Tour), „Rekord gry!”; para Memory to `stone-pop`, 4 powtórzenia | `0.9s` |
@@ -362,12 +374,14 @@ animacja tylko go dogania na ekranie.
   | `moment-in` | wspólny komunikat `Moment` o ważnej chwili (para, zatopienie, zbicie, komplet, odpadnięcie, wypadnięcie kapsla, zmiana prowadzenia); przy `prefers-reduced-motion` stoi bez ruchu | `1.2s` |
   | `reaction-float` | duża emotka (64 px) z nickiem nadawcy wskakuje nad dołem planszy, unosi się i gaśnie, bez dotyku; przy `prefers-reduced-motion` stoi bez ruchu | `2.5s` |
   | `reaction-burst` | wspólny śmiech: ta sama emotka od co najmniej dwóch osób w 3 s wybucha raz na całym ekranie; przy `prefers-reduced-motion` stoi bez ruchu | `1.3s` |
-  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość | `0.35s` |
+  | `dot-hop` | kropka gracza podskakuje, gdy wysyła reakcję; liczba „Szukaj” w Tabeli Schultego po pomyłce; awatar gościa, gdy zgłasza gotowość; postać w lustrze edytora po zmianie | `0.35s` |
   | `shake` | ruch zignorowany bez kary: potrząśnięcie bez koloru (Środek, Nożyczki, muśnięcie w Przytrzymaj); pola kodu pokoju i kodu karty wędkarskiej po błędzie; plansza Dziesiątek razem z `tile-miss` | `0.3s` |
   | `bar-grow` | wykres pomyłek po Policz kropki i Kącie rośnie runda po rundzie (co 50 ms), a wykres tempa po Dziesiątkach para po parze i po Liczeniu działanie po działaniu; w Refleksie nowy słupek rundy po trafieniu; słupek podium w podsumowaniu wieczoru rośnie od dołu, kolejno od ostatniego miejsca co 120 ms, raz przy wejściu; na końcu imię mistrza wskakuje przez `stone-pop` | `0.6s` |
   | `bar-crown` | słupek mistrza wieczoru i imprezy dorasta ostatni, przerasta o włos i osiada | `0.6s` |
   | `medal-slam` | medal mistrza wieczoru i imprezy wbija się z góry z błyskiem jego koloru, gdy jego słupek dorasta; przy uderzeniu konfetti i u mistrza wibracja nagrody. Finał imprezy gra raz na telefon, przy ponownym otwarciu wszystko stoi | `0.6s` |
   | `winner-in` | odsłona wyników w 3+ osoby: wiersz zwycięzcy wpada ostatni, po 0,3 s dodatkowej ciszy; mistrz imprezy w podsumowaniu na TV, gdy jego słupek już stoi; zwycięzca Czółka na jednym telefonie; „Dobrze!” po zgadniętym haśle w Czółku (krócej) | `0.45s`, `0.2s` |
+  | `tv-jump` | ekran TV imprezy: zwycięzca partii wskakuje spod dolnej krawędzi w światło reflektora, kilku po kolei co 90 ms | `0.7s` |
+  | `tv-hop` | ekran TV imprezy: postać po awansie podskakuje, gdy dojedzie już na nowe miejsce | `0.6s` |
   | `sheet-rise` | okno potwierdzenia wjeżdża od dołu (`Sheet`, klasa `.sheet`) | `0.24s` |
   | `toast-in` | toast u góry ekranu (`Toast`): wjeżdża, stoi i gaśnie; przy `prefers-reduced-motion` stoi bez ruchu | `2s` |
 
@@ -482,12 +496,17 @@ animacja tylko go dogania na ekranie.
   | Na ryby: kupiony sprzęt; od 2 000 monet | 30; [30, 50, 60] |
   | Na ryby: rzadka albo legendarna ryba rozbłyska w odsłonie, odsłona najlepszego poziomu sprzętu | [30, 50, 30, 50, 60] |
   | Na ryby: nowy gatunek pojawia się w albumie, raz na gatunek | 25 |
+  | Tajna misja, dołączenie lub start oraz prośba o potwierdzenie na sali | 20 i 40 |
+  | Kto z nas?, początek pytania i odsłona na telefonie osoby wskazanej przez grupę | 40 i [30, 40, 60] |
   | Czółko, telefon zgadującego: zgadnięte hasło, pominięte, koniec czasu; gracz nie widzi ekranu | 40; 15; 400 |
   | Bez filtra: wybrana karta, odkryta albo wybrana odpowiedź u sędziego; u autora, gdy z jego nicku schodzi cenzura | 8; [30, 40, 60] |
   | Tajniacy: wybrane hasło albo liczba; agent mojej drużyny odkryty, gdy sam nie mam ruchu (głównie szef) | 8; 25 |
   | Tajniacy, przegrana: karta agenta albo zabójcy uderza w hasło, które rozstrzygnęło (wygrani mają nagrodę po odsłonie) | [60, 40, 60] |
   | Mafia, wszystkie telefony naraz: każdy głos i ostatnie 5 s rozmowy; dwa uderzenia serca przed imieniem, także gdy nikt nie odpadł; imię w werdykcie | 10; [18, 130, 30]; 40 |
-  | Mafia: mój potwierdzony wybór, gotowość i zagrana karta, w każdej roli tak samo | 20 |
+  | Anonimowe wyznania, wszystkie telefony naraz: każda podniesiona ręka w odsłonie; liczba drgnięć to pokazana suma | 8 |
+  | Ranking Znajomych: wskazanie i zdjęcie osoby z podium; w odsłonie, na wszystkich telefonach naraz, kolejny stopień i na końcu pierwsze miejsce | 8; 8 i 25 |
+  | 5 sekund: start odpowiedzi i ostatnie 3 s, na wszystkich telefonach naraz; koniec czasu u mówiącego; jego werdykt: zaliczone, bez punktu | 40 i 10; 120; 40, 15 |
+  | Mafia i Pod przykrywką: mój potwierdzony wybór, gotowość, zagrana karta i strzał, w każdej roli tak samo; samo wskazanie osoby to 8 | 20 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |
   | wspólny śmiech: ta sama emotka od co najmniej dwóch osób (robi to `ReactionLayer`) | [20, 40, 20] |
@@ -507,9 +526,9 @@ Podpięcie, w tej kolejności:
 1. sekcja i wiersz tabeli w `ZASADY-GIER.md` (krok 1),
 2. `packages/games/src/<id>.test.ts` (krok 2),
 3. `packages/games/src/<id>.ts`, wpis w `GAMES` i eksport typu `View` oraz stałych w `index.ts` (stałe z przedrostkiem gry, np. `SLEDZENIE_ROUNDS`),
-4. `apps/web/src/games/<Gra>.tsx`,
+4. `apps/web/src/games/<Gra>.tsx`; gra imprezowa rysuje osoby ich własną postacią (`Bust` i `looksOf` z `screens/Bust.tsx`), a tam, gdzie rysunek mógłby zdradzić rolę albo autora, przebraniem (`bare`) lub jednakowymi postaciami,
 5. gałąź w `screens/Game.tsx` (mini-gra: `key` z wyzwania albo `nonce`; listę mini-gier daje sam rejestr przez `MINI_GAME_IDS`, gra główna z własną tabelą po partii pokazuje ją przez `ResultDetails`), ikona w `ICONS` w `screens/Lobby.tsx`, a dla gry głównej scenka w `SCENES` (`screens/scenes.tsx`),
-   mini-gra: `record` w definicji (trzeci argument `ranked`; z `tie`, jeśli komparator ma drugie kryterium), przypadek w `RECORDS` w `index.test.ts` i jednostka w `FORMAT` w `screens/Records.tsx`,
+   mini-gra: `record` w definicji (trzeci argument `ranked`; z `tie`, jeśli komparator ma drugie kryterium), przypadek w `RECORDS` w `index.test.ts` i jednostka w `FORMAT` w `screens/format.ts`,
 6. wiersz w katalogu gier w `KONCEPT.md` (sekcja 2),
 7. gra główna (`minPlayers > 1`): karta „Jak grać” w `apps/web/src/screens/howToPlay.ts` pod `id` gry (cel, przebieg, punktacja, „Uważaj”; do 900 znaków, Kampus Tour 1800; liczby ze stałych gry, gdy je eksportuje). Bez niej test w `howToPlay.test.ts` jest czerwony.
 
@@ -518,10 +537,10 @@ Po zmianie w `packages/games` serwer deweloperski restartuje się sam (`node --w
 Gra jest gotowa, gdy w `/dev` (`/dev?n=...` dla większej liczby graczy) przeszło wszystko poniżej:
 - [ ] `pnpm test` i `pnpm typecheck` bez błędów,
 - [ ] pełna partia przy minimalnej i maksymalnej liczbie graczy, plus jeden obserwator,
-  (limit zwykłego pokoju to 6 osób, dużego stołu Tajniaków 10, stołu Mafii 15. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
+  (limit zwykłego pokoju to 6 osób, dużego stołu 15, z czego w Tajniaków gra 10. Gdy liczba graczy osiąga limit, obserwatora przy komplecie sprawdza test `playerView(state, "")` i `viewFor`, bez dodatkowego połączenia; obserwatora na żywo przy minimum),
 - [ ] odświeżenie strony w każdej fazie,
 - [ ] dobiegnięcie limitu tury w każdej fazie,
-- [ ] wyjście gracza w trakcie (walkower albo dalsza gra bez niego, gdy gra ma `leave`),
+- [ ] rozłączenie, wyjście i powrót w trakcie gry, dalsza gra przy dwóch pozostałych osobach oraz walkower przy jednej,
 - [ ] remis, rewanż i powrót do lobby,
 - [ ] wynik w rankingu na stronie głównej (mini-gra: na ekranie „Rekordy” i w panelu po partii),
 - [ ] ekran 360×640, w wiadomościach WebSocket nie ma ukrytych danych,

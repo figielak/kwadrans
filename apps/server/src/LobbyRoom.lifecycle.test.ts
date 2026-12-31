@@ -588,16 +588,17 @@ describe("rozłączony gospodarz oddaje rolę", () => {
 });
 
 describe("rewanż nie czeka na rozłączonych", () => {
-  /** Chińczyk we trzech albo czterech po przerwanej partii (ostatni wyszedł sam), czyli faza `over` z resztą na miejscach. */
+  /** Ukończone Kapsle z n - 1 osobami, ostatnia wyszła w trakcie. */
   async function over(n: number) {
     const ctx = await open(n);
     const [host, ...guests] = ctx.seats;
-    ctx.send(host, "pickGame", { gameId: "chinczyk" });
+    ctx.send(host, "pickGame", { gameId: "kapsle" });
     for (const guest of guests) ctx.send(guest, "ready", { ready: true });
     ctx.send(host, "start");
-    expect(ctx.view(host).phase).toBe("playing");
     guests.at(-1)!.socket.drop(CloseCode.CONSENTED);
-    await tick();
+    await tick(100);
+    expect(ctx.view(host).phase).toBe("playing");
+    await tick(300_000);
     expect(ctx.view(host).phase).toBe("over");
     return ctx;
   }

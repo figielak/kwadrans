@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, type Rng, rankPlaces, rankResults, shuffle } from "./core.ts";
+import { type GameDefinition, nextSeat, type PlayerId, type Rng, rankPlaces, rankResults, shuffle } from "./core.ts";
 import { DECKS } from "./czolko-dane.ts";
 
 export const MODES = [
@@ -61,11 +61,7 @@ const guesserOf = (s: State) => s.players[s.turn % s.players.length];
 const isGone = (s: State, player: PlayerId) => s.gone?.includes(player) ?? false;
 const presentOf = (s: State) => s.players.filter((p) => !isGone(s, p));
 /** Pierwsza obecna osoba po zgadującym: ona oznacza hasła. */
-function nextOf(s: State): PlayerId {
-  const at = s.turn % s.players.length;
-  const after = [...s.players.slice(at + 1), ...s.players.slice(0, at)];
-  return after.find((p) => !isGone(s, p)) ?? after[0];
-}
+const nextOf = (s: State) => s.players[nextSeat(s.players, s.turn % s.players.length, s.gone)];
 const hitsOf = (s: State) => s.marks.filter(Boolean).length;
 const bonusFor = (count: number) => Math.ceil(count / 2);
 const compare = (a: number, b: number) => b - a;
@@ -220,6 +216,8 @@ export const czolko: GameDefinition<State, Move> = {
     // Ostatnie tury mogły należeć już tylko do nieobecnych, ale bieżąca trwa do końca.
     return left;
   },
+  // Sama obecność: bieżąca tura, klikający i zegar zostają, a pominięte tury nie wracają.
+  rejoin: (s, player) => (s.phase !== "over" && isGone(s, player) ? { ...s, gone: s.gone!.filter((p) => p !== player) } : s),
   waitingFor: (s) => (s.phase === "over" ? [] : [guesserOf(s)]),
   turn: (s) => ({
     key: `${s.nonce}:${s.turn}:${s.phase}`,

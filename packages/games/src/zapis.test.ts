@@ -48,6 +48,13 @@ const EAGER: Record<string, (rng: () => number, state: unknown) => unknown[]> = 
     const plays = Object.values(cards).flatMap((card) => [[], ...order.map((id) => [id]), order.slice(0, 2)].map((targets) => ({ type: "play", nonce, rev, card, targets })));
     return [...(rng() < 0.5 ? plays : []), { type: "ready", nonce, rev }, ...order.map((target) => ({ type: "pick", nonce, rev, target }))];
   },
+  // Sam zegar nikogo nie wskaże ani nie zgadnie słowa.
+  "pod-przykrywka": (rng, state) => {
+    const { nonce, rev, players } = state as { nonce: number; rev: number; players: string[] };
+    const from = Math.floor(rng() * players.length);
+    const order = [...players.slice(from), ...players.slice(0, from)];
+    return [{ type: "ready", nonce, rev }, ...order.map((target) => ({ type: "pick", nonce, rev, target })), { type: "guess", nonce, rev, word: "pudło" }];
+  },
   // Hasła oznacza osoba spoza `waitingFor`, więc to sprawdza `czolko.test.ts`; tu przechodzą same fazy.
   czolko: (_, state) => {
     const { nonce, turn } = state as { nonce: number; turn: number };

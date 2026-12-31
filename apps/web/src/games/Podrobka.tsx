@@ -17,7 +17,7 @@ interface Props {
 
 /** Licznik od tylu znaków: przy jednym, dwóch słowach to szum. */
 export const COUNTER_FROM = 20;
-/** Od tylu sekund przed końcem pisania puste pole ostrzega, że runda przepadnie. */
+/** Od tylu sekund przed końcem pisania puste pole ostrzega, co się stanie. */
 export const EMPTY_WARN_SECONDS = 10;
 
 /** Sekundy do końca fazy, odświeżane co 250 ms; null bez limitu. */
@@ -54,7 +54,7 @@ export const draftMove = (view: PodrobkaView, text: string): PodrobkaMove => ({ 
 /** Ruchy z pól widoku. Odpowiedź idzie surowa (normalizuje serwer), ale pusta po normalizacji nie jest wysyłana. */
 export function moves(view: PodrobkaView, draft: Draft, me?: string) {
   const text = draft.text ?? view.myDraft ?? "";
-  const pick = draft.pick && view.players.includes(draft.pick) && draft.pick !== me ? draft.pick : null;
+  const pick = draft.pick && view.players.includes(draft.pick) && !view.out?.includes(draft.pick) && draft.pick !== me ? draft.pick : null;
   return {
     done: text.trim() === "" ? null : ({ type: "write", ...stampOf(view), answer: text, done: true } satisfies PodrobkaMove),
     vote: pick ? ({ type: "vote", ...stampOf(view), target: pick } satisfies PodrobkaMove) : null,
@@ -62,9 +62,9 @@ export function moves(view: PodrobkaView, draft: Draft, me?: string) {
   };
 }
 
-/** Co ekran proponuje temu graczowi w tej fazie. */
+/** Co ekran proponuje temu graczowi w tej fazie. Kto wrócił w trakcie rundy, do jej końca tylko ogląda. */
 export function options(view: PodrobkaView, me: string, waitingFor: string[]) {
-  const seated = view.players.includes(me);
+  const seated = view.players.includes(me) && !view.out?.includes(me);
   const write = seated && view.phase === "write";
   const vote = seated && view.phase === "vote";
   return {
@@ -144,7 +144,7 @@ export function WriteForm({ view, color, draft, onText, onMove, secondsLeft = nu
       {warn ? (
         <p role="status" className="flex items-center gap-1.5 text-xs font-medium text-warning-text">
           <Warning size={14} weight="fill" aria-hidden="true" />
-          Bez odpowiedzi runda przepada dla wszystkich.
+          {view.players.length - (view.out?.length ?? 0) > 3 ? "Bez odpowiedzi nie zagrasz w tej rundzie." : "Bez odpowiedzi runda przepada dla wszystkich."}
         </p>
       ) : (
         first && <p className="text-xs text-fg-muted">Nie zdążysz? Liczy się to, co już wpisane. Enter też wysyła.</p>
@@ -234,8 +234,9 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
         <p className="text-lg font-semibold wrap-anywhere">{view.majorityQuestion}</p>
       </div>
       <ul className="flex flex-col gap-2">
-        {view.players.map((id) => {
+        {view.players.filter((id) => view.answers?.[id]).map((id) => {
           const own = id === me;
+          const out = !!view.out?.includes(id);
           const picked = chosen === id;
           const content = (
             <>
@@ -245,6 +246,7 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
                   {nick(id)}
                   {own && " (ty)"}
                 </span>
+                {out && <span className="text-xs text-fg-muted">poza rundą</span>}
                 {picked && <Check size={16} weight="bold" className="ml-auto shrink-0" aria-hidden="true" />}
               </span>
               <span className="wrap-anywhere">{view.answers?.[id]}</span>
@@ -259,7 +261,7 @@ export function VoteSection({ view, me, players, waitingFor, color, draft, onDra
                   className="flex min-h-12 w-full flex-col gap-1 rounded-chip border-[1.5px] bg-surface px-3 py-2 text-left"
                   style={{ borderColor: picked ? color : "transparent" }}
                   aria-pressed={picked}
-                  disabled={own || !opts.voting}
+                  disabled={own || out || !opts.voting}
                   onClick={() => onDraft({ ...draft, pick: id })}
                 >
                   {content}
@@ -311,12 +313,16 @@ export function votesText(count: number) {
  * i krótko głosy pod nim (22-07, P03).
  */
 export function outcome(record: Round, nick: (id: string) => string): { title: string; detail: string } {
+  if (record.cancelled && record.missing.length === 0) {
+    const why = record.left?.includes(record.impostor) ? `${nick(record.impostor)} wychodzi z gry, a to była Podróbka.` : "W rundzie zostały dwie osoby, a do głosowania trzeba trzech.";
+    return { title: "Runda anulowana", detail: `${why} Bez punktów.` };
+  }
   if (record.cancelled) return { title: "Runda anulowana", detail: `Brak odpowiedzi: ${record.missing.map(nick).join(", ")}. Bez głosowania i punktów.` };
   const ids = Object.keys(record.tally);
   const top = Math.max(0, ...ids.map((id) => record.tally[id]));
   const leaders = ids.filter((id) => record.tally[id] === top);
   const who = nick(record.impostor);
-  const abstained = ids.filter((id) => record.votes[id] === null);
+  const abstained = ids.filter((id) => record.votes[id] === null && !record.left?.includes(id) && !record.missing.includes(id));
   if (top === 0) return { title: "Wszyscy wstrzymali głos", detail: `Podróbka: ${who}. Nikt nie dostaje punktów.` };
   const title = record.detected ? `Podróbka złapana: ${who}` : `Podróbka uciekła: ${who}`;
   const votes = record.detected
@@ -359,6 +365,7 @@ export function RoundReveal({ view, record, me, nick, players, fresh, totals }: 
         {view.players.map((id) => {
           const vote = record.votes[id];
           const gain = record.gain[id];
+          const out = !!record.left?.includes(id);
           return (
             <li key={id} data-player={id} className="relative flex flex-col gap-1 rounded-chip bg-surface px-3 py-2">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -380,8 +387,8 @@ export function RoundReveal({ view, record, me, nick, players, fresh, totals }: 
                   +{gain}
                 </span>
               )}
-              <span className="wrap-anywhere">{record.answers[id] || "Brak odpowiedzi"}</span>
-              {!record.cancelled && <span className="text-xs text-fg-muted">{vote ? `Głos: ${nick(vote)}` : "Wstrzymanie"}</span>}
+              <span className="wrap-anywhere">{record.answers[id] || (out ? "Poza rundą" : "Brak odpowiedzi")}</span>
+              {!record.cancelled && (vote || (!out && !record.missing.includes(id))) && <span className="text-xs text-fg-muted">{vote ? `Głos: ${nick(vote)}` : "Wstrzymanie"}</span>}
               {totals && (
                 <span className="text-xs text-fg-muted">
                   suma <span className="font-mono tabular-nums">{view.totals[id]}</span>
@@ -417,14 +424,14 @@ export function NextBar({ view, me, waitingFor, color, nick, onMove }: { view: P
   );
 }
 
-/** Miejsca z wyniku serwera albo, gdy ich nie ma, z sum: 1 + liczba graczy z lepszym wynikiem (remis to to samo miejsce). */
-const placesOf = (view: PodrobkaView, places?: Props["places"]) =>
-  Object.fromEntries(view.players.map((id) => [id, places?.[id] ?? 1 + view.players.filter((q) => view.totals[q] > view.totals[id]).length]));
+/** Miejsca z wyniku serwera (bez osób, które wyszły) albo, gdy ich nie ma, z sum: 1 + liczba graczy z lepszym wynikiem (remis to to samo miejsce). */
+const placesOf = (view: PodrobkaView, places?: Props["places"]): Record<string, number | undefined> =>
+  places ?? Object.fromEntries(view.players.map((id) => [id, 1 + view.players.filter((q) => view.totals[q] > view.totals[id]).length]));
 
 /** Koniec: ranking z tabelą punktów rund, ostatnia odsłona i wcześniejsze do rozwinięcia. Rozstrzyga serwer, ekran nic nie zgaduje. */
 function Final({ view, me, nick, players, places, fresh }: { view: PodrobkaView; me: string; nick: (id: string) => string; players: LobbyPlayer[]; places?: Props["places"]; fresh: boolean }) {
   const place = placesOf(view, places);
-  const rows = [...view.players].sort((a, b) => place[a] - place[b]);
+  const rows = [...view.players].sort((a, b) => (place[a] ?? Infinity) - (place[b] ?? Infinity) || 0);
   const last = view.history[view.history.length - 1];
   const earlier = view.history.slice(0, -1);
   return (
@@ -447,8 +454,10 @@ function Final({ view, me, nick, players, places, fresh }: { view: PodrobkaView;
               <tr key={id} data-player={id}>
                 <td className="py-1 pr-2 wrap-anywhere">
                   <span className="mr-1.5 inline-block size-2.5 rounded-full align-middle" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true" />
-                  {place[id]}. {nick(id)}
+                  {place[id] && `${place[id]}. `}
+                  {nick(id)}
                   {id === me && " (ty)"}
+                  {!place[id] && <span className="text-xs text-fg-muted"> poza grą</span>}
                 </td>
                 {view.history.map((record, i) => (
                   <td key={i} data-round={i + 1} className="py-1 text-right font-mono text-xs tabular-nums text-fg-muted">
@@ -460,6 +469,7 @@ function Final({ view, me, nick, players, places, fresh }: { view: PodrobkaView;
             ))}
           </tbody>
         </table>
+        {view.history.length < PODROBKA_ROUNDS && <p className="pt-2 text-xs text-fg-muted">Zostały dwie osoby, więc partia skończyła się przed czasem.</p>}
         {view.history.some((record) => record.cancelled) && <p className="pt-2 text-xs text-fg-muted">× runda anulowana</p>}
       </div>
       {last && (
@@ -502,6 +512,7 @@ export function PodrobkaBoard({ view, me, players, waitingFor, onMove, places, d
   const opts = options(view, me, waitingFor);
   const color = players.find((p) => p.id === me)?.color ?? "var(--color-fg-muted)";
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "?";
+  const playing = (id: string) => !view.out?.includes(id);
   // Zastany stan leży od razu; animuje się tylko odsłona, która pojawiła się przy graczu.
   const { isNew } = useFresh(view.history.map((record) => `reveal:${record.round}`));
   const last = view.history[view.history.length - 1];
@@ -512,7 +523,7 @@ export function PodrobkaBoard({ view, me, players, waitingFor, onMove, places, d
         <RoundHeader view={view} />
         {view.phase === "write" && (
           <span className="text-sm text-fg-muted">
-            Odpowiedzi: <span className="font-mono tabular-nums">{view.done.length}</span>/<span className="font-mono tabular-nums">{view.players.length}</span>
+            Odpowiedzi: <span className="font-mono tabular-nums">{view.done.filter(playing).length}</span>/<span className="font-mono tabular-nums">{view.players.filter(playing).length}</span>
           </span>
         )}
       </div>
@@ -520,9 +531,10 @@ export function PodrobkaBoard({ view, me, players, waitingFor, onMove, places, d
       {view.phase === "write" && opts.written && <Written view={view} />}
       {view.phase === "write" && !opts.seated && (
         <>
-          <p className="text-sm text-fg-muted">Oglądasz rundę. Gracze odpowiadają na swoje pytania.</p>
+          <p className="text-sm text-fg-muted">{view.players.includes(me) ? "Grasz od następnej rundy." : "Oglądasz rundę. Gracze odpowiadają na swoje pytania."}</p>
         </>
       )}
+      {view.phase === "vote" && view.players.includes(me) && !opts.seated && <p className="text-sm text-fg-muted">Grasz od następnej rundy.</p>}
       {view.phase === "vote" && <VoteSection view={view} me={me} players={players} waitingFor={waitingFor} color={color} draft={draft} onDraft={onDraft} onMove={onMove} />}
       {view.phase === "summary" && last && (
         <>

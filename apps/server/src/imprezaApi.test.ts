@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import type { AddressInfo, Server } from "node:net";
-import { PARTY_IDLE_HOURS } from "@kwadrans/games";
+import { defaultLook, PARTY_IDLE_HOURS } from "@kwadrans/games";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { imprezaRouter, type PartyTables } from "./imprezaApi.ts";
@@ -34,7 +34,7 @@ beforeEach(async () => {
     close: (party) => void closed.push(party),
     unseat: (_party, member) => void unseated.push(member),
   };
-  api = imprezaRouter(stats.impreza, tables, { now: () => now });
+  api = imprezaRouter(stats.impreza, stats.ktoZNas, tables, { now: () => now });
   const app = express();
   app.use("/api/impreza", api.router);
   server = app.listen(0);
@@ -130,6 +130,7 @@ describe("kod zwykłego pokoju", () => {
 describe("sala", () => {
   it.each([
     ["mafia", 7, { roles: { Ala: "mafia" }, picks: { Ala: "Ola" }, cards: { Ola: "peek" }, partners: ["Kuba"] }],
+    ["pod-przykrywka", 7, { roles: { Ala: "agent" }, words: { majority: "Kawa", agent: "Herbata" }, word: "Kawa", picks: { Ala: "Ola" } }],
     ["tajniacy", 8, { key: ["assassin"], words: ["sekret"], history: [] }],
     ["bez-filtra", 4, { hands: { Ala: ["a001"] }, submitted: { Ala: "a002" }, ballot: [{ player: "Ala", cardId: "a002" }] }],
   ] as const)("sala i telewizor pokazują tylko publiczne dane stołu: %s", async (gameId, free, secrets) => {
@@ -147,9 +148,9 @@ describe("sala", () => {
     const { json } = await ala.get(`/${code}/hall`);
     expect(json).toMatchObject({ code, name: "Sylwester", me: 1, admin: true, matches: 0, invites: [] });
     expect(json.people).toEqual([
-      { id: 1, nick: "Ala", admin: true, status: "table", table: "STOL" },
-      { id: 2, nick: "Ola", admin: false, status: "hall", table: null },
-      { id: 3, nick: "Kuba", admin: false, status: "away", table: null },
+      { id: 1, nick: "Ala", look: defaultLook("Ala"), admin: true, status: "table", table: "STOL" },
+      { id: 2, nick: "Ola", look: defaultLook("Ola"), admin: false, status: "hall", table: null },
+      { id: 3, nick: "Kuba", look: defaultLook("Kuba"), admin: false, status: "away", table: null },
     ]);
     expect(json.tables).toEqual([{ code: "STOL", gameId: "kapsle", phase: "playing", free: 4, elapsedMs: 5000, players: table().players }]);
     expect(json.standings).toHaveLength(3);
@@ -376,5 +377,60 @@ describe("jeden telefon", () => {
     expect((await ala.post(`/${code}/local/${json.id}`, { turns: turns(), seconds: 600 })).status).toBe(410);
     expect((await begin(code, ala)).status).toBe(410);
     expect(stats.impreza.matches(id)).toBe(0);
+  });
+});
+
+describe("Tajna misja", () => {
+  async function startMissions() {
+    const { code, ala, others, id: partyId } = await party("Ola", "Kuba", "Jan", "Iga", "Ewa");
+    const path = `/${code}/tajna-misja`;
+    const { id } = (await ala.post(path, { type: "open" })).json.game;
+    for (const guest of others.slice(0, 4)) expect((await guest.post(path, { type: "join", id })).status).toBe(200);
+    const game = (await ala.post(path, { type: "start", id })).json.game;
+    return { code, path, id, ala, others, partyId, game };
+  }
+
+  it("gra działa przy stole, świadek dostaje prośbę, a sala i TV nie znają zadania", async () => {
+    live = [table()];
+    const { code, path, id, ala, others: [ola, kuba], game } = await startMissions();
+    expect((await phone(null).get(path)).status).toBe(401);
+    expect((await ola.post(path, { type: "end", id })).status).toBe(409);
+    expect((await ala.post(path, { type: "report", id, mission: 9, witness: 2 })).status).toBe(400);
+    const text = game.mission.text;
+    await ala.post(path, { type: "report", id, mission: 0, witness: game.players[1].id });
+    expect((await ola.get(path)).json.game.asks[0].text).toBe(text);
+    expect((await kuba.get(path)).text).not.toContain(text);
+    const hall = await ola.get(`/${code}/hall`);
+    expect(hall.json.tajnaMisja.asks).toBe(1);
+    expect(hall.text).not.toContain(text);
+    expect((await phone(null).get(`/${code}/tv`)).text).not.toContain(text);
+    await ola.post(path, { type: "answer", id, player: game.me, mission: 0, ok: true });
+    expect((await ala.get(path)).json.game.score).toBe(2);
+  });
+
+  it("wynik zapisuje się raz, zadania poznają tylko uczestnicy, TV dostaje tabelę", async () => {
+    const { code, path, id, ala, others: [ola, , , , ewa], game, partyId } = await startMissions();
+    await ala.post(path, { type: "report", id, mission: 0, witness: game.players[1].id });
+    await ola.post(path, { type: "report", id, mission: 0, witness: game.me });
+    const final = (await ala.post(path, { type: "end", id })).json.game;
+    expect(final.rows[0].points).toBe(1);
+    expect(final.reveal[0].missions[0].text).toBe(game.mission.text);
+    expect((await ewa.get(path)).json.game.reveal).toBeNull();
+    expect((await ala.post(path, { type: "end", id })).status).toBe(409);
+    expect(stats.impreza.matches(partyId)).toBe(1);
+    const tv = await phone(null).get(`/${code}/tv`);
+    expect(tv.json.tajnaMisja.rows).toHaveLength(2);
+    expect(tv.text).not.toContain(game.mission.text);
+    now += 21_000;
+    expect((await phone(null).get(`/${code}/tv`)).json.tajnaMisja).toBeFalsy();
+  });
+
+  it("koniec imprezy rozlicza misje zanim zamknie tabelę", async () => {
+    const { code, path, id, ala, others: [ola], game, partyId } = await startMissions();
+    await ala.post(path, { type: "report", id, mission: 0, witness: game.players[1].id });
+    await ola.post(path, { type: "report", id, mission: 0, witness: game.me });
+    await ala.post(`/${code}/admin`, { type: "end" });
+    expect(stats.impreza.matches(partyId)).toBe(1);
+    expect((await ala.get(path)).status).toBe(410);
   });
 });

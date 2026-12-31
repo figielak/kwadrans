@@ -4,6 +4,89 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.17.0",
+    title: "Kto z nas?, Tajna misja i Pod przykrywką",
+    date: "2026-12-31",
+    changes: [
+      "Dwie nowe gry dla całej sali na Imprezie. Nie trzeba siadać do stołu, każdy dołącza ze swojego telefonu",
+      "Kto z nas? (4-30 osób): 8 pytań o to, kto z was najbardziej pasuje. Głosujesz i typujesz, kto dostanie najwięcej głosów. Trafiony typ to 1 punkt",
+      "W Kto z nas? jest pięć kategorii, w tym Sylwestrowe i Bez cenzury dla dorosłych. Gra nie pokazuje, kto na kogo głosował",
+      "Tajna misja (5-30 osób) trwa w tle, także gdy gracie przy stołach. Wykonujesz po cichu trzy zadania i odgadujesz cudze. Zadanie potwierdzone przez świadka to 2 punkty, a odgadnięte 1 punkt",
+      "Pod przykrywką (4-15 osób) to nowa gra przy dużym stole. Większość ma jedno słowo, agenci podobne, a nikt nie wie, po której jest stronie. Podajecie skojarzenia na głos, rozmawiacie i głosujecie, kto odpada",
+      "Wyniki Kto z nas? i Tajnej misji widać na telewizorze, z podium i waszymi postaciami. W Kto z nas? wskazana osoba świeci na cały ekran swoim kolorem",
+    ],
+  },
+  {
+    version: "2.16.0",
+    title: "Bez filtra: druga talia",
+    date: "2026-12-31",
+    changes: [
+      "W Bez filtra gospodarz wybiera teraz talię. Oryginalna to dotychczasowe karty",
+      "Talia AI to 80 nowych pytań i 150 nowych odpowiedzi napisanych przez AI. Jest ostrzejsza, dla dorosłych",
+      "30 z tych pytań to zdania z luką, np. „Polak, Niemiec i ____ wchodzą do baru”. Po wybraniu karty widzisz całe zdanie",
+    ],
+  },
+  {
+    version: "2.15.0",
+    title: "Impreza: sala i duży stół",
+    date: "2026-12-31",
+    changes: [
+      "Na Imprezie jest jeden duży stół dla 15 osób. Najpierw siadacie, a potem gospodarz wybiera grę, np. Tajniaków albo Mafię",
+      "Po partii gospodarz dotyka „Inna gra” i wszyscy wracają do wyboru gry, bez wracania na salę",
+      "Przy każdej grze widać, ilu osób brakuje albo ile będzie oglądać. Goście mogą zaznaczyć, w co chcą zagrać",
+      "Na sali wisi girlanda, a goście stoją jako postacie. Lider ma koronę",
+      "Telewizor wygląda jak impreza: wasze postacie stoją na podium i siedzą przy stołach, a po wygranej cały ekran świeci kolorem zwycięzcy",
+    ],
+  },
+  {
+    version: "2.14.0",
+    title: "Wyjście nie kończy gry",
+    date: "2026-12-31",
+    changes: [
+      "Gdy ktoś wyjdzie z gry na trzy osoby lub więcej, reszta gra dalej. Wcześniej partia zwykle się kończyła",
+      "Kto wyszedł, może wrócić na swoje miejsce z kartami i punktami: kodem pokoju pod tym samym nickiem, a na Imprezie przy tym samym stole",
+      "Uśpiony telefon nie traci miejsca do końca partii, dopóki gra choć jedna osoba",
+      "W Turnieju, Szybkiej serii i Igrzyskach można wrócić do końca serii. Za opuszczone gry nie ma punktów",
+      "Podróbka i Anonimowe wyznania kończą się, gdy zostaną dwie osoby, bo we dwoje nic nie da się ukryć",
+      "Uśpiony telefon nie anuluje już rundy w Podróbce, jeśli grają co najmniej cztery osoby i to nie jego właściciel jest Podróbką",
+    ],
+  },
+  {
+    version: "2.13.0",
+    title: "Własna postać",
+    date: "2026-12-31",
+    changes: [
+      "Złóż swoją postać: włosy, twarz, zarost, czapka, okulary i ubranie. Są też rzeczy na wygłupy, np. fryzura szalonego naukowca, kaczka na głowę i maska z rurką. Otwórz profil kółkiem u góry i wybierz „Zmień postać” albo dotknij siebie w lobby",
+      "Tę samą postać widać na ekranie głównym, w lobby, na sali Imprezy, na telewizorze i w grach z postaciami, np. w 5 sekund, Rankingu Znajomych i Czółku",
+      "Kolor postaci dalej zależy od koloru wybranego w pokoju",
+      "W Pod przykrywką własna czapka i okulary są schowane, żeby nikogo nie zdradziły",
+    ],
+  },
+  {
+    version: "2.12.0",
+    title: "5 sekund",
+    date: "2026-12-31",
+    changes: [
+      "Nowa gra dla 2-6 osób, w zwykłym pokoju i przy stole na Imprezie. Masz 5 sekund, żeby wymienić na głos trzy przykłady, np. dodatki do pizzy",
+      "Po „Start” są 2 sekundy na przeczytanie zadania. Potem wieżyczka się obraca, a ostatnia kulka spada równo z końcem czasu",
+      "Odpowiedź zalicza następna osoba, a potem sama odpowiada. Każdy gra trzy razy, za zaliczoną odpowiedź jest 1 punkt",
+      "Do wyboru zadania Normalne albo 18+",
+      "Grajcie w jednym pokoju albo na rozmowie głosowej, bo musicie się słyszeć",
+    ],
+  },
+  {
+    version: "2.11.0",
+    title: "Ranking Znajomych i Anonimowe wyznania",
+    date: "2026-12-31",
+    changes: [
+      "Dwie nowe gry dla 3-6 osób, w zwykłym pokoju i przy stole na Imprezie. W obu wybieracie pytania Normalne albo 18+",
+      "Ranking Znajomych: na pytanie, np. „Kto najgorzej kłamie?”, każdy w tajemnicy układa podium z trzech osób. Możesz wskazać też siebie",
+      "Z waszych głosów powstaje wspólne podium, odsłaniane na scenie od trzeciego miejsca do pierwszego. Za każde trafione miejsce dostajesz punkt",
+      "Anonimowe wyznania: odpowiadasz „Tak” albo „Nie” na osobiste pytanie i zgadujesz, ile osób przy stole odpowie „Tak”",
+      "Dokładny typ daje 2 punkty, pomyłka o jeden daje 1. Gra pokazuje tylko liczbę odpowiedzi „Tak”, nigdy kto jak odpowiedział",
+    ],
+  },
+  {
     version: "2.10.0",
     title: "Mafia",
     date: "2026-12-30",

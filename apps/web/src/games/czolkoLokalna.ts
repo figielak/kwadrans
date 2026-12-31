@@ -8,7 +8,8 @@ export interface LocalMatch {
   /** Klucz imprezy w tym telefonie: kod po końcu imprezy może dostać inna. */
   party: string;
   id: string;
-  people: { id: MemberId; nick: string }[];
+  /** `look`: postać z chwili startu, żeby wynik miał ją też bez internetu. */
+  people: { id: MemberId; nick: string; look?: string }[];
   startedAt: number;
   endedAt: number | null;
   /** Koniec zgadywania; null w pozostałych fazach. */

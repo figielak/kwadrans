@@ -2,8 +2,11 @@ import { plural } from "./format.ts";
 
 /** Tytuły faz, w których czekamy na mnie, w grach głównych z decyzjami podejmowanymi naraz. Brak wpisu: „Twój wybór”. */
 const PHASE_TITLES: Record<string, Record<string, string>> = {
+  "anonimowe-wyznania": { vote: "Twoje wyznanie", reveal: "Odsłona" },
+  "ranking-znajomych": { vote: "Twoje podium", reveal: "Odsłona" },
   tajniacy: { teams: "Wybierz drużynę", clue: "Powiedz słowo", guess: "Wybierz hasło" },
   mafia: { deal: "Twoja karta", night: "Wskaż osobę", day: "Rozmowa", vote: "Głosowanie", runoff: "Dogrywka", verdict: "Werdykt" },
+  "pod-przykrywka": { deal: "Twoje słowo", talk: "Rozmowa", vote: "Głosowanie", runoff: "Dogrywka", verdict: "Werdykt" },
   statki: { placing: "Ustaw statki" },
   podrobka: { write: "Twoja odpowiedź", vote: "Głosowanie", summary: "Odsłona" },
   licytacja: { reveal: "Odsłona" },
@@ -20,6 +23,20 @@ export function myPhaseTitle(gameId: string, view: unknown, gameName: string, mi
   if (mini) return gameName;
   const { phase } = (view ?? {}) as { phase?: string };
   return (phase && PHASE_TITLES[gameId]?.[phase]) || "Twój wybór";
+}
+
+/** Faza jednej osoby: tytuł u niej i czasownik przed jej nickiem u reszty. */
+export function turnWords(gameId: string, view: unknown): { mine: string; other: string } {
+  const { phase } = (view ?? {}) as { phase?: string };
+  if (gameId === "piec-sekund") {
+    if (phase === "check") return { mine: "Oceń odpowiedź", other: "Ocenia" };
+    if (phase === "read") return { mine: "Czytaj zadanie", other: "Czyta" };
+    if (phase === "play") return { mine: "Mówisz ty", other: "Mówi" };
+    return { mine: "Przygotuj się", other: "Zaczyna" };
+  }
+  if (gameId === "pod-przykrywka" && phase === "clues") return { mine: "Mówisz ty", other: "Mówi" };
+  if (gameId === "czolko" || gameId === "pod-przykrywka") return { mine: "Zgadujesz ty", other: "Zgaduje" };
+  return { mine: "Twój ruch", other: "Ruch" };
 }
 
 /** Czekanie na kilka osób w zwiniętym nagłówku: krótko, żeby zmieściło się w jednej linii obok ikon na 360 px (W04); kto, mówią kropki. */

@@ -1,12 +1,13 @@
 import { ArrowDown, ArrowUp, Check, Skull, Star } from "@phosphor-icons/react";
-import { LICYTACJA_HAND, LICYTACJA_ROUNDS, type LicytacjaMove, type LicytacjaRound, type LicytacjaView, type LobbyPlayer } from "@kwadrans/games";
+import { LICYTACJA_HAND, LICYTACJA_ROUNDS, type LicytacjaMove, type LicytacjaRound, type LicytacjaView } from "@kwadrans/games";
 import { type CSSProperties, useState } from "react";
+import type { Person } from "../screens/left.ts";
 import { StickyBar, TrayNote, useFresh } from "../screens/ui.tsx";
 
 interface Props {
   view: LicytacjaView;
   me: string;
-  players: LobbyPlayer[];
+  players: Person[];
   waitingFor: string[];
   onMove: (move: LicytacjaMove) => void;
   /** Miejsca po partii z serwera (remisy); bez nich ekran ich nie zgaduje. */
@@ -125,7 +126,9 @@ function Prize({ view, fresh }: { view: LicytacjaView; fresh: boolean }) {
 }
 
 /** Nagrody w talii i karty, które zostały rywalom (jawne, bo zagrane karty wszyscy widzieli). */
-function RivalHands({ view, me, nick }: { view: LicytacjaView; me: string; nick: (id: string) => string }) {
+function RivalHands({ view, me, players, nick }: { view: LicytacjaView; me: string; players: Person[]; nick: (id: string) => string }) {
+  // Ręka osoby poza grą zmienia się losowo co rundę, więc nie ma czego z niej czytać.
+  const out = (id: string) => !!players.find((p) => p.id === id)?.left;
   const rivals = view.players.filter((id) => id !== me);
   return (
     <details className="rounded-chip bg-surface px-3">
@@ -135,7 +138,7 @@ function RivalHands({ view, me, nick }: { view: LicytacjaView; me: string; nick:
         {rivals.map((id) => (
           <li key={id} data-hand={id} className="flex gap-2">
             <span className="w-20 shrink-0 truncate text-fg-muted">{nick(id)}</span>
-            <span className="font-mono text-xs leading-5 tabular-nums">{view.hands[id].join(" ")}</span>
+            {out(id) ? <span className="text-fg-muted">poza grą</span> : <span className="font-mono text-xs leading-5 tabular-nums">{view.hands[id].join(" ")}</span>}
           </li>
         ))}
       </ul>
@@ -210,7 +213,7 @@ export function HandControls({ view, me, waitingFor, color, draft, onDraft, onMo
 
 /** Odsłona rundy: papierowe karty wszystkich od najwyższej z paskiem w kolorze właściciela, odwracane kolejno co 90 ms;
  * zniesione przyciemnione i przekrzywione, wygrana z pierścieniem i poświatą zwycięzcy. */
-function RoundReveal({ record, players, nick, me, fresh, last }: { record: LicytacjaRound; players: LobbyPlayer[]; nick: (id: string) => string; me: string; fresh: boolean; last: boolean }) {
+function RoundReveal({ record, players, nick, me, fresh, last }: { record: LicytacjaRound; players: Person[]; nick: (id: string) => string; me: string; fresh: boolean; last: boolean }) {
   const rows = Object.entries(record.plays).sort((a, b) => b[1] - a[1]);
   const color = (id: string) => players.find((p) => p.id === id)?.color;
   return (
@@ -279,8 +282,10 @@ export function NextBar({ view, me, waitingFor, color, nick, onMove }: { view: L
 }
 
 /** Koniec: punkty z miejscami, ostatnia runda i przebieg wszystkich rund do rozwinięcia. */
-function Final({ view, players, nick, me, places }: { view: LicytacjaView; players: LobbyPlayer[]; nick: (id: string) => string; me: string; places?: Props["places"] }) {
-  const rows = [...view.players].sort((a, b) => view.score[b] - view.score[a]);
+function Final({ view, players, nick, me, places }: { view: LicytacjaView; players: Person[]; nick: (id: string) => string; me: string; places?: Props["places"] }) {
+  // Bez miejsca w wyniku jest tylko osoba, która wyszła i nie wróciła.
+  const out = (id: string) => !!places && !places[id];
+  const rows = [...view.players].sort((a, b) => Number(out(a)) - Number(out(b)) || view.score[b] - view.score[a]);
   const last = view.history.at(-1);
   return (
     <>
@@ -289,9 +294,10 @@ function Final({ view, players, nick, me, places }: { view: LicytacjaView; playe
           <li key={id} data-player={id} className="flex min-h-8 items-center gap-2 text-sm">
             <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: players.find((p) => p.id === id)?.color }} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">
-              {places ? `${places[id]}. ` : ""}
+              {places?.[id] ? `${places[id]}. ` : ""}
               {nick(id)}
               {id === me && <span className="text-fg-muted"> (ty)</span>}
+              {out(id) && <span className="text-xs text-fg-muted"> poza grą</span>}
             </span>
             <span className="font-mono font-semibold tabular-nums">{signed(view.score[id])}</span>
           </li>
@@ -340,7 +346,7 @@ export function LicytacjaBoard({ view, me, players, waitingFor, onMove, places, 
         <Prize view={view} fresh={isNew(`prize:${view.nonce}:${view.round}`)} />
       )}
       {/* Wynik każdego gracza stoi przy jego kropce w nagłówku (22-07, Z01); gotowość też. */}
-      <RivalHands view={view} me={me} nick={nick} />
+      <RivalHands view={view} me={me} players={players} nick={nick} />
       {view.phase === "choose" && seated && <HandControls view={view} me={me} waitingFor={waitingFor} color={color} draft={draft} onDraft={onDraft} onMove={onMove} />}
       <NextBar view={view} me={me} waitingFor={waitingFor} color={color} nick={nick} onMove={onMove} />
     </div>

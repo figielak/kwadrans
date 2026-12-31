@@ -38,53 +38,55 @@ One person leaving or staying away never ends a match for the rest. It works in 
 | Kampus Tour | turn skipped; fields stay theirs, but no rent is collected from anybody who lands there |
 
 ## Tasks
-- [ ] **40-01 Rules in the sources of truth**
+- [x] **40-01 Rules in the sources of truth**
   `KONCEPT.md` §3 (the line „Gdy gracz z miejscem zniknie…”, the contract, „Powrót kodem”, „Zapis pokoi”) and §2.4 for series; `ZASADY-GIER.md`: one short „Ktoś znika” paragraph per game from the table above, Czółko §21 gets the return; `ZASADY.md` §2 and §6: tests of leaving and returning are mandatory for a new game.
   Accept: each game with 3+ seats has the paragraph and none contradicts Decisions.
-- [ ] **40-02 Platform tests, before code**
+- [x] **40-02 Platform tests, before code**
   Extend `apps/server/src/LobbyRoom.leave.test.ts` (uses `roomHarness.ts`) with Kapsle for the path without a hook and Czółko for the path with one.
   Cover: leave and finish; two leave at different times; the last present wins by walkover; results, evening points, party points and history without the leaver (`left`); return by code to the same hand and points; return when the colour is taken; a stranger with another nick only watches; a full room refuses; away over 10 minutes; everybody away; server restart with somebody in `match.left`; the host leaves; the clock is not restarted when a person nobody waited for leaves.
   Existing tests of an aborted match with 3+ people change here, because the rule changes: list them in the commit.
   Accept: only the new and changed tests fail.
-- [ ] **40-03 Platform: play on without a person**
+- [x] **40-03 Platform: play on without a person**
   `apps/server/src/LobbyRoom.ts`: `removePlayer`, `goOn`, `holdsSeat`, `returned`, `finish`, `measure`, `score`, `snapshot`, `restore`. Replace the check for `def.leave` with „3+ seats at the start and 2+ still present”. Add `playForLeft()` after every state change: at most `seats × 4` moves in one go, then an error ends the match, so a faulty game cannot loop.
   A pure `withoutLeft(result, places, left)` goes to `packages/games/src/core.ts` with own tests (ties, the winner left, everyone after a leaver).
   Accept: 40-02 without the return cases passes; the whole server suite passes.
-- [ ] **40-04 Platform: return to the seat**
+- [x] **40-04 Platform: return to the seat**
   `onJoin` looks in `match.left` before giving a new place; share the renaming with `takeOver`. `seats` order comes back from `at`; the old colour when free, otherwise another. At a party `partyAuth` recognises the member, also after sitting at another table.
   Accept: all of 40-02 passes.
-- [ ] **40-05 Client shell**
+- [x] **40-05 Client shell**
   `leaveEffect` in `Game.tsx`: „Reszta gra dalej. Możesz wrócić kodem pokoju.”, at a party „…dosiadając się do tego stołu”; walkover text only for two. Nicks and colours of `game.left` go to every board through one lookup, instead of „Gracz”; header dots show the person dimmed with „poza grą”. A short toast for the others: „Ola wychodzi, gracie dalej” and „Ola wraca”. After an own exit Home shows „Wróć do …” for that room.
   Accept: `/dev?n=4`, Kapsle, 360×640: leave, look, return; no „Gracz” on any screen.
-- [ ] **40-06 Czółko: return**
+- [x] **40-06 Czółko: return**
   `rejoin` in `czolko.ts`, tests first: own points return, missed turns do not, a person returning in their own turn's place waits for the next one. Drop the nick memory in `Czolko.tsx` in favour of 40-05.
   Accept: `czolko.test.ts` and 40-02 pass; the one-phone match is unchanged.
-- [ ] **40-07 Mini-games and series**
+- [x] **40-07 Mini-games and series**
   No hook. One table test over `SOLO_GAME_IDS` with 3 players: one leaves before and after sending a result, the rest finish, places are right, no record for the leaver. Series (`turniej.ts`, Szybka seria, Igrzyska): the running game goes on, the leaver gets no points for games they missed, and a return in a later game keeps the earlier points.
   Accept: the table test passes for every id; a series of 3 games with a leave and a return ends with right sums.
-- [ ] **40-08 Kapsle, Minigolf, Wyścig kurczaków, Podróbka**
+- [x] **40-08 Kapsle, Minigolf, Wyścig kurczaków, Podróbka**
   Shared test in `packages/games/src/leave.test.ts`: play each game to the end with one person moved only by `timeoutMove`, in every phase. Podróbka also gets the cancelled round (tests first; it already has `cancelled` in history). Wyścig: a runner who left disappears from the track.
   Accept: the shared test passes; `/dev?n=4` one full match of each, one person out in round 2.
-- [ ] **40-09 Państwa-miasta and Kalambury**
+- [x] **40-09 Państwa-miasta and Kalambury**
   Tests first, then `leave`/`rejoin`. Państwa-miasta (`panstwa-miasta.ts:105-118`): completion counts present people only, and a leaver never sets `stop`; their answers of the current round still count for duplicates. Kalambury: `guessers`, the drawer order and `rounds` skip `gone`; the leaving drawer moves to the reveal with zero points.
   Accept: both test files pass; the clock key does not change when a waiting guesser leaves.
-- [ ] **40-10 Turn games: Memory, Kropki i kreski, Labirynt**
+- [x] **40-10 Turn games: Memory, Kropki i kreski, Labirynt**
   Shared `nextSeat(players, turn, gone)` in `core.ts` with tests, then `leave`/`rejoin` in the three games; tests first. Labirynt has only `winner`, so the platform must accept a result without `ranking`. Move Czółko's own skipping to the helper only if it gets shorter.
   Accept: leave on own turn, on another's turn, two leavers, return; three test files pass.
-- [ ] **40-11 Chińczyk**
+- [x] **40-11 Chińczyk**
   `leave`/`rejoin`, both modes, tests first: leaving in `roll` and in `move`, after a six, while already finished (the place stays), and the end when only leavers are unfinished.
   Accept: `chinczyk.test.ts` passes; a match with 4 people and one leaver ends in both modes.
-- [ ] **40-12 Licytacja and Poprawka**
+- [x] **40-12 Licytacja and Poprawka**
   Tests first. Licytacja: `waitingFor` and the reveal skip `gone`; the hand waits, and after a return the cards of missed rounds are dropped at random so that everybody has the same number. Poprawka: `current` never lands on `gone`, effects („następna osoba dobiera”, Sesja, Przepisywanie) pick present people only, in both directions.
   Accept: both test files pass; hidden hands never appear in `RoomView.game.left` or in an observer's view.
-- [ ] **40-13 Kampus Tour**
-  The largest game, so alone. Tests first: leaving in each phase (`pick`, `roll`, `card`, `buy`, `buyout`, `build`, `sell`, `juwenalia`), with a debt open to or from the leaver (debt to them is cancelled, their own waits), no rent on their fields, no buyout of them, monopoly and the 20-round end count present people only.
-  Accept: `kampus-tour.test.ts` passes; summary (`KampusSummary.tsx`) reads well with a leaver.
-- [ ] **40-14 Acceptance**
+- [x] **40-14 Acceptance**
   A script in the scratchpad plays each game with 4 people: one leaves, one phone sleeps, one returns; screenshots at 360×640 of the board with a leaver, the exit window and the result. `/code-review` of the branch, Changelog entry, area files `server` and `games`.
   Accept: `pnpm typecheck && pnpm test`, `pnpm --filter web build`; screenshots shown to the user.
 
 ## Notes
+- Verified 2026-12-31 in a browser at 360×640 with shortened clocks: Igrzyska with an exit and a return two games later, a party table with an exit and a return from the hall, a full Podróbka with a sleeping phone, Anonimowe wyznania ending at two. Every other game was played live in its own task. The diffs were reviewed task by task instead of one `/code-review` run.
+- 40-13 (Kampus Tour with its own `leave`) was dropped from the phase by the owner on 2026-12-31, because the game will be reworked. Until the rework the clock plays for a leaver in Kampus Tour: rolls and pays, buys nothing, their fields still charge rent. A person who left can come back.
+- The owner confirmed on 2026-12-31 that Podróbka ends when two people are left.
+- Known gaps: after a refresh of the result screen a person who left it may show as „Gracz”.
+- Owner's decisions after the phase (2026-12-31): a silent player sits out the Podróbka round instead of cancelling it, and Anonimowe wyznania end at two people.
 - Order: 01-05 first, then 06-13 in any order; 08 and 09 matter most for parties. The phase can ship after 09, because a game without its task still works through the clock's moves, except Państwa-miasta, which needs its hook.
 - Branch from `feat/36-czolko` or from `master` after phase 36 is merged: `leave`, `holdsSeat` and `goOn` come from there.
 - Assumed: a person who tapped „Wyjdź” may return to the seat (recommended on 2026-12-29, not confirmed yet).
