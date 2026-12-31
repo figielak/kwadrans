@@ -181,6 +181,8 @@ export interface PartyRoom {
 
 export interface PartyPerson extends PartyMember {
   admin: boolean;
+  /** Wygląd postaci (`look.ts`). */
+  look?: string;
   /** Przy stole, na sali albo bez kontaktu. */
   status: "table" | "hall" | "away";
   table: string | null;
@@ -211,6 +213,7 @@ export interface PartyLastResult {
 /** Wiersz tabeli z miejscem sprzed ostatniej partii, do pokazania awansu. */
 export interface PartyTvRow extends PartyTableRow {
   was: number;
+  look?: string;
 }
 
 /** Ekran TV: tylko do odczytu, dla każdego, kto zna kod. */
@@ -231,7 +234,7 @@ export interface PartySummary {
   name: string;
   /** Null, gdy pyta TV, a nie uczestnik. */
   me: MemberId | null;
-  standings: PartyTableRow[];
+  standings: (PartyTableRow & { look?: string })[];
   titles: PartyTitle[];
   matches: number;
   /** Łączny czas partii. */
@@ -246,8 +249,9 @@ const member = z.number().int().positive();
 
 /** Treść żądań `/api/impreza`; nick czyści dalej `cleanNick`, a prawa sprawdza serwer. */
 export const PARTY_ACTIONS = {
-  create: z.object({ nick: z.string(), name: z.string().trim().max(PARTY_NAME_MAX).optional() }),
-  join: z.object({ nick: z.string() }),
+  // Zepsuty wygląd nie zatrzymuje wejścia, więc sprawdza go dopiero cleanLook.
+  create: z.object({ nick: z.string(), name: z.string().trim().max(PARTY_NAME_MAX).optional(), look: z.unknown().optional() }),
+  join: z.object({ nick: z.string(), look: z.unknown().optional() }),
   admin: z.discriminatedUnion("type", [
     z.object({ type: z.literal("grant"), member }),
     z.object({ type: z.literal("remove"), member }),

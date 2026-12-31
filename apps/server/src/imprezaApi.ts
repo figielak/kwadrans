@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { cleanNick, localPlaces, type MemberId, PARTY_ACTIONS, PARTY_INVITE_SECONDS, type PartyRoom, type PartyTvView, type PartyView } from "@kwadrans/games";
+import { cleanLook, cleanNick, localPlaces, type MemberId, PARTY_ACTIONS, PARTY_INVITE_SECONDS, type PartyRoom, type PartyTvView, type PartyView } from "@kwadrans/games";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import { ipOf, limiter } from "./http.ts";
 import type { AdminRefusal, openImpreza, Party } from "./impreza.ts";
@@ -75,6 +75,16 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     if (!member) res.sendStatus(401);
     return member;
   };
+  /** Postać z telefonu; bez niej albo z zepsutą zostaje dotychczasowa. */
+  const dress = (party: number, member: MemberId, raw: unknown) => {
+    const look = cleanLook(raw);
+    if (look) impreza.setLook(party, member, look);
+    return !!look;
+  };
+  const dressed = <T extends { id: MemberId }>(party: Party, rows: T[]) => {
+    const looks = impreza.looks(party.id);
+    return rows.map((row) => ({ ...row, look: looks[row.id] }));
+  };
   /** Stoły z kimś obecnym, bez id uczestników. */
   const visible = (party: Party): PartyRoom[] =>
     tables.list(party.id)
@@ -117,7 +127,8 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     const [ip, at] = [ipOf(req), now()];
     if (created.full(ip, at)) return void res.sendStatus(429);
     created.hit(ip, at);
-    const { code } = impreza.create({ nick, name: parsed.data.name ?? "", key }, tables.isRoomCode, at);
+    const { code, party } = impreza.create({ nick, name: parsed.data.name ?? "", key }, tables.isRoomCode, at);
+    dress(party, impreza.member(party, key)!.id, parsed.data.look);
     res.json({ code });
   });
 
@@ -127,13 +138,23 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
   });
 
   router.post("/:code/join", (req, res) => {
-    const nick = cleanNick(PARTY_ACTIONS.join.safeParse(req.body).data?.nick);
+    const body = PARTY_ACTIONS.join.safeParse(req.body).data;
+    const nick = cleanNick(body?.nick);
     const key = keyOf(req);
     if (!nick || !key) return void res.sendStatus(400);
     const party = partyOf(req, res);
     if (!party) return;
     const result = impreza.join(party.id, nick, key, now());
+    if ("member" in result) dress(party.id, result.member, body?.look);
     res.status("refusal" in result ? 409 : 200).json(result);
+  });
+
+  router.post("/:code/look", (req, res) => {
+    const party = partyOf(req, res);
+    const me = party && memberOf(req, res, party);
+    if (!me) return;
+    if (party.ended) return void res.sendStatus(410);
+    res.sendStatus(dress(party.id, me.id, req.body?.look) ? 204 : 400);
   });
 
   router.get("/:code/hall", (req, res) => {
@@ -147,9 +168,9 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     const seatOf = (nick: string) => list.find((table) => sits(table, nick));
     const view: PartyView = {
       code: party.code, name: party.name, me: me.id, admin: me.admin,
-      people: impreza.members(party.id).map(({ id, nick, admin }) => {
+      people: dressed(party, impreza.members(party.id)).map(({ id, nick, admin, look }) => {
         const table = seatOf(nick);
-        return { id, nick, admin, status: statusOf(table, id, at), table: table?.code ?? null };
+        return { id, nick, admin, look, status: statusOf(table, id, at), table: table?.code ?? null };
       }),
       tables: list,
       standings: impreza.standings(party.id),
@@ -163,7 +184,7 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     const party = partyOf(req, res);
     if (!party) return;
     if (party.ended) return void res.sendStatus(410);
-    const standings = impreza.tvStandings(party.id);
+    const standings = dressed(party, impreza.tvStandings(party.id));
     const view: PartyTvView = {
       code: party.code, name: party.name, people: standings.length, matches: impreza.matches(party.id),
       tables: running(party, now()), standings, last: impreza.last(party.id, TV_RESULTS, now()), duels: impreza.duels(party.id),
@@ -177,7 +198,8 @@ export function imprezaRouter(impreza: ReturnType<typeof openImpreza>, tables: P
     if (!party) return;
     if (!party.ended) return void res.sendStatus(409);
     const key = keyOf(req);
-    res.json(impreza.summary(party.id, (key && impreza.member(party.id, key)?.id) || null));
+    const summary = impreza.summary(party.id, (key && impreza.member(party.id, key)?.id) || null);
+    res.json({ ...summary, standings: dressed(party, summary.standings) });
   });
 
   router.post("/:code/invite", (req, res) => {

@@ -29,6 +29,8 @@ export interface LobbyPlayer {
   connected: boolean;
   /** Gość potwierdził, że jest gotów do wybranej gry. Gospodarza nie dotyczy: on daje start. */
   ready: boolean;
+  /** Wygląd postaci (`look.ts`); serwer wypełnia go zawsze. */
+  look?: string;
 }
 
 export type Phase = "lobby" | "playing" | "over";
@@ -119,6 +121,8 @@ export const ROOM_MESSAGES = {
   toggleSeat: z.object({ id: z.string() }),
   kick: z.object({ id: z.string() }),
   pickColor: z.object({ color: z.enum(MAFIA_COLORS) }),
+  // Własna postać; zepsuty wygląd odrzuca cleanLook.
+  pickLook: z.object({ look: z.string().max(32) }),
   ready: z.object({ ready: z.boolean() }),
   start: z.unknown(),
   // „Start” na ekranie instrukcji mini-gry.

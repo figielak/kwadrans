@@ -9,6 +9,8 @@ import {
   bezFiltra,
   type BezFiltraView,
   cleanConfig,
+  cleanLook,
+  lookOr,
   cleanNick,
   rudeNick,
   COUNTDOWN_SECONDS,
@@ -449,6 +451,16 @@ export class LobbyRoom extends Room {
       player.color = color;
     });
 
+    // Postać, jak kolor, zmienia się poza partią; przy stole imprezy także na sali i na TV.
+    this.on("pickLook", (client, { look: raw }) => {
+      const player = this.players.get(client.sessionId);
+      const look = cleanLook(raw);
+      if (!player || !look || this.phase === "playing") return;
+      player.look = look;
+      const member = this.members.get(client.sessionId);
+      if (this.party && member !== undefined) stats.impreza.setLook(this.party.id, member, look);
+    });
+
     this.on("start", (client) => {
       const def = this.gameId ? GAMES[this.gameId] : undefined;
       if (!this.isHost(client) || this.phase !== "lobby" || (!def && !this.tournament)) return;
@@ -684,7 +696,7 @@ export class LobbyRoom extends Room {
     if (this.party?.fixedGame) this.maxClients = GAMES[this.party.fixedGame].maxPlayers;
     this.seriesSeconds = saved.seriesSeconds ?? 0;
     for (const { token: _, member, ...player } of saved.players) {
-      this.players.set(player.id, { ...player, connected: false });
+      this.players.set(player.id, { ...player, connected: false, look: lookOr(player.look, player.nick) });
       if (member !== undefined) this.members.set(player.id, member);
     }
 
@@ -746,7 +758,7 @@ export class LobbyRoom extends Room {
     }
   }
 
-  onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown }, context: AuthContext) {
+  onAuth(_client: Client, options: { nick?: unknown; partyKey?: unknown; look?: unknown }, context: AuthContext) {
     // Liczy się dopiero pokój, do którego ktoś wszedł: same rezerwacje nie zapełnią serwera, a dołączanie i powroty działają zawsze.
     if (this.players.size === 0 && [...liveRooms].filter((room) => room.players.size > 0).length >= MAX_ROOMS) throw new ServerError(503, "Serwer jest teraz pełny. Spróbuj za kilka minut.");
     if (this.party) return this.partyAuth(this.party.id, options?.partyKey);
@@ -761,7 +773,7 @@ export class LobbyRoom extends Room {
       roomsByIp.set(ip, count + 1);
       this.creatorIp = ip;
     }
-    return { nick };
+    return { nick, look: cleanLook(options.look) };
   }
 
   /** Stół imprezy wpuszcza jej uczestnika pod nickiem z imprezy; jedna osoba siedzi w jednym miejscu. */
@@ -769,10 +781,10 @@ export class LobbyRoom extends Room {
     const member = typeof key === "string" ? stats.impreza.member(party, key) : null;
     if (!member) throw new ServerError(403, STRANGER);
     if (tablesOf(party).some((room) => room.holds(member.id))) throw new ServerError(409, "Siedzisz już przy innym stole.");
-    return { nick: member.nick, member: member.id };
+    return { nick: member.nick, member: member.id, look: stats.impreza.looks(party)[member.id] };
   }
 
-  onJoin(client: Client, _options: unknown, auth: { nick: string; member?: MemberId }) {
+  onJoin(client: Client, _options: unknown, auth: { nick: string; member?: MemberId; look?: string | null }) {
     const key = nickKey(auth.nick);
     if (this.party && auth.member !== undefined) {
       // Miejsce zostawione przy innym stole zwalnia się od razu, nie po 10 minutach.
@@ -782,7 +794,7 @@ export class LobbyRoom extends Room {
     // Powrót kodem po utracie tokenu: rozłączony o tym samym nicku to ta sama osoba, więc nowa sesja bierze jego miejsce.
     // Obecnego gracza nikt tak nie zastąpi; pokój solo nie ma kodu.
     const ghost = this.solo ? undefined : [...this.players.values()].find((p) => !p.connected && nickKey(p.nick) === key);
-    if (ghost) this.takeOver(ghost, client.sessionId, auth.nick);
+    if (ghost) this.takeOver(ghost, client.sessionId, auth.nick, auth.look ?? ghost.look);
     else {
       const taken = new Set([...this.players.values()].map((p) => p.color));
       const match = this.phase === "playing" ? this.match : null;
@@ -795,7 +807,7 @@ export class LobbyRoom extends Room {
         this.seats = match.order.filter(p => p === id || this.seats.includes(p));
         match.state = match.def.rejoin(renameId(match.state, left.id, id), id);
       }
-      this.players.set(client.sessionId, { id: client.sessionId, nick: auth.nick, color, connected: true, ready: false });
+      this.players.set(client.sessionId, { id: client.sessionId, nick: auth.nick, color, connected: true, ready: false, look: lookOr(auth.look, auth.nick) });
     }
     // Powrót pod nową sesją odświeża pisownię także bez rozegrania kolejnej partii.
     const previousNick = this.evening.nicks[key];
@@ -816,11 +828,11 @@ export class LobbyRoom extends Room {
   }
 
   /** Nowa sesja zamiast rozłączonej: to samo miejsce w pokoju i w partii, kolor, rola gospodarza, punkty i głosy pod nowym id. */
-  private takeOver(ghost: LobbyPlayer, id: string, nick: string) {
+  private takeOver(ghost: LobbyPlayer, id: string, nick: string, look?: string) {
     const from = ghost.id;
     const swap = <T>(value: T) => renameId(value, from, id);
     // Mapa od nowa, żeby kolejność graczy została.
-    this.players = new Map([...this.players].map(([key, p]) => (key === from ? [id, { ...p, id, nick, connected: true }] : [key, p])));
+    this.players = new Map([...this.players].map(([key, p]) => (key === from ? [id, { ...p, id, nick, look, connected: true }] : [key, p])));
     this.hostId = swap(this.hostId);
     this.seats = swap(this.seats);
     this.late = swap(this.late);

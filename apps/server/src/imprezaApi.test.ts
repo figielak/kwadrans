@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import type { AddressInfo, Server } from "node:net";
-import { PARTY_IDLE_HOURS } from "@kwadrans/games";
+import { defaultLook, PARTY_IDLE_HOURS } from "@kwadrans/games";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { imprezaRouter, type PartyTables } from "./imprezaApi.ts";
@@ -147,9 +147,9 @@ describe("sala", () => {
     const { json } = await ala.get(`/${code}/hall`);
     expect(json).toMatchObject({ code, name: "Sylwester", me: 1, admin: true, matches: 0, invites: [] });
     expect(json.people).toEqual([
-      { id: 1, nick: "Ala", admin: true, status: "table", table: "STOL" },
-      { id: 2, nick: "Ola", admin: false, status: "hall", table: null },
-      { id: 3, nick: "Kuba", admin: false, status: "away", table: null },
+      { id: 1, nick: "Ala", look: defaultLook("Ala"), admin: true, status: "table", table: "STOL" },
+      { id: 2, nick: "Ola", look: defaultLook("Ola"), admin: false, status: "hall", table: null },
+      { id: 3, nick: "Kuba", look: defaultLook("Kuba"), admin: false, status: "away", table: null },
     ]);
     expect(json.tables).toEqual([{ code: "STOL", gameId: "kapsle", phase: "playing", free: 4, elapsedMs: 5000, players: table().players }]);
     expect(json.standings).toHaveLength(3);

@@ -1,7 +1,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  lineupKey, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type LocalRow, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
+  lineupKey, lookOr, type MemberId, nickKey, PARTY_IDLE_HOURS, PARTY_MAX_MEMBERS, type PartyAdminAction, type PartyDuel, partyDuels, partyGameKey, type LocalRow, type PartyLastResult, type PartyMember, partyPoints, type PartyResult, type PartySummary, partyTable, type PartyTableRow, partyTitles, type PartyTvRow, roomCode,
 } from "@kwadrans/games";
 
 export interface Party {
@@ -17,7 +17,7 @@ export type JoinRefusal = "ended" | "full" | "nick";
 export type AdminRefusal = "ended" | "forbidden" | "unknown" | "lastAdmin";
 
 type PartyRow = { id: number; code: string; name: string; ended_at: number | null };
-type MemberRow = { id: number; nick: string; nick_key: string; key_hash: string | null; admin: number; removed: number | null };
+type MemberRow = { id: number; nick: string; nick_key: string; key_hash: string | null; admin: number; removed: number | null; look: string | null };
 type StoredResult = PartyResult & { id: number; at: number; seconds: number };
 
 const TV_DUELS = 5;
@@ -36,6 +36,8 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
   db.exec(`CREATE TABLE IF NOT EXISTS party_members (
     id INTEGER PRIMARY KEY, party INTEGER NOT NULL, nick TEXT NOT NULL, nick_key TEXT NOT NULL, key_hash TEXT,
     admin INTEGER NOT NULL, joined INTEGER NOT NULL, removed INTEGER, UNIQUE (party, nick_key), UNIQUE (party, key_hash))`);
+  // 45-03: wybrana postać; puste, gdy ktoś jeszcze nie wybrał.
+  if (!(db.prepare("PRAGMA table_info(party_members)").all() as { name: string }[]).some((c) => c.name === "look")) db.exec("ALTER TABLE party_members ADD COLUMN look TEXT");
   db.exec(`CREATE TABLE IF NOT EXISTS party_results (
     id INTEGER PRIMARY KEY, party INTEGER NOT NULL, game_id TEXT NOT NULL, game_key TEXT NOT NULL, lineup TEXT NOT NULL, at INTEGER NOT NULL, seconds INTEGER NOT NULL)`);
   // 36-10: numer partii z jednego telefonu; powtórzona wysyłka tego samego wyniku nic nie dodaje.
@@ -52,8 +54,9 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
   const endParty = db.prepare("UPDATE parties SET ended_at = ? WHERE id = ? AND ended_at IS NULL");
   const selectIdle = db.prepare("SELECT id FROM parties WHERE ended_at IS NULL AND active_at <= ?");
   const insertMember = db.prepare("INSERT INTO party_members (party, nick, nick_key, key_hash, admin, joined) VALUES (?, ?, ?, ?, ?, ?)");
-  const selectMembers = db.prepare("SELECT id, nick, nick_key, key_hash, admin, removed FROM party_members WHERE party = ? ORDER BY id");
+  const selectMembers = db.prepare("SELECT id, nick, nick_key, key_hash, admin, removed, look FROM party_members WHERE party = ? ORDER BY id");
   const claim = db.prepare("UPDATE party_members SET key_hash = ?, removed = NULL WHERE id = ?");
+  const dress = db.prepare("UPDATE party_members SET look = ? WHERE id = ? AND party = ?");
   const grant = db.prepare("UPDATE party_members SET admin = 1 WHERE id = ?");
   const release = db.prepare("UPDATE party_members SET key_hash = NULL, admin = 0 WHERE id = ?");
   const remove = db.prepare("UPDATE party_members SET key_hash = NULL, admin = 0, removed = ? WHERE id = ?");
@@ -152,6 +155,13 @@ export function openImpreza(db: DatabaseSync, transaction: (fn: () => void) => v
     },
 
     members: (party: number): Member[] => load(party).members.filter((m) => m.removed === null).map(({ id, nick, admin }) => ({ id, nick, admin: admin === 1 })),
+
+    /** Postacie wszystkich osób, także bez wyboru. */
+    looks: (party: number): Record<MemberId, string> => Object.fromEntries(load(party).members.map(({ id, nick, look }) => [id, lookOr(look, nick)])),
+
+    setLook(party: number, member: MemberId, look: string) {
+      if (isLive(party) && load(party).members.some((m) => m.id === member && m.look !== look)) write(party, () => dress.run(look, member, party));
+    },
 
     /** Zapisuje ukończoną partię. False, gdy się nie liczy: po końcu imprezy, jedna osoba albo ktoś spoza imprezy. */
     record(party: number, { gameId, rows, seconds, localId }: { gameId: string; rows: { id: MemberId; place: number }[]; seconds: number; localId?: string }, now = Date.now()): boolean {
