@@ -1,29 +1,35 @@
-/** Pary podobnych słów: o obu da się powiedzieć to samo, a jednak są różne. Która strona pary trafi do większości, losuje serwer. */
+/**
+ * Pary różnych rzeczy z jedną lub dwiema wspólnymi cechami: pierwsze skojarzenie może pasować do obu, kolejne już je rozdzielają.
+ * Nie dawaj tu dwóch odmian tego samego (kawa i herbata, pszczoła i osa). Która strona pary trafi do większości, losuje serwer.
+ */
 export const PAIRS: readonly (readonly [string, string])[] = [
   // Jedzenie i picie
-  ["Kawa", "Herbata"], ["Piwo", "Wino"], ["Szampan", "Prosecco"], ["Pizza", "Zapiekanka"], ["Pierogi", "Uszka"], ["Rosół", "Żurek"],
-  ["Ketchup", "Musztarda"], ["Masło", "Margaryna"], ["Jabłko", "Gruszka"], ["Pomarańcza", "Mandarynka"], ["Truskawka", "Malina"],
-  ["Ogórek", "Cukinia"], ["Ziemniak", "Batat"], ["Cebula", "Czosnek"], ["Czekolada", "Karmel"], ["Pączek", "Drożdżówka"],
-  ["Lody", "Jogurt"], ["Chleb", "Bułka"],
+  ["Kawa", "Piwo"], ["Herbata", "Rosół"], ["Wino", "Perfumy"], ["Szampan", "Fajerwerki"], ["Pizza", "Tort"], ["Pierogi", "Sushi"],
+  ["Masło", "Krem"], ["Jabłko", "Marchewka"], ["Truskawka", "Arbuz"], ["Cytryna", "Ocet"], ["Czosnek", "Skarpetki"],
+  ["Czekolada", "Kwiaty"], ["Lody", "Bałwan"], ["Chleb", "Ser"], ["Jajko", "Ziemniak"], ["Popcorn", "Bilet"],
   // Zwierzęta
-  ["Pies", "Wilk"], ["Kot", "Królik"], ["Lew", "Tygrys"], ["Słoń", "Nosorożec"], ["Żaba", "Jaszczurka"], ["Pszczoła", "Osa"],
-  ["Motyl", "Ważka"], ["Komar", "Mucha"], ["Orzeł", "Sowa"], ["Rekin", "Delfin"], ["Koń", "Osioł"], ["Kaczka", "Gęś"],
+  ["Pies", "Koń"], ["Kot", "Sowa"], ["Lew", "Niedźwiedź"], ["Słoń", "Wieloryb"], ["Żaba", "Kangur"], ["Pszczoła", "Mrówka"],
+  ["Motyl", "Papuga"], ["Komar", "Wampir"], ["Rekin", "Krokodyl"], ["Orzeł", "Samolot"], ["Łabędź", "Żaglówka"], ["Wąż", "Pająk"],
+  ["Żółw", "Ślimak"], ["Jeż", "Kaktus"], ["Pingwin", "Kelner"], ["Małpa", "Akrobata"], ["Kogut", "Budzik"],
   // Dom
-  ["Krzesło", "Fotel"], ["Łóżko", "Kanapa"], ["Lustro", "Okno"], ["Lampa", "Świeca"], ["Dywan", "Koc"], ["Poduszka", "Kołdra"],
-  ["Łyżka", "Widelec"], ["Talerz", "Miska"], ["Lodówka", "Zamrażarka"], ["Pralka", "Zmywarka"], ["Odkurzacz", "Miotła"],
-  ["Prysznic", "Wanna"], ["Mydło", "Szampon"], ["Grzebień", "Szczotka"], ["Telefon", "Tablet"], ["Telewizor", "Projektor"],
+  ["Łóżko", "Wanna"], ["Lustro", "Aparat"], ["Lampa", "Księżyc"], ["Dywan", "Trawnik"], ["Poduszka", "Chmura"], ["Kołdra", "Kurtka"],
+  ["Widelec", "Grabie"], ["Lodówka", "Szafa"], ["Pralka", "Karuzela"], ["Odkurzacz", "Suszarka"], ["Miotła", "Pędzel"],
+  ["Prysznic", "Deszcz"], ["Telefon", "Portfel"], ["Telewizor", "Akwarium"], ["Klucz", "Hasło"], ["Drzwi", "Książka"],
+  ["Kominek", "Grill"], ["Dach", "Parasol"], ["Toaleta", "Tron"], ["Winda", "Rakieta"],
   // Ubrania i drobiazgi
-  ["Buty", "Skarpetki"], ["Czapka", "Kapelusz"], ["Szalik", "Krawat"], ["Okulary", "Gogle"], ["Zegarek", "Bransoletka"],
-  ["Pierścionek", "Kolczyki"], ["Plecak", "Walizka"], ["Parasol", "Peleryna"], ["Długopis", "Ołówek"], ["Książka", "Gazeta"],
+  ["Buty", "Opony"], ["Czapka", "Kask"], ["Korona", "Medal"], ["Krawat", "Smycz"], ["Okulary", "Lornetka"], ["Zegarek", "Kalendarz"],
+  ["Pierścionek", "Kajdanki"], ["Walizka", "Namiot"], ["Długopis", "Klawiatura"], ["Gazeta", "Radio"], ["Tatuaż", "Blizna"],
+  ["Makijaż", "Maska"],
   // Ludzie i postacie
-  ["Lekarz", "Dentysta"], ["Policjant", "Strażak"], ["Kucharz", "Kelner"], ["Król", "Prezydent"], ["Czarownica", "Wróżka"],
-  ["Wampir", "Zombie"], ["Duch", "Szkielet"], ["Smok", "Dinozaur"],
+  ["Lekarz", "Mechanik"], ["Policjant", "Sędzia"], ["Strażak", "Ratownik"], ["Kucharz", "Chemik"], ["Fryzjer", "Ogrodnik"],
+  ["Prezydent", "Kapitan"], ["Duch", "Wiatr"], ["Smok", "Wulkan"], ["Zombie", "Student"], ["Mikołaj", "Kurier"],
+  ["Teściowa", "Szef"], ["Dentysta", "Horror"],
   // Miejsca i transport
-  ["Kino", "Teatr"], ["Szkoła", "Przedszkole"], ["Las", "Park"], ["Morze", "Jezioro"], ["Plaża", "Basen"], ["Hotel", "Namiot"],
-  ["Restauracja", "Stołówka"], ["Bank", "Poczta"], ["Szpital", "Apteka"], ["Zamek", "Pałac"], ["Most", "Tunel"], ["Winda", "Schody"],
-  ["Pociąg", "Tramwaj"], ["Taksówka", "Autobus"], ["Rower", "Hulajnoga"], ["Samolot", "Helikopter"], ["Statek", "Żaglówka"],
-  // Czas wolny, święta i pogoda
-  ["Gitara", "Skrzypce"], ["Fortepian", "Akordeon"], ["Narty", "Łyżwy"], ["Boks", "Judo"], ["Szachy", "Warcaby"], ["Piłka", "Balon"],
-  ["Wesele", "Urodziny"], ["Sylwester", "Karnawał"], ["Wigilia", "Wielkanoc"], ["Zima", "Jesień"], ["Śnieg", "Deszcz"],
-  ["Burza", "Wichura"], ["Słońce", "Księżyc"],
+  ["Kino", "Kościół"], ["Szkoła", "Więzienie"], ["Las", "Labirynt"], ["Plaża", "Pustynia"], ["Basen", "Sauna"], ["Hotel", "Szpital"],
+  ["Restauracja", "Wesele"], ["Bank", "Kasyno"], ["Most", "Tęcza"], ["Rower", "Narty"], ["Helikopter", "Wiatrak"], ["Statek", "Wyspa"],
+  ["Siłownia", "Klub"], ["Cmentarz", "Biblioteka"], ["Metro", "Jaskinia"], ["Autostrada", "Rzeka"],
+  // Czas wolny i życie
+  ["Gitara", "Mikrofon"], ["Szachy", "Wojna"], ["Boks", "Taniec"], ["Balon", "Latawiec"], ["Urodziny", "Sylwester"], ["Zima", "Noc"],
+  ["Burza", "Kłótnia"], ["Randka", "Rekrutacja"], ["Kac", "Grypa"], ["Sen", "Film"], ["Ślub", "Pogrzeb"], ["Wędkarstwo", "Medytacja"],
+  ["Zakupy", "Polowanie"],
 ];

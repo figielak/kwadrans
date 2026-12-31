@@ -26,6 +26,13 @@ Jeszcze niezrobione, do osobnego zaplanowania.
 
 ## Wpisy
 
+### 2026-12-31 · Pod przykrywką · pary słów
+
+**Ocena: słowa w parach były zbyt podobne do siebie** (np. Kawa i Herbata, Pszczoła i Osa).
+
+- Co zmieniono: pary różnych rzeczy z jedną lub dwiema wspólnymi cechami, np. Kawa i Piwo, Jeż i Kaktus.
+- Do oceny: czy agentów nie widać teraz za szybko.
+
 ### 2026-12-31 · Impreza · ekran TV
 
 **Ocena poprzedniego wyglądu: „bez klimatu imprezowego i taki dziwny”.** Użytkownik poprosił o własne postacie na telewizorze.

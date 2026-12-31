@@ -109,7 +109,7 @@ rozbudowa do landmarku, wykupienie pola rywala za 2× wartość, wygrana przez b
 | Bez filtra | `bez-filtra` | 3-6 | czarny humor na głos: sędzia odkrywa i czyta anonimowe odpowiedzi, które widzi tylko on, i wybiera najlepszą; reszta słucha |
 | Tajniacy | `tajniacy` | 4-6, do 10 na dużym stole | dwie drużyny, szefowie znają klucz do 25 słów, agenci odgadują swoje hasła i unikają zabójcy |
 | Mafia | `mafia` | 7-15, tylko na Imprezie | ukryte role: mafia w nocy wybiera ofiarę, miasto w dzień rozmawia i głosuje, a część osób ma jednorazową kartę akcji; telefon zastępuje prowadzącego |
-| Pod przykrywką | `pod-przykrywka` | 4-15, tylko na Imprezie | większość ma jedno słowo, agenci podobne i nikt nie zna swojej strony: skojarzenia i rozmowa na głos, tajne głosowanie, do 5 rund; od 7 osób opcjonalny Pusty bez słowa |
+| Pod przykrywką | `pod-przykrywka` | 4-15, tylko na Imprezie | większość ma jedno słowo, agenci inne, ale z czymś wspólnym, i nikt nie zna swojej strony: skojarzenia i rozmowa na głos, tajne głosowanie, do 5 rund; od 7 osób opcjonalny Pusty bez słowa |
 | Czółko | `czolko` | 3-6 | telefon przy czole, reszta podpowiada na głos albo gestami; hasła zalicza jedna klikająca osoba, trzy talie, punkty także za najlepsze podpowiedzi; tryb „Kim jestem?”: każdy ma swoje hasło i pyta o nie po kolei |
 | Licytacja na ślepo | `licytacja` | 2-6 | odkryta nagroda, wszyscy naraz kładą zakrytą kartę 1-15, równe karty się znoszą, pula przechodzi dalej, 15 rund |
 | Kapsle | `kapsle` | 2-6 | 8 rund równoczesnych strzałów, kapsle zderzają się i zostają na stole do następnej rundy, a układ pól z punktami (tarcza, pierścień, wyspy) co rundę się zmienia |

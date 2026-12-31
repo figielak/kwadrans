@@ -137,9 +137,9 @@ export const PAGES: Record<string, GamePage> = {
   },
   "pod-przykrywka": {
     title: "Pod przykrywką, gra słowna dla 4-15 osób | Kwadrans",
-    description: "Większość ma to samo słowo, agenci podobne. Mówicie skojarzenia, rozmawiacie i głosujecie, kto odpada. Dla 4-15 osób. Bez konta i instalacji.",
+    description: "Większość ma to samo słowo, agenci inne. Mówicie skojarzenia, rozmawiacie i głosujecie, kto odpada. Dla 4-15 osób. Bez konta i instalacji.",
     heading: "Pod przykrywką",
-    lead: "Większość dostaje to samo słowo, a agenci podobne. Nikt nie wie, po której jest stronie, dopóki nie posłucha skojarzeń innych.",
+    lead: "Większość dostaje to samo słowo, a agenci inne, ale z czymś wspólnym. Nikt nie wie, po której jest stronie, dopóki nie posłucha skojarzeń innych.",
     play: "Zagraj w Pod przykrywką",
     shots: [
       { src: "/gry/pod-przykrywka-1.webp", alt: "Kolejka skojarzeń: teraz mówi Hania, a pod nią czekają następne osoby", caption: "Skojarzenia" },

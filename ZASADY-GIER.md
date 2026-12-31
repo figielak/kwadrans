@@ -2429,7 +2429,7 @@ Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z naz
 
 ## 25. Pod przykrywką (`pod-przykrywka`)
 
-Gra słowna dla 4-15 osób, każda na swoim telefonie. Większość dostaje jedno słowo, agenci drugie, podobne. Nikt nie wie, po której jest stronie. Telefon rozdaje słowa, pilnuje kolejki i liczy głosy, a skojarzenia i rozmowa idą na głos.
+Gra słowna dla 4-15 osób, każda na swoim telefonie. Większość dostaje jedno słowo, agenci drugie, inne, ale z czymś wspólnym. Nikt nie wie, po której jest stronie. Telefon rozdaje słowa, pilnuje kolejki i liczy głosy, a skojarzenia i rozmowa idą na głos.
 Gra się wyłącznie przy osobnym stole na Imprezie, tak jak w Mafię: nie ma jej w zwykłym pokoju, przy zwykłym stole, w głosowaniu, linku `/?gra=` ani w seriach. Oglądający też zajmują miejsca z 15.
 
 ### Składy i słowa
@@ -2441,7 +2441,7 @@ Gra się wyłącznie przy osobnym stole na Imprezie, tak jak w Mafię: nie ma je
 | 11-15 | 3 | 2 i Pusty |
 
 - Tryby: `klasyczny` (domyślny) i `pusty`. Pusty zastępuje jednego agenta i działa od 7 osób (`BLANK_FROM`); przy mniejszej liczbie partia toczy się jak klasyczna.
-- Serwer losuje parę słów z `PAIRS` w `pod-przykrywka-dane.ts` (co najmniej 60), które z nich ma większość, oraz role. Rewanż losuje wszystko od nowa.
+- Serwer losuje parę słów z `PAIRS` w `pod-przykrywka-dane.ts` (co najmniej 60). Słowa z pary to różne rzeczy z jedną lub dwiema wspólnymi cechami (np. Kawa i Piwo, Jeż i Kaktus), a nie dwie odmiany tego samego (Kawa i Herbata). Serwer losuje też, które z nich ma większość, oraz role. Rewanż losuje wszystko od nowa.
 - Agent i osoba z większości widzą to samo: samo słowo, bez strony. Pusty widzi, że słowa nie ma, więc zna swoją rolę. Liczba agentów i obecność Pustego są jawne.
 
 ### Przebieg

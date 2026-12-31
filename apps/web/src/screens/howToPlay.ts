@@ -190,7 +190,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
     ],
   },
   "pod-przykrywka": {
-    goal: "Większość ma to samo słowo i szuka agentów, którzy mają podobne. Nikt nie wie, po której jest stronie.",
+    goal: "Większość ma to samo słowo i szuka agentów, którzy mają inne, ale z czymś wspólnym. Nikt nie wie, po której jest stronie.",
     flow: [
       "Przytrzymaj kartę, żeby zobaczyć słowo. Zajrzysz do niej w każdej chwili.",
       `Po kolei mówicie na głos po jednym skojarzeniu, do ${POD_PRZYKRYWKA_CLUE_SECONDS} s na osobę. Potem rozmowa.`,
