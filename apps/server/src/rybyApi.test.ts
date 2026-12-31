@@ -1,5 +1,9 @@
 import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo, Server } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { createRybyHaul, RYBY_CONTEST, type RybyAction, type RybyHaulFish, rybyHaulPhase, stepRybyHaul } from "@kwadrans/games";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -15,6 +19,8 @@ let server: Server;
 let base: string;
 let now: number;
 let stats: ReturnType<typeof openStats>;
+let dir: string;
+let path: string;
 
 async function listen(secure = false) {
   const app = express();
@@ -30,10 +36,15 @@ async function listen(secure = false) {
 }
 beforeEach(async () => {
   now = new Date(2026, 11, 22, 20, 0).getTime();
-  stats = openStats(":memory:");
+  dir = mkdtempSync(join(tmpdir(), "ryby-api-"));
+  path = join(dir, "stats.db");
+  stats = openStats(path);
   await listen();
 });
-afterEach(() => void server.close());
+afterEach(() => {
+  server.close();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 /** Przeglądarka z własnym ciasteczkiem i adresem IP. */
 function device(ip = "10.0.0.1") {
@@ -317,9 +328,19 @@ function reel(fish: RybyHaulFish, rod: number) {
   return ticks;
 }
 type Device = ReturnType<typeof device>;
+/** Podmienia rybę w ostatnio założonym profilu, bo długość losuje serwer. */
+function setRoach(mm: number) {
+  const db = new DatabaseSync(path);
+  const { id, save } = db.prepare("SELECT id, save FROM ryby_profiles ORDER BY id DESC LIMIT 1").get() as { id: number; save: string };
+  const next = JSON.parse(save);
+  next.trip.shadows[0] = { species: "ploc", mm, jerks: [] };
+  db.prepare("UPDATE ryby_profiles SET save = ? WHERE id = ?").run(JSON.stringify(next), id);
+  db.close();
+}
 /** Pierwsza wyprawa z jedną złowioną płocią, aż do portu. Oddaje odpowiedź na wynik. */
-async function veteran(who: Device, nick = "Ala") {
+async function veteran(who: Device, nick = "Ala", mm?: number) {
   await who.act(START, nick);
+  if (mm !== undefined) setRoach(mm);
   const { trip, gear } = (await who.act({ type: "pick", size: "small" }, nick)).json.save;
   now += 90_000;
   const finish = { type: "finish", haul: trip.hooked.id, ticks: reel(trip.fish, gear.rod) };
@@ -414,20 +435,13 @@ describe("zawody", () => {
 });
 
 describe("rekordy, wiadomości i kafel", () => {
-  /** Kolejni gracze łowią po jednej płoci, aż ktoś pobije rekord poprzedniego. */
+  /** Jeden gracz łowi płoć, a drugi dłuższą. */
   async function beaten() {
-    let holder = device();
-    let holderNick = "Gracz 0";
-    let mm = (await veteran(holder, holderNick)).res.json.events[0].mm as number;
-    for (let i = 1; i < 200; i++) {
-      const next = device(`10.3.0.${i}`);
-      const nick = `Gracz ${i}`;
-      const { res, finish } = await veteran(next, nick);
-      const caught = res.json.events[0].mm as number;
-      if (caught > mm) return { winner: next, winnerNick: nick, loser: holder, loserNick: holderNick, mm: caught, previous: mm, res, finish };
-      expect(res.json.record).toBeUndefined();
-    }
-    throw new Error("Nikt nie pobił rekordu");
+    const [loser, winner] = [device(), device("10.0.0.2")];
+    const [loserNick, winnerNick, previous, mm] = ["Ala", "Ola", 200, 201];
+    expect((await veteran(loser, loserNick, previous)).res.json.record).toBeUndefined();
+    const { res, finish } = await veteran(winner, winnerNick, mm);
+    return { winner, winnerNick, loser, loserNick, mm, previous, res, finish };
   }
 
   it("obaj widzą rekordzistę i wiadomość, każdy ze swojej strony, a łowca od razu wie, kogo pobił", async () => {
