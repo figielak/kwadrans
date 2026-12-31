@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, rankPlaces, rankResults } from "./core.ts";
+import { type GameDefinition, nextSeat, type PlayerId, rankPlaces, rankResults } from "./core.ts";
 
 /** Limit tury w sekundach. */
 export const TURN_SECONDS = 60;
@@ -28,6 +28,8 @@ export interface State {
   turn: number;
   /** Ostatnia kreska, kto ją narysował i które kwadraty zamknęła. */
   last: { edge: number; seat: number; boxes: number[] } | null;
+  /** Osoby, które wyszły w trakcie: kolejka je omija. Brak pola: nikt nie wyszedł. */
+  gone?: PlayerId[];
 }
 
 export type View = State;
@@ -99,7 +101,7 @@ export const kropkiIKreski: GameDefinition<State, Move> = {
       ...state,
       edges,
       boxes,
-      turn: closed.length > 0 ? state.turn : (state.turn + 1) % state.players.length,
+      turn: closed.length > 0 ? state.turn : nextSeat(state.players, state.turn, state.gone),
       last: { edge: move.edge, seat: state.turn, boxes: closed },
     };
   },
@@ -109,6 +111,13 @@ export const kropkiIKreski: GameDefinition<State, Move> = {
   isOver: (state) => (over(state) ? rankResults(state.players, resultsOf(state), byBoxes) : null),
 
   places: (state) => rankPlaces(state.players, resultsOf(state), byBoxes),
+
+  // Kreski i kwadraty zostają. Wyjście w swojej turze oddaje ruch, także ten należny za zamknięty kwadrat.
+  leave(state, player) {
+    const gone = [...(state.gone ?? []), player];
+    return { ...state, gone, turn: state.players[state.turn] === player ? nextSeat(state.players, state.turn, gone) : state.turn };
+  },
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
 
   waitingFor: (state) => (over(state) ? [] : [state.players[state.turn]]),
 

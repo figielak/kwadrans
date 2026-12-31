@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type GameDefinition, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
+import { type GameDefinition, nextSeat, type PlayerId, rankPlaces, rankResults, shuffle } from "./core.ts";
 
 /** Liczba różnych symboli; ekran ma tyle emoji (`EMOJI` w Memory.tsx). */
 export const SYMBOLS = 18;
@@ -28,6 +28,8 @@ export interface State {
   first: number | null;
   /** Karty ostatniego pudła; znikają przy następnym odkryciu. */
   miss: [number, number] | null;
+  /** Osoby, które wyszły w trakcie: kolejka je omija. Brak pola: nikt nie wyszedł. */
+  gone?: PlayerId[];
 }
 
 export interface View {
@@ -71,7 +73,7 @@ export const memory: GameDefinition<State, Move> = {
     const { first } = state;
     if (first === null) return { ...state, first: card, miss: null };
     if (state.cards[first] !== state.cards[card]) {
-      return { ...state, first: null, miss: [first, card], turn: (state.turn + 1) % state.players.length };
+      return { ...state, first: null, miss: [first, card], turn: nextSeat(state.players, state.turn, state.gone) };
     }
     return { ...state, first: null, owner: state.owner.map((o, i) => (i === first || i === card ? player : o)) };
   },
@@ -93,6 +95,14 @@ export const memory: GameDefinition<State, Move> = {
   },
 
   places: (state) => rankPlaces(state.players, pairCounts(state), byPairs),
+
+  // Wyjście w swojej turze oddaje ruch, a odkryta bez pary karta wraca na odwrót. Pudło i zebrane pary zostają.
+  leave(state, player) {
+    const gone = [...(state.gone ?? []), player];
+    if (state.players[state.turn] !== player) return { ...state, gone };
+    return { ...state, gone, first: null, turn: nextSeat(state.players, state.turn, gone) };
+  },
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
 
   waitingFor: (state) => (over(state) ? [] : [state.players[state.turn]]),
 

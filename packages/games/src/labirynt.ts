@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GameDefinition, PlayerId } from "./core.ts";
+import { type GameDefinition, nextSeat, type PlayerId } from "./core.ts";
 
 /** Tryby do wyboru w lobby; `walls` to ścianki na gracza przy 2, 3 i 4 osobach. */
 export const MODES = [
@@ -27,6 +27,8 @@ export interface State {
   turn: number;
   last: Move | null;
   winner: number | null;
+  /** Osoby, które wyszły w trakcie: kolejka je omija, a ich pionki nie zajmują pól. Brak pola: nikt nie wyszedł. */
+  gone?: PlayerId[];
 }
 
 export type View = State;
@@ -88,7 +90,9 @@ function distances(size: number, walls: Set<string>, side: Side) {
 export function pawnMoves(state: State, seat: number): Cell[] {
   const { size, pawns } = state;
   const walls = wallSet(state.walls);
-  const pawnAt = (x: number, y: number) => pawns.some((p) => p.x === x && p.y === y);
+  // Pionek, którym nikt nie ruszy, mógłby zamknąć jedyną drogę na resztę partii, więc przez pole nieobecnej osoby się przechodzi.
+  const standing = pawns.filter((_, i) => !state.gone?.includes(state.players[i]));
+  const pawnAt = (x: number, y: number) => standing.some((p) => p.x === x && p.y === y);
   const free = (x: number, y: number) => inside(size, x, y) && !pawnAt(x, y);
   const { x, y } = pawns[seat];
   const out: Cell[] = [];
@@ -165,7 +169,7 @@ export const labirynt: GameDefinition<State, Move> = {
 
   applyMove(state, _player, move) {
     const seat = state.turn;
-    const next = { ...state, turn: (seat + 1) % state.players.length, last: move };
+    const next = { ...state, turn: nextSeat(state.players, seat, state.gone), last: move };
     if (move.type === "step") {
       const cell = { x: move.x, y: move.y };
       next.pawns = state.pawns.map((p, i) => (i === seat ? cell : p));
@@ -180,6 +184,13 @@ export const labirynt: GameDefinition<State, Move> = {
   playerView: (state): View => state,
 
   isOver: (state) => (state.winner === null ? null : { winner: state.players[state.winner] }),
+
+  // Pionek i ścianki zostają, a `wallError` dalej pilnuje drogi tej osoby, bo może wrócić.
+  leave(state, player) {
+    const gone = [...(state.gone ?? []), player];
+    return { ...state, gone, turn: state.players[state.turn] === player ? nextSeat(state.players, state.turn, gone) : state.turn };
+  },
+  rejoin: (state, player) => ({ ...state, gone: (state.gone ?? []).filter((p) => p !== player) }),
 
   waitingFor: (state) => (state.winner === null ? [state.players[state.turn]] : []),
 
