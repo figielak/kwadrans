@@ -6,11 +6,13 @@
 // - 30 s na jedną anonimową decyzję sędziego, po czasie nikt nie punktuje,
 // - 8 s odsłony także w finale, dobór po odsłonie, remis bez zwycięzcy,
 // - tylko własna ręka i wybór, publicznie tylko autor wygranej odpowiedzi,
-// - ruchy dotyczą bieżącej rundy, zegar nie ufa danym klienta.
+// - ruchy dotyczą bieżącej rundy, zegar nie ufa danym klienta,
+// - dwie osobne talie do wyboru: Oryginalna (domyślna) i Talia AI, karty się nie mieszają,
+// - w Talii AI część pytań to zdania z jedną luką, w którą wchodzi odpowiedź.
 import { describe, expect, test } from "vitest";
 import { createRng, resultWinners, type MoveContext } from "./core.ts";
 import { bezFiltra as game, type State, type Move } from "./bez-filtra.ts";
-import { ANSWERS, PROMPTS } from "./bez-filtra-deck.ts";
+import { ANSWERS, DECKS, fillGap, GAP, PROMPTS } from "./bez-filtra-deck.ts";
 
 const A = "Ala", B = "Bartek", C = "Celina";
 const seats = [A, B, C, "Darek", "Ela", "Filip"];
@@ -59,9 +61,9 @@ function expire(s: State): State {
   return send(s, p, game.timeoutMove!(s, p, createRng(17)), clock);
 }
 
-test("Bez filtra dla 3-6 osób, jeden tryb, zwykłe wyjście kończy grę w pokoju", () => {
+test("Bez filtra dla 3-6 osób, zwykłe wyjście kończy grę w pokoju", () => {
   expect(game).toMatchObject({ id: "bez-filtra", name: "Bez filtra", minPlayers: 3, maxPlayers: 6 });
-  for (const key of ["modes", "record", "live", "leave", "rejoin"]) expect(game[key as keyof typeof game]).toBeUndefined();
+  for (const key of ["record", "live", "leave", "rejoin"]) expect(game[key as keyof typeof game]).toBeUndefined();
   expect(game.isOver(setup())).toBeNull();
 });
 
@@ -336,17 +338,46 @@ test("widoki po zapisie: teksty odkrywa tylko sędzia, reszta widzi dopiero zwyc
   check(5, [ANSWERS[last.cardId]], last.player, 1);
 });
 
-test("talia ma trwałe klucze i unikalne teksty bez luk", () => {
+test("dwie talie do wyboru: Oryginalna domyślna i Talia AI", () => {
+  expect(game.modes?.map(m => [m.id, m.name])).toEqual([["oryginalna", "Oryginalna"], ["ai", "Talia AI"]]);
+  expect(game.modes?.filter(m => m.default).map(m => m.id)).toEqual(["oryginalna"]);
+});
+
+test.each([[undefined, "oryginalna"], ["nieznana", "oryginalna"], ["oryginalna", "oryginalna"], ["ai", "ai"]] as const)(
+  "tryb %s rozdaje całą talię %s i ani jednej karty z drugiej", (mode, deck) => {
+    const s = game.setup(seats, createRng(5), mode);
+    expect([s.promptId, ...s.prompts].sort()).toEqual(Object.keys(DECKS[deck].prompts).sort());
+    expect([...Object.values(s.hands).flat(), ...s.answers].sort()).toEqual(Object.keys(DECKS[deck].answers).sort());
+  });
+
+test("talie mają trwałe, rozłączne klucze i unikalne teksty bez luk", () => {
+  const ids = (prefix: string, from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => prefix + String(from + i).padStart(3, "0"));
+  expect(Object.keys(DECKS.oryginalna.prompts).sort()).toEqual(ids("p", 1, 40));
+  expect(Object.keys(DECKS.oryginalna.answers).sort()).toEqual(ids("a", 1, 120));
+  expect(Object.keys(DECKS.ai.prompts).sort()).toEqual(ids("p", 41, 120));
+  expect(Object.keys(DECKS.ai.answers).sort()).toEqual(ids("a", 121, 270));
   const seen = new Set<string>();
-  for (const [deck, prefix, size] of [[PROMPTS, "p", 40], [ANSWERS, "a", 120]] as const) {
-    expect(Object.keys(deck).sort()).toEqual(Array.from({ length: size }, (_, i) =>
-      prefix + String(i + 1).padStart(3, "0")));
-    for (const text of Object.values(deck)) {
-      expect(text).not.toMatch(/_{2,}|\.{3}|…/);
+  for (const deck of [PROMPTS, ANSWERS]) {
+    for (const [id, text] of Object.entries(deck)) {
+      expect(text.split(GAP).length - 1, text).toBe(deck === PROMPTS && id >= "p091" ? 1 : 0);
+      expect(text.replace(GAP, "")).not.toMatch(/_|\.{3}|…|—/);
+      // Dłuższa odpowiedź nie zmieści się na karcie przy 360 px.
+      expect(text.length, text).toBeLessThanOrEqual(deck === ANSWERS ? 69 : 76);
       const key = text.normalize("NFKC").toLocaleLowerCase("pl").replace(/[^\p{L}\p{N}]/gu, "");
       expect(key).not.toBe("");
-      expect(seen.has(key)).toBe(false);
+      expect(seen.has(key), text).toBe(false);
       seen.add(key);
     }
   }
 });
+
+test.each([
+  ["Polak, Niemiec i ____ wchodzą do baru.", "Goły wujek.", "Polak, Niemiec i goły wujek wchodzą do baru."],
+  ["Halo, 112? ____. Tak, znowu.", "Goły wujek.", "Halo, 112? Goły wujek. Tak, znowu."],
+  ["Napis: „____. Było warto”.", "Kiła.", "Napis: „Kiła. Było warto”."],
+  ["____. Tylko to.", "Święty spokój.", "Święty spokój. Tylko to."],
+  ["Ja i ____.", "Cisza po pytaniu „doszłaś?”.", "Ja i cisza po pytaniu „doszłaś?”."],
+])("luka: %s + %s", (prompt, answer, full) => expect(fillGap(prompt, answer)!.join("")).toBe(full));
+
+test("pytanie bez luki zostaje pytaniem", () => expect(fillGap(PROMPTS.p001, ANSWERS.a001)).toBeNull());
