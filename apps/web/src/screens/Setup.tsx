@@ -1,7 +1,7 @@
 import { CaretDown, Check, Medal, Minus, Plus, Prohibit, X } from "@phosphor-icons/react";
-import { GAMES, KAPSLE_SHORT_ROUNDS, LARGE_SEATS, MIN_LENGTH, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
+import { GAMES, KAPSLE_SHORT_ROUNDS, LARGE_SEATS, MIN_LENGTH, modesOf, type RoomView, WYSCIG_SHORT_HEATS, ZAWODY_IDS } from "@kwadrans/games";
 import { useLayoutEffect, useRef, useState } from "react";
-import { BLURBS } from "./blurbs.ts";
+import { BLURBS, LARGE_BLURBS } from "./blurbs.ts";
 import { MINI_GAMES, Players, seats, StartBar } from "./Lobby.tsx";
 import { useInvite } from "./Invite.tsx";
 import { useDuelScores } from "./Duels.tsx";
@@ -31,11 +31,14 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
   // Tryb wybiera gospodarz: zaznaczenie w jego kolorze i z ikoną, nie w akcencie i nie samym kolorem.
   const hostColor = view.players.find((p) => p.id === view.hostId)?.color;
   // Bez zapisanego trybu gra rusza w domyślnym, więc ten jest zaznaczony.
-  const mode = view.mode ?? def.modes?.find((m) => m.default)?.id ?? def.modes?.[0]?.id;
-  const chosenMode = def.modes?.find((m) => m.id === mode);
+  const modes = modesOf(def.id, view.party);
+  const mode = view.mode ?? modes?.find((m) => m.default)?.id ?? modes?.[0]?.id;
+  const chosenMode = modes?.find((m) => m.id === mode);
   // Bilans pojedynków w tej grze pod awatarami rywali (22-12).
   const duels = useDuelScores(view, me, def.id);
   const large = !!view.party?.large;
+  // Gra z jednym trybem przy dużym stole: nie ma czego wybierać, więc tryb wchodzi do nazwy i opisu.
+  const only = modes?.length === 1;
   const { element, invite } = useInvite(view.code);
   // Kafel z lobby „otwiera się” w ten ekran: jego scenka leci na swoje miejsce w karcie.
   const scene = useRef<HTMLDivElement>(null);
@@ -61,11 +64,11 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
           </div>
           <div className="min-w-0">
             <h1 className="screen-title">{def.name}</h1>
-            <p className="font-mono text-xs text-fg-muted tabular-nums">{seats(def, large ? def.maxPlayers : undefined)}</p>
+            <p className="font-mono text-xs text-fg-muted tabular-nums">{only && `${modes[0].name} · `}{seats(def, large ? def.maxPlayers : undefined)}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm leading-snug">{BLURBS[def.id]}</p>
+          <p className="min-w-0 flex-1 text-sm leading-snug">{only ? LARGE_BLURBS[def.id] : BLURBS[def.id]}</p>
           <RulesButton before gameId={def.id} onOpen={() => send("howTo", { gameId: def.id })} />
         </div>
       </section>
@@ -74,7 +77,7 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
       <Players view={view} me={me} send={send} duels={duels} />
 
       {/* Tryby jednym rzędem nazw (przy czterech: dwa na dwa), opis wybranego nad nimi, żeby taca nigdy go nie zasłoniła (L-19). */}
-      {def.modes && (
+      {modes && modes.length > 1 && (
         <section className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="label shrink-0">{isHost ? "Tryb" : "Tryb wybiera gospodarz"}</h2>
@@ -84,8 +87,8 @@ export function Setup({ view, me, dropped, send, onLeave }: Props) {
               </p>
             )}
           </div>
-          <div className="grid gap-2" role="radiogroup" aria-label="Tryb" onKeyDown={onRadioKeys} style={{ gridTemplateColumns: `repeat(${def.modes.length > 3 ? 2 : def.modes.length}, minmax(0, 1fr))` }}>
-            {def.modes.map((m) => {
+          <div className="grid gap-2" role="radiogroup" aria-label="Tryb" onKeyDown={onRadioKeys} style={{ gridTemplateColumns: `repeat(${modes.length > 3 ? 2 : modes.length}, minmax(0, 1fr))` }}>
+            {modes.map((m) => {
               const on = mode === m.id;
               return (
                 <button

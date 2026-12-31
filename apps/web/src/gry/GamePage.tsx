@@ -21,9 +21,8 @@ const PARTY_START = [
   ["Usiądźcie przy dużym stole", "Stoi na górze sali. Grę wybiera osoba, która siada pierwsza."],
 ];
 
-const people = (id: string, upTo = 0) => {
-  const { minPlayers, maxPlayers: room } = GAMES[id];
-  const maxPlayers = Math.max(room, upTo);
+const people = (id: string) => {
+  const { minPlayers, maxPlayers } = GAMES[id];
   if (maxPlayers === 1) return "1 osoba";
   return `${minPlayers === maxPlayers ? "" : `${minPlayers}-`}${maxPlayers} ${maxPlayers < 5 ? "osoby" : "osób"}`;
 };
@@ -184,12 +183,12 @@ export function GamePage({ id }: { id: string }) {
 /** Liczby osób, dla których gra jest dobra: „7” to siedem i więcej. Czyta je filtr `.katalog` w `index.css`. */
 const SIZES = [1, 2, 3, 4, 5, 6, 7];
 const sizes = (min: number, max: number) => SIZES.filter((n) => n >= min && n <= max).join(" ");
-const cardSizes = ({ id, upTo = 0 }: Card) => sizes(GAMES[id].minPlayers, Math.max(GAMES[id].maxPlayers, upTo));
+const cardSizes = ({ id }: Card) => sizes(GAMES[id].minPlayers, GAMES[id].maxPlayers);
 const RYBY_COUNT = 1;
 export const GAME_COUNT = Object.keys(GAMES).length + RYBY_COUNT + HALL_GAMES.length;
 
 function GameCard({ card }: { card: Card }) {
-  const { id, wide, like, upTo } = card;
+  const { id, wide, like } = card;
   return (
     <li data-ile={cardSizes(card)} className={`flex ${wide ? "col-span-2" : ""}`}>
       <a href={`/gry/${id}`} className={`katalog-card press ${wide ? "flex-col sm:flex-row" : "flex-col"}`} style={{ "--card": PLAYER_COLORS[card.color] } as CSSProperties}>
@@ -202,7 +201,7 @@ function GameCard({ card }: { card: Card }) {
         )}
         <span className={`flex min-w-0 flex-1 flex-col gap-1 px-1 pb-1 ${wide ? "sm:justify-end sm:p-3" : ""}`}>
           <b className={wide ? "text-[26px] leading-none font-extrabold tracking-[-0.03em] md:text-[32px]" : "text-[17px] leading-tight md:text-xl"}>{GAMES[id].name}</b>
-          <span className="text-[13px] font-semibold">{people(id, upTo)}</span>
+          <span className="text-[13px] font-semibold">{people(id)}</span>
           <span className={`text-sm leading-snug ${wide ? "" : "hidden md:block"}`}>{wide ? PAGES[id].lead : BLURBS[id]}</span>
           {like && <span className={`text-[13px] text-pretty ${wide ? "" : "md:mt-auto md:pt-1"}`}>Podobna gra: {like}</span>}
         </span>

@@ -1,4 +1,4 @@
-import { GAMES, LARGE_GAME_IDS, LARGE_SEATS, type RoomView } from "@kwadrans/games";
+import { GAMES, LARGE_GAME_IDS, LARGE_SEATS, largeName, type RoomView } from "@kwadrans/games";
 import { CaretRight, Check, ShareNetwork } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef } from "react";
 import { VIBRATE } from "../vibrate.ts";
@@ -17,7 +17,7 @@ export function fits({ minPlayers, maxPlayers }: { minPlayers: number; maxPlayer
   return { note: `${minPlayers}-${maxPlayers} osób`, short: false };
 }
 
-/** Duży stół bez wybranej gry: kto siedzi i trzy gry. Po partii wszyscy wracają tutaj, więc zmiana gry nie wymaga wstawania. */
+/** Duży stół bez wybranej gry: kto siedzi i gry do wyboru. Po partii wszyscy wracają tutaj, więc zmiana gry nie wymaga wstawania. */
 export function BigTable({ view, me, dropped, send, onLeave }: { view: RoomView; me: string; dropped: boolean; send: Send; onLeave: () => void }) {
   const tiles = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
@@ -62,7 +62,7 @@ export function BigTable({ view, me, dropped, send, onLeave }: { view: RoomView;
                     <GameScene id={id} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[17px] leading-tight font-bold">{GAMES[id].name}</span>
+                    <span className="text-[17px] leading-tight font-bold">{largeName(id)}</span>
                     <span className="flex items-center justify-between gap-2 text-[13px] text-fg-muted">
                       {note}
                       {wishes[id] && <WishDots wishes={wishes[id]} />}

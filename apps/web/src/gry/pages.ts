@@ -125,9 +125,9 @@ export const PAGES: Record<string, GamePage> = {
   },
   czolko: {
     title: "Czółko na telefon, zgadywanie haseł | Kwadrans",
-    description: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. Też tryb „Kim jestem?”. Dla 3-6 osób, bez konta.",
+    description: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. Też tryb „Kim jestem?”. Dla 3-15 osób, bez konta.",
     heading: "Czółko",
-    lead: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. W pokoju gra do 6 osób, a na Imprezie jeden telefon może krążyć nawet między dziesięcioma.",
+    lead: "Przykładasz telefon do czoła i zgadujesz hasło, a reszta podpowiada na głos albo gestami. W pokoju gra do 6 osób, a na Imprezie jeden telefon może krążyć nawet między dziesięcioma. W „Kim jestem?” przy dużym stole zagra 15 osób.",
     play: "Zagraj w Czółko",
     shots: [
       { src: "/gry/czolko-1.webp", alt: "Ekran osoby, która oznacza hasła: hasło Strzykawka i przyciski Pomiń i Zgadnięte", caption: "Podpowiadanie" },
@@ -297,8 +297,8 @@ export const PAGES: Record<string, GamePage> = {
   },
 };
 
-/** Karta w katalogu. `at`: który fragment zrzutu widać, od góry; `like`: znana gra o podobnych zasadach; `upTo`: więcej osób na Imprezie niż w pokoju. */
-export type Card = { id: string; at: number; color: number; like?: string; wide?: true; upTo?: number };
+/** Karta w katalogu. `at`: który fragment zrzutu widać, od góry; `like`: znana gra o podobnych zasadach. */
+export type Card = { id: string; at: number; color: number; like?: string; wide?: true };
 
 /** Działy katalogu `/gry`: razem dokładnie wszystkie gry główne. `color` to numer koloru gracza, tło karty. */
 export const SECTIONS: { id: string; title: string; note: string; cards: Card[] }[] = [
@@ -308,7 +308,7 @@ export const SECTIONS: { id: string; title: string; note: string; cards: Card[] 
     note: "Rozmawiacie i zgadujecie na głos, a telefon pilnuje sekretów, czasu i punktów.",
     cards: [
       { id: "mafia", at: 62, color: 3, wide: true },
-      { id: "czolko", at: 44, color: 0, upTo: 10 },
+      { id: "czolko", at: 44, color: 0 },
       { id: "tajniacy", at: 62, color: 5, like: "Codenames" },
       { id: "piec-sekund", at: 31, color: 0 },
       { id: "bez-filtra", at: 45, color: 4, like: "Karty Dżentelmenów" },

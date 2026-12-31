@@ -209,7 +209,7 @@ export const HOW_TO_PLAY: Record<string, HowToPlay> = {
       "Zgadujecie po kolei. Trzymasz telefon poziomo przy czole, a reszta podpowiada na głos.",
       `Masz ${CZOLKO_PLAY_SECONDS} s. Hasła zalicza i pomija osoba, która zgaduje następna. Nie wiesz? Powiedz „dalej”.`,
       "Po turze poprawiasz listę i wskazujesz osobę, która najlepiej podpowiadała.",
-      "Tryb „Kim jestem?”: każdy ma swoje hasło, widoczne tylko dla innych. Pytacie po kolei, na „tak” albo „nie”, aż zgadną wszyscy.",
+      "Tryb „Kim jestem?”: każdy ma swoje hasło, widoczne tylko dla innych. Pytacie po kolei, na „tak” albo „nie”, aż zgadną wszyscy. Przy dużym stole na Imprezie do 15 osób.",
     ],
     scoring: ["Zgadujący dostaje 1 pkt za hasło, a najlepiej podpowiadający połowę tej liczby, w górę.", "„Kim jestem?”: im szybciej zgadniesz, tym więcej punktów. Przy 4 osobach 4, 3, 2 i 1."],
     watch: [

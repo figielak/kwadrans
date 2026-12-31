@@ -57,6 +57,11 @@ export const BLURBS: Record<string, string> = {
   wieza: "Klocek jeździ w poziomie, zatrzymujesz go nad poprzednim. To, co wystaje, zostaje ucięte, a trzy idealne trafienia z rzędu poszerzają klocek. Liczy się wysokość wieży.",
 };
 
+/** Opis gry, która przy dużym stole ma tylko jeden tryb. */
+export const LARGE_BLURBS: Record<string, string> = {
+  czolko: "Widzisz hasła wszystkich oprócz swojego. W swojej kolejce zadajesz jedno pytanie, reszta mówi „tak” albo „nie”.",
+};
+
 /** Mini-gra w kilku słowach do tacy gospodarza: jedna linia bez ucięcia na 360 px, cały opis jest na instrukcji. */
 export const TASKS: Record<string, string> = {
   refleks: "Reaguj na 12 zmian koloru",

@@ -45,6 +45,7 @@ import {
   PARTY_ENDED_CLOSE_CODE,
   canPick,
   LARGE_SEATS,
+  modesOf,
   PARTY_MAX_TABLES,
   type PartyMine,
   type PartyRoom,
@@ -213,7 +214,10 @@ export function unseatMember(party: number, member: MemberId) {
 }
 
 const newRng = () => createRng(crypto.getRandomValues(new Uint32Array(1))[0]);
-const defaultMode = (def: GameDefinition<unknown, unknown>) => (def.modes?.find((m) => m.default) ?? def.modes?.[0])?.id ?? null;
+const defaultMode = (gameId: string, party: { large?: true } | null) => {
+  const modes = modesOf(gameId, party);
+  return (modes?.find((m) => m.default) ?? modes?.[0])?.id ?? null;
+};
 
 /** Kto wyszedł z trwającej partii albo serii i może wrócić na swoje miejsce. */
 interface LeftSeat {
@@ -366,7 +370,7 @@ export class LobbyRoom extends Room {
       this.tournament = null;
       this.markedBy = {};
       this.wishes = {};
-      this.mode = def ? defaultMode(def) : null;
+      this.mode = gameId ? defaultMode(gameId, this.party) : null;
       this.seats = def ? [...this.players.keys()].slice(0, def.maxPlayers) : [];
       this.resetReady();
     });
@@ -437,8 +441,8 @@ export class LobbyRoom extends Room {
 
     // Zmiana trybu kasuje gotowość: goście zgodzili się na co innego.
     this.on("pickMode", (client, { mode }) => {
-      const def = this.gameId ? GAMES[this.gameId] : undefined;
-      if (!this.isHost(client) || this.phase !== "lobby" || !def?.modes?.some((m) => m.id === mode)) return;
+      const modes = this.gameId ? modesOf(this.gameId, this.party) : undefined;
+      if (!this.isHost(client) || this.phase !== "lobby" || !modes?.some((m) => m.id === mode)) return;
       this.mode = mode;
       this.resetReady();
     });
@@ -1216,7 +1220,7 @@ export class LobbyRoom extends Room {
     this.quick = false;
     this.markedBy = {};
     this.gameId = gameId;
-    this.mode = defaultMode(GAMES[gameId]);
+    this.mode = defaultMode(gameId, this.party);
     try {
       this.startMatch(GAMES[gameId], INTRO_SECONDS, false, "vote");
     } catch (error) {

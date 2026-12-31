@@ -4,7 +4,7 @@ import { RankingZnajomych } from "../games/RankingZnajomych.tsx";
 import { PiecSekund } from "../games/PiecSekund.tsx";
 import type { Room } from "@colyseus/sdk";
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight, ArrowUp, Check, House, Play, Shuffle, SignOut, Trophy, UsersThree } from "@phosphor-icons/react";
-import { resultWinners, type BezFiltraView, type MafiaView, type PodPrzykrywkaView, type TajniacyView, BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, type CzolkoView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
+import { resultWinners, type BezFiltraView, type MafiaView, type PodPrzykrywkaView, type TajniacyView, BALON_BALLOONS, type BalonView, CHINCZYK_TRACK, type ChinczykView, type CzolkoView, GAMES, initials, isDone, KALAMBURY_HALF_SECONDS, type KalamburyView, type KampusTourView, type KapsleView, type KatView, type KropkiIKreskiView, type KropkiView, type LabiryntView, type LicytacjaView, type MemoryView, SOLO_GAME_IDS, type MinigolfView, nickKey, MAX_PLAYERS, type PanstwaMiastaView, type PiecWRzedzieView, type PodrobkaView, type PoprawkaView, QUIZ_DURATION_MS, type RecordRow, type RokView, PARTY_PLAY_POINTS, type PartyMine, type RoomView, ROK_ROUNDS, SCHULTE_SIZE, type SchulteView, type SimonView, standing, standings, type StatkiView, tableRecord, tablePlaces, SUDOKU_BLANKS, type SudokuView, WIEZA_LEVELS, type WiezaView, winner as tournamentWinner, WYSCIG_RUN_TICKS, WYSCIG_TICKS_PER_SECOND, type WyscigView, ZAWODY_IDS } from "@kwadrans/games";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chinczyk } from "../games/Chinczyk.tsx";
 import { KampusTour } from "../games/KampusTour.tsx";
@@ -103,6 +103,8 @@ export function Game({ room, view, me, dropped, send, onLeave, leaveLabel }: Pro
   const undercover = def.id === "pod-przykrywka" ? game.view as PodPrzykrywkaView : null;
   // Do piętnastu osób: stoją na planszy gry, więc nagłówek nie ma kropek ani pigułek.
   const crowd = mafia || !!undercover;
+  // „Kim jestem?” przy dużym stole: kilkanaście kółek nie mieści się w rzędzie, a lista pod hasłem ma osoby i punkty.
+  const longList = def.id === "czolko" && view.phase === "playing" && view.seats.length > MAX_PLAYERS;
   // Mafia: świt i werdykt mają odsłonę na cały ekran; do imienia milczą też wibracje, bo zdradzałyby, kto odpadł.
   const mafiaShow = useMafiaShow(mafia ? game.view as MafiaView : null);
   // Kto wyszedł, dalej jest w grze: nicki i kolory na każdej planszy biorą się stąd, nie z listy pokoju.
@@ -446,7 +448,7 @@ export function Game({ room, view, me, dropped, send, onLeave, leaveLabel }: Pro
   const labels = initials(onDots.map(nick));
   const dots: GameDot[] | null =
     // Piętnaście kropek nie zmieściłoby się obok czasu.
-    view.phase === "playing" && view.seats.length > 1 && !crowd
+    view.phase === "playing" && view.seats.length > 1 && !crowd && !longList
       ? onDots
           .map((id, i) => {
             const p = person(id);
@@ -516,9 +518,9 @@ export function Game({ room, view, me, dropped, send, onLeave, leaveLabel }: Pro
     view.phase === "playing" && !game.intro && !((def.id === "stoper" || def.id === "rytm" || def.id === "przytrzymaj" || def.id === "zaslona") && myTurn);
   // Sam w partii: pigułka z własnym nickiem i postępem nic nie mówi, zostaje tytuł i czas.
   // Po partii z bohaterem pigułki tylko powtarzałyby jego wiersze, a przy 6 osobach spychały go pod tacę (W01).
-  const pillsHidden = crowd ||(dots && !open) || (seated && view.seats.length === 1) || !!hero;
+  const pillsHidden = crowd || longList || (dots && !open) || (seated && view.seats.length === 1) || !!hero;
 
-  const compact = view.phase === "playing" && (!!dots || crowd);
+  const compact = view.phase === "playing" && (!!dots || crowd || longList);
 
   const intro = {
     game,
