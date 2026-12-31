@@ -26,9 +26,11 @@ export const fetchRanking = (): Promise<Record<string, RankingRow[]> | null> =>
 
 /** Rekordy mini-gier: wszyscy gracze każdej gry, od najlepszego; null, gdy serwer nie odpowie (to nie to samo co brak wyników). */
 export const fetchRecords = (): Promise<Record<string, RecordRow[]> | null> =>
-  fetch(`${serverUrl}/api/records`)
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+  local
+    ? Promise.resolve(null)
+    : fetch(`${serverUrl}/api/records`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
 
 /** Partia, w której padł rekord gry (stan z `soloState`), null bez zapisanej partii albo false, gdy serwer nie odpowie. */
 export const fetchTopRecord = (gameId: string): Promise<unknown> =>
@@ -53,7 +55,7 @@ export const fetchRybyTile = (): Promise<RybyTileView | null> =>
 
 /** Pojedynki osób z pokoju (nicki, do 6), opcjonalnie w jednej grze; null, gdy serwer nie odpowie. */
 export const fetchDuels = (nicks: string[], game?: string | null): Promise<Duel[] | null> =>
-  fetch(`${serverUrl}/api/duels?${new URLSearchParams([...nicks.map((n) => ["n", n]), ...(game ? [["game", game]] : [])])}`)
+  local ? Promise.resolve(null) : fetch(`${serverUrl}/api/duels?${new URLSearchParams([...nicks.map((n) => ["n", n]), ...(game ? [["game", game]] : [])])}`)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
 
@@ -171,6 +173,14 @@ export function watchRoom(room: Room, listener: (v: RoomView) => void) {
   if (entry.view) listener(entry.view);
   return () => (entry.listener = undefined);
 }
+
+/** Pokój bez połączenia (partia na samych zasadach, `gry/lokalna.ts`): podgląd i reakcje mają gdzie się podpiąć. */
+export function keepLocal(room: Room) {
+  local = true;
+  rooms.set(room, { view: null });
+}
+/** Demo i kadry: prawdziwe rekordy i pojedynki nic o takiej partii nie wiedzą, więc nie pytamy o nie serwera. */
+let local = false;
 
 /** Lekkie wartości rywali na żywo (D-03). Stan startowy niesie `game.live` w widoku pokoju. */
 export function watchLive(room: Room, listener: (m: LiveMessage) => void) {

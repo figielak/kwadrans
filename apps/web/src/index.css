@@ -350,6 +350,172 @@ html {
     }
   }
 
+  /* Demo na stronie gry (szeroki ekran): zrzut z przyciskiem, a po otwarciu gra w ramce wielkości telefonu; drugi zrzut ustępuje jej miejsca. */
+  .gry-demo summary {
+    position: relative;
+    list-style: none;
+    cursor: pointer;
+  }
+  .gry-demo summary::-webkit-details-marker {
+    display: none;
+  }
+  .gry-try {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    width: max-content;
+    background: var(--color-fg);
+    color: var(--color-bg);
+    font-size: 17px;
+    font-weight: 700;
+    transform: translateX(-50%);
+  }
+  .gry-demo iframe {
+    display: block;
+    width: 100%;
+    height: 720px;
+    border: 3px solid var(--color-line-2);
+    border-radius: var(--radius-sheet);
+    background: var(--color-bg);
+  }
+  .gry-demo-wide iframe {
+    height: 480px;
+  }
+  .gry-demo[open] {
+    flex: none !important;
+    width: 366px !important;
+  }
+  .gry-demo-wide[open] {
+    width: 100% !important;
+  }
+  .gry-demo[open] summary {
+    display: none;
+  }
+  .gry-demo[open] ~ figure {
+    display: none !important;
+  }
+  /* Kampus Tour jest poziomy: ramka zajmuje całą szerokość pod opisem. */
+  div:has(> .gry-shots > .gry-demo-wide[open]) {
+    /* `!important`: układ strony to klasy `md:`, które wygrywają z tą warstwą. */
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .gry-shots:has(> .gry-demo-wide[open]) {
+    width: 100% !important;
+  }
+
+  /* Katalog `/gry`: karta w kolorze gry, zrzut u góry albo z lewej. */
+  .katalog-card {
+    display: flex;
+    width: 100%;
+    gap: 10px;
+    border-radius: var(--radius-tile);
+    padding: 8px;
+    background: color-mix(in srgb, var(--card) 26%, var(--color-surface));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .katalog-card:hover {
+      background: color-mix(in srgb, var(--card) 40%, var(--color-surface));
+    }
+  }
+  /* Trzy telefony: na telefonie rząd wychodzący poza ekran, szerzej wachlarz. */
+  .katalog-fan {
+    display: flex;
+    justify-content: center;
+    margin-inline: -48px;
+  }
+  .katalog-fan img {
+    width: 44%;
+    max-width: 230px;
+    height: auto;
+  }
+  .katalog-fan img:nth-child(1) {
+    transform: translate(12%, 5%) rotate(-8deg);
+  }
+  .katalog-fan img:nth-child(2) {
+    z-index: 1;
+  }
+  .katalog-fan img:nth-child(3) {
+    transform: translate(-12%, 5%) rotate(8deg);
+  }
+  /* Pasek „Ile was jest?”: na szerokim ekranie zostaje na górze, póki widać katalog. */
+  .katalog-filter {
+    position: sticky;
+    top: calc(var(--notch) + 8px);
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 20px;
+    border-radius: var(--radius-tile);
+    background: var(--color-raised);
+    padding: 10px 8px 8px 14px;
+  }
+  .katalog-filter > div {
+    flex: 1 1 300px;
+    max-width: 480px;
+    margin-left: -6px;
+  }
+  .katalog-size {
+    position: relative;
+    display: grid;
+    flex: 1 1 0;
+    min-height: 48px;
+    place-items: center;
+    border-radius: var(--radius-chip);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .katalog-size:first-child {
+    flex-grow: 2;
+  }
+  /* Telefon: „Wszystkie” stoi obok pytania, żeby siedem liczb miało szerokie pola. */
+  @media (width < 40rem) {
+    /* Dwa rzędy przyklejone nad tacą zabrałyby za dużo ekranu. */
+    .katalog-filter {
+      position: relative;
+      top: 0;
+    }
+    .katalog-filter > span {
+      min-height: 48px;
+      align-content: center;
+    }
+    .katalog-filter > div {
+      gap: 0;
+      margin-left: -8px;
+    }
+    .katalog-size:first-child {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 0 16px;
+    }
+  }
+  .katalog-size:has(:checked) {
+    background: var(--color-fg);
+    color: var(--color-bg);
+  }
+  .katalog-size:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .katalog:has(#ile-1:checked) [data-ile]:not([data-ile~="1"]),
+  .katalog:has(#ile-2:checked) [data-ile]:not([data-ile~="2"]),
+  .katalog:has(#ile-3:checked) [data-ile]:not([data-ile~="3"]),
+  .katalog:has(#ile-4:checked) [data-ile]:not([data-ile~="4"]),
+  .katalog:has(#ile-5:checked) [data-ile]:not([data-ile~="5"]),
+  .katalog:has(#ile-6:checked) [data-ile]:not([data-ile~="6"]),
+  .katalog:has(#ile-7:checked) [data-ile]:not([data-ile~="7"]) {
+    /* `!important`: karty mają `flex` z warstwy utilities, która wygrywa z tą. */
+    display: none !important;
+  }
+  /* Podglądy spoza ekranu się nie animują. */
+  .katalog-mini {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 170px;
+  }
   /* Papierowa karta: tylko gry karciane (Licytacja, Memory, Poprawka). Szum, grubość 3 px i miękki cień to jedyne cienie stylu. */
   .paper-card {
     border-radius: var(--radius-card);

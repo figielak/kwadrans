@@ -14,6 +14,7 @@ import { dailyStatus, goalText, homeGoals, rybyTile } from "./home.ts";
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { Ryba } from "../games/RybyRyba.tsx";
 import { codeFromUrl, createParty, createRoom, createRoomWith, type Daily, errorText, fetchDaily, fetchRecords, fetchRooms, fetchRybyTile, findPlace, forgetRecent, gameFromUrl, hintOnce, joinParty, joinRoom, lastParty, NO_ROOM, PartyRefusal, recentRooms, reopenParty, savedLook, saveNick, savedNick } from "../net.ts";
+import { partyInLink } from "../link.ts";
 import type { SavedParty } from "../party.ts";
 
 /** Wklejony link `/?kod=ABCD` daje sam kod, nie litery z adresu. */
@@ -120,7 +121,8 @@ export function Home({ onRoom, onParty, notice: closedNotice }: { onRoom: (room:
       // StrictMode uruchamia efekt dwa razy, a pokój ma powstać jeden.
       if (cleanNick(savedNick()) && !linkUsed.current) void go("create", game);
       linkUsed.current = true;
-    } else if (location.hash === RYBY_HASH) void go("ryby");
+    } else if (partyInLink(location.search)) void go("party");
+    else if (location.hash === RYBY_HASH) void go("ryby");
   }, []);
 
   const [tile, setTile] = useState<RybyTileView | null>(null);
