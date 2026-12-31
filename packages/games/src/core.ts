@@ -22,6 +22,28 @@ export function resultWinners(result: GameResult | null): PlayerId[] {
   return [...new Set(result.winners)].filter(id => result.places?.[id] === 1 && result.ranking?.includes(id));
 }
 
+/** Miejsca liczymy ponownie tylko wśród pozostałych. Remis nie staje się zwycięstwem drużyny. */
+export function withoutLeft(result: GameResult, places: Record<PlayerId, number> | null, left: readonly PlayerId[]): GameResult {
+  if (!left.length || result.stopped) return result;
+  const absent = new Set(left);
+  if (!result.ranking) return result.winner && absent.has(result.winner) ? {} : result;
+  const ranking = result.ranking.filter((id) => !absent.has(id));
+  const original = result.places ?? places ?? Object.fromEntries(result.ranking.map((id, i) => [id, i + 1]));
+  const adjusted = rankPlaces(ranking, original, (a, b) => a - b);
+  if (result.winners) return { ranking, places: adjusted, winners: result.winners.filter((id) => !absent.has(id)) };
+  const top = ranking.filter((id) => adjusted[id] === 1);
+  return { ranking, places: adjusted, ...(top.length === 1 && { winner: top[0] }) };
+}
+
+/** Miejsce następnej obecnej osoby po `turn`, w kółko. Gdy innych obecnych nie ma, ruch zostaje przy `turn`. */
+export function nextSeat(players: readonly PlayerId[], turn: number, gone: readonly PlayerId[] = []): number {
+  for (let step = 1; step < players.length; step++) {
+    const seat = (turn + step) % players.length;
+    if (!gone.includes(players[seat])) return seat;
+  }
+  return turn;
+}
+
 /** Zaufane źródło z miejsca wywołania w serwerze, nigdy z treści ruchu klienta. */
 export type MoveContext = { source: "client" | "timeout" };
 
@@ -53,7 +75,7 @@ export interface GameDefinition<State, Move> {
   places?(state: State): Record<PlayerId, number>;
   /**
    * Ktoś z miejscem wyszedł w trakcie: stan, w którym reszta (co najmniej dwie osoby) gra dalej bez niego.
-   * Taka gra trzyma też miejsce rozłączonego do końca partii. Brak pola: wyjście kończy partię wszystkim.
+   * Bez tego pola serwer wykonuje ruch zegara za osobę, która wyszła, gdy gra na nią czeka.
    */
   leave?(state: State, player: PlayerId, rng: Rng): State;
   /** Powrót po wyjściu, z zachowaniem wcześniejszej roli. */

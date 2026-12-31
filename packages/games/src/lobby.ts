@@ -51,6 +51,8 @@ export interface RoomView {
   seats: PlayerId[];
   /** Wybrany albo trwający turniej mini-gier; w trakcie `gameId` to bieżąca gra turnieju. */
   tournament: Tournament | null;
+  /** Wrócili do serii w trakcie gry, w której nie mają miejsca: oglądają ją, a miejsce dostaną w przerwie. */
+  returning?: PlayerId[];
   /** Kto ostatni zaznaczył grę turnieju („na pewno” albo „bez”): id gry → id gracza. */
   markedBy: Record<string, PlayerId>;
   /** Wygrane partie w tym pokoju. */
