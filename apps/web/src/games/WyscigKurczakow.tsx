@@ -1,6 +1,5 @@
 import {
   createWyscigRun,
-  type LobbyPlayer,
   stepWyscigRun,
   WYSCIG_MAX_STREAK,
   WYSCIG_RUN_SECONDS,
@@ -18,6 +17,7 @@ import {
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type LiveStore, useLive } from "../live.ts";
 import { plural } from "../screens/format.ts";
+import type { Person } from "../screens/left.ts";
 import { waitingTitle } from "../screens/header.ts";
 import { decimal, RoundTable, StickyBar, TrayNote, WaitingNote } from "../screens/ui.tsx";
 import { VIBRATE } from "../vibrate.ts";
@@ -29,7 +29,7 @@ import { createRivals, DELAY_MS, FLY_TICKS, livePlace, newTrace, type Pose, pose
 interface Props {
   view: WyscigView;
   me: string;
-  players: LobbyPlayer[];
+  players: Person[];
   waitingFor: string[];
   dropped: boolean;
   /** Ile ms zostało do końca fazy w chwili ostatniej wiadomości. */
@@ -113,8 +113,8 @@ function Race({ view, me, players, live, msLeft, onMove, onRound, onHighlight, o
   const [ended, setEnded] = useState<string | null>(null);
   const [position, setPosition] = useState(() => wyscigLiveValue(view.heat, 0));
   useLive(position);
-  const latest = useRef({ view, onMove, onHighlight, onDone });
-  latest.current = { view, onMove, onHighlight, onDone };
+  const latest = useRef({ view, players, onMove, onHighlight, onDone });
+  latest.current = { view, players, onMove, onHighlight, onDone };
 
   const release = () => {
     finger.current = null;
@@ -167,6 +167,8 @@ function Race({ view, me, players, live, msLeft, onMove, onRound, onHighlight, o
     const color = who(me)?.color ?? theme.fg;
     const others = view.players.filter((id) => id !== me);
     const crew = others.map((id, i) => ({ id, nick: who(id)?.nick ?? "Gracz", color: who(id)?.color ?? theme.fg, lane: seated ? LANES[i] : WATCHER_LANES[i] }));
+    /** Kto wyszedł, znika z toru. Po powrocie ma nowe id i biegnie dopiero w następnej gonitwie. */
+    const onTrack = (id: string) => latest.current.view.players.includes(id) && !latest.current.players.find((p) => p.id === id)?.left;
     const rivals = createRivals(course, heat, start);
     const hear = () => {
       const values = live.get();
@@ -295,9 +297,10 @@ function Race({ view, me, players, live, msLeft, onMove, onRound, onHighlight, o
       // Rywale są spóźnieni, więc porównuję ich ze sobą sprzed tej samej chwili.
       const mine = { x: trace.xs[Math.max(0, trace.xs.length - 1 - DELAY_TICKS)], finish: run.finish };
       const { results } = latest.current.view;
-      const field = crew.map(({ id }) => ({ x: rivals.poseAt(id, Date.now(), clock).x, finish: results[id]?.finish ?? null }));
+      const field = crew.map(({ id }) => ({ x: onTrack(id) ? rivals.poseAt(id, Date.now(), clock).x : -Infinity, finish: results[id]?.finish ?? null }));
       const passed: string[] = [];
       field.forEach((r, i) => {
+        if (r.x === -Infinity) return;
         const gap = r.finish !== null ? -Infinity : (mine.x - r.x) / 1000;
         if (gap > PASS && !ahead[i]) {
           ahead[i] = true;
@@ -344,16 +347,16 @@ function Race({ view, me, players, live, msLeft, onMove, onRound, onHighlight, o
       const { results } = latest.current.view;
       for (const { id } of crew) if (id in results) rivals.end(id, results[id], Date.now());
       const poses = crew.map(({ id }) => rivals.poseAt(id, Date.now(), Math.max(0, clock - DELAY_TICKS)));
-      const birds = crew.map((r, i) => chicken(poses[i], r.lane, r, false, 0, time));
+      const birds = crew.flatMap((r, i) => (onTrack(r.id) ? [{ id: r.id, ...chicken(poses[i], r.lane, r, false, 0, time) }] : []));
       const own = seated && !(over && trace.xs.length === 1) ? poseAt(trace, time) : null;
       const hit = own && trace.hits.findLast((h) => h.tick <= time);
       const shaking = hit && !reducedMotion ? 1 - (time - hit.tick - FLY_TICKS) / (WYSCIG_STUN - FLY_TICKS) : 0;
       const mine = own && chicken(own, 0, { nick: "", color }, true, shaking > 0 && shaking <= 1 ? shaking : 0, time);
-      if (mine) birds.push(mine);
+      if (mine) birds.push({ id: me, ...mine });
       // Po swojej mecie kamera płynie do prowadzącego z tych, którzy jeszcze biegną.
       if (mine && !watching) camera = mine.x;
       else {
-        const running = birds.filter((_, i) => i < crew.length && !(crew[i].id in results));
+        const running = birds.filter((b) => b.id !== me && !(b.id in results));
         const lead = running.length ? Math.max(...running.map((b) => b.x)) : camera;
         camera += (lead - camera) * Math.min(1, dt / 400);
       }
@@ -488,6 +491,7 @@ function HeatLabel({ view }: { view: WyscigView }) {
 function Reveal({ view, me, players, waitingFor, dropped, onMove }: Props) {
   const nick = (id: string) => players.find((p) => p.id === id)?.nick ?? "Gracz";
   const points = view.points[view.points.length - 1];
+  const away = new Set(players.filter((p) => p.left).map((p) => p.id));
   const rows = view.players
     .map((id) => ({ id, ...view.results[id], points: points[id], total: view.total[id] }))
     .sort((a, b) => b.points - a.points || b.x - a.x);
@@ -507,7 +511,7 @@ function Reveal({ view, me, players, waitingFor, dropped, onMove }: Props) {
               <span className="w-6 shrink-0 font-mono text-sm tabular-nums">{place(r.points)}.</span>
               <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: players.find((p) => p.id === r.id)?.color }} aria-hidden />
               <span className="min-w-0 grow truncate">{nick(r.id)}</span>
-              <span className="shrink-0 font-mono text-xs text-fg-muted tabular-nums">{r.finish === null ? `${Math.floor((100 * r.x) / length)}% toru` : seconds(r.finish)}</span>
+              <span className="shrink-0 font-mono text-xs text-fg-muted tabular-nums">{away.has(r.id) && r.finish === null ? "poza grą" : r.finish === null ? `${Math.floor((100 * r.x) / length)}% toru` : seconds(r.finish)}</span>
               <span className="w-8 shrink-0 text-right font-mono text-sm tabular-nums">+{r.points}</span>
               <span className="w-8 shrink-0 text-right font-mono text-sm font-bold tabular-nums" aria-label={`razem ${r.total}`} role="img">{r.total}</span>
             </li>
