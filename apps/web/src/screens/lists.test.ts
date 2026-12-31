@@ -4,7 +4,8 @@ import { createCup, GAMES, isMainGame, MINI_GAME_IDS, nickKey, PLAYER_COLORS, ty
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { BLURBS, ICONS, Lobby, Players, TASKS, wishDots } from "./Lobby.tsx";
+import { BLURBS, TASKS } from "./blurbs.ts";
+import { ICONS, Lobby, Players, wishDots } from "./Lobby.tsx";
 import { MiniGameGrid, SECTIONS } from "./MiniGames.tsx";
 import { SCENES } from "./scenes.tsx";
 import { CupSetup, Setup, TournamentSetup } from "./Setup.tsx";

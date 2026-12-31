@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { GamePreview, PREVIEWS } from "../games/previews.tsx";
 import { fetchRecords } from "../net.ts";
 import { VIBRATE } from "../vibrate.ts";
-import { BLURBS, ICONS, MINI_GAMES, StartBar, TASKS, WishMarks, wishDots } from "./Lobby.tsx";
+import { BLURBS, TASKS } from "./blurbs.ts";
+import { ICONS, MINI_GAMES, StartBar, WishMarks, wishDots } from "./Lobby.tsx";
 import { Duels } from "./Duels.tsx";
 import { forYouNow, type ForYouReason } from "./forYou.ts";
 import { formatBest, formatGap, formatRecord, plural, RecordList } from "./Records.tsx";
