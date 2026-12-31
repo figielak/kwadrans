@@ -1,4 +1,5 @@
 import {
+  POLL_ROUNDS, POLL_VOTE_SECONDS, POLL_REVEAL_SECONDS,
   BEZ_FILTRA_HAND_SIZE,
   BEZ_FILTRA_PICK_SECONDS,
   BEZ_FILTRA_READ_SECONDS,
@@ -44,6 +45,16 @@ import {
 export type HowToPlay = { goal: string; flow: string[]; scoring: string[]; watch: string[] };
 
 export const HOW_TO_PLAY: Record<string, HowToPlay> = {
+  "anonimowe-wyznania": {
+    goal: "Odgadnij, ile osób odpowie „Tak”.",
+    flow: [
+      "Gospodarz wybiera pytania: Normalne albo 18+ (seks, związki, alkohol).",
+      `W każdej z ${POLL_ROUNDS} rund masz ${POLL_VOTE_SECONDS} s na odpowiedź i typ. Wlicz siebie. Możesz spasować.`,
+      `Zobaczycie wspólny wynik przez ${POLL_REVEAL_SECONDS} s. Gdy wszyscy wybiorą „Dalej”, od razu gracie dalej.`,
+    ],
+    scoring: ["Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt. Pas i brak odpowiedzi dają zero. Wygrywa największa suma, remisy dzielą miejsce."],
+    watch: ["Przy mniej niż trzech odpowiedziach wynik zostaje ukryty i nikt nie punktuje.", "Widać tylko sumę, ale przy jednomyślności można odgadnąć odpowiedzi."],
+  },
   "bez-filtra": {
     goal: "Rozbaw sędziego, dobierając do pytania najlepszą odpowiedź ze swojej ręki.",
     flow: [

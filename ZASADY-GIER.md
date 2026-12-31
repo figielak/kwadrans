@@ -16,6 +16,7 @@ Reguły platformy (limit tury, rewanż, walkower, obserwatorzy) są w `KONCEPT.m
 | Kalambury | `kalambury` | 2-6 | zależny od fazy | równoczesna, ukryty stan |
 | Kropki i kreski | `kropki-i-kreski` | 2-4 | 60 s | po kolei |
 | Podróbka | `podrobka` | 3-6 | 30 s odpowiedź, 60 s głos, 15 s odsłona | równoczesna, ukryty stan |
+| Anonimowe wyznania | `anonimowe-wyznania` | 3-6 | 30 s wybór, 8 s odsłona | tajne odpowiedzi |
 | Bez filtra | `bez-filtra` | 3-6 | 40 s odpowiedź, 20 s na każdą czytaną kartę, 30 s wybór, 8 s werdykt | równoczesna, ukryty stan |
 | Tajniacy | `tajniacy` | 4-6, na dużym stole 4-10 | 120 s składy, 90 s wskazówka, 60 s decyzja | drużynowa, ukryty klucz |
 | Mafia | `mafia` | 7-15, tylko stół Mafii na Imprezie | 30 s karty i noc, 60 s + 10 s na żywą osobę rozmowa, 30 s głos, 20 s dogrywka, 10 s werdykt | drużynowa, ukryte role |
@@ -2339,3 +2340,14 @@ Kartę widzi tylko właściciel. Gra się ją raz, podczas rozmowy (`play` z naz
 - Telefon pokazuje rolę tylko podczas przytrzymania karty. Poza nią ekrany wszystkich ról wyglądają tak samo, a wibracje są wspólne. Ekran nie gaśnie do końca partii, jeśli przeglądarka to umie.
 - Skutek nocy i głosowania każdy telefon odsłania przez około 4 s, w czasie najbliższej fazy: imię pada u wszystkich naraz. Gdy to odpadnięcie kończy partię, zwycięską stronę i role widać dopiero po nim.
 - Dźwięk (dzwon o zmroku i świcie, stuk głosu, imię, koniec) jest domyślnie wyłączony i włącza się osobno na każdym telefonie. Jest taki sam w każdej roli.
+
+## 28. Anonimowe wyznania (`anonimowe-wyznania`)
+
+W pokoju i przy stole Imprezy. Gospodarz wybiera tryb: Normalne (domyślny, 24 pytania o drobne wpadki) albo 18+ (60 pytań o seks, związki i alkohol).
+Pule się nie mieszają, a zasady i punkty są te same. Serwer tasuje pytania z wybranej puli bez powtórzeń w partii. W każdej z 6 rund wszyscy mają wspólne 30 s.
+Wyślij razem „Tak” albo „Nie” i przewidywaną liczbę „Tak” od zera do liczby graczy, wliczając siebie. Możesz spasować. Brak ruchu to pas.
+Przy co najmniej trzech odpowiedziach odsłaniamy tylko liczbę „Tak” i liczbę odpowiedzi. Dokładny typ daje 2 pkt, pomyłka o jeden daje 1 pkt.
+Przy mniej niż trzech odpowiedziach nie pokazujemy wyniku i nikt nie punktuje. Pas zawsze daje zero.
+Serwer usuwa odpowiedzi po podliczeniu. Tylko ty widzisz swój typ. Przy jednomyślności można domyślić się odpowiedzi.
+Odsłona trwa 8 s lub do „Dalej” wszystkich. Po ostatniej zostaje wynik rundy i ranking. Najwięcej punktów wygrywa, równe sumy dają wspólne miejsce.
+Wyjście oznacza ruch zegara, oddany głos zostaje. Obserwator widzi pytanie i publiczną odsłonę.

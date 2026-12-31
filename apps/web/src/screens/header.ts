@@ -2,6 +2,7 @@ import { plural } from "./format.ts";
 
 /** Tytuły faz, w których czekamy na mnie, w grach głównych z decyzjami podejmowanymi naraz. Brak wpisu: „Twój wybór”. */
 const PHASE_TITLES: Record<string, Record<string, string>> = {
+  "anonimowe-wyznania": { vote: "Twoje wyznanie", reveal: "Odsłona" },
   tajniacy: { teams: "Wybierz drużynę", clue: "Powiedz słowo", guess: "Wybierz hasło" },
   mafia: { deal: "Twoja karta", night: "Wskaż osobę", day: "Rozmowa", vote: "Głosowanie", runoff: "Dogrywka", verdict: "Werdykt" },
   statki: { placing: "Ustaw statki" },

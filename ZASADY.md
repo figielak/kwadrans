@@ -273,6 +273,8 @@ animacja tylko go dogania na ekranie.
   |---|---|---|
   | `bf-uncensor` | Bez filtra: czarny pasek cofa się z odpowiedzi wiersz po wierszu (opóźnienia 100, 230 i 360 ms), u sędziego przy każdej karcie, u wszystkich przy werdykcie; karta zastana po odświeżeniu stoi odkryta | `0.32s` |
   | `bf-deal` | Bez filtra: zagrana karta kładzie się na stole, u słuchających podchodzi następna ocenzurowana karta | `0.35s` |
+  | `pp-unmask` | Pod przykrywką, werdykt: okulary zsuwają się z twarzy osoby, która odpadła, 0,8 s po jej imieniu; agent zamiast tego dostaje kapelusz (`mafia-name`); po odświeżeniu i przy `prefers-reduced-motion` widać od razu twarz | `0.4s` |
+  | `wyz-hand` | Anonimowe wyznania: jednakowa postać podnosi rękę, od razu przy typowaniu, a w odsłonie po 0,6 s ciszy co 0,16 s, zawsze od lewej, na końcu liczba (`row-in`); „Dalej” działa od początku, każdy telefon drga tak samo (`place`) na każdą rękę; po odświeżeniu i przy `prefers-reduced-motion` wynik stoi od razu | `0.35s` |
   | `bf-flood` | Bez filtra: kolor autora zalewa jego telefon, gdy z nicku schodzi cenzura (1,3 s po werdykcie; „Dalej” sędziego czeka tyle samo, żeby cały stół zobaczył autora) | `0.5s` |
   | `stone-pop` | coś pojawia się na planszy (kamień, strzał, nowe pola w Kapslach, położony klocek, ścianka, karta Memory, znacznik, nowa wygrana), kółko nowego życzenia przy grze, korona nowego gospodarza, ptaszek przy „Zaproszono”, znak gotowości gościa i „Zagraj” po ostatnim potwierdzeniu na ekranie przed partią, premia za podpowiedzi w Czółku, liczba 3-2-1 na ekranie instrukcji | `0.35s` standard; `180ms` działanie W pamięci (wyjątek: pokaz co 1,5 s) |
   | `row-in` | odsłona wyników: wiersz wchodzi od dołu w puste pole ze swoim miejscem; sala imprezy: nowy stół, razem z krzesłami; Czółko: hasła po turze (co 40 ms, razem do 0,6 s, dotknięcie działa od razu), poprzednia tura i „Podaj telefon”; przy `prefers-reduced-motion` odsłony nie ma, wszystko stoi od razu | `0.22s` |
@@ -487,6 +489,7 @@ animacja tylko go dogania na ekranie.
   | Tajniacy: wybrane hasło albo liczba; agent mojej drużyny odkryty, gdy sam nie mam ruchu (głównie szef) | 8; 25 |
   | Tajniacy, przegrana: karta agenta albo zabójcy uderza w hasło, które rozstrzygnęło (wygrani mają nagrodę po odsłonie) | [60, 40, 60] |
   | Mafia, wszystkie telefony naraz: każdy głos i ostatnie 5 s rozmowy; dwa uderzenia serca przed imieniem, także gdy nikt nie odpadł; imię w werdykcie | 10; [18, 130, 30]; 40 |
+  | Anonimowe wyznania, wszystkie telefony naraz: każda podniesiona ręka w odsłonie; liczba drgnięć to pokazana suma | 8 |
   | Mafia: mój potwierdzony wybór, gotowość i zagrana karta, w każdej roli tak samo | 20 |
   | uderzenie metronomu w Rytmie (część bodźca, nie informacja zwrotna) | 30 |
   | nowy rekord albo awans po mini-grze, także pierwszy wynik w grze, w którą grał już ktoś inny, oraz wygrana gry głównej, całej serii albo wieczoru u zwycięzcy, po odsłonie (robi to `Game.tsx`, raz na partię; odświeżenie nie powtarza) | [30, 50, 30] |

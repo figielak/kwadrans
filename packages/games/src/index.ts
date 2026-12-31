@@ -1,4 +1,5 @@
 import type { GameDefinition } from "./core.ts";
+import { wyznania } from "./anonimowe-wyznania.ts";
 import { bezFiltra } from "./bez-filtra.ts";
 import { balon } from "./balon.ts";
 import { chinczyk } from "./chinczyk.ts";
@@ -76,6 +77,9 @@ export * from "./nick.ts";
 export * from "./turniej.ts";
 export * from "./wieczor.ts";
 export * from "./profil.ts";
+export { wyznania, type View as WyznaniaView } from "./anonimowe-wyznania.ts";
+export type { View as RankingZnajomychView } from "./ranking-znajomych.ts";
+export { ROUNDS as POLL_ROUNDS, VOTE_SECONDS as POLL_VOTE_SECONDS, REVEAL_SECONDS as POLL_REVEAL_SECONDS } from "./glosowanie.ts";
 export * from "./impreza.ts";
 export { TRACK as CHINCZYK_TRACK, type View as ChinczykView } from "./chinczyk.ts";
 export {
@@ -456,6 +460,7 @@ export const GAMES: Record<string, GameDefinition<any, any>> = Object.assign(Obj
   [czolko.id]: czolko,
   [tajniacy.id]: tajniacy,
   [mafia.id]: mafia,
+  [wyznania.id]: wyznania,
   [bezFiltra.id]: bezFiltra,
   [licytacja.id]: licytacja,
   [kapsle.id]: kapsle,
@@ -473,7 +478,7 @@ export const MINI_GAME_IDS = SOLO_GAME_IDS.filter((id) => !GAMES[id].long);
 export const ZAWODY_IDS: string[] = [kapsle.id, minigolf.id, wyscigKurczakow.id];
 
 /** Gry przy stołach imprezy: krótkie i dla kilku osób naraz. Turniej, Szybka seria i Igrzyska działają obok tej listy. */
-export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
+export const PARTY_GAME_IDS: string[] = [statki.id, kalambury.id, podrobka.id, czolko.id, tajniacy.id, wyznania.id, bezFiltra.id, ...ZAWODY_IDS, panstwaMiasta.id, ...MINI_GAME_IDS];
 
 /** Gry z własnym stołem na imprezie: otwiera się go z sali, a gry nie da się przy nim zmienić. */
 export const FIXED_GAME_IDS: string[] = [tajniacy.id, mafia.id];

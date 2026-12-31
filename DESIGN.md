@@ -237,6 +237,14 @@ Kto odpadł, ma całe miasteczko w szarości. Świt i werdykt mają odsłonę na
 Dom reaguje tylko na to, co widzi cały stół (światło, głos, gotowość, karta); mój wybór go nie rusza. Potwierdzenie to ptaszek `success` w tacy.
 Dzwonek przy tytule włącza dźwięk (domyślnie wyłączony); na stole wystarczy jeden telefon.
 
+### 3.4f Anonimowe wyznania: okienko z kratką
+
+Pytanie stoi w okienku z łukiem i kratką jak w konfesjonale (`wyz-window`), w kolorze gracza. Kratka gaśnie pod tekstem. Pytanie ma 24 px, a powyżej 50 znaków 20 px, żeby ekran mieścił się na 360×640 także w 6 osób.
+Tło całej rundy ma 14% koloru gracza i nie zmienia się po odpowiedzi, więc niczego nie zdradza.
+„Tak” i „Nie” to wypukłe klawisze (`wyz-key`): wybrany zostaje wciśnięty i ma tylko krótką neutralną kreskę, bez koloru i ptaszka, żeby sąsiad nie podejrzał odpowiedzi. Postać z ręką w górze znaczy „Tak”, tak samo jak w odsłonie.
+Typ wybiera się na postaciach: dotknięcie trzeciej podnosi trzy ręce. Zero to osobny klawisz „Nikt”. Nieczynny przycisk w tacy mówi, czego brakuje.
+Postacie bez twarzy i zawsze liczone od lewej, bo rysunek niesie tylko liczbę.
+
 ### 3.5 Wynik po partii
 
 Zwycięzca to wielki wiersz 64 px wypełniony jego kolorem (nick 20 px 800, wynik mono 22 px, tekst `bg`), pozostali to zwykłe wiersze 44 px

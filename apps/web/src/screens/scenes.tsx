@@ -22,6 +22,15 @@ const digit = (text: string) => (
 );
 
 export const SCENES: Record<string, ReactNode> = {
+  "anonimowe-wyznania": (
+    <>
+      {[BLUE, YELLOW, GREEN].map((ink, i) => <g key={ink} transform={`translate(${17+23*i} ${i===1?10:17})`}>
+        <circle r="10" cy="5" fill={ink} />
+        <path d="M-10 30 Q-10 11 0 17 Q10 11 10 30Z" fill={ink}/>
+        <text y="10" textAnchor="middle" className="fill-bg font-bold" fontSize="14">?</text>
+      </g>)}
+    </>
+  ),
   kapsle: (
     <>
       {[22, 15, 8].map((r, i) => <circle key={r} cx="52" cy="25" r={r} className={i % 2 ? "fill-raised" : "fill-line"} />)}

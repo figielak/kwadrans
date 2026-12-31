@@ -17,6 +17,7 @@ const SLOIK_NAMES = ["wiśnia", "truskawka", "winogrono", "pomarańcza", "jabłk
  * `tie` to drugie kryterium gry (średnia reakcji, trafione cele, szerokość klocka), pokazywane obok wyniku; `tieGap`, gdy jest nazwą, a nie liczbą.
  */
 const FORMAT: Record<string, { value: (n: number) => string; gap?: (n: number) => string; tie?: (n: number) => string; tieGap?: (n: number) => string }> = {
+  "anonimowe-wyznania": { value: points },
   refleks: { value: ms },
   stroop: { value: hits, tie: ms },
   liczenie: { value: hits, tie: ms },

@@ -468,6 +468,60 @@ html {
     animation: bf-flood 0.5s var(--ease-settle);
   }
 
+  /* Anonimowe wyznania: okienko z kratką jak w konfesjonale, w kolorze gracza (`--pc`). Kratka gaśnie pod tekstem. */
+  .wyz-window {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 50% 50% var(--radius-tile) var(--radius-tile) / 56px 56px var(--radius-tile) var(--radius-tile);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--pc) 34%, var(--color-bg)), color-mix(in srgb, var(--pc) 16%, var(--color-bg)));
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--pc) 45%, var(--color-bg)),
+      0 5px 0 color-mix(in srgb, var(--pc) 26%, var(--color-bg));
+  }
+  .wyz-window .label {
+    color: var(--color-fg);
+  }
+  .wyz-window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      repeating-linear-gradient(45deg, transparent 0 13px, color-mix(in srgb, var(--pc) 55%, var(--color-bg)) 13px 16px),
+      repeating-linear-gradient(-45deg, transparent 0 13px, color-mix(in srgb, var(--pc) 55%, var(--color-bg)) 13px 16px);
+    mask-image: radial-gradient(ellipse 62% 78% at 50% 55%, transparent 55%, var(--color-bg));
+  }
+  /* Wypukły klawisz: wybrany zostaje wciśnięty i ma tylko neutralną kreskę, żeby sąsiad nie poznał odpowiedzi. */
+  .wyz-key {
+    position: relative;
+    border-radius: var(--radius-btn);
+    background: var(--color-raised);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-2),
+      0 5px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
+    transition:
+      transform 180ms var(--ease-settle),
+      box-shadow 180ms var(--ease-settle);
+  }
+  .wyz-key:is(:active, [aria-pressed="true"]) {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 1px 0 var(--color-line),
+      0 1px 0 color-mix(in srgb, var(--color-raised) 50%, var(--color-bg));
+  }
+  .wyz-key[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--color-fg-muted);
+    transform: translateX(-50%);
+  }
+
   /* Tajniacy: karta agenta na odkrytym haśle, kolor daje `--spy`; ta sama grubość co papier pod nią. */
   .spy-cover {
     border-radius: var(--radius-card);
@@ -1699,4 +1753,17 @@ html {
 @keyframes kapsle-out {
   to { transform: translate(var(--out-x), var(--out-y)) scale(0.8); opacity: 0; }
 }
-
+/* Anonimowe wyznania: jednakowa postać podnosi rękę, przy typowaniu i po kolei w odsłonie. */
+@keyframes wyz-hand {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+/* Pod przykrywką: okulary zsuwają się z twarzy osoby, która odpadła. */
+@keyframes pp-unmask {
+  to {
+    transform: translateY(46px) rotate(14deg);
+    opacity: 0;
+  }
+}
