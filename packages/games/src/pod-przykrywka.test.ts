@@ -95,7 +95,7 @@ describe("rozdanie", () => {
     }
   });
   test("w trybie z Pustym od 7 osób zastępuje on jednego agenta, a przy mniejszej liczbie go nie ma", () => {
-    expect(game.modes.map((m) => m.id)).toEqual(["klasyczny", "pusty"]);
+    expect(game.modes.map((m) => m.id)).toEqual(["klasyczny", "swiadomy", "pusty"]);
     expect(game.modes.find((m) => "default" in m && m.default)?.id).toBe("klasyczny");
     for (let n = 4; n <= 15; n++) {
       const s = start(n, "pusty");
@@ -104,6 +104,13 @@ describe("rozdanie", () => {
       expect([s.agents, s.blank]).toEqual([agentCount(n) - blank, blank === 1]);
     }
     expect(who(start(9, "nie-ma-takiego"), "blank")).toEqual([]);
+  });
+  test("w trybie „Agent wie” skład jest klasyczny, bez Pustego, a tylko on ma jawne `aware`", () => {
+    for (let n = 4; n <= 15; n++) {
+      const s = start(n, "swiadomy");
+      expect([who(s, "agent").length, who(s, "blank").length, s.agents, s.blank, s.aware], String(n)).toEqual([agentCount(n), 0, agentCount(n), false, true]);
+    }
+    for (const mode of [undefined, "klasyczny", "pusty"]) expect(start(9, mode).aware).toBe(false);
   });
   test("większość ma jedno słowo z pary, agenci drugie, Pusty żadnego", () => {
     const s = start(12, "pusty");
@@ -140,35 +147,37 @@ describe("rozdanie", () => {
 });
 
 describe("tajność", () => {
-  const PUBLIC = ["agents", "alive", "at", "blank", "done", "gone", "log", "nonce", "order", "phase", "players", "rev", "round", "tied", "won"];
-  /** Stany w każdej fazie partii z Pustym. */
-  function journey() {
-    const s = start(9, "pusty");
+  const PUBLIC = ["agents", "alive", "at", "aware", "blank", "done", "gone", "log", "nonce", "order", "phase", "players", "rev", "round", "tied", "won"];
+  /** Stany w każdej fazie partii: w obu trybach ktoś ma strzał. */
+  const journey = () => [...play("pusty", "blank"), ...play("swiadomy", "agent")];
+  function play(mode: string, role: Role) {
+    const s = start(9, mode);
     const states = [s, allReady(s), speak(allReady(s)), toVote(s)];
     const vote = states[3];
     const [a, b] = vote.alive;
     states.push(ballot(vote, { [a]: b, [b]: a }));
-    const g = fall(s, who(s, "blank")[0]);
-    states.push(g, send(g, who(s, "blank")[0], guess("Nietrafione")));
+    const g = fall(s, who(s, role)[0]);
+    states.push(g, send(g, who(s, role)[0], guess("Nietrafione")));
     expect(states.map((x) => x.phase)).toEqual(["deal", "clues", "talk", "vote", "runoff", "guess", "verdict"]);
     return states;
   }
-  test("gracz dostaje w każdej fazie tylko własną rolę, własne słowo i dane jawne", () => {
+  test("gracz dostaje w każdej fazie tylko własne słowo i dane jawne, a w trybie „Agent wie” też swoją stronę", () => {
     for (const s of journey()) {
       for (const p of s.players) {
         const v = view(s, p);
-        expect(Object.keys(v).sort(), s.phase).toEqual([...PUBLIC, "role", "word"].sort());
-        expect(v.role).toBe(s.roles[p]);
+        expect(Object.keys(v).sort(), s.phase).toEqual([...PUBLIC, ...(s.aware ? ["role"] : []), "word"].sort());
+        if (s.aware) expect(v.role).toBe(s.roles[p]);
         const foreign = [s.words.majority, s.words.agent].filter((w) => w !== v.word);
         for (const word of foreign) expect(JSON.stringify(v)).not.toContain(word);
       }
     }
   });
-  test("widoki agenta i osoby z większości różnią się tylko rolą i słowem", () => {
+  test("widoki agenta i osoby z większości różnią się samym słowem, a w trybie „Agent wie” jeszcze stroną", () => {
     for (const s of journey()) {
       const { word: a, role: _a, ...agent } = view(s, who(s, "agent")[0]);
       const { word: b, role: _b, ...normal } = view(s, who(s, "majority")[0]);
       expect(a).not.toBe(b);
+      expect([_a, _b]).toEqual(s.aware ? ["agent", "majority"] : [undefined, undefined]);
       expect(agent).toEqual(normal);
     }
   });
@@ -190,15 +199,15 @@ describe("tajność", () => {
     expect(JSON.stringify(view(send(s, x, pick(y)), me))).toBe(before);
   });
   test("agenci nie wiedzą o sobie nawzajem", () => {
-    const s = start(15);
+    const s = start(15, "swiadomy");
     const [a, b, c] = who(s, "agent");
     const swapped = { ...s, roles: { ...s.roles, [b]: "majority", [who(s, "majority")[0]]: "agent" } } as State;
     expect(view(swapped, a)).toEqual(view(s, a));
     expect(view(s, a)).toMatchObject({ role: "agent", word: view(s, c).word });
   });
   test("chybiony strzał nie trafia do nikogo przed końcem", () => {
-    const s = start(12, "pusty");
-    for (const role of ["agent", "blank"] as const) {
+    for (const [mode, role] of [["swiadomy", "agent"], ["pusty", "blank"]] as const) {
+      const s = start(12, mode);
       const [p] = who(s, role);
       const t = send(fall(s, p), p, guess("Hipopotam"));
       expect(t.phase).toBe("verdict");
@@ -206,13 +215,12 @@ describe("tajność", () => {
     }
   });
   test("po końcu uczestnicy poznają słowa, role i strzały, a widz nie", () => {
-    const s = start(9, "pusty");
-    const [blank] = who(s, "blank");
-    const [agent] = who(s, "agent");
-    let t = send(fall(s, blank), blank, guess("Rower"));
-    t = send(fall(t, agent), agent, guess(" Hulajnoga "));
+    const s = start(9, "swiadomy");
+    const [a, b] = who(s, "agent");
+    let t = send(fall(s, a), a, guess("Rower"));
+    t = send(fall(t, b), b, guess(" Hulajnoga "));
     expect(t.phase).toBe("over");
-    for (const p of t.players) expect(view(t, p)).toMatchObject({ roles: s.roles, words: s.words, guesses: { [blank]: "Rower", [agent]: "Hulajnoga" } });
+    for (const p of t.players) expect(view(t, p)).toMatchObject({ roles: s.roles, words: s.words, guesses: { [a]: "Rower", [b]: "Hulajnoga" } });
     expect(Object.keys(view(t, "")).sort()).toEqual(PUBLIC);
   });
   test("po przerwanej partii role i słowa zostają tajne", () => {
@@ -352,9 +360,9 @@ describe("rozmowa i głosowanie", () => {
   });
 });
 
-describe.each(["agent", "blank"] as const)("strzał po odpadnięciu: %s", (role) => {
+describe.each([["swiadomy", "agent"], ["pusty", "blank"]] as const)("strzał po odpadnięciu, tryb %s: %s", (mode, role) => {
   const fallen = (n = 9, seed = 1) => {
-    const s = start(n, "pusty", seed);
+    const s = start(n, mode, seed);
     const [shooter] = who(s, role);
     return { s, shooter, t: fall(s, shooter) };
   };
@@ -385,14 +393,14 @@ describe.each(["agent", "blank"] as const)("strzał po odpadnięciu: %s", (role)
   });
   test("strzela także jako ostatni z mniejszości; pudło daje wygraną większości", () => {
     const { s, shooter } = fallen(7);
-    const t = fall(voteOut(s, who(s, role === "agent" ? "blank" : "agent")[0]), shooter);
+    const t = fall(voteOut(s, s.players.find((p) => p !== shooter && s.roles[p] !== "majority")!), shooter);
     expect(t.phase).toBe("guess");
     expect(send(t, shooter, guess(s.words.majority)).won).toBe("guess");
     expect(send(t, shooter, guess("Pudło")).won).toBe("majority");
     expect(expire(t).won).toBe("majority");
   });
   test("żywy nie może strzelać", () => {
-    const s = start(9, "pusty");
+    const s = start(9, mode);
     expect(valid(toVote(s), who(s, role)[0], guess(s.words.majority))).toBe(false);
   });
   test("poza stołem nie strzela, a wyjście w trakcie strzału kończy go", () => {
@@ -405,12 +413,15 @@ describe.each(["agent", "blank"] as const)("strzał po odpadnięciu: %s", (role)
 });
 
 describe("strzały kilku osób", () => {
-  test("osoba z większości po odpadnięciu nie strzela", () => {
-    const s = start(9);
-    expect(fall(s, who(s, "majority")[0]).phase).toBe("verdict");
+  test("osoba z większości nie strzela nigdy, a agent tylko w trybie „Agent wie”", () => {
+    for (const mode of ["klasyczny", "swiadomy", "pusty"]) {
+      const s = start(9, mode);
+      expect(fall(s, who(s, "majority")[0]).phase, mode).toBe("verdict");
+      expect(fall(s, who(s, "agent")[0]).phase, mode).toBe(mode === "swiadomy" ? "guess" : "verdict");
+    }
   });
   test("każdy agent ma własny strzał, a trafienie drugiego daje wygraną tylko jemu", () => {
-    const s = start(11);
+    const s = start(11, "swiadomy");
     const [a, b] = who(s, "agent");
     const t = fall(voteOut(s, a), b);
     expect(game.waitingFor(t)).toEqual([b]);

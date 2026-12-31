@@ -101,25 +101,25 @@ test("nie da się jej wybrać ani życzyć w zwykłym pokoju ani przy zwykłym s
   expect(view(guest).wishes).toEqual({});
 });
 
-const PUBLIC = ["agents", "alive", "at", "blank", "done", "gone", "log", "nonce", "order", "phase", "players", "rev", "round", "tied", "won"];
+const PUBLIC = ["agents", "alive", "at", "aware", "blank", "done", "gone", "log", "nonce", "order", "phase", "players", "rev", "round", "tied", "won"];
 
-test("wybór trybu daje Pustego, a przez całą partię żaden telefon, widz ani sala nie dostają cudzych słów, ról i strzałów", async () => {
-  const { seats, host, join, secret, tables } = await open(9, "pusty");
+test.each([["pusty", "blank"], ["swiadomy", "agent"]])("tryb %s: przez całą partię żaden telefon, widz ani sala nie dostają cudzych słów, ról i strzałów", async (mode, shooter) => {
+  const { seats, host, join, secret, tables } = await open(9, mode);
   start(seats);
   const watcher = await join(9);
   const { roles, words } = secret();
   const by = (role: string) => seats.filter((s) => roles[s.sessionId] === role);
-  expect([by("agent").length, by("blank").length, state(host).blank]).toEqual([1, 1, true]);
+  expect([by("agent").length, by("blank").length, state(host).blank, state(host).aware]).toEqual(mode === "pusty" ? [1, 1, true, false] : [2, 0, false, true]);
+  const [first, last] = [by(shooter)[0], by("agent").at(-1)!];
   await voteOut(seats, by("majority")[0].sessionId);
-  await voteOut(seats, by("blank")[0].sessionId);
+  await voteOut(seats, first.sessionId);
   expect(state(host).phase).toBe("guess");
-  move(by("blank")[0], { type: "guess", word: words.agent });
+  move(first, { type: "guess", word: words.agent });
   expect(state(host).phase).toBe("verdict");
   await tick(1100);
   expect(JSON.stringify(tables())).not.toMatch(new RegExp(`roles|word|${words.majority}|${words.agent}`));
-  await voteOut(seats, by("agent")[0].sessionId);
-  expect(state(host).phase).toBe("guess");
-  move(by("agent")[0], { type: "guess", word: "Hipopotam" });
+  await voteOut(seats, last.sessionId);
+  if (mode === "swiadomy") move(last, { type: "guess", word: "Hipopotam" });
   expect(view(host).phase).toBe("over");
   expect(state(host).won).toBe("majority");
   for (const seat of seats) {
@@ -128,19 +128,19 @@ test("wybór trybu daje Pustego, a przez całą partię żaden telefon, widz ani
     for (const { phase, game } of seat.views) {
       if (!game) continue;
       const seen = game.view as PodPrzykrywkaView;
-      expect(seen).toMatchObject({ word: mine, role });
+      expect(seen).toMatchObject({ word: mine, ...(mode === "swiadomy" && { role }) });
       if (phase === "over") continue;
-      expect(Object.keys(seen).sort()).toEqual([...PUBLIC, "role", "word"].sort());
+      expect(Object.keys(seen).sort()).toEqual([...PUBLIC, ...(mode === "swiadomy" ? ["role"] : []), "word"].sort());
       for (const word of Object.values(words)) if (word !== mine) expect(JSON.stringify(game)).not.toContain(word);
     }
-    expect(state(seat)).toMatchObject({ roles, words, guesses: { [by("blank")[0].sessionId]: words.agent, [by("agent")[0].sessionId]: "Hipopotam" } });
+    expect(state(seat)).toMatchObject({ roles, words, guesses: { [first.sessionId]: words.agent, ...(mode === "swiadomy" && { [last.sessionId]: "Hipopotam" }) } });
   }
   for (const { game } of watcher.views) if (game) expect(Object.keys(game.view as object).sort()).toEqual(PUBLIC);
   expect(JSON.stringify(tables())).not.toMatch(new RegExp(`roles|word|${words.majority}|${words.agent}`));
 });
 
-test.each(["blank", "agent"])("trafienie po odpadnięciu (%s) daje premię tylko tej osobie, a rewanż losuje od nowa w tym samym trybie", async (shooter) => {
-  const { seats, host, secret, nick } = await open(7, "pusty");
+test.each([["pusty", "blank"], ["swiadomy", "agent"]])("tryb %s: trafienie po odpadnięciu (%s) daje premię tylko tej osobie, a rewanż losuje od nowa w tym samym trybie", async (mode, shooter) => {
+  const { seats, host, secret, nick } = await open(7, mode);
   const record = vi.spyOn(server.stats, "recordMatch");
   start(seats);
   const { roles, words } = secret();
@@ -150,7 +150,7 @@ test.each(["blank", "agent"])("trafienie po odpadnięciu (%s) daje premię tylko
   expect(view(host).phase).toBe("over");
   expect(view(host).game!.result!.winners).toEqual([blank.sessionId]);
   expect(record).toHaveBeenCalledTimes(1);
-  expect(record.mock.calls[0][0]).toMatchObject({ gameId, mode: "pusty", outcome: "completed" });
+  expect(record.mock.calls[0][0]).toMatchObject({ gameId, mode, outcome: "completed" });
   for (const [i, seat] of seats.entries()) {
     expect(view(seat).game!.places![seat.sessionId]).toBe(seat === blank ? 1 : 2);
     expect(view(seat).party?.mine?.gained).toBe(seat === blank ? 4 : 1);
@@ -160,7 +160,7 @@ test.each(["blank", "agent"])("trafienie po odpadnięciu (%s) daje premię tylko
   await tick(1100);
   for (const s of seats) send(s, "rematch");
   expect(state(host).nonce).not.toBe(nonce);
-  expect(state(host)).toMatchObject({ phase: "deal", round: 0, log: [], blank: true, won: null });
+  expect(state(host)).toMatchObject({ phase: "deal", round: 0, log: [], blank: mode === "pusty", aware: mode === "swiadomy", won: null });
   expect(state(host)).not.toHaveProperty("roles");
 });
 
