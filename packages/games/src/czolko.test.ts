@@ -58,8 +58,8 @@ const play = (n: number, count: (turn: number) => number, best: (s: State) => Pl
 };
 
 describe("definicja i start", () => {
-  test("3-6 graczy, trzy talie i „Kim jestem?”, domyślna ogólna, bez rekordu", () => {
-    expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["czolko", "Czółko", 3, 6]);
+  test("3-15 graczy, trzy talie i „Kim jestem?”, domyślna ogólna, bez rekordu", () => {
+    expect([game.id, game.name, game.minPlayers, game.maxPlayers]).toEqual(["czolko", "Czółko", 3, 15]);
     expect(MODES.map((m) => m.id)).toEqual(["ogolne", "pokaz", "dorosli", "kim"]);
     expect(MODES.filter((m) => m.default).map((m) => m.id)).toEqual(["ogolne"]);
     expect([...Object.keys(DECKS), KIM]).toEqual(MODES.map((m) => m.id));

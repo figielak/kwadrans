@@ -59,7 +59,7 @@ test("gospodarz wybiera tylko gry dużego stołu, a serie i małe gry odpadają"
   expect(view(host)).toMatchObject({ gameId: null, tournament: null, phase: "lobby" });
   send(seats[1], "wish", { id: "mafia" });
   expect(view(host).wishes).toEqual({ [seats[1].sessionId]: "mafia" });
-  for (const gameId of ["tajniacy", "mafia", "pod-przykrywka"]) {
+  for (const gameId of ["tajniacy", "mafia", "pod-przykrywka", "czolko"]) {
     send(host, "pickGame", { gameId });
     expect(view(host)).toMatchObject({ gameId });
   }
@@ -73,6 +73,22 @@ test("przy zmianie gry grają wszyscy, dla których jest miejsce", async () => {
   expect(view(host).seats).toHaveLength(10);
   send(host, "pickGame", { gameId: "mafia" });
   expect(view(host).seats).toHaveLength(12);
+});
+
+test("Czółko dla piętnastu osób rusza tylko jako „Kim jestem?” i nikt nie dostaje swojego hasła", async () => {
+  const { host, seats } = await open(15);
+  send(host, "pickGame", { gameId: "czolko" });
+  expect(view(host)).toMatchObject({ gameId: "czolko", mode: "kim" });
+  send(host, "pickMode", { mode: "dorosli" });
+  expect(view(host).mode).toBe("kim");
+  ready(seats);
+  send(host, "start");
+  expect(view(host)).toMatchObject({ phase: "playing" });
+  expect(view(host).seats).toHaveLength(15);
+  for (const seat of seats) {
+    const { words } = (view(seat).game!.view as { kim: { words: Record<string, string | null> } }).kim;
+    expect(Object.entries(words).filter(([, word]) => word === null).map(([id]) => id)).toEqual([seat.sessionId]);
+  }
 });
 
 test("po partii „Inna gra” gospodarza prowadzi do wyboru z tymi samymi osobami; gość jej nie ma", async () => {
