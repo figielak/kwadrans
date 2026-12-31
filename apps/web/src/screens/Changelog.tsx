@@ -4,6 +4,16 @@ import { Screen } from "./ui.tsx";
 /** Historia wersji strony, najnowsza na górze. Nowy wpis na początku listy to zarazem nowy numer wersji; `title` nazywa temat, zwykle gry. */
 export const CHANGELOG: { version: string; title: string; date: string; changes: string[] }[] = [
   {
+    version: "2.16.0",
+    title: "Bez filtra: druga talia",
+    date: "2026-12-31",
+    changes: [
+      "W Bez filtra gospodarz wybiera teraz talię. Oryginalna to dotychczasowe karty",
+      "Talia AI to 80 nowych pytań i 150 nowych odpowiedzi napisanych przez AI. Jest ostrzejsza, dla dorosłych",
+      "30 z tych pytań to zdania z luką, np. „Polak, Niemiec i ____ wchodzą do baru”. Po wybraniu karty widzisz całe zdanie",
+    ],
+  },
+  {
     version: "2.15.0",
     title: "Impreza: sala i duży stół",
     date: "2026-12-31",

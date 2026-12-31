@@ -44,6 +44,17 @@ test("reszta i obserwator słuchają bez tekstów, własnej karty i przycisków"
   expect(html(one, p)).toContain("czyta 1 z 2");
 });
 
+test("zdanie z luką: kreska na karcie pytania, a u sędziego i przy werdykcie pełne zdanie", () => {
+  const gap = (s: S): S => ({ ...s, promptId: "p103" });
+  const text = (s: S, me: string) => html(gap(s), me).replace(/<[^>]*>/g, "");
+  expect(text(start, p)).toContain("Polak, Niemiec i luka wchodzą do baru.");
+  const card = texts[0].replace(/\.$/, "");
+  const full = `Polak, Niemiec i ${card[0].toLocaleLowerCase("pl")}${card.slice(1)} wchodzą do baru.`;
+  expect(text(one, judge)).toContain(full);
+  expect(text(one, p)).not.toContain(card.slice(1));
+  expect(text(move(pick, judge, { type: "pick", round: 1, slot: 1 }), q)).toContain(full);
+});
+
 test("werdykt po odświeżeniu stoi od razu u wszystkich, przegrana odpowiedź nie wraca", () => {
   const over = move(pick, judge, { type: "pick", round: 1, slot: 1 });
   const winner = over.ballot[0].player;

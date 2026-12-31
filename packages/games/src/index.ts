@@ -63,7 +63,7 @@ export {
   SUBMIT_SECONDS as BEZ_FILTRA_SUBMIT_SECONDS, READ_SECONDS as BEZ_FILTRA_READ_SECONDS, PICK_SECONDS as BEZ_FILTRA_PICK_SECONDS,
   REVEAL_SECONDS as BEZ_FILTRA_REVEAL_SECONDS,
 } from "./bez-filtra.ts";
-export { ANSWERS as BEZ_FILTRA_ANSWERS } from "./bez-filtra-deck.ts";
+export { ANSWERS as BEZ_FILTRA_ANSWERS, GAP as BEZ_FILTRA_GAP, fillGap as bezFiltraFillGap } from "./bez-filtra-deck.ts";
 export {
   tajniacy, teamsReady as tajniacyTeamsReady,
   type View as TajniacyView, type Team as TajniacyTeam, type Card as TajniacyCard,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANSWERS, PROMPTS } from "./bez-filtra-deck.ts";
+import { ANSWERS, DECKS, PROMPTS } from "./bez-filtra-deck.ts";
 import { ranked, shuffle, type GameDefinition, type PlayerId } from "./core.ts";
 
 export const HAND_SIZE = 6;
@@ -10,6 +10,11 @@ export const READ_SECONDS = 20;
 export const PICK_SECONDS = 30;
 export const REVEAL_SECONDS = 8;
 const MAX_PLAYERS = 6;
+
+const MODES = [
+  { id: "oryginalna", name: "Oryginalna", hint: "klasyki z Kart Dżentelmenów i polska codzienność", default: true },
+  { id: "ai", name: "Talia AI", hint: "nowe karty napisane przez AI, ostrzej: seks, wulgaryzmy, 18+" },
+];
 
 type Phase = "submit" | "read" | "pick" | "reveal" | "over";
 type Submission = { player: PlayerId; cardId: string };
@@ -70,11 +75,13 @@ export const bezFiltra: GameDefinition<State, Move> = {
   name: "Bez filtra",
   minPlayers: 3,
   maxPlayers: MAX_PLAYERS,
+  modes: MODES,
   moveSchema,
-  setup(seats, rng) {
+  setup(seats, rng, mode) {
+    const deck = mode === "ai" ? DECKS.ai : DECKS.oryginalna;
     const players = shuffle(seats, rng);
-    const [promptId, ...prompts] = shuffle(Object.keys(PROMPTS), rng);
-    const answers = shuffle(Object.keys(ANSWERS), rng);
+    const [promptId, ...prompts] = shuffle(Object.keys(deck.prompts), rng);
+    const answers = shuffle(Object.keys(deck.answers), rng);
     const hands = Object.fromEntries(players.map(player => [player, answers.splice(0, HAND_SIZE)]));
     return {
       players,

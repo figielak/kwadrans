@@ -2299,11 +2299,18 @@ W zwykłym pokoju i przy zwykłym stole gra 4-6 osób, przy dużym stole Imprezy
 
 Gra główna dla 3-6 osób w pokoju i przy zwykłym stole Imprezy. Każdy gra na swoim telefonie, w pionie.
 Przed dołączeniem lobby zapowiada czarny humor, niezręczne sytuacje i absurdy polskiej codzienności.
-Jeden zestaw kart z tekstami własnymi i wybranymi z bezpłatnej wersji „Kart Dżentelmenów”, bez trybów, własnych talii i wpisywania tekstu.
+Gospodarz wybiera w lobby jedną z dwóch talii, które się nie mieszają. Nie ma własnych talii ani wpisywania tekstu.
+
+| Talia | `id` trybu | Pytania | Odpowiedzi | Zawartość |
+|---|---|---|---|---|
+| Oryginalna (domyślna) | `oryginalna` | 40 | 120 | teksty wybrane z bezpłatnej wersji „Kart Dżentelmenów” i dopisane do nich |
+| Talia AI | `ai` | 80, w tym 30 zdań z luką | 150 | nowe teksty napisane przez AI, ostrzejsze: seks i wulgaryzmy, 18+ |
+
+Zdanie z luką (`____`, najwyżej jedna) działa jak pytanie, też na jedną kartę. Odpowiedź wchodzi w lukę w mianowniku, bez kropki i małą literą w środku zdania (`fillGap`). Gracz widzi całe zdanie po wybraniu karty, a sędzia po jej odkryciu.
 
 ### Rozdanie i kolejność
 
-- Serwer tasuje przez `rng` osobno 40 pytań (`PROMPTS`), 120 odpowiedzi (`ANSWERS`) i miejsca. Wyjątek od startu pierwszego gracza pozwala losowo przydzielić również rolę pierwszego sędziego, która wyklucza zdobycie punktu w rundzie.
+- Serwer tasuje przez `rng` osobno pytania i odpowiedzi wybranej talii (`DECKS`) oraz miejsca. Wyjątek od startu pierwszego gracza pozwala losowo przydzielić również rolę pierwszego sędziego, która wyklucza zdobycie punktu w rundzie.
 - Każdy zaczyna z 0 punktów i 6 prywatnymi odpowiedziami (`HAND_SIZE`). Wylosowana kolejność sędziów obowiązuje przez 2 pełne obiegi (`ROTATIONS`). W każdej rundzie pada nowe pytanie. Karty dobieramy bez zwracania. Przy sześciu osobach potrzeba 12 pytań i 36 + 12 × 5 = 96 odpowiedzi.
 
 ### Runda

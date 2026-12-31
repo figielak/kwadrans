@@ -411,6 +411,17 @@ html {
   .bf-tape {
     border-radius: 3px;
   }
+  /* Zdanie z luką: pusta kreska, a po wybraniu karty podkreślona odpowiedź. */
+  .bf-gap {
+    display: inline-block;
+    width: 3.5em;
+    border-bottom: 0.12em solid currentColor;
+  }
+  .bf-filled {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.14em;
+  }
   .bf-strip {
     transform-origin: right;
     animation: bf-uncensor 0.32s var(--ease-travel) both;

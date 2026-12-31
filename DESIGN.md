@@ -223,6 +223,7 @@ Wynik zaczyna karta w kolorze zwycięskiej drużyny z postacią, powodem i hasł
 ### 3.4c Bez filtra: cenzura
 
 Znak gry to czarny pasek cenzury (`censor`, `#0b0705`), a odsłona to jego zdjęcie. Pytanie jest białym tekstem na czarnej karcie, odpowiedzi czarnym na papierze.
+W zdaniu z luką na czarnej karcie stoi pusta kreska, a na papierowej całe zdanie z podkreśloną odpowiedzią.
 Żart jest największy na ekranie: 24-36 px zależnie od długości, na karcie przekręconej o 1°. Gdy pod pytaniem leży ręka albo lista do wyboru, pytanie ma 20 px.
 Do werdyktu teksty widzi tylko sędzia. Reszta ma w wielkim napisie, co robi sędzia („Ola czyta 2 z 5”), i ocenzurowaną kartę, żeby patrzeć na ludzi, a nie w telefon. Paski są zawsze takie same, więc nie zdradzają długości tekstu, a własnej karty nie widać, żeby nie zdradzić się przed sąsiadem.
 Zakryte karty na stole to małe papierowe karty z trzema paskami: przerywany obrys czeka na zgłoszenie, czytana wystaje, przeczytane ciemnieją.

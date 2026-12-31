@@ -128,3 +128,9 @@ Odpowiedzi na pytania z gotowymi opcjami; własne słowa są w cudzysłowie.
 - Jak zrobione: najpierw odpowiedź, po 1,3 s nick autora i kolor na jego telefonie (`bf-flood`).
 - Wcześniejsza wersja nie miała charakteru ani momentów odsłony.
 - Wniosek: dać chwilę, którą widać na telefonie konkretnej osoby.
+
+### 2026-12-31 · Bez filtra · teksty kart
+
+**Ocena: karty mogą być mocne, bez cenzurowania.** Użytkownik sam poprosił o zdania z luką, jak w Kartach Dżentelmenów.
+
+- Wniosek: w grach 18+ nie łagodzić tekstów i wymieniać karty zbyt zwyczajne na ostrzejsze.
